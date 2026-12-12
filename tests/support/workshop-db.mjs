@@ -9,6 +9,8 @@ export const users = {
 };
 export const garages = { own:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', other:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' };
 const signatures = {
+  ah_sales_read:{p_key:'text'},
+  ah_sales_save:{p_key:'text',p_rev:'integer',p_data:'jsonb'},
   ah_workshop_snapshot:{},
   ah_workshop_command_status:{p_request_id:'uuid'},
   ah_workshop_import:{p_data:'jsonb',p_request_id:'uuid'},

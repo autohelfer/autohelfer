@@ -5105,6 +5105,130 @@
 /* === LOGIN: PASSWORT-SICHTBARKEIT (Auge) === */
 #login-pw-toggle:hover, #login-pw-toggle:focus-visible { color:#fff; }
 #login-pw-toggle:focus-visible { outline:1px solid #f0b429; outline-offset:-6px; border-radius:6px; }
+/* Verkauf – ausschliesslich innerhalb dieser Seite */
+#page-verkauf {
+  --vs-muted: #a4a4a7; --vs-rule: #303032; --vs-panel: #161617;
+  max-width:1480px; margin:0 auto; color:var(--text); padding-top:12px; container-type:inline-size;
+  font-size:14px; line-height:1.45;
+}
+#page-verkauf [hidden] {display:none!important}
+#page-verkauf :is(button,input,select,textarea) {font:inherit;color:inherit;letter-spacing:normal;max-width:100%;min-width:0}
+#page-verkauf :is(button,input,select,textarea):focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+#page-verkauf svg {width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+#page-verkauf h1 {font-size:clamp(21px,3vw,29px);font-weight:600;letter-spacing:-.9px;line-height:1.2}
+#page-verkauf h2 {font-size:21px;letter-spacing:-.4px;overflow-wrap:anywhere;font-weight:600}
+#page-verkauf h3 {font-size:16px;font-weight:600;margin:6px 0 0}
+#page-verkauf strong {font-weight:600}
+#page-verkauf small {display:block;color:var(--vs-muted);font-size:12px;font-weight:400;line-height:1.5;overflow-wrap:anywhere}
+#page-verkauf button {display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 15px;background:var(--surface2);border:1px solid var(--vs-rule);border-radius:10px;font-weight:500;transition:background .15s,border-color .15s}
+#page-verkauf button:hover:not(:disabled) {background:#29292b;border-color:#595959}
+#page-verkauf button:disabled {opacity:.45;cursor:default}
+#page-verkauf .vs-icon {width:44px;padding:0}
+#page-verkauf .vs-main {background:var(--accent);color:#12100b;border-color:transparent;font-weight:600}
+#page-verkauf .vs-main:hover:not(:disabled) {background:var(--accent-hover);border-color:transparent}
+#page-verkauf .vs-link {background:none;border-color:transparent;color:var(--vs-muted);padding:6px}
+#page-verkauf :is(.vs-line,.vs-pair,.vs-head,.vs-actions,.vs-pages,.vs-recipient,.vs-tokens,.vs-checks,.vs-tags,header) {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#page-verkauf :is(.vs-actions,.vs-head,header) {justify-content:space-between}
+#page-verkauf .vs-head {margin-bottom:22px}
+#page-verkauf .vs-head [data-vs="import"] span {margin-left:-4px}
+#page-verkauf .vs-metrics {display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+#page-verkauf .vs-metric {display:grid;justify-content:stretch;text-align:left;border-radius:15px;padding:18px 20px;background:var(--vs-panel);gap:14px}
+#page-verkauf .vs-metric span {display:flex;align-items:center;gap:9px;color:#c3c3c4;font-size:14px}
+#page-verkauf .vs-metric strong {font-size:32px;line-height:1.12;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+#page-verkauf .vs-metric[aria-pressed=true] {background:linear-gradient(115deg,#2e2415,#1a1712);border-color:#ab7827}
+#page-verkauf .vs-metric[aria-pressed=true] span,#page-verkauf [aria-expanded=true],#page-verkauf [data-vs=filters] b {color:var(--accent)}
+#page-verkauf .vs-filter {margin:22px 0 12px}
+#page-verkauf :is(label,.vs-summary) {display:grid;gap:6px;min-width:0;font-size:13px;color:#cfcfd2;font-weight:500}
+#page-verkauf :is(input:not([type=checkbox]),select,textarea) {background:#101011;padding:10px 12px;min-height:44px;width:100%;border:1px solid #383839;border-radius:9px;font-weight:400;font-size:14px;color:var(--text);color-scheme:dark}
+#page-verkauf textarea {resize:vertical;line-height:1.55}
+#page-verkauf input::placeholder {color:#919193}
+#page-verkauf .vs-search {position:relative;flex:1;min-width:145px}
+#page-verkauf .vs-search svg {position:absolute;left:14px;top:13px;color:var(--vs-muted)}
+#page-verkauf .vs-search input {padding-left:42px;background:var(--vs-panel)}
+#page-verkauf #vs-options {margin:14px 0;background:var(--vs-panel);padding:18px;border:1px solid var(--vs-rule);border-radius:14px}
+#page-verkauf .vs-fields {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:12px;align-items:start}
+#page-verkauf .vs-fields label {align-self:end}
+#page-verkauf .vs-check {display:inline-flex;gap:9px;align-items:center;min-height:40px;cursor:pointer}
+#page-verkauf .vs-checks {gap:0 20px;margin-bottom:12px}
+#page-verkauf input[type=checkbox] {width:18px;height:18px;accent-color:var(--accent);flex:none;cursor:pointer;color-scheme:dark}
+#page-verkauf .vs-actions {margin:14px 0 12px;padding-left:16px}
+#page-verkauf .vs-actions .vs-check {gap:16px}
+#page-verkauf .vs-list {border-radius:15px;background:var(--vs-panel);border:1px solid var(--vs-rule);overflow:hidden}
+#page-verkauf .vs-row {display:flex;align-items:stretch;min-width:0}
+#page-verkauf .vs-row+.vs-row {border-top:1px solid var(--vs-rule)}
+#page-verkauf .vs-row:hover {background:#1c1c1e}
+#page-verkauf .vs-row:has(input:checked) {background:var(--accent-dim)}
+#page-verkauf .vs-tick {width:50px;flex:none;place-content:center;cursor:pointer}
+#page-verkauf .vs-detail,#page-verkauf .vs-detail:hover:not(:disabled) {display:grid;grid-template-columns:38px 1.1fr 1.05fr 1.35fr 102px 18px;gap:14px;text-align:left;padding:16px 17px 16px 0;background:none;border:none;flex:1;overflow-wrap:anywhere}
+#page-verkauf .vs-detail:focus-visible {outline-offset:-3px}
+#page-verkauf .vs-detail>svg {color:var(--vs-muted)}
+#page-verkauf .vs-avatar {display:grid;place-items:center;color:#d2d2d3;width:38px;height:38px;background:#272729;border:1px solid #383838;font-size:13px;border-radius:50%}
+#page-verkauf .vs-tags {gap:5px;font-size:12px;color:var(--vs-muted)}
+#page-verkauf .vs-tag {font-size:12px;font-weight:500;background:#272729;color:#d5d5d6;border-radius:7px;padding:4px 8px}
+#page-verkauf .vs-gold {background:#332714;color:#f1bc62}
+#page-verkauf .vs-channel {display:flex;gap:11px;align-items:center;justify-content:flex-end;color:#ddd}
+#page-verkauf .vs-pages {justify-content:center;padding:16px;color:var(--vs-muted)}
+#page-verkauf .vs-empty {display:grid;justify-items:center;gap:16px;padding:55px 12px;text-align:center}
+#page-verkauf .vs-empty>svg {width:32px;height:32px;color:var(--accent)}
+#page-verkauf dialog {background:var(--vs-panel);color:var(--text);margin:auto 0 auto auto;height:100dvh;max-height:100dvh;width:min(540px,100%);max-width:100%;border:0;border-left:1px solid var(--vs-rule);overscroll-behavior:contain;box-shadow:-12px 0 50px #0006}
+#page-verkauf dialog::backdrop {background:#000a;backdrop-filter:blur(3px)}
+#page-verkauf header {position:sticky;top:0;z-index:2;padding:14px 22px;background:var(--vs-panel);border-bottom:1px solid var(--vs-rule);flex-wrap:nowrap}
+#page-verkauf header .vs-icon {flex:none}
+#page-verkauf :is(.vs-body,dialog form,#vs-map,#vs-review) {display:grid;gap:15px;grid-template-columns:minmax(0,1fr)}
+#page-verkauf :is(.vs-error,#vs-map,#vs-review):empty {display:none}
+#page-verkauf .vs-body {padding:20px 22px calc(30px + env(safe-area-inset-bottom,0px))}
+#page-verkauf .vs-body .vs-pair {justify-content:space-between}
+#page-verkauf .vs-body .vs-fields {grid-template-columns:repeat(2,minmax(0,1fr))}
+#page-verkauf .vs-body small {font-size:13px}
+#page-verkauf :is(.vs-summary,.vs-preview,.vs-recipient,details) {padding:16px;background:#202021;border:1px solid var(--vs-rule);border-radius:12px}
+#page-verkauf .vs-summary strong {font-size:17px}
+#page-verkauf .vs-facts {display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;color:var(--vs-muted);padding-top:10px;margin-top:6px;border-top:1px solid #383839;font-size:12px}
+#page-verkauf .vs-facts b {display:block;color:var(--text);font-size:13px;font-weight:500}
+#page-verkauf summary {cursor:pointer}
+#page-verkauf details .vs-fields {margin:12px 0}
+#page-verkauf .vs-error {color:#f5c477;overflow-wrap:anywhere}
+#page-verkauf .vs-tokens {gap:6px}
+#page-verkauf .vs-tokens button {font-size:12px;min-height:34px;padding:5px 9px}
+#page-verkauf .vs-preview {white-space:pre-wrap;overflow-wrap:anywhere;background:#211d16;border-color:#4d3d25;line-height:1.55}
+#page-verkauf .vs-recipient svg {color:var(--accent);width:24px;height:24px}
+#page-verkauf .vs-recipient {flex-wrap:nowrap;overflow-wrap:anywhere}
+@container (max-width:880px) {
+  #page-verkauf .vs-detail {grid-template-columns:1fr 1fr 1fr 18px;gap:5px 12px}
+  #page-verkauf .vs-detail .vs-avatar {display:none}
+  #page-verkauf .vs-channel {grid-column:1/3;grid-row:2;justify-content:flex-start}
+  #page-verkauf .vs-metric {padding:14px 12px}
+  #page-verkauf .vs-metric span {font-size:13px;gap:6px}
+  #page-verkauf .vs-tags {grid-row:1/3;grid-column:3}
+  #page-verkauf .vs-detail>svg {grid-column:4;grid-row:1/3}
+}
+@container (max-width:650px) {
+  #page-verkauf .vs-head {margin-bottom:16px}
+  #page-verkauf .vs-head .vs-pair {gap:4px}
+  #page-verkauf .vs-head button {font-size:12px;padding:6px 9px;background:none;border:0}
+  #page-verkauf .vs-head [data-vs="import"] span {display:none}
+  #page-verkauf .vs-metrics {grid-template-columns:repeat(2,1fr);gap:8px}
+  #page-verkauf .vs-metric {padding:13px;gap:8px}
+  #page-verkauf .vs-metric strong {font-size:25px}
+  #page-verkauf .vs-filter {margin:14px 0 6px}
+  #page-verkauf .vs-detail {grid-template-columns:1fr 20px;padding:13px 12px 13px 0;gap:4px 8px}
+  #page-verkauf .vs-name {grid-row:1;grid-column:1}
+  #page-verkauf .vs-name strong {font-size:16px}
+  #page-verkauf .vs-car {grid-column:1/3;grid-row:2;font-size:13px}
+  #page-verkauf .vs-car small {display:inline;margin-left:7px}
+  #page-verkauf .vs-tags {grid-row:3;grid-column:1/3}
+  #page-verkauf .vs-channel {grid-row:4;grid-column:1/3;margin-top:4px}
+  #page-verkauf .vs-detail>svg {grid-row:1;grid-column:2}
+  #page-verkauf .vs-actions {margin:5px 0 10px;gap:4px;padding:0}
+  #page-verkauf .vs-actions .vs-check {padding-left:15px}
+  #page-verkauf .vs-actions .vs-pair {width:100%;display:grid;grid-template-columns:1fr 1fr}
+  #page-verkauf .vs-actions button {padding:6px;gap:6px;font-size:13px}
+  #page-verkauf .vs-tick {align-content:start;padding-top:17px}
+  #page-verkauf .vs-body {padding-left:15px;padding-right:15px}
+  #page-verkauf :is(input:not([type=checkbox]),select,textarea) {font-size:16px;padding:8px}
+  #page-verkauf .vs-search input[type=search] {padding-left:38px;font-size:16px}
+  #page-verkauf .vs-body .vs-fields {grid-template-columns:1fr}
+  #page-verkauf .vs-line .vs-link {font-size:12px;min-height:30px}
+}
   </style>
 </head>
 <body>
@@ -5188,6 +5312,7 @@
     <div class="nav-group-label">Hauptmenu</div>
     <div class="nav-item active" data-page="dashboard"><span class="nav-icon"><svg class="icon-svg" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span> Dashboard</div>
     <div class="nav-item" data-page="kunden"><span class="nav-icon"><svg class="icon-svg" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span> Kunden</div>
+    <div class="nav-item" data-page="verkauf" style="display:none" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="19" height="19"><path d="M3 18 10 11 14 15 21 6M14 6h7v7"/></svg></span> Verkauf</div>
     <div class="nav-item" data-page="fahrzeuge"><span class="nav-icon"><svg class="icon-svg" viewBox="0 0 24 24"><rect x="1" y="3" width="15" height="13" rx="2"/><path d="M16 8h4l3 5v4h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></span> Fahrzeuge</div>
     <div class="nav-item" data-page="auftraege"><span class="nav-icon"><svg class="icon-svg" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span> Auftr&#228;ge</div>
     <div class="nav-item" data-page="reifenlager"><span class="nav-icon"><svg class="icon-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><line x1="12" y1="3" x2="12" y2="8"/><line x1="12" y1="16" x2="12" y2="21"/><line x1="3" y1="12" x2="8" y2="12"/><line x1="16" y1="12" x2="21" y2="12"/></svg></span> Reifenlager</div>
@@ -5284,6 +5409,8 @@
     </div>
 
     <!-- KUNDEN -->
+    <div class="page" id="page-verkauf"></div>
+
     <div class="page" id="page-kunden">
       <div class="stats-grid" style="margin-bottom:16px">
         <div class="stat-card" style="cursor:pointer" onclick="showPage('kunden')">
@@ -5710,6 +5837,7 @@
   <div style="padding:4px 16px 16px">
     <div style="font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--text-muted);font-weight:700;padding:8px 4px 12px">Navigation</div>
     <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:16px">
+      <button class="mehr-item" data-page="verkauf" style="display:none" onclick="mehrGo('verkauf')"><span class="mehr-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" width="19" height="19"><path d="M3 18 10 11 14 15 21 6M14 6h7v7"/></svg></span><span>Verkauf</span></button>
       <button class="mehr-item" onclick="mehrGo('auftraege')">
         <span class="mehr-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/></svg></span>
         <span>Aufträge</span>
@@ -6915,7 +7043,7 @@ function nextId(t){
 // NAVIGATION
 // ============================================================
 
-const PAGE_TITLES={ dashboard:'Kalender', reifenlager:'Reifenlager', kunden:'Kunden', fahrzeuge:'Fahrzeuge', auftraege:'Auftr\u00e4ge', rechnungen:'Rechnungen', mechaniker:'Tagesplanung', team:'Team-Info', mitarbeiter:'Mitarbeiter', lieferanten:'Lieferanten', vorlagen:'Vorlagen', 'fahrzeug-detail':'Fahrzeug Detail', einstellungen:'Einstellungen', debitoren:'' };
+const PAGE_TITLES={ verkauf:'Verkauf', dashboard:'Kalender', reifenlager:'Reifenlager', kunden:'Kunden', fahrzeuge:'Fahrzeuge', auftraege:'Auftr\u00e4ge', rechnungen:'Rechnungen', mechaniker:'Tagesplanung', team:'Team-Info', mitarbeiter:'Mitarbeiter', lieferanten:'Lieferanten', vorlagen:'Vorlagen', 'fahrzeug-detail':'Fahrzeug Detail', einstellungen:'Einstellungen', debitoren:'' };
 const PAGE_ACTIONS={
 
   kunden:    ()=>'<button class="btn btn-primary" id="btn-new-kunde">+ Neuer Kunde</button>',
@@ -8744,8 +8872,673 @@ function initMaengelListeners() {
 // Rechnungs-Filter State (muss vor RENDER_FNS stehen)
 let _reFilter = '';
 
-const RENDER_FNS={ dashboard:renderDashboard, reifenlager:renderReifenlager, kunden:renderKunden, fahrzeuge:renderFahrzeuge, auftraege:renderAuftraege, rechnungen:()=>{ _reFilter=''; renderRechnungen(); }, mechaniker:()=>{ MECHANIC_SESSION.dayOffset=0; renderMechanik(); setTimeout(mechCheckName, 50); }, team:renderTeam, mitarbeiter:renderMitarbeiter, lieferanten:renderLieferanten, vorlagen:renderVorlagen, ersatzwagen:renderErsatzwagen, einstellungen:renderEinstellungen, debitoren:()=>{ renderDebitoren._filter='alle'; renderDebitoren(); setTimeout(()=>{ const s=el('search-debitoren'); if(s) s.addEventListener('input',renderDebitoren); },100); } };
+const RENDER_FNS={ verkauf:()=>ahSales.open(), dashboard:renderDashboard, reifenlager:renderReifenlager, kunden:renderKunden, fahrzeuge:renderFahrzeuge, auftraege:renderAuftraege, rechnungen:()=>{ _reFilter=''; renderRechnungen(); }, mechaniker:()=>{ MECHANIC_SESSION.dayOffset=0; renderMechanik(); setTimeout(mechCheckName, 50); }, team:renderTeam, mitarbeiter:renderMitarbeiter, lieferanten:renderLieferanten, vorlagen:renderVorlagen, ersatzwagen:renderErsatzwagen, einstellungen:renderEinstellungen, debitoren:()=>{ renderDebitoren._filter='alle'; renderDebitoren(); setTimeout(()=>{ const s=el('search-debitoren'); if(s) s.addEventListener('input',renderDebitoren); },100); } };
 
+
+// ============================================================
+// SECTION: VERKAUF – isolierte Kundenansicht und persönliche Entwürfe
+const ahSales = (() => {
+  'use strict';
+  const root = el('page-verkauf');
+  const $ = s => root.querySelector(s);
+  const labels = {wa:'WhatsApp', mail:'E-Mail'};
+  const channels = Object.keys(labels);
+  const fmt = n => Number(n).toLocaleString('de-CH');
+  const norm = x => String(x??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+  const compact = a => a.filter(Boolean).join(' ');
+  const displayDate = s => s ? s.slice(0,10).split('-').reverse().join('.') : '–';
+  function date(s) {
+    const t=String(s||'').trim().replace(/^(\d{4}-\d\d-\d\d)T.*$/,'$1');
+    const a=t.match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})$/);
+    const d=a?[a[3],a[2].padStart(2,'0'),a[1].padStart(2,'0')].join('-'):t;
+    if(!/^\d{4}-\d\d-\d\d$/.test(d)||!Number.isFinite(Date.parse(d))) return '';
+    return new Date(d).toISOString().slice(0,10)===d ? d : '';
+  }
+  function number(s) {
+    const x=String(s??'').replace(/\s|['’]|CHF|km/gi,'')
+      .replace(/\.(?=\d{3}(?:[.,]|$))/g,'').replace(',','.');
+    return /^\d+(\.\d+)?$/.test(x) && Number.isFinite(+x) ? +x : null;
+  }
+  function mobile(s) {
+    let v=String(s||'').trim().replace(/[\s.()-]/g,'').replace(/^00/,'+');
+    if(/^0?7[5-9]\d{7}$/.test(v)) v='+41'+v.replace(/^0/,'');
+    if(/^417[5-9]\d{7}$/.test(v)) v='+'+v;
+    if(v.startsWith('+41')) return /^\+417[5-9]\d{7}$/.test(v)?v.slice(1):'';
+    return /^\+[1-9]\d{7,14}$/.test(v)?v.slice(1):'';
+  }
+  function email(s) {
+    const v=String(s||'').trim().toLowerCase();
+    return /^[a-z0-9._+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(v)?v:'';
+  }
+  function contact(c) {return {wa:mobile(c.mobile),mail:email(c.email)};}
+  const canSell = () => CURRENT_PROFILE?.rolle==='admin' && AH_SYNC.phase==='ready' &&
+    AH_SYNC.garage===String(CURRENT_PROFILE.garage_id) && AH_SYNC.actor===CURRENT_USER?.id;
+  let data={}, rows=[], visible=[], selection=new Set(), segment='all', page=0, seq=0;
+  let campaign=null, importing=null, editing=null, loaded=false;
+  const batch=35;
+  function nav() {
+    document.querySelectorAll('[data-page="verkauf"]').forEach(b=>b.style.display=canSell()?'':'none');
+  }
+  function leave() {
+    seq++; loaded=false;
+    $('dialog[open]')?.close();
+    root.replaceChildren(); data={}; rows=[]; visible=[]; selection.clear();
+    campaign=null; editing=null; importing=null; segment='all'; page=0;
+  }
+  function reset() {
+    leave();
+    document.querySelectorAll('[data-page="verkauf"]').forEach(b=>b.style.display='none');
+    if(root.classList.contains('active')) showPage('dashboard');
+  }
+  function problem(err) {
+    if(/AH_SALES_CONFLICT/.test(err?.message)) return 'Auf einem anderen Gerät geändert. Bitte neu laden und nochmals prüfen.';
+    if(/PGRST202|42883/.test(err?.code)||/find the function/.test(err?.message)) return 'Die Datenbank für den Verkauf ist noch nicht eingerichtet. Bitte die Migration «sales» installieren.';
+    return 'Verkaufsdaten sind nicht verfügbar. Bitte Zugang und Verbindung prüfen.';
+  }
+  async function save(key,rev,doc) {
+    const token=seq;
+    const result=await ahSyncRpc('ah_sales_save',{p_key:key,p_rev:rev,p_data:doc});
+    if(token!==seq||!canSell()) throw Error('AH_SESSION_CHANGED');
+    data[key]=result;
+    rebuild();
+  }
+  // Aus abgeschlossenen Reparaturen und noch offenen Arbeiten getrennte Signale ableiten.
+  function jobs(day) {
+    const result=new Map();
+    const start=String(+day.slice(0,4)-2)+day.slice(4);
+    for(const a of db.auftraege||[]) {
+      if(!a.kundeId||!a.fahrzeugId||a.geloescht||a.auftragstyp==='intern'||a.status==='storniert') continue;
+      const k=a.kundeId+'/'+a.fahrzeugId;
+      if(!result.has(k)) result.set(k,{count:0,cost:0,next:0,last:'',mfk:''});
+      const j=result.get(k), dt=date(a.datum);
+      const parts=[...(a.positionen||[]),...(a.material||[]),...(a.diverses||[])];
+      const repair=a.reparatur===true||/reparatur|reparier|instandsetz|erneuer|ersetz|undicht|defekt|austausch|bremsbel[aä]ge|bremsscheiben|bremsen (vorne|hinten|va|ha)/i.test([a.beschreibung,...parts.map(p=>p.beschreibung)].join(' '));
+      const amount=parts.some(p=>p.zwischensumme!=null)
+        ? parts.reduce((s,p)=>s+(Number(p.zwischensumme)||0),0) : number(a.kosten)||0;
+      if(['erledigt','fakturiert','fertig'].includes(a.status)) {
+        if(dt && dt<=day && dt>j.last) j.last=dt;
+        if(repair && dt>=start && dt<=day) {j.count++; j.cost+=amount;}
+      } else if(['geplant','offen','in_arbeit','offerte'].includes(a.status)) {
+        const mfk=date(a.mfkDatum);
+        if(mfk && (!j.mfk||mfk<j.mfk)) j.mfk=mfk;
+        if(repair && (!dt||dt>=isoDate(-90))) j.next=Math.max(j.next,amount);
+      }
+    }
+    return result;
+  }
+  function buildRows(store) {
+    const day=isoDate(0), soon=isoDate(60), hist=jobs(day);
+    const limit=String(+day.slice(0,4)-12)+day.slice(4);
+    const source=new Map(), suppressed={wa:new Set(),mail:new Set()};
+    for(const {data:p} of Object.values(store)) {
+      for(const ch of channels) if(p[ch]?.state==='stop') suppressed[ch].add(p[ch].dest);
+    }
+    for(const k of db.kunden) if(!k.geloescht && k.status!=='inaktiv') source.set('a:'+k.id,{k,cars:[]});
+    let details={};
+    try { details=JSON.parse(localStorage.getItem(FZ_DETAIL_STORAGE)||'{}')||{}; } catch {}
+    for(const f of db.fahrzeuge) {
+      if(f.status==='inaktiv'||f.geloescht) continue;
+      const customer=source.get('a:'+f.kundeId);
+      if(!customer) continue;
+      const j=hist.get(f.kundeId+'/'+f.id)||{};
+      customer.cars.push({...f,...j,mfk:j.mfk||date(f.naechsteMfk)||date(details[f.id]?.naechsteMfk)});
+    }
+    for(const f of store.filaks?.data.rows||[]) {
+      const key='f:'+f.kid;
+      if(!source.has(key)) source.set(key,{k:f,cars:[]});
+      source.get(key).cars.push(f);
+    }
+    const out=[];
+    for(const [key,{k,cars}] of source) {
+      const p=store[key]?.data||{}, dest=contact(k);
+      const name=k.firma||compact([k.vorname,k.nachname])||'Kunde '+key.slice(2);
+      const ok={};
+      for(const ch of channels) ok[ch]=!!(dest[ch]&&p[ch]?.state==='ok'&&p[ch].dest===dest[ch]&&!suppressed[ch].has(dest[ch]));
+      for(const f of cars.length?cars:[{}]) {
+        const vkey='v:'+String(f.id||0), manual=p.cars?.[vkey]||{};
+        const car=compact([f.marke,f.modell]), km=number(f.km);
+        const ez=date(f.erstzulassung)||(/^\d{4}$/.test(f.erstzulassung)?f.erstzulassung:'');
+        const old=!!ez && (ez.length===4?ez<limit.slice(0,4):ez<limit);
+        const high=km>180000, due=!!f.mfk&&f.mfk<=soon;
+        const major=manual.major??(f.next>=1500), repeated=manual.repeated??(f.count>=2);
+        const signals={wish:!!p.wish,major,repeated,due,high,old};
+        const rank=(p.wish?16:0)+(major?8:0)+(repeated?4:0)+(due?2:0)+Number(high)+Number(old);
+        const last=p.log?.[0];
+        const search=norm([name,car,k.ort,k.plz,f.kennzeichen,p.model,key.slice(2)].join(' '));
+        out.push({key,k,f,vkey,car,name,km,ez,p,dest,ok,signals,rank,last,search});
+      }
+    }
+    return out.sort((a,b)=>b.rank-a.rank||a.name.localeCompare(b.name,'de-CH'));
+  }
+  const signalNames={wish:'Kaufwunsch',major:'Grosse Reparatur',repeated:'Wiederholte Reparaturen',due:'MFK fällig',high:'Über 180’000 km',old:'Über 12 Jahre'};
+  function distinct(list) {
+    const set=new Set();
+    return list.filter(r=>!set.has(r.key)&&set.add(r.key));
+  }
+  const groups=[
+    ['all','Kunden','users',()=>true], ['wish','Kaufwunsch','star',r=>r.p.wish],
+    ['repair','Reparaturen','tool',r=>r.signals.major||r.signals.repeated],
+    ['due','MFK bis 60 Tage','calendar',r=>r.signals.due]
+  ];
+  function matches(r,q) {
+    const {f,p}=r;
+    return q.text.every(t=>r.search.includes(t))
+      && q.signals.every(s=>r.signals[s])
+      && (!q.minKm||(r.km!=null&&r.km>=+q.minKm))
+      && (!q.year||(r.ez&&+r.ez.slice(0,4)<=+q.year))
+      && (!q.days||(f.mfk&&f.mfk<=isoDate(+q.days)))
+      && (!q.minCost||f.cost>=+q.minCost)
+      && (!q.visit||(f.last&&f.last<=isoDate(-Number(q.visit))))
+      && (!q.wanted||norm(p.model).includes(norm(q.wanted)))
+      && (!q.budget||(p.budget&&+p.budget>=+q.budget))
+      && (!q.gear||p.gear===q.gear)
+      && (!q.by||(p.by&&p.by<=q.by))
+      && (!q.trade||p.trade)
+      && (!q.origin||r.key.startsWith(q.origin))
+      && (!q.channel||(q.channel==='none'?!r.ok.wa&&!r.ok.mail:r.ok[q.channel]))
+      && (!q.quiet||!r.last||r.last.at.slice(0,10)<isoDate(-Number(q.quiet)));
+  }
+  const paths={
+    users:'M15 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M12 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0 M16 4a3.5 3.5 0 0 1 0 7 M17 15a5 5 0 0 1 5 5',
+    star:'m12 3 2.9 5.9 6.5 1-4.7 4.6 1.1 6.4-5.8-3-5.8 3 1.1-6.4-4.7-4.6 6.5-1z',
+    tool:'M21 7a6 6 0 0 1-8 7l-7 7a2.2 2.2 0 0 1-3-3l7-7a6 6 0 0 1 7-8l-4 4 4 4z',
+    calendar:'M4 5h16v16H4z M4 10h16 M8 3v4 M16 3v4 M8 15h3',
+    upload:'M12 16V3M7 8l5-5 5 5M4 15v5h16v-5', search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6',
+    sliders:'M3 7h4m5 0h9M3 17h10m5 0h3M7 5h5v4H7zM13 15h5v4h-5z',
+    mail:'M3 5h18v14H3z M3 6l9 7 9-7', wa:'M3 21l1.3-4.7A9 9 0 1 1 8 20z M8 8c0 4 4 8 8 8l1-2-3-1-1 1-3-3 1-1-1-3z',
+    next:'M9 5l7 7-7 7',close:'M6 6l12 12M6 18 18 6',send:'M3 11 21 3l-7 18-3-8-8-2zM11 13 21 3',
+    refresh:'M20 10a8 8 0 1 0-1 7 M20 4v6h-6'
+  };
+  const icon=n=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[n]}"/></svg>`;
+  const options=(map,value='')=>Object.entries(map).map(([v,t])=>`<option value="${esc(v)}" ${v===value?'selected':''}>${esc(t)}</option>`).join('');
+  const select=(name,title,map,v='')=>`<label>${title}<select name="${name}">${options(map,v)}</select></label>`;
+  const field=(name,title,v='',attr='')=>`<label>${title}<input name="${name}" value="${esc(v)}" ${attr}></label>`;
+  const check=(name,title,on=false)=>`<label class="vs-check"><input type="checkbox" name="${name}" ${on?'checked':''}>${title}</label>`;
+  const btn=(a,txt,cls='',attr='')=>`<button type="button" data-vs="${a}" class="${cls}" ${attr}>${txt}</button>`;
+  const gear={'':'Beliebig',auto:'Automatik',manual:'Handschaltung'};
+  const amount='type="number" min="0" max="9999999" inputmode="numeric"';
+  function layout() {
+    root.innerHTML=`<div class="vs-head">
+      <h1>Verkaufschancen</h1><div class="vs-pair">${btn('reload',icon('refresh'),'vs-icon','aria-label="Neu laden" title="Neu laden"')}
+      ${btn('import',icon('upload')+' FILAKS<span> importieren</span>')}</div></div>
+      <div class="vs-metrics"></div>
+      <form class="vs-filter" autocomplete="off">
+        <div class="vs-line"><label class="vs-search">${icon('search')}<input type="search" name="query" aria-label="Kunden suchen" placeholder="Name, Auto oder Ort …"></label>
+        ${btn('filters',icon('sliders')+' Filter <b></b>','','aria-expanded="false" aria-controls="vs-options"')}
+        ${btn('clear','Zurücksetzen','vs-link')}</div>
+        <div id="vs-options" hidden>
+          <div class="vs-checks">${Object.entries(signalNames).map(([k,n])=>check(k,n)).join('')}</div>
+          <div class="vs-fields">
+            ${field('year','Erstzulassung bis','','type="number" min="1900" max="2100" placeholder="Jahr"')}
+            ${field('minKm','Kilometer ab','',amount)}
+            ${select('days','MFK fällig',{'':'Alle','0':'Heute oder überfällig','30':'Bis 30 Tage','60':'Bis 60 Tage','90':'Bis 90 Tage','180':'Bis 180 Tage'})}
+            ${field('minCost','Reparaturen in 24 Monaten ab CHF','',amount)}
+            ${select('visit','Letzter Besuch vor',{'':'Beliebig','180':'Mind. 180 Tagen','365':'Mind. 365 Tagen','730':'Mind. 730 Tagen'})}
+            ${select('origin','Datenquelle',{'':'Alle','a:':'Autohelfer','f:':'FILAKS PLUS'})}
+            ${field('wanted','Wunschfahrzeug','','placeholder="z. B. Yaris"')}
+            ${select('gear','Gewünschtes Getriebe',gear)}
+            ${field('budget','Kundenbudget ab CHF','',amount)}
+            ${field('by','Kauf geplant bis','','type="date"')}
+            ${select('channel','Werbefreigabe',{'':'Alle',...labels,none:'Kein freier Kanal'})}
+            ${select('quiet','Keine Werbung seit',{'':'Beliebig','30':'30 Tagen','90':'90 Tagen','180':'180 Tagen'})}
+          </div>${check('trade','Mit Eintausch')}
+          <small>Alle gewählten Bedingungen gelten zusammen. MFK inkl. überfälliger Termine. Reparaturen werden aus Auftragstexten geschätzt oder im Profil erfasst.</small>
+        </div>
+      </form>
+      <div class="vs-actions"><label class="vs-check"><input type="checkbox" id="vs-all" aria-label="Alle Treffer auswählen"><strong aria-live="polite" id="vs-count"></strong></label>
+      <div class="vs-pair">${btn('wa',icon('wa')+' WhatsApp <b></b>','vs-main')}${btn('mail',icon('mail')+' E-Mail <b></b>')}</div></div>
+      <div class="vs-list"></div><div class="vs-pages"></div>
+      <dialog aria-labelledby="vs-title"></dialog>`;
+    const form=$('form');
+    form.onsubmit=e=>e.preventDefault();
+    form.oninput=()=>{page=0;selection.clear();filter();};
+    $('#vs-all').onchange=e=>{selection=new Set(e.target.checked?visible.map(r=>r.key):[]); list();};
+    $('dialog').onclose=e=>{
+      if(e.target.isConnected&&!e.target.open) {campaign=editing=importing=null;e.target.replaceChildren();}
+    };
+  }
+  function rebuild() {
+    rows=buildRows(data);
+    $('.vs-metrics').innerHTML=groups.map(([id,name,ic,match])=>
+      btn('segment',`<span>${icon(ic)}${name}</span><strong>${fmt(distinct(rows.filter(match)).length)}</strong>`,'vs-metric',`data-id="${id}" aria-pressed="${id===segment}"`)).join('');
+    filter();
+  }
+  function filter() {
+    const q=Object.fromEntries(new FormData($('form.vs-filter')));
+    q.text=norm(q.query).split(/\s+/).filter(Boolean);
+    q.signals=Object.keys(signalNames).filter(s=>q[s]);
+    const count=Object.entries(q).filter(([key,value])=>!['query','text','signals'].includes(key)&&value).length;
+    $('[data-vs="filters"] b').textContent=count||'';
+    $('[data-vs="clear"]').hidden=!(count||q.text.length||segment!=='all');
+    const rule=groups.find(g=>g[0]===segment)[3];
+    visible=distinct(rows.filter(r=>rule(r)&&matches(r,q)));
+    const ids=new Set(visible.map(r=>r.key));
+    for(const k of selection) if(!ids.has(k)) selection.delete(k);
+    list();
+  }
+  function selected(ch) {
+    const seen=new Set();
+    return visible.filter(r=>selection.has(r.key)&&r.ok[ch]&&!seen.has(r.dest[ch])&&seen.add(r.dest[ch]));
+  }
+  function actions() {
+    const all=$('#vs-all');
+    all.checked=visible.length>0&&selection.size===visible.length;
+    all.indeterminate=selection.size>0&&!all.checked;
+    all.disabled=!visible.length;
+    $('#vs-count').textContent=selection.size?fmt(selection.size)+' ausgewählt':fmt(visible.length)+' Treffer';
+    for(const ch of channels) {
+      const n=selected(ch).length, b=$('[data-vs="'+ch+'"]');
+      b.disabled=!n;
+      b.querySelector('b').textContent=selection.size?'('+n+')':'';
+      b.title='Nur freigegebene, eindeutige Empfänger';
+    }
+  }
+  function carInfo(r) {
+    return [r.ez?.slice(0,4),r.km!=null?fmt(r.km)+' km':'',r.f.kennzeichen].filter(Boolean).join(' · ');
+  }
+  function list() {
+    page=Math.max(0,Math.min(page,Math.ceil(visible.length/batch)-1));
+    const current=visible.slice(page*batch,(page+1)*batch);
+    $('.vs-list').innerHTML=current.map(r=>{
+      const reasons=Object.keys(signalNames).filter(s=>r.signals[s]);
+      const tag=s=>s==='wish'?r.p.model||'Kaufwunsch':s==='due'?'MFK '+displayDate(r.f.mfk):signalNames[s];
+      const initials=r.name.split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase();
+      return `<div class="vs-row" data-key="${esc(r.key)}">
+        <label class="vs-tick"><input type="checkbox" aria-label="${esc(r.name)} auswählen" ${selection.has(r.key)?'checked':''}></label>
+        <button type="button" data-vs="profile" class="vs-detail">
+        <span class="vs-avatar">${esc(initials)}</span>
+        <span class="vs-name"><strong>${esc(r.name)}</strong><small>${esc([r.k.ort,r.key.startsWith('f:')?'FILAKS':'',r.last?'Kontakt '+displayDate(r.last.at):''].filter(Boolean).join(' · ')||'Profil öffnen')}</small></span>
+        <span class="vs-car"><strong>${esc(r.car||'Ohne Fahrzeug')}</strong><small>${esc(carInfo(r))}</small></span>
+        <span class="vs-tags">${reasons.slice(0,2).map(s=>`<span class="vs-tag ${s==='wish'?'vs-gold':''}">${esc(tag(s))}</span>`).join('')}${reasons.length>2?' +'+(reasons.length-2):''}</span>
+        <span class="vs-channel">${channels.filter(ch=>r.ok[ch]).map(ch=>`<span title="${labels[ch]} freigegeben" aria-label="${labels[ch]} freigegeben">${icon(ch)}</span>`).join('')||'<small>Keine Freigabe</small>'}</span>
+        ${icon('next')}</button></div>`;
+    }).join('') || `<div class="vs-empty">${icon('search')}<h2>${rows.length?'Keine passenden Kunden':'Noch keine Kunden'}</h2>${rows.length?btn('clear','Filter zurücksetzen'):btn('import','CSV aus FILAKS PLUS laden')}</div>`;
+    $('.vs-pages').innerHTML=visible.length>batch?btn('prev','Zurück','',page?'':'disabled')+` Seite ${page+1} von ${Math.ceil(visible.length/batch)} `+btn('next','Weiter','',(page+1)*batch<visible.length?'':'disabled'):'';
+    actions();
+  }
+  function modal(title,html) {
+    const d=$('dialog');
+    d.innerHTML=`<header><h2 id="vs-title">${esc(title)}</h2>${btn('close',icon('close'),'vs-icon','aria-label="Schliessen"')}</header>
+      <div class="vs-body">${html}<p role="alert" class="vs-error"></p></div>`;
+    if(!d.open) d.showModal();
+    d.scrollTop=0;
+  }
+  function warn(msg) {
+    const e=$('.vs-error');
+    if(e) {e.textContent=msg;e.scrollIntoView({block:'nearest'});}
+  }
+  function profile(r) {
+    const {p,f,key}=r;
+    editing={r,rev:data[key]?.rev||0};
+    const others=rows.filter(o=>o.key===key);
+    const flags=p.cars?.[r.vkey]||{};
+    const prefs=channels.map(ch=>{
+      const entry=p[ch], addr=r.dest[ch], active=entry?.state==='stop'?'stop':r.ok[ch]?'ok':'';
+      const address=addr?(ch==='wa'?'+':'')+addr:'Keine gültige Adresse';
+      return `<div>${select(ch,labels[ch],{'':'Keine Freigabe',...(addr?{ok:'Einwilligung liegt vor'}:{}),stop:'Abgemeldet'},active)}
+        <small>${esc(address)}</small>${entry?.at?`<small>${displayDate(entry.at)} · ${esc(entry.source||'Profil')}</small>`:''}</div>`;
+    }).join('');
+    const manual=(id,title,auto)=>select(id,title,{'':'Automatisch · '+(auto?'Ja':'Nein'),yes:'Ja',no:'Nein'},flags[id]==null?'':flags[id]?'yes':'no');
+    modal(r.name,`<form class="vs-profile" autocomplete="off">
+      <div class="vs-summary">${others.length>1?select('car','Aktuelles Fahrzeug',Object.fromEntries(others.map(o=>[o.vkey,o.car+' · '+carInfo(o)])),r.vkey)
+      :`<strong>${esc(r.car||'Kein Fahrzeug')}</strong><small>${esc(carInfo(r))}</small>`}
+      <div class="vs-facts"><span>Letzter Besuch<b>${displayDate(f.last)}</b></span><span>MFK<b>${displayDate(f.mfk)}</b></span>
+      <span>Reparaturen · 24 M.<b>${f.count!=null?fmt(f.count)+'×':'–'} · ${f.cost!=null?'CHF '+fmt(f.cost):'–'}</b></span></div></div>
+      <h3>Interesse</h3>${check('wish','Fahrzeugwechsel ausdrücklich gewünscht',p.wish)}
+      <div class="vs-fields">${field('model','Wunschfahrzeug',p.model,'maxlength="100" placeholder="z. B. Toyota Yaris"')}
+        ${field('budget','Budget in CHF',p.budget,amount)}
+        ${select('gear','Getriebe',gear,p.gear)}${field('by','Kauf geplant bis',p.by,'type="date"')}
+        ${field('trade','Eintauschfahrzeug',p.trade,'maxlength="120" placeholder="Optional"')}
+        ${select('tone','Ansprache',{'sie':'Sie','du':'Du'},p.tone)}
+      </div>
+      ${f.id?`<details><summary>Reparaturen prüfen</summary><div class="vs-fields">
+        ${manual('major','Grosse Reparatur offen',f.next>=1500)}${manual('repeated','Wiederholte Reparaturen',f.count>=2)}</div>
+        <small>Offene Reparatur ab CHF 1’500 oder mindestens zwei abgeschlossene Reparaturen in 24 Monaten. Autohelfer schätzt dies aus Auftragstexten und Beträgen exkl. MWST. Bei Bedarf hier anpassen.</small></details>`:''}
+      <h3>Werbefreigaben</h3><div class="vs-fields">${prefs}</div>
+      ${field('source','Nachweis bei neuer Einwilligung','','maxlength="140" placeholder="z. B. am 14.12.2026 am Empfang bestätigt"')}
+      <small>Nur mit ausdrücklicher Zustimmung für den jeweiligen Kanal freigeben. Bei einer STOP-Antwort «Abgemeldet» wählen.</small>
+      <div class="vs-pair">${btn('block','Beide Kanäle sperren','vs-link')}
+      <button type="submit" class="vs-main">Profil speichern</button></div></form>
+      ${channels.some(ch=>r.ok[ch])?`<div class="vs-pair">${channels.filter(ch=>r.ok[ch]).map(ch=>btn('one-'+ch,icon(ch)+' '+labels[ch])).join('')}</div>`:''}
+      ${p.log?.length?`<h3>Bestätigte Kontakte</h3>${p.log.slice(0,5).map(l=>`<small>${displayDate(l.at)} · ${esc(labels[l.ch])} · ${esc(l.topic)}</small>`).join('')}`:''}`);
+    const form=$('.vs-profile');
+    if(form.elements.car) form.elements.car.onchange=()=>{
+      const next=others.find(o=>o.vkey===form.elements.car.value);
+      if(editing.dirty&&!confirm('Ungespeicherte Änderungen verwerfen?')) {form.elements.car.value=r.vkey;return;}
+      profile(next);
+    };
+    form.oninput=e=>{if(e.target.name!=='car') editing.dirty=true;};
+    form.onsubmit=e=>{e.preventDefault();void storeProfile(form);};
+  }
+  async function storeProfile(form) {
+    const {r,rev}=editing, q=Object.fromEntries(new FormData(form));
+    const p={...r.p,model:q.model.trim(),budget:q.budget,by:q.by,gear:q.gear,trade:q.trade.trim(),tone:q.tone,wish:!!q.wish};
+    const at=new Date().toISOString();
+    for(const ch of channels) {
+      const state=q[ch], prev=p[ch];
+      if(state==='ok'&&!r.ok[ch]&&!q.source.trim()) return warn('Bitte den Nachweis der Einwilligung angeben.');
+      if(prev?.state==='stop' && !state) return warn('Eine Abmeldung bleibt bis zur erneuten Einwilligung bestehen.');
+      if((state==='ok'&&!r.ok[ch]) || state!==(prev?.state||'')) {
+        p[ch]={state,dest:r.dest[ch],at,source:state==='ok'?q.source.trim():state==='stop'?'Abgemeldet':'Keine Freigabe'};
+      }
+    }
+    if(r.f.id) {
+      const flags={};
+      for(const name of ['major','repeated']) if(q[name]) flags[name]=q[name]==='yes';
+      p.cars={...p.cars,[r.vkey]:flags};
+    }
+    const b=form.querySelector('[type=submit]');
+    b.disabled=true;
+    const current=editing;
+    try {
+      await save(r.key,rev,p);
+      if(editing===current) {$('dialog').close();showToast('Verkaufsprofil gespeichert','green');}
+    } catch(err) {if(editing===current) warn(problem(err));}
+    finally {b.disabled=false;}
+  }
+  const templates={
+    offer:['Fahrzeug anbieten','Eine Occasion für {Name}','{Anrede}\n\nWir haben gerade {Angebot} im Verkauf. {Frage} Gerne reserviere ich einen Termin für eine unverbindliche Probefahrt.'],
+    search:['Suchwunsch aufnehmen','Fahrzeugwechsel bei {Garage}','{Anrede}\n\nIst ein Fahrzeugwechsel in nächster Zeit ein Thema? Gerne halte ich bei unseren Occasionen nach einem passenden Auto Ausschau. Welche Modelle und welches Budget kommen infrage?'],
+    trade:['Eintausch anbieten','Eintausch bei {Garage}','{Anrede}\n\nWir suchen gepflegte Occasionen aus der Region. Falls ein Wechsel infrage kommt, schätze ich den Eintauschwert von {Fahrzeug} gerne unverbindlich ein.'],
+    free:['Eigener Text','Grüsse von {Garage}','{Anrede}\n\n']
+  };
+  function compose(ch,recipients) {
+    if(!recipients.length) return;
+    campaign={ch,recipients,i:0,opened:false,template:'offer',subject:templates.offer[1],body:templates.offer[2],offer:'',seen:new Set()};
+    editing=null;
+    draft();
+  }
+  function draft() {
+    const c=campaign,r=c.recipients[c.i];
+    c.opened=false; c.personal=null;
+    modal(labels[c.ch]+' · '+(c.i+1)+' von '+c.recipients.length,`<div class="vs-recipient">${icon(c.ch)}<div><strong>${esc(r.name)}</strong>
+      <small>${esc((c.ch==='wa'?'+':'')+r.dest[c.ch])} · ${esc(r.car||'Ohne Fahrzeug')}</small></div></div>
+      ${r.last?`<small>Letzter bestätigter Kontakt am ${displayDate(r.last.at)} via ${esc(labels[r.last.ch])}</small>`:''}
+      <form class="vs-compose" autocomplete="off">
+        ${select('template','Textvorlage',Object.fromEntries(Object.entries(templates).map(([k,v])=>[k,v[0]])),c.template)}
+        ${field('offer','Angebot für alle Empfänger',c.offer,'maxlength="260" placeholder="z. B. einen Toyota Yaris Hybrid für CHF 15’500"')}
+        ${c.ch==='mail'?field('subject','Betreff',c.subject,'maxlength="140"'):''}
+        <label>Text für die Auswahl<textarea name="body" rows="5" maxlength="1100">${esc(c.body)}</textarea></label>
+        <div class="vs-tokens">${['Anrede','Vorname','Fahrzeug','Wunsch','Angebot','Garage'].map(t=>btn('token','+ '+t,'',`data-token="${t}"`)).join('')}</div>
+      </form>
+      <div class="vs-pair"><h3>Persönliche Vorschau</h3>${btn('personal','Nur hier anpassen','vs-link')}</div>
+      <label id="vs-personal" hidden>Eigener Text nur für ${esc(r.name)}<textarea rows="6" maxlength="1100"></textarea></label>
+      <div class="vs-preview"></div>
+      <small>Ein Empfänger pro Entwurf. In ${c.ch==='wa'?'WhatsApp':'der E-Mail-App'} prüfen und selbst senden. Die Vorlage bleibt für die nächste Person erhalten.</small>
+      <div class="vs-pair">${btn('skip','Überspringen','vs-link')}${btn('launch',icon('send')+' '+labels[c.ch]+' öffnen','vs-main')}</div>
+      ${btn('sent','Als gesendet bestätigen und weiter','vs-main','hidden')}`);
+    const form=$('.vs-compose');
+    form.onsubmit=e=>e.preventDefault();
+    form.oninput=e=>{
+      if(e.target.name==='template') {
+        const t=templates[e.target.value];
+        form.elements.body.value=t[2];
+        if(form.elements.subject) form.elements.subject.value=t[1];
+      }
+      updatePreview();
+    };
+    $('#vs-personal textarea').oninput=e=>{c.personal=e.target.value;updatePreview();};
+    updatePreview();
+  }
+  function updatePreview() {
+    const c=campaign,r=c.recipients[c.i], form=$('.vs-compose');
+    Object.assign(c,Object.fromEntries(new FormData(form)));
+    const du=r.p.tone==='du'&&r.k.vorname&&!r.k.firma;
+    const values={Anrede:du?'Hallo '+r.k.vorname:r.k.firma?'Guten Tag':'Grüezi '+r.name,Name:r.name,Vorname:r.k.vorname,Fahrzeug:r.car,
+      Wunsch:r.p.model,Angebot:c.offer.trim(),Garage:GARAGE.name,Frage:du?'Wäre das etwas für dich?':'Wäre das etwas für Sie?'};
+    const fill=t=>t.replace(/\{([^{}]+)\}/g,(m,k)=>Object.hasOwn(values,k)&&values[k]?values[k]:m).trim();
+    const sign=compact([CURRENT_PROFILE.vorname,CURRENT_PROFILE.nachname]);
+    c.title=c.ch==='mail'?fill(c.subject).replace(/[\r\n]/g,' '):templates[c.template][0];
+    c.rendered=c.personal===null?fill(c.body):c.personal.trim();
+    c.message=c.rendered+'\n\nFreundliche Grüsse\n'+[sign,GARAGE.name,GARAGE.email].filter(Boolean).join('\n')+'\n\nKeine weiteren Angebote? Antwort mit STOP genügt.';
+    const failed=!c.rendered||c.rendered===values.Anrede||!c.title||/[{}]/.test(c.message+c.title);
+    $('.vs-preview').textContent=(c.ch==='mail'?c.title+'\n\n':'')+c.message;
+    const needsOffer=c.body.includes('{Angebot}')||(c.ch==='mail'&&c.subject.includes('{Angebot}'));
+    form.elements.offer.parentElement.hidden=!needsOffer;
+    $('[data-vs="launch"]').disabled=failed;
+    $('[data-vs="sent"]').hidden=true;c.opened=false;
+    $('.vs-error').textContent=failed?'Text und Betreff ergänzen und alle Platzhalter ausfüllen.':'';
+  }
+  function advance() {
+    const c=campaign;
+    if(++c.i>=c.recipients.length) {
+      $('dialog').close();
+      selection.clear();list();
+      if(c.seen.size) showToast(fmt(c.seen.size)+' Kontakte bestätigt','green');
+    } else draft();
+  }
+  async function launch() {
+    const c=campaign, r=c.recipients[c.i], dest=r.dest[c.ch], button=$('[data-vs="launch"]');
+    if(button.disabled||c.busy||!r.ok[c.ch]||!dest) return;
+    const expected=c.message, title=c.title;
+    c.busy=true; button.disabled=true;
+    let popup;
+    try {
+      if(c.ch==='wa') popup=window.open('about:blank','_blank');
+      if(popup) popup.opener=null;
+      if(c.ch==='wa'&&!popup) return warn('Bitte Pop-ups für Autohelfer erlauben und nochmals öffnen.');
+      // Nochmals serverseitige Abmeldungen und den aktuellen Empfänger prüfen.
+      await ahSyncRefresh();
+      const latest=await ahSyncRpc('ah_sales_read');
+      if(!canSell()||campaign!==c||!$('dialog')?.open||c.recipients[c.i]!==r||expected!==c.message||title!==c.title||
+          AH_SYNC.error||AH_SYNC.conflict||AH_SYNC.outbox.length) throw Error('stale');
+      const fresh=buildRows(latest).find(o=>o.key===r.key&&o.vkey===r.vkey);
+      if(!fresh?.ok[c.ch]||fresh.dest[c.ch]!==dest||fresh.name!==r.name||fresh.car!==r.car||
+          fresh.k.vorname!==r.k.vorname||fresh.k.firma!==r.k.firma||
+          latest[r.key]?.rev!==data[r.key]?.rev||c.seen.has(dest)) throw Error('stale');
+      const body=encodeURIComponent(expected);
+      if(c.ch==='wa') popup.location.replace('https://wa.me/'+dest+'?text='+body);
+      else window.location.href='mailto:'+dest+'?subject='+encodeURIComponent(title)+'&body='+body;
+      c.opened=true;
+      $('[data-vs="sent"]').hidden=false;
+      $('.vs-error').textContent='';
+    } catch {
+      popup?.close();
+      if(campaign===c) warn('Empfänger oder Freigabe nicht bestätigt. Bitte neu laden und Verbindung sowie Profil prüfen.');
+    } finally {c.busy=false;if(campaign===c&&c.message===expected&&c.title===title) button.disabled=false;}
+  }
+  async function sent() {
+    const c=campaign,r=c.recipients[c.i];
+    if(!c.opened||c.busy) return;
+    c.busy=true;
+    const log=[{ch:c.ch,at:new Date().toISOString(),topic:templates[c.template][0]},...(r.p.log||[])].slice(0,30);
+    try {
+      const rev=data[r.key]?.rev||0;
+      await save(r.key,rev,{...r.p,log});
+      if(campaign!==c) return;
+      c.seen.add(r.dest[c.ch]);selection.delete(r.key);advance();
+    } catch(err) {if(campaign===c) warn(problem(err));}
+    finally {c.busy=false;}
+  }
+  // FILAKS PLUS: frei zuordenbare CSV-Spalten. Keine Schreibzugriffe auf die Werkstatt.
+  const columns={
+    kid:['Kundennummer *','kundennr','kundenid','kundennummer','kdnr','debitorennr'],
+    id:['Fahrzeugnummer *','fahrzeugnr','fahrzeugnummer','fzid','fznr','fahrzeugid'],
+    vorname:['Vorname','vorname'], nachname:['Nachname','nachname','name','name1'], firma:['Firma','firma','firmenname'],
+    mobile:['Mobiltelefon','mobil','mobile','natel','handy','mobiltelefon','mobilnummer'], email:['E-Mail','email','mail','emailadresse'],
+    ort:['Ort','ort','wohnort'],marke:['Marke','marke','fabrikat','hersteller'],modell:['Modell','modell','typ'],
+    erstzulassung:['Erstzulassung','erstzulassung','ez','jahrgang','1inverkehrsetzung','inverkehrsetzung'],
+    km:['Kilometer','km','kmstand','kilometerstand'],mfk:['Nächste MFK','mfk','naechstemfk','nachstemfk','mfkdatum'],
+    last:['Letzter Besuch','letzterbesuch','letzterwerkstattbesuch','letztbesuch'],
+    count:['Reparaturen 24 M. · Anzahl','reparaturen24m','anzahlreparaturen','reparaturanzahl'],
+    cost:['Reparaturen 24 M. · CHF','reparaturkosten','reparaturkosten24m'],
+    next:['Offene Reparatur · CHF','offenereparatur','reparaturoffen','reparaturofferte']
+  };
+  function csv(text) {
+    text=text.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');
+    const header=text.split('\n',1)[0], sep=[';','\t',','].sort((a,b)=>header.split(b).length-header.split(a).length)[0];
+    const table=[];let row=[], quoted=false, value='';
+    for(let i=0;i<=text.length;i++) {
+      const ch=text[i]??'\n';
+      if(ch==='"') {
+        if(quoted&&text[i+1]==='"'){value+='"';i++;}
+        else quoted=!quoted;
+      } else if(!quoted&&(ch===sep||ch==='\n')) {
+        row.push(value.trim());value='';
+        if(ch==='\n') {if(row.some(Boolean)) table.push(row);row=[];}
+      } else value+=ch;
+      if(row.length>250||table.length>10001) throw Error('Maximal 10’000 Zeilen und 250 Spalten pro Datei.');
+    }
+    if(quoted||table.length<2||table[0].length<2||table.some(r=>r.length!==table[0].length))
+      throw Error('Bitte eine CSV mit Kopfzeile und gleich vielen Feldern pro Zeile wählen.');
+    return table;
+  }
+  function importedRows([headers,...records],map) {
+    if(!map.kid||!map.id||!(map.nachname||map.firma)) throw Error('Kunden- und Fahrzeugnummer sowie Nachname oder Firma zuordnen.');
+    const indexes=Object.values(map).filter(Boolean);
+    if(new Set(indexes).size!==indexes.length) throw Error('Eine Spalte ist mehrfach zugeordnet.');
+    const cars=new Set(),customers=new Map();
+    return records.map((line,i)=>{
+      const f={}, error=msg=>{throw Error('Datensatz '+(i+1)+' · '+msg);};
+      for(const key of Object.keys(columns)) if(map[key]) {
+        const v=line[+map[key]-1];
+        if(v.length>160) error(columns[key][0]+' ist zu lang.');
+        if(v) f[key]=v;
+      }
+      for(const key of ['kid','id']) if(!/^[\w.-]{1,64}$/.test(f[key]||'')) error(columns[key][0]+' fehlt oder ist ungültig.');
+      if(!f.nachname&&!f.firma) error('Name fehlt.');
+      if(cars.has(f.id)) error('Fahrzeugnummer doppelt. Eine Zeile pro Fahrzeug verwenden.');
+      cars.add(f.id);
+      const who=JSON.stringify([f.vorname,f.nachname,f.firma,f.mobile,f.email]);
+      if(customers.has(f.kid)&&customers.get(f.kid)!==who) error('Widersprüchliche Kontaktdaten zur gleichen Kundennummer.');
+      customers.set(f.kid,who);
+      for(const k of ['mfk','erstzulassung','last']) if(f[k]) {
+        if(k==='erstzulassung'&&/^\d{4}$/.test(f[k])) continue;
+        if(!date(f[k])) error(columns[k][0]+' als TT.MM.JJJJ oder JJJJ-MM-TT angeben.');
+        f[k]=date(f[k]);
+      }
+      for(const k of ['km','count','cost','next']) if(f[k]) {
+        f[k]=number(f[k]);
+        if(f[k]==null||(['km','count'].includes(k)&&!Number.isInteger(f[k]))) error(columns[k][0]+' prüfen.');
+      }
+      return f;
+    });
+  }
+  function importDialog() {
+    const n=data.filaks?.data.rows?.length||0;
+    modal('FILAKS PLUS importieren',`<p>CSV mit Kopfzeile und einer Zeile pro Fahrzeug. Kunden- und Fahrzeugnummern müssen bei jedem Export gleich bleiben.</p>
+      <small>Nur die zugeordneten Spalten gelangen in den Verkauf. Der Werkstattbestand bleibt unverändert. Es werden keine Werbefreigaben importiert.</small>
+      <label>CSV auswählen<input type="file" accept=".csv,.tsv,text/csv" id="vs-file"></label>
+      <div id="vs-map"></div><div id="vs-review"></div>
+      ${n?`<small>Letzter Import am ${displayDate(data.filaks.data.at)} · ${fmt(n)} Fahrzeuge</small>`:''}`);
+    const input=$('#vs-file');
+    input.onchange=async()=>{
+      importing=null;
+      $('#vs-map').replaceChildren();$('#vs-review').replaceChildren();$('.vs-error').textContent='';
+      const file=input.files[0];if(!file) return;
+      if(file.size>5000000) return warn('Die CSV darf höchstens 5 MB gross sein.');
+      try {
+        const buffer=await file.arrayBuffer();
+        if(!input.isConnected||input.files[0]!==file) return;
+        let raw;
+        try {raw=new TextDecoder('utf-8',{fatal:true}).decode(buffer);}
+        catch {raw=new TextDecoder('windows-1252').decode(buffer);}
+        const table=csv(raw),headers=table[0];
+        importing={table,rev:data.filaks?.rev||0};
+        const choices={'':'Nicht übernehmen'};
+        headers.forEach((h,i)=>choices[i+1]=(i+1)+' · '+h.slice(0,64));
+        $('#vs-map').innerHTML=`<form class="vs-fields">${Object.entries(columns).map(([key,[label,...aliases]])=>{
+          const i=headers.findIndex(h=>aliases.includes(norm(h).replace(/[^a-z0-9]/g,'')));
+          return select(key,label,choices,i<0?'':String(i+1));
+        }).join('')}</form>${btn('inspect','Übernahme prüfen','vs-main')}`;
+        $('#vs-map form').onchange=()=>{$('#vs-review').replaceChildren();importing.docs=null;};
+      } catch(err) {warn(err.message);}
+    };
+  }
+  function inspect() {
+    try {
+      const docs=importedRows(importing.table,Object.fromEntries(new FormData($('#vs-map form'))));
+      const old=data.filaks?.data.rows||[];
+      const names=new Map(old.map(f=>[f.kid,norm(compact([f.firma,f.nachname,f.vorname]))]));
+      if(docs.some(f=>names.has(f.kid)&&names.get(f.kid)!==norm(compact([f.firma,f.nachname,f.vorname]))))
+        return warn('Eine bekannte Kundennummer hat einen anderen Namen. Bitte die Zuordnung prüfen.');
+      $('.vs-error').textContent='';
+      importing.docs=docs;
+      $('#vs-review').innerHTML=`<h3>${fmt(new Set(docs.map(f=>f.kid)).size)} Kunden · ${fmt(docs.length)} Fahrzeuge</h3>${docs.slice(0,3).map(f=>`<p>${esc(compact([f.firma,f.vorname,f.nachname]))} · ${esc(compact([f.marke,f.modell]))} · ${esc(f.km==null?'–':fmt(f.km)+' km')}</p>`).join('')}
+        <small>${old.length?'Die bisherige FILAKS-Liste mit '+fmt(old.length)+' Fahrzeugen wird vollständig ersetzt. ':''}Profile bleiben an die jeweilige Kundennummer gebunden. Autohelfer und FILAKS werden getrennt geführt.</small>
+        ${btn('confirm-import',old.length?'FILAKS-Liste ersetzen':'In den Verkauf übernehmen','vs-main')}`;
+      $('#vs-review').scrollIntoView({block:'nearest'});
+    } catch(err) {warn(err.message);}
+  }
+  function sync() {if(loaded&&canSell()&&root.classList.contains('active')) rebuild();}
+  async function open() {
+    if(!canSell()) return;
+    leave();const token=seq;
+    root.innerHTML='<div class="vs-empty">Kunden werden geladen …</div>';
+    try {
+      const snapshot=await ahSyncRpc('ah_sales_read');
+      if(seq!==token||!canSell()) return;
+      data=snapshot;layout();rebuild();loaded=true;
+    } catch(err) {
+      if(token===seq) root.innerHTML=`<div class="vs-empty">${esc(problem(err))} ${btn('reload','Neu laden')}</div>`;
+    }
+  }
+  // Vermeidet das Weiterreichen eines alten Entwurfs nach einem Gerätewechsel.
+  root.addEventListener('cancel',e=>{if(campaign?.busy) e.preventDefault();},true);
+  root.addEventListener('change',e=>{
+    if(!e.target.matches('.vs-tick input')) return;
+    const key=e.target.closest('.vs-row').dataset.key;
+    if(e.target.checked) selection.add(key); else selection.delete(key);
+    actions();
+  });
+  root.addEventListener('click',async e=>{
+    const b=e.target.closest('[data-vs]');
+    if(!b||!canSell()||b.disabled||campaign?.busy) return;
+    const a=b.dataset.vs;
+    if(a==='reload') return open();
+    if(a==='close') return $('dialog').close();
+    if(a==='filters') {
+      const panel=$('#vs-options');panel.hidden=!panel.hidden;
+      b.setAttribute('aria-expanded',String(!panel.hidden));return;
+    }
+    if(a==='clear'||a==='segment') {
+      if(a==='clear') $('form.vs-filter').reset();
+      segment=b.dataset.id||'all';page=0;selection.clear();rebuild();return;
+    }
+    if(a==='prev'||a==='next') {
+      page+=a==='prev'?-1:1;list();$('.vs-actions').scrollIntoView({block:'start'});return;
+    }
+    if(a==='profile') return profile(visible.find(r=>r.key===b.closest('.vs-row').dataset.key));
+    if(a==='block') {
+      const form=$('.vs-profile');
+      form.elements.wa.value=form.elements.mail.value='stop';
+      editing.dirty=true;return;
+    }
+    if(a.startsWith('one-')) {
+      if(editing.dirty) return warn('Bitte die Profiländerungen vor dem Schreiben speichern.');
+      return compose(a.slice(4),[editing.r]);
+    }
+    if(channels.includes(a)) return compose(a,selected(a));
+    if(a==='personal') {
+      const label=$('#vs-personal'), area=label.querySelector('textarea');
+      label.hidden=!label.hidden;
+      $('.vs-compose').hidden=!label.hidden;
+      b.textContent=label.hidden?'Nur hier anpassen':'Vorlage verwenden';
+      campaign.personal=label.hidden?null:campaign.rendered;
+      if(!label.hidden) {area.value=campaign.personal;area.focus();}
+      updatePreview();return;
+    }
+    if(a==='token') {
+      const area=$('.vs-compose textarea');
+      area.setRangeText('{'+b.dataset.token+'}',area.selectionStart,area.selectionEnd,'end');area.focus();updatePreview();return;
+    }
+    if(a==='skip') return advance();
+    if(a==='launch') return launch();
+    if(a==='sent') return sent();
+    if(a==='import') return importDialog();
+    if(a==='inspect') return inspect();
+    if(a==='confirm-import'&&importing?.docs) {
+      const current=importing;
+      b.disabled=true;
+      try {
+        await save('filaks',current.rev,{rows:current.docs,at:new Date().toISOString()});
+        if(current===importing) {$('dialog').close();selection.clear();page=0;list();showToast('FILAKS-Liste übernommen','green');}
+      } catch(err) {if(current===importing) warn(problem(err));}
+      finally {b.disabled=false;}
+    }
+  });
+  return {allowed:canSell,nav,reset,leave,open,sync};
+})();
 
 // ============================================================
 // SECTION: NAVIGATION & SEITENWECHSEL
@@ -8771,6 +9564,8 @@ function setMobileTableLabels() {
 
 
 function showPage(key){
+  if (key==='verkauf' && !ahSales.allowed()) return;
+  if (key!=='verkauf') ahSales.leave();
   // Mechaniker-Vollbild schliessen falls offen
   const fs = document.getElementById('mech-fullscreen');
   if (fs && fs.classList.contains('open')) {
@@ -26146,6 +26941,7 @@ function ahSyncApply(snapshot) {
   const active=document.querySelector('.page.active');
   if (active && active.id==='page-mechaniker') renderMechanik();
   if (active && active.id==='page-auftraege') renderAuftraege();
+  if (active && active.id==='page-verkauf') ahSales.sync();
   if (active && active.id==='page-kunden') renderKunden();
   if (active && active.id==='page-fahrzeuge') renderFahrzeuge();
   if (_mfsAuftragId!=null && previousTime!==JSON.stringify(db.auftraege.find(a=>a.id===_mfsAuftragId))) {
@@ -26296,6 +27092,7 @@ async function ahSyncFinishConnection(snapshot,keepLegacy=false) {
   const cached=await ahSyncRead(ahSyncCacheKey());
   db=keepLegacy?ahSyncCopy(AH_SYNC.legacyApp):cached?.app||ahSyncCopy(EMPTY_DB);
   AH_SYNC.phase='ready';AH_SYNC.error='';
+  ahSales.nav();
   ahSyncApply(snapshot);
   await ahSyncReserve();
   const old=el('ah-sync-setup');if(old)old.remove();
@@ -26333,6 +27130,7 @@ async function ahSyncConnect() {
   } catch(error) {AH_SYNC.phase='error';AH_SYNC.error=ahSyncMessage(error);ahSyncShowSetup(AH_SYNC.error);}
 }
 function ahSyncDisconnect(clearData=false) {
+  ahSales.reset();
   AH_SYNC.epoch++;
   if (AH_SYNC.channel && typeof _sb!=='undefined') void _sb.removeChannel(AH_SYNC.channel);
   if (AH_SYNC.poll) clearInterval(AH_SYNC.poll);
