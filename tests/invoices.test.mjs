@@ -79,3 +79,36 @@ test('Unbekannte Rechnungsnummern anderer Geräte werden nicht erneut vergeben',
   assert.equal(imported.rows.length,2);
   assert.equal(imported.last,10000);
 });
+
+test('Bankabgleich prüft ganze Auswahl, Versionen, Status und Buchungskennung pro Garage',async t=>{
+  const {rpc,close,authenticated}=await workshopDatabase();
+  t.after(close);
+  const seed=seedWorkshop();
+  seed.auftraege.forEach(a=>a.status='freigegeben');
+  const date='2025-01-02';
+  for(const user of [users.admin,users.other]){
+    await rpc('ah_workshop_import',{p_data:seed,p_request_id:randomUUID()},user);
+    for(const id of [1,2,3]){
+      const r={...dummy(id),datum:date,bezahlt:id===3?25:0};
+      await rpc('ah_invoice_commit',{p_payload:{action:'import',rows:[r]},p_request_id:randomUUID()},user);
+    }
+  }
+  const entry=id=>({date,id,rev:id,qrr:dummy(id).qrr,key:String(id).repeat(64),amount:170.25,currency:'CHF'});
+  const call=(p_entries,user)=>rpc('ah_camt_reconcile',{p_entries},user);
+  await assert.rejects(authenticated(users.admin,tx=>tx.query('select * from ah_billing.bank_matches')),/permission denied/);
+  await assert.rejects(call([entry(1)],users.pascal),/AH_ADMIN_REQUIRED/);
+  await assert.rejects(call([entry(3)]),/AH_BANK_CONFLICT/);
+  await assert.rejects(call([]),/AH_BANK_INVALID/);
+  for(const wrong of [{amount:50},{amount:170.249},{rev:1},{date:'2024-12-31'},{date:'2999-01-01'},{currency:'EUR'},{qrr:entry(1).qrr},{qrr:null}]){
+    await assert.rejects(call([entry(1),{...entry(2),...wrong}]),/AH_BANK_CONFLICT/);
+  }
+  assert.equal((await rpc('ah_garage_archive')).bankMatches.length,0);
+  assert.equal((await call([entry(1)])).rows[0].status,'bezahlt');
+  await assert.rejects(call([entry(1)]),/AH_BANK_CONFLICT/);
+  await assert.rejects(call([{...entry(2),key:entry(1).key}]),/AH_BANK_DUPLICATE/);
+  assert.equal((await rpc('ah_garage_archive',{},users.other)).bankMatches.length,0);
+  assert.equal((await call([entry(1)],users.other)).rows[0].bezahltAm,date);
+  const result=await call([entry(2)]);
+  assert.deepEqual(result.rows.map(r=>r.bezahlt),[170.25,170.25,25]);
+  assert.equal((await rpc('ah_garage_archive')).bankMatches.length,2);
+});

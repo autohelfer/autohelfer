@@ -9,6 +9,7 @@ export const users = {
 };
 export const garages = { own:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', other:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' };
 const signatures = {
+  ah_camt_reconcile:{p_entries:"jsonb",p_since:"bigint"},
   ah_callbacks:{p_action:"text",p_id:"uuid",p_rev:"integer",p_data:"jsonb"},
   ah_book_manage:{p_action:"text",p_job:"bigint",p_data:"jsonb"},
   ah_book_customer:{p_token:"text",p_at:"text"},

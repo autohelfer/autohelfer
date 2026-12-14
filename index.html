@@ -5021,6 +5021,21 @@
     #ah-book input[type=checkbox] {width:22px;height:22px;flex:none;accent-color:var(--accent)}
     #ah-book [role=status] {color:var(--accent)}
 
+    #ah-bank {background:var(--surface);color:var(--text);width:min(555px,96vw);max-height:90dvh;margin:auto;padding:18px;overflow:auto;border:1px solid var(--border-light);border-radius:12px}
+    #ah-bank::backdrop {background:#050709bd}
+    #ah-bank header,#ah-bank label {display:flex;align-items:center;gap:10px;min-height:44px}
+    #ah-bank label {padding:9px 0;font-size:14px}
+    #ah-bank header {justify-content:space-between;flex-wrap:wrap}
+    #ah-bank #ahb-go {white-space:normal;min-height:44px}
+    #ah-bank input {width:19px;height:19px;flex-shrink:0}
+    #ah-bank small {display:block;color:#bbb;font-size:13px}
+    #ah-bank .ahb-list {max-height:32dvh;overflow:auto;margin:12px 0;overscroll-behavior:contain}
+    #ah-bank p,#ah-due p {font-size:14px;line-height:1.5;margin:10px 0}
+    #ah-bank [role=status] {color:var(--accent)}
+    #ah-due details {background:var(--surface);border:1px solid var(--border-light);border-radius:9px;padding:12px;margin-bottom:12px}
+    #ah-due summary {font-size:14px;cursor:pointer;color:var(--accent);font-weight:600}
+    #ah-due .ahb-note {line-height:1.5;white-space:pre-wrap;font-size:14px;overflow-wrap:anywhere;margin-bottom:12px}
+    #ah-due button {min-height:44px;white-space:normal}
     #ah-call,#ah-call-form {background:var(--surface);border:1px solid var(--border-light);border-radius:10px;color:var(--text);padding:14px;font-size:14px;line-height:1.45}
     #ah-call {margin-bottom:14px;overflow-wrap:anywhere}
     #ah-call header,#ah-call article,#ah-call-form header,#ah-call .ahcl-actions {display:flex;justify-content:space-between;align-items:center;gap:9px;flex-wrap:wrap}
@@ -5910,8 +5925,9 @@
     <!-- DEBITOREN -->
 <div class="page" id="page-debitoren">
       <div class="section-header" style="margin-bottom:8px">
-        <label class="btn btn-primary" style="cursor:pointer"><svg style="width:13px;height:13px;display:inline-block;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24" ><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> camt importieren<input type="file" accept=".xml" style="display:none" onchange="camtImport(this)"></label>
+        <label class="btn btn-primary" style="cursor:pointer"><svg style="width:13px;height:13px;display:inline-block;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24" ><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> camt.053 prüfen<input type="file" accept=".xml" style="display:none" onchange="camtImport(this)"></label>
       </div>
+      <section id="ah-due" aria-label="Fällige Mahnungen"></section>
       <div class="dash-kpi-row" style="margin-bottom:12px">
         <div class="dash-kpi-card" style="cursor:pointer" onclick="debSetFilter('ueberfaellig')">
           <div class="dash-kpi-val" id="deb-kpi-val-ueberfaellig" style="color:#e74c3c">0</div>
@@ -6433,6 +6449,7 @@
 <dialog id="ah-cost" aria-label="Interne Kosten"></dialog>
 <dialog id="ah-message" aria-label="Kundennachricht"></dialog>
 <dialog id="ah-book" aria-label="Terminauswahl"></dialog>
+<dialog id="ah-bank" aria-label="Bankabgleich prüfen"></dialog>
 <dialog id="ah-call-form" aria-label="Rückruf erfassen"></dialog>
 <dialog id="ah-parts" aria-label="Ersatzteile importieren"></dialog>
 <dialog id="ah-sheet" aria-labelledby="ahs-title"></dialog>
@@ -7162,13 +7179,14 @@ function rMahnInfo(r) {
   const offen  = ['ausstehend','mahnung'].includes(r.status) && saldo > 0;
   const faellig = addTageIso(r.datum, r.snapshot?.firma?.zahlungsfrist_tage??FIRMA.zahlungsfrist_tage);
   const ueberfaellig = !!(offen && faellig && heute > faellig);
-  const gebuehr = stufe > 0 ? (parseFloat(FIRMA['mahnung' + stufe + '_gebuehr']) || 0) : 0;
+  const policy=r.snapshot?.firma||{};
+  const gebuehr = stufe > 0 ? (parseFloat(policy['mahnung' + stufe + '_gebuehr']??FIRMA['mahnung' + stufe + '_gebuehr']) || 0) : 0;
 
   // Naechste Stufe: ab Faelligkeit + Frist1 bzw. letztes Stufendatum + FristN
   let naechsteStufe = null, naechsteAb = null, naechsteMoeglich = false;
   if (offen && stufe < 3) {
     naechsteStufe = stufe + 1;
-    const frist = parseInt(FIRMA['mahnung' + naechsteStufe + '_frist_tage'], 10) || 0;
+    const frist = parseInt(policy['mahnung' + naechsteStufe + '_frist_tage']??FIRMA['mahnung' + naechsteStufe + '_frist_tage'], 10) || 0;
     const basis = stufe === 0
       ? faellig
       : ((log.filter(e => e.stufe === stufe).pop() || {}).datum || faellig);
@@ -14695,7 +14713,8 @@ const ahBills=(()=>{
         draft.qrr=buildQRR(rechnungNr(draft).replace(/\D/g,''));
         if(!buildQRBillHTML(draft,draft.snapshot.kunde).includes('data:image/png'))throw Error('AH_BILL_QR');
       }
-      const book=await ahSyncRpc('ah_invoice_commit',{p_request_id:ahSyncUuid(),p_payload:{action,rows,since:revision,orderVersion:a?.updatedAt}});
+      const book=action==='camt'?await ahSyncRpc('ah_camt_reconcile',{p_entries:rows,p_since:revision})
+        :await ahSyncRpc('ah_invoice_commit',{p_request_id:ahSyncUuid(),p_payload:{action,rows,since:revision,orderVersion:a?.updatedAt}});
       if(epoch!==AH_SYNC.epoch)return false;
       apply(book);
       await ahSyncRefresh();
@@ -14705,7 +14724,8 @@ const ahBills=(()=>{
     } catch(error){
       if(epoch!==AH_SYNC.epoch)return false;
       const msg=error.message||'';
-      problem=/AH_BILL_CONFLICT|AH_BILL_DUPLICATE|AH_CONFLICT/.test(msg)?'Rechnung bereits vorhanden oder geändert. Bitte aktuellen Stand prüfen.':
+      problem=/AH_BANK_/.test(msg)?'Bankbuchung bereits erfasst oder Beleg abweichend. Bitte Stand prüfen.':
+        /AH_BILL_CONFLICT|AH_BILL_DUPLICATE|AH_CONFLICT/.test(msg)?'Rechnung bereits vorhanden oder geändert. Bitte aktuellen Stand prüfen.':
         /AH_BILL_ORDER/.test(msg)?'Bitte Auftrag und Kunde neu prüfen.':
         /AH_BILL_QR/.test(msg)?'Zahlteil nicht erstellbar. Bitte QR-IBAN und Adressen prüfen.':
         /AH_BAD_BILL/.test(msg)?'Bitte Rechnungspositionen und Summen prüfen.':'Keine Speicherbestätigung. Vor erneutem Buchen den Stand unter Rechnungen prüfen.';
@@ -14724,6 +14744,7 @@ const ahBills=(()=>{
         && epoch===AH_SYNC.epoch)await commit('import',batch);
   }
   return {reset,start,refresh,report,get busy(){return busy;},get revision(){return revision;},
+    reconcile:entries=>commit('camt',entries),
     conflicts:()=>conflicts,pending:()=>Boolean(problem||local.length||conflicts.length),
     issue(draft,a){
       if(local.some(r=>r.auftragId && db.auftraege.some(x=>x.id===r.auftragId && x.kundeId===r.kundeId))){showToast('Zuerst unter Rechnungen die lokalen Belege prüfen.','warning');return false;}
@@ -14948,6 +14969,7 @@ function tageSeit(datumStr) {
 // Zahlungserinnerungs-Text generieren
 // Mahntext je Stufe (Betrag = offener Saldo inkl. Gebuehr der Stufe)
 function mahnungTextStufe(r, k, stufe) {
+  const FIRMA={...ahLiveFirma(),...r.snapshot?.firma};
   const nr    = rechnungNr(r);
   const dat   = formatDateDE(r.datum || '');
   const name  = k ? (k.firma || (k.vorname + ' ' + k.nachname).trim()) : 'Kunde';
@@ -14956,7 +14978,7 @@ function mahnungTextStufe(r, k, stufe) {
   const tot   = chf(roundRp(rSaldo(r) + geb));
   const gebTxt = geb > 0 ? ` (inkl. Mahngebühr CHF ${chf(geb)})` : '';
   const zahlbarBis = formatDateDE(addTageIso(
-    new Date().toISOString().split('T')[0], FIRMA['mahnung' + stufe + '_frist_tage']));
+    isoDate(), FIRMA['mahnung' + stufe + '_frist_tage']));
 
   if (stufe >= 3) {
     return `Guten Tag ${name}
@@ -15110,7 +15132,7 @@ function mahnungAusloesen(id) {
   const source=ahSyncCopy(r);
   const doIt = async () => {
     const r=source;
-    const heute = new Date().toISOString().split('T')[0];
+    const heute = isoDate();
     r.mahnstufe = mi.naechsteStufe;
     if (!Array.isArray(r.mahnung_log)) r.mahnung_log = [];
     r.mahnung_log.push({ stufe: mi.naechsteStufe, datum: heute });
@@ -15381,49 +15403,179 @@ function updateRechnungenKPIs() {
 }
 
 // Teilzahlung erfassen
-// camt.053 Import (PostFinance XML)
-function camtImport(input) {
-  const file = input.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = async e => {
-    try {
-      const changes=new Map();
-      const parser = new DOMParser();
-      const xml = parser.parseFromString(e.target.result, 'text/xml');
-      const entries = xml.querySelectorAll('Ntry');
-      let matched = 0, unmatched = 0;
-      entries.forEach(ntry => {
-        const amt  = parseFloat(ntry.querySelector('Amt')?.textContent || '0');
-        // QRR steht strukturiert in RmtInf > Strd > CdtrRefInf > Ref
-        const ref  = ntry.querySelector('RmtInf Strd CdtrRefInf Ref')?.textContent ||
-                     ntry.querySelector('RmtInf Ustrd')?.textContent || '';
-        const date = ntry.querySelector('BookgDt Dt')?.textContent || '';
-        // Rechnung via QRR-Referenz suchen (r.qrr, gesetzt von rechnungQRR)
-        const found = db.rechnungen.find(x =>
-          x.status!=='storniert' && x.qrr && ref.replace(/\s/g,'').includes(x.qrr.replace(/\s/g,''))
-        );
-        const r=found && (changes.get(found.id)||ahSyncCopy(found));
-        if (r && amt > 0) {
-          changes.set(r.id,r);
-          r.bezahlt = roundRp((parseFloat(r.bezahlt||0)) + amt);
-          r.bezahltAm = date;
-          r.zahlungsart = 'camt Import';
-          if (rSaldo(r) <= 0) r.status = 'bezahlt';
-          matched++;
-        } else if (amt > 0) {
-          unmatched++;
-        }
-      });
-      if(!await ahBills.change([...changes.values()]))return;
-      renderDebitoren();
-      showToast('Import: ' + matched + ' Zahlungen zugeordnet, ' + unmatched + ' nicht erkannt.','info');
-    } catch(err) {
-      showToast('Fehler beim Import: ' + err.message,'error');
+// Nur der im Browser geprüfte Ausschnitt geht zur Bestätigung an die Garage.
+const ahBank=(()=>{
+  const dialog=()=>el('ah-bank');
+  const children=(e,tag)=>Array.from(e?.children||[]).filter(c=>c.localName===tag&&c.namespaceURI===e.namespaceURI);
+  function unique(e,path){
+    for(const t of path.split('/')){
+      const all=children(e,t);if(all.length!==1)return null;
+      e=all[0];
     }
-    input.value = '';
-  };
-  reader.readAsText(file);
+    return e;
+  }
+  const txt=(e,path)=>unique(e,path)?.textContent.trim()||'';
+  const norm=s=>String(s||'').replace(/\s/g,'').toUpperCase();
+  const money=n=>n?.getAttribute('Ccy')==='CHF'&&/^\d{1,10}(?:\.\d{1,2})?$/.test(n.textContent.trim())?Math.round(Number(n.textContent)*100):0;
+  const keyOf=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].map(n=>n.toString(16).padStart(2,'0')).join('');
+  function dateOK(s){
+    return /^\d{4}-\d\d-\d\d$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s&&s<=isoDate();
+  }
+  async function parse(text){
+    if(/<!DOCTYPE|<!ENTITY/i.test(text))throw Error('Diese XML-Datei kann nicht gelesen werden.');
+    const xml=new DOMParser().parseFromString(text,'application/xml'),doc=xml.documentElement;
+    const statements=children(unique(doc,'BkToCstmrStmt'),'Stmt');
+    if(doc.localName!=='Document'||!/^urn:iso:std:iso:20022:tech:xsd:camt\.053\.001\.\d{2}$/.test(doc.namespaceURI)||!statements.length)
+      throw Error('Bitte einen gültigen Kontoauszug im Format camt.053 auswählen.');
+    const rows=[],skip=new Map(),add=reason=>skip.set(reason,(skip.get(reason)||0)+1);
+    const refMap=new Map(),count=new Map(),bookKeys=new Map();
+    for(const r of db.rechnungen){
+      const ref=norm(r.qrr);
+      if(ref)refMap.set(ref,refMap.has(ref)?null:r);
+    }
+    let entries=0;
+    for(const statement of statements){
+      const iban=norm(txt(statement,'Acct/Id/IBAN'));
+      const check=firmaCheckIban(iban);
+      for(const e of children(statement,'Ntry')){
+        if(++entries>10000)throw Error('Bitte einen kleineren Kontoauszug auswählen.');
+        const amt=money(unique(e,'Amt')),status=txt(e,'Sts/Cd')||txt(e,'Sts');
+        const date=txt(e,'BookgDt/Dt')||txt(e,'BookgDt/DtTm').slice(0,10);
+        if(txt(e,'CdtDbtInd')!=='CRDT'||status!=='BOOK'||!['false','0',''].includes(txt(e,'RvslInd'))){add('Keine gebuchte Gutschrift oder Storno');continue;}
+        if(!check.valid||!amt||!dateOK(date)){add('Konto, CHF-Betrag oder Datum unklar');continue;}
+        const groups=children(e,'NtryDtls');
+        const txs=groups.flatMap(g=>children(g,'TxDtls'));
+        const n=groups.reduce((n,g)=>n+Number(txt(g,'Btch/NbOfTxs')||children(g,'TxDtls').length),0);
+        if(!txs.length||n!==txs.length||txs.length>1000){add('Einzeldetails fehlen');continue;}
+        const split=txs.map(tx=>{
+          const own=unique(tx,'Amt'),detail=unique(tx,'AmtDtls/TxAmt/Amt');
+          const cents=own?money(own):detail?money(detail):txs.length===1?amt:0;
+          const txid=txt(tx,'Refs/AcctSvcrRef');
+          const code=txs.length===1?(txt(e,'AcctSvcrRef')||txid):txid;
+          const info=unique(tx,'RmtInf/Strd/CdtrRefInf');
+          const kind=txt(info,'Tp/CdOrPrtry/Prtry')||txt(info,'Tp/CdOrPrtry/Cd');
+          const ref=norm(txt(info,'Ref'));
+          const valid=(!detail||money(detail)===cents)&&['','CRDT'].includes(txt(tx,'CdtDbtInd'))&&!children(tx,'RtrInf').length;
+          return {ref,cents,valid,code,kind};
+        });
+        if(split.some(x=>!x.valid||!x.cents)||split.reduce((s,x)=>s+x.cents,0)!==amt){add('Buchungsdetails oder Sammelsumme abweichend');continue;}
+        for(const {ref,cents,code,kind} of split){
+          if(!code||code.length>140||/^(NOTPROVIDED|NONREF|UNKNOWN|N\/A)$/i.test(code)){add('Bankkennung fehlt');continue;}
+          const key=await keyOf(iban+'|'+code);
+          bookKeys.set(key,(bookKeys.get(key)||0)+1);
+          if(!/^\d{27}$/.test(ref)||ref!==buildQRR(ref.slice(0,26))||kind!=='QRR'){add('Keine eindeutige QR-Referenz');continue;}
+          count.set(ref,(count.get(ref)||0)+1);
+          const r=refMap.get(ref);
+          if(!r||r.geloescht||!r._rev||!['ausstehend','mahnung'].includes(r.status)){add('Kein eindeutiger offener Beleg');continue;}
+          if(![r.snapshot?.firma?.qr_iban,FIRMA.iban,FIRMA.qr_iban].some(a=>a&&norm(a)===iban)){add('Anderes Bankkonto');continue;}
+          if(!r.datum||r.datum>date||Number(r.bezahlt||0)!==0||cents!==Math.round(Number(r.total)*100)||rMahnInfo(r).gebuehr>0){
+            add('Teilzahlung, Gebühr, Datum oder Betrag prüfen');continue;
+          }
+          rows.push({key,date,id:r.id,rev:r._rev,amount:cents/100,qrr:ref,currency:'CHF'});
+        }
+      }
+    }
+    return {entries,skip,rows:rows.filter(r=>{
+      if(count.get(r.qrr)!==1||bookKeys.get(r.key)!==1){add('Mehrfach vorkommende Referenz oder Buchung');return false;}
+      return true;
+    })};
+  }
+  let gen=0,posting=false;
+  function reset(){
+    gen++;posting=false;
+    const node=dialog();if(node.open)node.close();node.replaceChildren();
+    el('ah-due')?.replaceChildren();
+  }
+  async function preview(file){
+    if(!file||!ahSales.allowed()||posting)return;
+    const token=++gen,d=dialog(),active=()=>token===gen&&ahSales.allowed()&&d.open;
+    d.innerHTML=`<header><h2>Bankabgleich</h2><button type="button" class="btn btn-secondary">Schliessen</button></header>
+      <p>camt.053 · Die Datei bleibt auf diesem Gerät. Nur bestätigte Treffer werden im CRM als bezahlt markiert. Es wird kein Geld überwiesen.</p>
+      <div id="ahb-results"></div><p role="status">Kontoauszug wird geprüft …</p>`;
+    const out=el('ahb-results'),msg=d.querySelector('[role=status]'),cancel=d.querySelector('button');
+    cancel.onclick=()=>d.close();d.onclose=()=>{if(!d.open)d.replaceChildren();};d.oncancel=e=>{if(posting)e.preventDefault();};
+    d.showModal();
+    try{
+      if(file.size>12*1024*1024)throw Error('Datei grösser als 12 MB. Bitte kürzeren Zeitraum wählen.');
+      await ahBills.refresh();if(!active())return;
+      const revision=ahBills.revision;
+      if(revision<0||ahBills.pending()||ahBills.busy)throw Error('Bitte zuerst den Rechnungsabgleich abschliessen.');
+      const text=await file.text();if(!active())return;
+      const result=await parse(text);if(!active())return;
+      const {rows,entries,skip}=result;
+      out.innerHTML=`<strong>${entries} Kontobuchungen · ${rows.length} eindeutige Treffer</strong>
+        ${[...skip].map(([label,n])=>'<small>'+n+' · '+esc(label)+'</small>').join('')}`;
+      msg.textContent='Es wurde nichts gebucht.';
+      if(!rows.length)return;
+      if(rows.length>250)throw Error('Mehr als 250 Treffer. Bitte kürzeren Zeitraum wählen.');
+      const byId=new Map(db.rechnungen.map(r=>[r.id,r]));
+      out.insertAdjacentHTML('beforeend',`<div class="ahb-list">${rows.map((r,i)=>{
+        const b=byId.get(r.id),k=b?.snapshot?.kunde||db.kunden.find(x=>x.id===b?.kundeId);
+        return `<label><input type="checkbox" data-bank="${i}"><span>${esc(rechnungNr(b))} · CHF ${chf(r.amount)}<small>${formatDateDE(r.date)} · ${esc(k?.firma||[k?.vorname,k?.nachname].filter(Boolean).join(' '))} · QR …${r.qrr.slice(-7)}</small></span></label>`;
+      }).join('')}</div>
+      <button type="button" class="btn btn-secondary" id="ahb-all">Alle auswählen</button>
+      <label><input type="checkbox" id="ahb-confirm"> Auswahl und Beträge geprüft</label>
+      <button type="button" class="btn btn-primary" disabled id="ahb-go">Als bezahlt markieren</button>`);
+      const picks=[...out.querySelectorAll('[data-bank]')],ok=el('ahb-confirm'),go=el('ahb-go'),all=el('ahb-all');
+      const selected=()=>picks.filter(c=>c.checked).map(c=>rows[+c.dataset.bank]);
+      function update(){
+        const subset=selected(),sum=subset.reduce((n,r)=>n+Math.round(100*r.amount),0);
+        go.disabled=!subset.length||!ok.checked;
+        go.textContent=subset.length+' · CHF '+chf(sum/100)+' als bezahlt markieren';
+        all.textContent=subset.length===rows.length?'Auswahl aufheben':'Alle auswählen';
+      }
+      out.onchange=e=>{if(e.target!==ok)ok.checked=false;update();};
+      all.onclick=()=>{const state=selected().length!==rows.length;picks.forEach(x=>x.checked=state);ok.checked=false;update();};
+      update();
+      go.onclick=async()=>{
+        if(!active()||posting||!ok.checked||!selected().length)return;
+        const payload=selected();
+        posting=true;cancel.disabled=true;
+        out.querySelectorAll('button,input').forEach(e=>e.disabled=true);
+        msg.textContent='Stand wird nochmals geprüft …';
+        await ahBills.refresh();
+        if(!active())return;
+        const success=revision===ahBills.revision&&!ahBills.pending()&&await ahBills.reconcile(payload);
+        if(!active())return;
+        posting=false;cancel.disabled=false;
+        if(success){out.replaceChildren();msg.textContent=payload.length+' Rechnungen als bezahlt markiert. Keine Nachricht versendet.';renderDebitoren();}
+        else msg.textContent='Übernahme nicht bestätigt. Aktuellen Stand unter Rechnungen prüfen und Datei neu einlesen.';
+      };
+    }catch(e){if(active())msg.textContent=e.message||'Kontoauszug konnte nicht geprüft werden.';}
+  }
+  function due(){
+    const root=el('ah-due');
+    if(!root)return;
+    const expanded=root.querySelector('details')?.open;
+    root.replaceChildren();
+    if(!ahSales.allowed()||ahBills.revision<0||ahBills.pending())return;
+    const items=db.rechnungen.filter(r=>r._rev&&!r.geloescht).map(r=>({r,mi:rMahnInfo(r)}))
+      .filter(({mi})=>mi.ueberfaellig&&mi.naechsteMoeglich).sort((a,b)=>a.mi.naechsteAb.localeCompare(b.mi.naechsteAb));
+    if(!items.length)return;
+    root.innerHTML=`<details ${expanded?'open':''}><summary>Mahnung prüfen · ${items.length} fällig</summary>
+      <p>Vor dem Erstellen die Zahlungseingänge abgleichen. Die Mahnstufe ändert sich erst mit deiner Bestätigung. Kein automatischer Versand.</p>
+      ${items.map(({r,mi},i)=>{
+        const k=r.snapshot?.kunde||db.kunden.find(x=>x.id===r.kundeId);
+        if(!k)return '';
+        return `<details><summary>${esc(rechnungNr(r))} · ${MAHNSTUFE_TITEL[mi.naechsteStufe]} · ab ${formatDateDE(mi.naechsteAb)}</summary>
+        <p>Offen CHF ${chf(rSaldo(r))} vor Gebühren</p><small>Textvorschlag für die Nachricht</small><div class="ahb-note">${esc(mahnungTextStufe(r,k,mi.naechsteStufe))}</div>
+        <button class="btn btn-secondary" type="button" data-due="${i}">Mahnstufe bestätigen und PDF erstellen</button></details>`;
+      }).join('')}</details>`;
+    root.querySelectorAll('[data-due]').forEach(b=>b.onclick=async()=>{
+      const {r,mi}=items[+b.dataset.due],epoch=AH_SYNC.epoch;
+      b.disabled=true;await ahBills.refresh();
+      if(epoch!==AH_SYNC.epoch||!ahSales.allowed())return;
+      const fresh=db.rechnungen.find(x=>x.id===r.id);
+      if(!b.isConnected||ahBills.busy||ahBills.pending()||!fresh||fresh._rev!==r._rev||!rMahnInfo(fresh).naechsteMoeglich||rMahnInfo(fresh).naechsteStufe!==mi.naechsteStufe){
+        showToast('Stand geändert. Bitte nochmals prüfen.','warning');due();return;
+      }
+      b.disabled=false;mahnungAusloesen(r.id);
+    });
+  }
+  return {preview,due,reset};
+})();
+function camtImport(input){
+  const f=input.files[0];input.value='';void ahBank.preview(f);
 }
 
 // ============================================================
@@ -16550,15 +16702,18 @@ function openTeilzahlungModal(rId) {
   document.getElementById('tz-save')?.addEventListener('click', async () => {
     if(ahBills.busy)return;
     const betrag = parseFloat(document.getElementById('tz-betrag').value) || 0;
-    if (betrag <= 0) return;
+    if (!Number.isFinite(betrag)||betrag<=0||betrag>rSaldo(r)||Math.abs(roundRp(betrag)-betrag)>0.0001){
+      showToast('Bitte Betrag bis zum offenen Saldo in 5-Rappen-Schritten eingeben.','warning');return;
+    }
     const previous=ahSyncCopy(r);
+    r.zahlungsart=el('tz-art').value;r.bezahltAm=isoDate();
     r.bezahlt = roundRp((parseFloat(r.bezahlt||0)) + betrag);
     const tot = r.total != null ? r.total : ((r.subtotal||0)+(r.mwstBetrag||0));
     if (rSaldo(r) <= 0) {
       r.bezahlt = tot;
       r.status  = 'bezahlt';
     } else {
-      r.status = 'ausstehend';
+      r.status = previous.status;
     }
     r.updatedAt = new Date().toISOString();
     if (await ahBills.change([r]))ov.remove();
@@ -21271,6 +21426,7 @@ const ahArchive=(()=>{
       ['Zeitbuchungen',all.sessions,'id order_id mechanic_name started_at stopped_at stop_reason voided_at'],
       ['Kosten',all.costs,'job rate hours material external_cost changed'],
       ['Terminanfragen',all.bookings||[],'job mechanic hours created expires chosen booked revoked'],
+      ['Bankabgleich',all.bankMatches||[],'bill booked amount recorded fingerprint'],
       ['Rueckrufe',all.callbacks||[],'id created phone caller topic note completed'],
       ['Freigaben',all.approvals,'job created expires decision answered revoked']
     ])await add('Tabellen/'+label+'.csv',csv(rows,fields.split(' ')));
@@ -22503,7 +22659,7 @@ function generatePdfMahnung(rechnungId) {
     const stufe = mi.stufe;
     const titel = MAHNSTUFE_TITEL[stufe];
     const reNr  = rechnungNr(r);
-    const heute = new Date().toISOString().split('T')[0];
+    const heute = mi.stufe>0?((r.mahnung_log||[]).filter(e=>e.stufe===mi.stufe).pop()?.datum||isoDate()):isoDate();
     const zahlbarBis = addTageIso(heute, FIRMA['mahnung' + stufe + '_frist_tage']);
     const tot = r.total != null ? r.total : ((r.subtotal||r.betrag||0)+(r.mwstBetrag||0));
     const bez = parseFloat(r.bezahlt || 0);
@@ -27756,6 +27912,7 @@ function debKundeAmpel(kundeId) {
 
 // ── Hauptscreen: Debitorenliste ──
 function renderDebitoren() {
+  ahBank.due();
   const listEl   = el('deb-list');
   const detailEl = el('deb-detail');
   if (!listEl) return;
@@ -27771,12 +27928,12 @@ function renderDebitoren() {
 
   // KPI-Werte berechnen
   const heute = new Date().toISOString().split('T')[0];
-  const thisMonth = new Date().toISOString().slice(0,7);
+  const thisMonth = isoDate().slice(0,7);
   const allOffen = db.rechnungen.filter(r => ['ausstehend','mahnung'].includes(r.status));
   const ueberfaelligAnz  = allOffen.filter(r => rMahnInfo(r).ueberfaellig).length;
   const offenChf         = allOffen.reduce((s,r) => s + rSaldo(r), 0);
   const alleKunden       = kunden.length;
-  const bezahltMonat     = db.rechnungen.filter(r => r.status==='bezahlt' && (r.datum||'').startsWith(thisMonth)).length;
+  const bezahltMonat     = db.rechnungen.filter(r => r.status==='bezahlt' && (r.bezahltAm||r.datum||'').startsWith(thisMonth)).length;
 
   // KPI Cards updaten
   const setKpi = (id, val) => { const e = el(id); if(e) e.textContent = val; };
@@ -27814,7 +27971,7 @@ function renderDebitoren() {
     );
   } else if (filter === 'bezahlt') {
     kunden = kunden.filter(k =>
-      db.rechnungen.some(r => r.kundeId===k.id && r.status==='bezahlt' && (r.datum||'').startsWith(thisMonth))
+      db.rechnungen.some(r => r.kundeId===k.id && r.status==='bezahlt' && (r.bezahltAm||r.datum||'').startsWith(thisMonth))
     );
   }
 
@@ -29307,7 +29464,7 @@ function ahSyncDisconnect(clearData=false) {
   GARAGE=loadGarage();FIRMA=loadFirma();
   AH_SYNC.legacyApp=null;AH_SYNC.importData=null;
   db=ahSyncCopy(EMPTY_DB);
-  ahCalls.reset();ahDesk.reset();
+  ahBank.reset();ahCalls.reset();ahDesk.reset();
   ahSales.reset();
   AH_SYNC.epoch++;
   if (AH_SYNC.channel && typeof _sb!=='undefined') void _sb.removeChannel(AH_SYNC.channel);
