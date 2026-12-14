@@ -42,7 +42,7 @@ export function seedWorkshop() {
   };
 }
 
-export async function workshopDatabase() {
+export async function workshopDatabase({legacyHelpers=false}={}) {
   const db = new PGlite();
   await db.exec(`create role anon;create role authenticated;create schema auth;
     create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
@@ -55,6 +55,10 @@ export async function workshopDatabase() {
     create policy own_profile_update on public.profile for update to authenticated using(id=auth.uid());
     grant usage on schema auth to authenticated;`);
   await db.query(`insert into public.profile(id,garage_id,rolle,vorname,nachname) values ($1,$5,'admin','Test','Leitung'),($2,$5,'mechaniker','Pascal','Runser'),($3,$5,'mechaniker','Ruben','Costa'),($4,$6,'admin','Andere','Garage')`,[...Object.values(users),garages.own,garages.other]);
+  if(legacyHelpers)await db.exec(`
+    create function public.meine_garage_id() returns uuid language sql stable security definer set search_path=public as $$ SELECT garage_id FROM profile WHERE id = auth.uid(); $$;
+    create function public.meine_rolle() returns text language sql stable security definer set search_path=public as $$ SELECT rolle FROM profile WHERE id = auth.uid(); $$;
+  `);
   const migrations=new URL('../../supabase/migrations/',import.meta.url);
   for(const file of (await readdir(migrations)).filter(file=>file.endsWith('.sql')).sort()) await db.exec(await readFile(new URL(file,migrations),'utf8'));
   async function authenticated(user,fn) {
