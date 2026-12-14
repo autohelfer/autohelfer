@@ -94,6 +94,52 @@ try:
         p.evaluate("showPage('einstellungen')")
         assert p.locator('#ah-pilots').count()==0
         assert p.evaluate("FIRMA.name==='Testgarage' && GARAGE.name===FIRMA.name && !FIRMA.qr_iban && !GARAGE.iban")
+        p.locator('#ah-fleet-go').click()
+        fleet=p.locator('#ah-fleet')
+        with p.expect_download() as event:fleet.locator('#ahfl-sample').click()
+        template=event.value.path().read_text(encoding='utf-8-sig')
+        assert template==(root/'vorlagen/Autohelfer_Erstimport.csv').read_text(encoding='utf-8-sig')
+        imports=[]
+        p.on('request',lambda r:imports.append(1) if r.url.endswith('/__test/rpc') and r.post_data_json['name']=='ah_fleet_import' else None)
+        def preview(csv,encoding):
+            fleet.locator('#ahfl-file').set_input_files({'name':'kunden.csv','mimeType':'text/csv','buffer':csv.encode(encoding)})
+            fleet.locator('select[name=marke]').wait_for()
+            fleet.locator('[type=submit]').click()
+        def load(rows):
+            preview('Kundennummer;Fahrzeugnummer;Nachname;Marke;Kennzeichen;VIN;Kilometer;Ort;Firma;EMail\n'+rows,'cp1252')
+        example='007;F1;Anna;Müller;;0790000000;m@example.test;Rüttenen;Škoda;Fabia;23.11.2022;85’100;0610000000;"Obere Gasse; 2";4000;BL 123;AAA00000000001234'
+        preview(template+example,'utf-8-sig')
+        assert fleet.locator('select').evaluate_all('(sels)=>sels.length===17 && sels.every((s,i)=>s.value===String(i+1))')
+        assert '85100 km' in fleet.locator('#ahfl-check').inner_text().replace('’','').replace("'",'')
+        fleet.locator('select[name=km]').select_option('')
+        assert not fleet.locator('#ahfl-check button').count()
+        fleet.locator('[type=submit]').click()
+        assert '12 · Kilometer' in fleet.locator('#ahfl-check').inner_text()
+        preview('Kundennummer;Fahrzeugnummer;Nachname;Name;Marke\n1;1;Meier;Muster;Ford','utf-8')
+        assert not fleet.locator('select[name=nachname]').input_value()
+        assert not fleet.locator('#ahfl-check button').count()
+        row='001;11;Müller;Renault;BL123;AAA00000000001234;85000;Rüttenen;;m@example.test\n'
+        load(row.replace('85000','-3'))
+        assert 'Kilometer prüfen' in fleet.inner_text()
+        load(row+row.replace(';11;',';12;'))
+        assert 'doppelte Fahrgestellnummer' in fleet.inner_text(),fleet.inner_text()
+        assert not p.evaluate('db.kunden.length')
+        load(row+row.replace('01234','02345').replace('BL123','BL1001').replace(';11;',';12;')+'002;03;;VW;BS123;;;Basel;Test AG;info@example.test')
+        assert '2 Kunden · 3 Fahrzeuge' in fleet.inner_text(),fleet.inner_text()
+        assert fleet.evaluate("e=>e.scrollWidth<=e.clientWidth+1")
+        check=fleet.locator('#ahfl-check')
+        assert check.locator('button').is_disabled()
+        assert not imports
+        check.locator('input').check()
+        check.locator('button').click()
+        fleet.wait_for(state='hidden')
+        assert len(imports)==1
+        assert p.evaluate('db.fahrzeuge[0].km===85000 && db.kunden[0].ort==="Rüttenen"')
+        assert p.evaluate('db.kunden.length===2 && db.fahrzeuge.length===3 && db.kunden[0].nachname==="Müller" && db.kunden[0].importNr==="001"')
+        assert p.evaluate("db.fahrzeuge[1].kundeId===db.kunden[0].id && db.fahrzeuge[2].kundeId===db.kunden[1].id")
+        p.evaluate("showPage('fahrzeuge');showPage('einstellungen')")
+        assert not p.locator('#ah-fleet-go').count()
+        assert p.evaluate("(async()=> (await ahSyncRpc('ah_workshop_snapshot')).data.fahrzeuge.length===3)()")
         # Ein Bestätigungslink kann im zweiten Tab eine andere Anmeldung aktivieren.
         # Erneuerung derselben Anmeldung darf keine Arbeit unterbrechen.
         p.evaluate("testAuthEvent('TOKEN_REFRESHED',{user:{id:CURRENT_USER.id}})")
@@ -103,7 +149,7 @@ try:
         assert p.evaluate("!CURRENT_USER && !CURRENT_PROFILE && !CURRENT_GARAGE && !ahStorage.garage && !AH_SYNC.channel")
         assert 'Konto' in p.locator('#login-error').inner_text()
         assert not errors,errors
-        print('Pilot · Einladung, Widerruf, simulierte Anmeldung, leere Garage im selben Browser und Verwaltungssperre bestanden')
+        print('Pilot · Einladung, Widerruf, simulierte Anmeldung, leere Garage im selben Browser und Kundenimport bestanden')
         browser.close()
 finally:
     server.terminate()
