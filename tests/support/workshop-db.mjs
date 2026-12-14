@@ -9,6 +9,8 @@ export const users = {
 };
 export const garages = { own:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', other:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' };
 const signatures = {
+  ah_book_manage:{p_action:"text",p_job:"bigint",p_data:"jsonb"},
+  ah_book_customer:{p_token:"text",p_at:"text"},
   ah_garage_archive:{},
   ah_cost_sheet:{p_job:"bigint",p_revision:"int",p_values:"jsonb"},
   ah_approval_manage:{p_action:"text",p_job:"bigint",p_data:"jsonb"},

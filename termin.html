@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-cenxRAfGUzH4TD9A8/Lbw31vZF9TPoIDWJ+2JFc05SU='; style-src 'unsafe-inline'; connect-src https://nkbwylhfmiasikczpmbm.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Werkstatttermin · Autohelfer</title>
+<style>
+*{box-sizing:border-box} body{margin:0;color:#222;background:#f4f4f2;font:16px/1.48 system-ui,sans-serif}
+main{max-width:620px;margin:24px auto;padding:24px;background:#fff;border-radius:16px;overflow-wrap:anywhere}
+header{font-weight:700;display:flex;align-items:center;gap:10px}header span{background:#f5ac21;width:10px;height:24px;border-radius:3px;flex:none}
+h1{font-size:26px;line-height:1.2;margin:24px 0 8px}p{margin:10px 0}small{display:block;color:#525252;font-size:14px}
+.row{display:flex;gap:12px;justify-content:space-between;align-items:baseline;padding:12px 0;border-bottom:1px solid #e8e8e8}
+.row div{min-width:0}b{font-variant-numeric:tabular-nums} .sum{font-size:19px;font-weight:650;border:0}
+button{font:inherit;font-weight:650;padding:13px 10px;cursor:pointer;display:block;width:100%;background:#fff;border:1px solid #aaa;border-radius:8px;color:inherit;margin-top:10px}
+button.positive{background:#f5ac21;border-color:#f5ac21} button:disabled{opacity:.5} button:focus-visible{outline:3px solid #222;outline-offset:2px}
+#actions,.message{border-top:1px solid #ccc;padding-top:12px;margin-top:18px}
+footer{font-size:13px;color:#555;margin:24px 0 0}
+@media(max-width:620px){main{margin:0;border-radius:0;padding:20px 16px;min-height:100dvh}}
+</style>
+</head>
+<body>
+<main>
+<header><span></span><div id="brand">Autohelfer</div></header>
+<h1 id="title">Termine laden …</h1>
+<div id="offer"></div>
+<div id="actions" aria-live="polite"></div>
+<footer>Autohelfer · Bitte behandle diesen Link vertraulich. Bei Fragen wende dich direkt an die Garage.</footer>
+</main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const token=location.hash.slice(1);
+const fmt=n=>Number(n).toLocaleString('de-CH',{minimumFractionDigits:2,maximumFractionDigits:2});
+const date=v=>new Date(v).toLocaleString('de-CH',{timeZone:'Europe/Zurich',dateStyle:'medium',timeStyle:'short'});
+const area=el('actions');
+function add(parent,tag,text,style=''){
+  const node=document.createElement(tag);
+  node.textContent=text;node.className=style;parent.append(node);return node;
+}
+function button(text,fn,primary=false){
+  const node=add(area,'button',text,primary?'positive':'');node.onclick=fn;return node;
+}
+function invalid(){
+  el('brand').textContent='Autohelfer';el('title').textContent='Terminauswahl nicht verfügbar';
+  el('offer').replaceChildren();area.textContent='Der Link ist ungültig, abgelaufen oder der Auftrag wurde geändert. Bitte frage bei der Garage nach.';
+}
+function localDate(at){
+  const [day,time]=at.split(' ');
+  return new Date(day+'T12:00:00').toLocaleDateString('de-CH',{weekday:'long',day:'2-digit',month:'long',year:'numeric'})+' · '+time+' Uhr';
+}
+function draw(data,attempt){
+  el('brand').textContent=data.company;
+  el('offer').replaceChildren();
+  area.replaceChildren();
+  if(data.chosen){
+    el('title').textContent='Termin bestätigt';
+    add(el('offer'),'b',localDate(data.chosen));
+    area.textContent='Die Garage hat die Buchung erhalten. Für Änderungen wende dich bitte direkt an die Garage.';
+    return;
+  }
+  function show(){
+    area.replaceChildren();
+    el('title').textContent='Termin auswählen';
+    if(attempt)add(area,'p','Dieser Termin ist inzwischen vergeben. Bitte erneut auswählen.');
+    add(el('offer'),'small','Abgabe des Fahrzeugs in der Garage · Schweizer Zeit');
+    if(!data.slots.length){
+      area.textContent='Aktuell ist keiner der vorgeschlagenen Termine frei. Bitte melde dich bei der Garage.';
+      return;
+    }
+    for(const at of data.slots)button(localDate(at),()=>confirmTime(at));
+    add(area,'p','Wähle einen Termin und bestätige ihn im nächsten Schritt.');
+    add(area,'small','Link gültig bis '+date(data.expires)+' Uhr.');
+  }
+  function confirmTime(at){
+    el('title').textContent='Termin prüfen';
+    area.replaceChildren();add(area,'p',localDate(at));add(area,'small','Mit der Bestätigung wird dieser Abgabetermin im Kalender der Garage eingetragen. Ein bisher vereinbarter Termin für diesen Auftrag wird ersetzt.');
+    button('Verbindlich buchen',()=>request(at),true).focus();
+    button('Zurück',()=>{el('offer').replaceChildren();show();});
+  }
+  show();
+}
+async function request(choice=null){
+  if(window.top!==window.self||!/^[a-f0-9]{64}$/.test(token)){invalid();return;}
+  area.textContent=choice===null?'Kalender wird geladen …':'Verfügbarkeit wird geprüft …';
+  try{
+    const r=await fetch('https://nkbwylhfmiasikczpmbm.supabase.co/rest/v1/rpc/ah_book_customer',{
+      method:'POST',credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',
+      headers:{apikey:'sb_publishable_j_Dl4Yf9ESnXWsiHCM8BDQ_6wycGx_8','Content-Type':'application/json'},
+      body:JSON.stringify({p_token:token,p_at:choice}),signal:AbortSignal.timeout(20000)
+    });
+    if(!r.ok)throw Error('network');
+    const data=await r.json();if(!data)return invalid();draw(data,choice);
+  }catch{
+    el('title').textContent='Stand unbekannt';area.textContent='Keine Bestätigung erhalten. Bitte prüfe zuerst den aktuellen Stand.';
+    button('Stand prüfen',()=>request());
+  }
+}
+window.addEventListener('hashchange',()=>location.reload());
+request();
+</script>
+</body>
+</html>

@@ -5008,6 +5008,19 @@
     #ah-message .ahx-review {display:flex;align-items:center;gap:10px}
     #ah-message input[type=checkbox] {width:22px;height:22px;min-height:0;flex:none;accent-color:var(--accent)}
 
+    #ah-book {width:min(520px,100%);max-width:100%;max-height:94dvh;overscroll-behavior:contain;overflow:auto;margin:auto;padding:18px;color:var(--text);background:var(--surface);border:1px solid var(--border-light);border-radius:12px;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+    #ah-book::backdrop {background:#000b}
+    #ah-book h2 {font-size:18px}
+    #ah-book header {display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+    #ah-book :is(select,input:not([type=checkbox])) {width:100%;min-width:0;font-size:16px;padding:9px;color:var(--text);background:var(--surface2);border-radius:6px;border:1px solid var(--border-light);min-height:44px}
+    #ah-book .ahb-form {display:grid;gap:10px}
+    #ah-book :is(small,p) {display:block;color:#bbb;margin:8px 0;font-size:13px}
+    #ah-book .btn {min-height:44px;justify-content:center;white-space:normal;color:var(--text)}
+    #ah-book .btn-primary {color:#151515}
+    #ah-book label.ahb-pick {display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)}
+    #ah-book input[type=checkbox] {width:22px;height:22px;flex:none;accent-color:var(--accent)}
+    #ah-book [role=status] {color:var(--accent)}
+
     #ah-sheet { width:min(920px,100%); margin:auto; max-width:100%; max-height:94dvh; color:var(--text); background:var(--bg); padding:0; border:1px solid var(--border-light); border-radius:14px; overscroll-behavior:contain; overflow:hidden; font-size:14px; }
     #ah-sheet[open] { display:flex; flex-direction:column }
     #ah-sheet::backdrop {background:#000b}
@@ -6386,6 +6399,7 @@
 <dialog id="ah-approval" aria-label="Digitale Kundenfreigabe"></dialog>
 <dialog id="ah-cost" aria-label="Interne Kosten"></dialog>
 <dialog id="ah-message" aria-label="Kundennachricht"></dialog>
+<dialog id="ah-book" aria-label="Terminauswahl"></dialog>
 <dialog id="ah-sheet" aria-labelledby="ahs-title"></dialog>
 <div class="modal-overlay" id="modal-auftrag">
   <div class="modal modal-wide" style="max-width:560px">
@@ -13755,7 +13769,7 @@ const ahCost=(()=>{
 const ahMessage=(()=>{
   const root=()=>el('ah-message');
   let generation=0;
-  const modes={appointment:'Termin bestätigen',ready:'Fahrzeug abholbereit',question:'Rückfrage',approval:'Kundenfreigabe',invoice:'Rechnung'};
+  const modes={booking:'Termin auswählen',appointment:'Termin bestätigen',ready:'Fahrzeug abholbereit',question:'Rückfrage',approval:'Kundenfreigabe',invoice:'Rechnung'};
   function close(){
     generation++;
     const d=root();if(!d)return;
@@ -13778,7 +13792,7 @@ const ahMessage=(()=>{
     if(!v||store[src.key]?.data[ch]?.state==='stop'||Object.values(store).some(x=>x.data[ch]?.state==='stop'&&x.data[ch].dest===v))return '';
     return v;
   }
-  async function open(id,{bill=null,prefer='wa',share='',requestId=null}={}){
+  async function open(id,{bill=null,prefer='wa',share='',requestId=null,booking=false}={}){
     if(!ahSales.allowed())return;
     const src=source(id,bill);
     if(!src){showToast('Kunde oder Beleg nicht verfügbar. Bitte Zuordnung prüfen.','warning');return;}
@@ -13792,7 +13806,7 @@ const ahMessage=(()=>{
     try{store=await ahSyncRpc('ah_sales_read');}catch{if(alive())status.textContent='Keine Bestätigung der Kontaktfreigaben. Bitte erneut öffnen.';return;}
     if(!alive())return;
     const profile=store[src.key]?.data||{},log=profile.log||[],du=profile.tone==='du'&&src.k.vorname&&!src.k.firma;
-    const options=bill?['invoice']:share?['approval']:[
+    const options=bill?['invoice']:share?[booking?'booking':'approval']:[
       ...(src.a.datum?['appointment']:[]),...(['fertig','freigegeben','erledigt','fakturiert'].includes(src.a.status)?['ready']:[]),'question'];
     const channels=[prefer,prefer==='wa'?'mail':'wa'].filter(ch=>address(src,store,ch));
     const intro=du?'Hallo '+src.k.vorname:src.k.firma?'Guten Tag':'Grüezi '+src.name;
@@ -13820,6 +13834,7 @@ const ahMessage=(()=>{
     function write(){
       const when=[src.a?.datum?formatDateDE(src.a.datum):'',src.a?.ankunft?'um '+src.a.ankunft+' Uhr':''].filter(Boolean).join(' ');
       const messages={
+        booking:'Für '+(du?'deinen ':'Ihren ')+src.car+' haben wir freie Werkstatttermine. Bitte '+(du?'wähle':'wählen Sie')+' über den persönlichen Link den passenden Abgabetermin aus.\n\n'+share,
         appointment:'Gerne bestätigen wir '+(du?'dir':'Ihnen')+' den Werkstatttermin für '+(du?'deinen ':'Ihren ')+src.car+' am '+when+'.',
         ready:(du?'Dein ':'Ihr ')+src.car+' ist abholbereit. Vielen Dank für '+(du?'deinen':'Ihren')+' Auftrag.',
         question:'Wir haben eine Rückfrage zum Auftrag für '+(du?'deinen ':'Ihren ')+src.car+'. Wann erreichen wir '+(du?'dich':'Sie')+' am besten?',
@@ -13844,8 +13859,9 @@ const ahMessage=(()=>{
         await ahSyncRefresh();if(!alive())throw Error('stale');
         const fresh=await ahSyncRpc('ah_sales_read');
         if(share){
-          const [r]=await ahSyncRpc('ah_approval_manage',{p_job:id,p_action:'read'});
-          if(r?.id!==requestId||r.state!=='open')throw Error('stale');
+          const result=await ahSyncRpc(booking?'ah_book_manage':'ah_approval_manage',{p_job:id,p_action:'read'});
+          const r=booking?result:result[0];
+          if(r?.id!==requestId||(booking?!r.valid:r.state!=='open'))throw Error('stale');
         }
         if(!alive()||AH_SYNC.error||AH_SYNC.conflict||AH_SYNC.outbox.length||!check.checked||ch.value!==channel||body.value.trim()!==text||subject.value.trim()!==title||
           source(id,bill)?.sig!==src.sig||address(src,fresh,channel)!==dest||fresh[src.key]?.rev!==store[src.key]?.rev)throw Error('stale');
@@ -13873,11 +13889,134 @@ const ahMessage=(()=>{
   return {close,open};
 })();
 
+const ahBooking=(()=>{
+  const dialog=()=>el('ah-book');
+  let gen=0;
+  const stamp=at=>formatDateDE(at.slice(0,10))+' · '+at.slice(11)+' Uhr';
+  function eligible(a){return !!(a&&!a.geloescht&&a.auftragstyp!=='intern'&&a.kundeId&&a.fahrzeugId&&['geplant','offen'].includes(a.status)&&
+    !a.ersatzwagen&&!a.mfkDatum&&(!a.abholDatum||a.abholDatum===a.datum)&&!a.zeiterfassung?.length);}
+  function sheet(a){
+    if(!eligible(a))return '';
+    return '<button type="button" class="btn btn-secondary ahs-share" data-sheet="book">Termine anbieten</button>'+
+      (a.kundenBuchungAm?'<small>Digital gebucht am '+esc(new Date(a.kundenBuchungAm).toLocaleString('de-CH'))+'</small>':'');
+  }
+  function minute(value){
+    if(!/^\d\d:\d\d$/.test(value||''))return null;
+    const [h,m]=value.split(':').map(Number),t=h*60+m;
+    return m<60&&t>=450&&t<1020&&(t<720||t>=780)?t-450-(t>=780?60:0):null;
+  }
+  function options(a,worker,hours,start){
+    const result=[],name=[worker.vorname,worker.nachname].filter(Boolean).join(' ');
+    const cap=loadMechKap()[name]||mechKapDefault();
+    const today=isoDate(0);
+    if(!start||start<=today||start>isoDate(90)||!(hours>=0.25&&hours<=8.5))return result;
+    const needed=Math.ceil(hours*60);
+    for(let i=1;i<=90&&result.length<6;i++){
+      const day=isoDate(i);
+      if(day<start)continue;
+      const dow=new Date(day+'T12:00:00').getDay();
+      if(dow===0||dow===6||getSchweizFeiertage(+day.slice(0,4))[day]||(worker.abwesenheiten||[]).some(x=>x.von<=day&&day<=x.bis))continue;
+      const net=Math.min(8.5,Math.round(Number(cap.tage?.[dow])*Number(cap.produktivitaet))/100);
+      if(!(net>=hours))continue;
+      const blocks=[];
+      let mins=needed;
+      for(const b of db.auftraege){
+        if(b.id===a.id||b.geloescht||!b.datum||b.datum>day||(b.abholDatum||b.datum)<day||
+           ['offerte','storniert','fakturiert','freigegeben','erledigt','fertig'].includes(b.status))continue;
+        if(b.fahrzeugId===a.fahrzeugId){mins=Infinity;break;}
+        if(b.mechanikerName&&b.mechanikerName!==name)continue;
+        const from=minute(b.ankunft),length=Math.ceil(Number(b.geplantH)*60);
+        if(from==null||!(length>0)||b.abholDatum&&b.abholDatum!==b.datum){mins=Infinity;break;}
+        mins+=length;blocks.push([from,from+length]);
+      }
+      if(mins>Math.floor(net*60))continue;
+      for(const from of [0,270]){
+        for(let t=from;t<(from===0?270:510)&&t+needed<=510;t+=30){
+          if(blocks.some(([l,r])=>l<t+needed&&r>t))continue;
+          const clock=t+450+(t>=270?60:0);
+          result.push({at:day+' '+String(Math.floor(clock/60)).padStart(2,'0')+':'+String(clock%60).padStart(2,'0'),capacity:net});break;
+        }
+        if(result.length>=6)break;
+      }
+    }
+    return result;
+  }
+  function close(){
+    gen++;const d=dialog();if(!d)return;
+    if(d.open)d.close();d.replaceChildren();d.onclick=null;
+  }
+  async function open(id){
+    if(!ahSales.allowed())return;
+    close();
+    const token=gen,d=dialog(),alive=()=>gen===token&&d.open&&ahSales.allowed();
+    d.onclose=()=>{if(!d.open)close();};
+    d.innerHTML=`<header><h2>Termine anbieten</h2><button id="ahb-close" class="btn btn-secondary">Schliessen</button></header>
+      <div class="ahb-form" id="ahb-form"></div><p role="status">Kalender wird geprüft …</p>`;
+    const form=el('ahb-form'),msg=d.querySelector('[role=status]');
+    const rpc=(p_action,p_data={})=>ahSyncRpc('ah_book_manage',{p_job:id,p_action,p_data});
+    el('ahb-close').onclick=close;d.showModal();
+    let busy=false;
+    d.oncancel=e=>{if(busy)e.preventDefault();};
+    try{
+      await ahSyncFlush();await ahSyncRefresh();
+      if(!alive())return;
+      const a=db.auftraege.find(x=>x.id===id);
+      if(!eligible(a)||AH_SYNC.error||AH_SYNC.conflict||AH_SYNC.outbox.length)throw Error();
+      const revision=AH_SYNC.revision;
+      const workers=loadMitarbeiter().filter(m=>m.aktiv!==false&&m.vorname);
+      const name=m=>[m.vorname,m.nachname].filter(Boolean).join(' ');
+      const history=await rpc('read');if(!alive())return;
+      form.innerHTML=`${history?.valid?'Ein Link ist noch offen.<button id="ahb-revoke" class="btn btn-secondary">Link widerrufen</button>':''}
+        ${history?.chosen?'<small>Letzte digitale Terminwahl · '+stamp(history.chosen)+'</small>':''}
+        <label>Mechaniker<select id="ahb-worker"><option value="">Bitte wählen</option>${workers.map((m,i)=>'<option value="'+i+'" '+(a.mechanikerName===name(m)?'selected':'')+'>'+esc(name(m))+'</option>').join('')}</select></label>
+        <label>Benötigte Stunden<input id="ahb-h" type="number" min="0.25" max="8.5" step="0.05" value="${esc(a.geplantH||'')}"></label>
+        <label>Frühestens ab<input id="ahb-from" type="date" min="${isoDate(1)}" max="${isoDate(90)}" value="${isoDate(1)}"></label>
+        <div id="ahb-list"></div>
+        <small>Mo–Fr, 07.30–12.00 und 13.00–17.00 Uhr. Die Auswahl basiert auf dem Arbeitsplan und der hier eingestellten Produktivität. Bei Buchung wird die bisherige Planung dieses Auftrags ersetzt, einschliesslich Abholzeit. Die übrigen Vorschläge verfallen.</small>
+        <label class="ahb-pick"><input type="checkbox" id="ahb-ok">Zeiten und Ressourcen geprüft. Wer den Link hat, darf eine der gewählten Zeiten buchen.</label>
+        <button class="btn btn-primary" id="ahb-start">${history?.valid?'Link ersetzen':'Link erstellen'}</button>`;
+      const worker=el('ahb-worker'),hours=el('ahb-h'),start=el('ahb-from'),list=el('ahb-list');
+      let slots=[];
+      function suggest(){
+        const m=workers[worker.value];
+        slots=m&&hours.validity.valid?options(a,m,Number(hours.value),start.value):[];
+        list.innerHTML=slots.map((s,i)=>`<label class="ahb-pick"><input type="checkbox" value="${i}">${stamp(s.at)}</label>`).join('')||'<small>Keine passenden Zeiten. Person, Dauer oder Beginn prüfen.</small>';
+        el('ahb-ok').checked=false;msg.textContent='';
+      }
+      hours.oninput=suggest;worker.onchange=suggest;start.onchange=suggest;suggest();
+      list.onchange=()=>{el('ahb-ok').checked=false;};
+      d.onclick=async e=>{
+        const key=e.target.id;
+        if(!['ahb-revoke','ahb-start'].includes(key)||busy||!alive())return;
+        const chosen=[...list.querySelectorAll('input:checked')].map(v=>slots[Number(v.value)]);
+        if(key==='ahb-start'&&(!chosen.length||!el('ahb-ok').checked)){msg.textContent='Bitte Zeiten auswählen und bestätigen.';return;}
+        busy=true;el('ahb-close').disabled=true;
+        try{
+          if(key==='ahb-revoke'){await rpc('revoke',{id:history.id});if(alive())void open(id);return;}
+          const secret=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('');
+          const r=await rpc('create',{token:secret,revision,slots:chosen,mechanic:name(workers[worker.value]),hours:Number(hours.value),company:FIRMA.name||CURRENT_GARAGE?.name});
+          if(!alive())return;
+          const share=new URL('termin.html#'+secret,location.href).href;
+          form.innerHTML=`<p>Nur jetzt sichtbar. Der Link gilt sieben Tage. Er reserviert noch keine Zeiten.</p>
+           <input id="ahb-link" readonly aria-label="Terminlink" value="${esc(share)}">
+           <button id="ahb-copy" class="btn btn-primary">Terminlink kopieren</button>
+           <button id="ahb-message" class="btn btn-secondary">WhatsApp oder E-Mail vorbereiten</button>`;
+          msg.textContent='';d.onclick=null;
+          el('ahb-copy').onclick=async()=>{el('ahb-link').select();try{await navigator.clipboard.writeText(share);msg.textContent='Kopiert.';}catch{msg.textContent='Bitte über das Gerätemenü kopieren.';}};
+          el('ahb-message').onclick=()=>void ahMessage.open(id,{share,requestId:r.id,booking:true});
+        }catch{if(alive())msg.textContent='Stand nicht bestätigt. Bitte den Kalender neu öffnen und die Zeiten prüfen.';}
+        finally{busy=false;if(alive())el('ahb-close').disabled=false;}
+      };
+    }catch{if(alive())msg.textContent='Terminplanung nicht verfügbar. Bitte Auftrag und Verbindung prüfen.';}
+  }
+  return {sheet,open,close,options};
+})();
+
 const ahSheet=(()=>{
   let selected=null,timer=null;
   const root=()=>el('ah-sheet');
   function close(){
-    ahMessage.close();ahCost.close();ahApproval.close();selected=null;clearInterval(timer);timer=null;
+    ahBooking.close();ahMessage.close();ahCost.close();ahApproval.close();selected=null;clearInterval(timer);timer=null;
     const d=root();if(!d)return;
     if(d.open)d.close();
     d.replaceChildren();d.onclick=null;
@@ -13922,7 +14061,7 @@ const ahSheet=(()=>{
       </div><div>
         ${card('Positionen · CHF exkl. MwSt',renderRows||'<p>Noch keine Positionen erfasst.</p>')}
         ${r?card('Rechnung',esc(rechnungNr(r))+' · CHF '+chf(r.total)+' inkl. MwSt · '+esc(r.status)):''}
-        ${a.kundeId&&a.auftragstyp!=='intern'&&a.status!=='storniert'?card('Kundenkontakt',btn('message','WhatsApp oder E-Mail')):''}
+        ${a.kundeId&&a.auftragstyp!=='intern'&&a.status!=='storniert'?card('Kundenkontakt',btn('message','WhatsApp oder E-Mail')+ahBooking.sheet(a)):''}
         ${ahApproval.sheet(a)}${ahCost.sheet(a)}
         ${note('Werkstattbericht',a.mechNotizen)}${note('Kontrollen und Mängel',list)}
         ${photos.length?card('Fotos · in der Werkstattansicht vergrössern','<div class="ahs-pics">'+photos.map(src=>'<img alt="Auftragsfoto" loading="lazy" src="'+esc(src)+'">').join('')+'</div>'):''}
@@ -13940,6 +14079,7 @@ const ahSheet=(()=>{
     d.onclose=()=>{if(!d.open)close();};
     d.onclick=e=>{
       const action=e.target.closest('[data-sheet]')?.dataset.sheet;if(!action)return;
+      if(action==='book'){void ahBooking.open(a.id);return;}
       if(action==='message'){void ahMessage.open(a.id);return;}
       if(action==='cost'){ahCost.open(a.id);return;}
       if(action==='approval'){ahApproval.open(a.id);return;}
@@ -20836,6 +20976,7 @@ const ahArchive=(()=>{
       ['Rechnungen',bills,'id auftragId kundeId datum status subtotal mwst mwstBetrag total bezahlt qrr'],
       ['Zeitbuchungen',all.sessions,'id order_id mechanic_name started_at stopped_at stop_reason voided_at'],
       ['Kosten',all.costs,'job rate hours material external_cost changed'],
+      ['Terminanfragen',all.bookings||[],'job mechanic hours created expires chosen booked revoked'],
       ['Freigaben',all.approvals,'job created expires decision answered revoked']
     ])await add('Tabellen/'+label+'.csv',csv(rows,fields.split(' ')));
     const progressTotal=w.auftraege.length+bills.length+all.approvals.length+all.device.invoices.length+all.device.conflicts.length;
