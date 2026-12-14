@@ -5633,6 +5633,7 @@
 
     <!-- RECHNUNGEN -->
     <div class="page" id="page-rechnungen">
+      <div id="ah-bill-note" aria-live="polite" style="display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;font-size:13px;color:var(--text-muted)"></div>
       <div class="dash-kpi-row" style="margin-bottom:16px">
         <div class="dash-kpi-card" id="kpi-card-ueberfaellig" style="cursor:pointer" onclick="rechnungenFilter('ueberfaellig')" title="Überfällige Rechnungen anzeigen">
           <div class="dash-kpi-val" id="kpi-ueberfaellig">0</div>
@@ -6374,6 +6375,8 @@
             <option value="offen">Offen</option>
             <option value="geplant">Geplant</option>
             <option value="in_arbeit">In Arbeit</option>
+            <option value="fertig">Zur Abnahme</option>
+            <option value="freigegeben">Freigegeben</option>
             <option value="erledigt">Erledigt</option>
             <option value="fakturiert">Fakturiert</option>
           </select>
@@ -6591,8 +6594,7 @@
         <select class="form-select" id="r-status">
           <option value="ausstehend">Ausstehend</option>
           <option value="bezahlt">Bezahlt</option>
-          <option value="mahnung">Mahnung</option>
-          <option value="storniert">Storniert</option>
+
         </select>
       </div>
     </div>
@@ -6925,6 +6927,7 @@ function rMahnInfo(r) {
   const heute = new Date().toISOString().split('T')[0];
   // Legacy-Toleranz: fruehere String-Stufen auf Zahlen mappen
   if (typeof r.mahnstufe === 'string' && r.mahnstufe) {
+    r={...r};
     r.mahnstufe = ({ erinnerung: 1, mahnung1: 1, mahnung2: 2 })[r.mahnstufe] || 0;
   }
   const stufe  = r.mahnstufe >= 1 ? Math.min(r.mahnstufe, 3) : 0;
@@ -6932,7 +6935,7 @@ function rMahnInfo(r) {
   const total  = r.total != null ? r.total : ((r.subtotal||r.betrag||0)+(r.mwstBetrag||0));
   const saldo  = rSaldo(r);
   const offen  = ['ausstehend','mahnung'].includes(r.status) && saldo > 0;
-  const faellig = addTageIso(r.datum, FIRMA.zahlungsfrist_tage);
+  const faellig = addTageIso(r.datum, r.snapshot?.firma?.zahlungsfrist_tage??FIRMA.zahlungsfrist_tage);
   const ueberfaellig = !!(offen && faellig && heute > faellig);
   const gebuehr = stufe > 0 ? (parseFloat(FIRMA['mahnung' + stufe + '_gebuehr']) || 0) : 0;
 
@@ -6991,15 +6994,27 @@ const MAHNSTUFE_LABEL = {
 // werden (z.B. RE-2025-0001), ohne die IDs zu aendern.
 // ============================================================
 
+const ahStorage={
+  garage:null,legacy:false,
+  get prefix(){return 'ah_garage:'+this.garage+':';},
+  getItem(k){
+    if(!this.garage)return null;
+    const stored=localStorage.getItem(this.prefix+k);
+    return stored===null && this.legacy?localStorage.getItem(k):stored;
+  },
+  setItem(k,v){if(this.garage)localStorage.setItem(this.prefix+k,v);},
+  removeItem(k){if(this.garage)localStorage.setItem(this.prefix+k,'');},
+  keys(){return Object.keys(localStorage).flatMap(k=>k.startsWith(this.prefix)?[k.slice(this.prefix.length)]:this.legacy?[k]:[]);}
+};
 const STORAGE_KEY='autohelfer_v4';
 const EMPTY_DB={ kunden:[], fahrzeuge:[], auftraege:[], rechnungen:[], verbrauchsmaterial:[], _c:{k:0,f:0,a:0,r:0} };
 
 let db=(()=>{
   try{
-    const s=localStorage.getItem(STORAGE_KEY);
+    const s=ahStorage.getItem(STORAGE_KEY);
     if(!s){
       // Migration von v3
-      const old=localStorage.getItem('autohelfer_v3');
+      const old=ahStorage.getItem('autohelfer_v3');
       if(old){
         const od=JSON.parse(old);
         ['auftraege','rechnungen'].forEach(ent=>{
@@ -7056,6 +7071,7 @@ if (!db.verbrauchsmaterial) { db.verbrauchsmaterial = []; }
 
 function saveDb(){
   if (typeof ahSyncUsesCloud === 'function' && ahSyncUsesCloud()) return ahSyncSaveLocal();
+  if(typeof ahStorage!=='undefined' && !ahStorage.garage)return false;
   try {
     // Auch Abschluss, Fakturierung und Papierkorb beenden die Stempelung.
     const zeitpunkt = new Date().toISOString();
@@ -7296,7 +7312,7 @@ function mfsRender(auftragId) {
 
   // ── 2. STATUS ──
   h += '<div class="mfs-section"><div class="mfs-section-body" style="display:flex;gap:8px">';
-  const stMap = {offen:'Offen', in_arbeit:'In Arbeit', erledigt:'Erledigt'};
+  const stMap = !mechIstArbeitsauftrag(auftrag) ? {} : {offen:'Offen', in_arbeit:'In Arbeit', fertig:'Fertig melden'};
   Object.entries(stMap).forEach(([s, l]) => {
     const active = auftrag.status === s;
     const col = s==='erledigt' ? (active?'#27ae60':'') : (active?'var(--accent)':'');
@@ -7681,10 +7697,10 @@ function mfsRender(auftragId) {
   h += '</div>';
 
   // ── 12. ABSCHLIESSEN ──
-  if (!['erledigt','fakturiert','freigegeben'].includes(auftrag.status)) {
+  if (mechIstArbeitsauftrag(auftrag)) {
     h += '<button class="mfs-complete-btn" onclick="mfsAbschliessen()">✓ Fertig melden — Abnahme durch Chef</button>';
   } else {
-    h += '<div style="text-align:center;padding:16px;color:#27ae60;font-weight:700;font-size:14px;background:rgba(39,174,96,0.08);border-radius:10px">✓ Auftrag erledigt</div>';
+    h += '<div style="text-align:center;padding:16px;color:#27ae60;font-weight:700;font-size:14px;background:rgba(39,174,96,0.08);border-radius:10px">' + (auftrag.status==='fertig'?'Wartet auf Chefabnahme':'✓ Auftrag abgeschlossen') + '</div>';
   }
 
   body.innerHTML = h;
@@ -8284,7 +8300,7 @@ function renderAdminKundeInformieren(auftrag) {
   var content = document.getElementById('a-ki-content');
   if (!wrap || !content) return;
 
-  if (!auftrag || !['erledigt','fakturiert'].includes(auftrag.status)) {
+  if (!auftrag || !['freigegeben','erledigt','fakturiert'].includes(auftrag.status)) {
     wrap.style.display = 'none';
     return;
   }
@@ -8514,7 +8530,7 @@ var _offenNeuCallback = null;
 function showOffeneAuftraege(fzId, onNeu) {
   var fz = db.fahrzeuge.find(function(f){ return f.id === fzId; });
   var offene = db.auftraege.filter(function(a){
-    return !a.geloescht && a.fahrzeugId === fzId && !['erledigt','fakturiert','storniert'].includes(a.status);
+    return !a.geloescht && a.fahrzeugId === fzId && !['fertig','freigegeben','erledigt','fakturiert','storniert'].includes(a.status);
   }).sort(function(a,b){ return (b.datum||'').localeCompare(a.datum||''); });
 
   if (offene.length === 0) { if (onNeu) onNeu(); return; }
@@ -8581,6 +8597,8 @@ async function mfsTimerStop() {
 function mfsSetStatus(status) {
   const a = db.auftraege.find(x => x.id === _mfsAuftragId);
   if (!a) return;
+  if (status==='fertig'||status==='erledigt') return mfsAbschliessen();
+  if (!mechIstArbeitsauftrag(a)) return;
   a.status = status;
   a.updatedAt = new Date().toISOString();
   saveDb();
@@ -8606,11 +8624,11 @@ function mfsSaveNotiz() {
 
 function mfsAbschliessen() {
   const a = db.auftraege.find(x => x.id === _mfsAuftragId);
-  if (!a) return;
+  if (!mechIstArbeitsauftrag(a)) return;
   // Timer stoppen falls läuft
   const laufende = (a.zeiterfassung || []).find(s => !s.stop);
   if (laufende) laufende.stop = new Date().toISOString();
-  a.status = 'erledigt';
+  a.status = a.auftragstyp==='intern' ? 'erledigt' : 'fertig';
   a.updatedAt = new Date().toISOString();
   // Notiz speichern
   const notizEl = document.getElementById('mfs-notiz');
@@ -8993,7 +9011,7 @@ const ahSales = (() => {
       const repair=a.reparatur===true||/reparatur|reparier|instandsetz|erneuer|ersetz|undicht|defekt|austausch|bremsbel[aä]ge|bremsscheiben|bremsen (vorne|hinten|va|ha)/i.test([a.beschreibung,...parts.map(p=>p.beschreibung)].join(' '));
       const amount=parts.some(p=>p.zwischensumme!=null)
         ? parts.reduce((s,p)=>s+(Number(p.zwischensumme)||0),0) : number(a.kosten)||0;
-      if(['erledigt','fakturiert','fertig'].includes(a.status)) {
+      if(['freigegeben','erledigt','fakturiert','fertig'].includes(a.status)) {
         if(dt && dt<=day && dt>j.last) j.last=dt;
         if(repair && dt>=start && dt<=day) {j.count++; j.cost+=amount;}
       } else if(['geplant','offen','in_arbeit','offerte'].includes(a.status)) {
@@ -9013,7 +9031,7 @@ const ahSales = (() => {
     }
     for(const k of db.kunden) if(!k.geloescht && k.status!=='inaktiv') source.set('a:'+k.id,{k,cars:[]});
     let details={};
-    try { details=JSON.parse(localStorage.getItem(FZ_DETAIL_STORAGE)||'{}')||{}; } catch {}
+    try { details=JSON.parse(ahStorage.getItem(FZ_DETAIL_STORAGE)||'{}')||{}; } catch {}
     for(const f of db.fahrzeuge) {
       if(f.status==='inaktiv'||f.geloescht) continue;
       const customer=source.get('a:'+f.kundeId);
@@ -9844,8 +9862,8 @@ function prepAuftragModalMech(editId, mechMode, preselectedDatum) {
     </div>
     <div>
       <select class="form-select" id="mech-status-select" style="font-size:12px;padding:5px 8px">
-        ${['offen','geplant','in_arbeit','erledigt','fakturiert'].map(s =>
-          `<option value="${s}" ${auftrag && auftrag.status===s?'selected':''}>${{offen:'Offen',geplant:'Geplant',in_arbeit:'In Arbeit',erledigt:'Erledigt',fakturiert:'Fakturiert'}[s]}</option>`
+        ${['offen','geplant','in_arbeit','fertig'].map(s =>
+          `<option value="${s}" ${auftrag && auftrag.status===s?'selected':''}>${{offen:'Offen',geplant:'Geplant',in_arbeit:'In Arbeit',fertig:'Zur Abnahme',erledigt:'Erledigt',fakturiert:'Fakturiert'}[s]}</option>`
         ).join('')}
       </select>
     </div>`;
@@ -9880,6 +9898,7 @@ function prepAuftragModalMech(editId, mechMode, preselectedDatum) {
   const statusSel = banner.querySelector('#mech-status-select');
   if (statusSel && auftrag) {
     statusSel.addEventListener('change', function() {
+      if(!mechIstArbeitsauftrag(auftrag))return;
       auftrag.status = this.value;
       saveDb();
       renderAuftraege && renderAuftraege();
@@ -10367,6 +10386,7 @@ function openRechnungFromAuftrag(auftragId) {
     if (input)  input.value  = display;
     if (hidden) hidden.value = String(auftragId);
     if (clear)  clear.style.display = 'block';
+    ahInvoiceSource=ahInvoiceKey(a);
     // Alle Positionen importieren
     const allePos = [
       ...(a.positionen||[]),
@@ -11297,7 +11317,7 @@ function rAuftragComboboxInit() {
 
   function renderDD(q) {
     const tokens = (q || '').toLowerCase().trim().split(/\s+/).filter(Boolean);
-    let list = db.auftraege;
+    let list = db.auftraege.filter(ahCanInvoice);
     if (tokens.length) {
       list = list.filter(a => {
         const k = db.kunden.find(x => x.id === a.kundeId);
@@ -11352,13 +11372,11 @@ function rAuftragComboboxInit() {
           ...(auftrag.material||[]),
           ...(auftrag.diverses||[]),
         ].filter(p => p.beschreibung && p.beschreibung.trim());
-        if (allePos.length > 0) {
-          var _doImport = function() {
-            _positionen = []; _posCounter = 0;
-            allePos.forEach(p => addPosition(p));
-            el('pos-import-hint').style.display = 'block';
-          }
-        }
+        _positionen=[]; _posCounter=0;
+        if (allePos.length) allePos.forEach(addPosition);
+        else addPosition();
+        el('pos-import-hint').style.display = allePos.length?'block':'none';
+        ahInvoiceSource=ahInvoiceKey(auftrag);
         // Kunde und Fahrzeug Info anzeigen
         const k = db.kunden.find(x => x.id === auftrag.kundeId);
         const fz = db.fahrzeuge.find(x => x.id === auftrag.fahrzeugId);
@@ -13191,7 +13209,7 @@ function renderAuftraege(){
   let list = [...db.auftraege].reverse().filter(a => zeigGel ? a.geloescht : !a.geloescht);
 
   if(q){
-    const statusLabels = {offerte:'offerte',offen:'offen',geplant:'geplant',in_arbeit:'in arbeit',erledigt:'erledigt',fakturiert:'fakturiert'};
+    const statusLabels = {offerte:'offerte',offen:'offen',geplant:'geplant',in_arbeit:'in arbeit',fertig:'zur abnahme',freigegeben:'freigegeben',erledigt:'erledigt',fakturiert:'fakturiert'};
     list = list.filter(a=>{
       const k = db.kunden.find(x=>x.id===a.kundeId);
       const f = db.fahrzeuge.find(x=>x.id===a.fahrzeugId);
@@ -13227,7 +13245,7 @@ function renderAuftraege(){
       ? `<button class="btn btn-secondary btn-ra" data-id="${a.id}" style="font-size:11px;padding:5px 12px;white-space:nowrap">&#8635; Wiederherstellen</button>`
       : `<button class="btn btn-primary btn-open-drawer" data-id="${a.id}" style="font-size:11px;padding:5px 12px;white-space:nowrap;margin-right:4px">&#9654; Öffnen</button>
          ${a.status==='offerte'?`<button class="btn btn-primary btn-offert-zu-auftrag" data-id="${a.id}" style="font-size:10px;padding:3px 8px;white-space:nowrap">&rarr; Auftrag</button>`:''}
-         ${(['erledigt','freigegeben'].includes(a.status)&&!db.rechnungen.some(r=>r.auftragId===a.id))?`<button class="btn btn-secondary btn-rechnung-from-auftrag" data-id="${a.id}" style="font-size:10px;padding:3px 8px;white-space:nowrap;color:var(--accent);border-color:var(--accent)">&rarr; Rechnung</button>`:''}
+         ${ahCanInvoice(a)?`<button class="btn btn-secondary btn-rechnung-from-auftrag" data-id="${a.id}" style="font-size:10px;padding:3px 8px;white-space:nowrap;color:var(--accent);border-color:var(--accent)">&rarr; Rechnung</button>`:''}
          <button class="btn-icon btn-icon-edit btn-ea" title="Bearbeiten" data-id="${a.id}"><svg class="icon-svg" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
          <button class="btn-icon btn-icon-del btn-da" title="Löschen" data-id="${a.id}"><svg class="icon-svg" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>`;
 
@@ -13276,13 +13294,186 @@ el('search-auftraege')?.addEventListener('input',renderAuftraege);
 // auf z.B. RE-2025-0001 geaendert werden.
 // ============================================================
 
+// Rechnungsnummer und Auftrag werden erst mit der Bestätigung der Datenbank verbindlich.
+let ahInvoiceSource=null;
+function ahInvoiceKey(a){
+  return JSON.stringify(ahSyncStable([a.id,a.kundeId,a.fahrzeugId,a.beschreibung,a.positionen,a.material,a.diverses,a.kmEingang,a.kmAusgang]));
+}
+function ahCanInvoice(a){
+  return !!a && !a.geloescht && a.auftragstyp!=='intern' && ['erledigt','freigegeben'].includes(a.status)
+    && !db.rechnungen.some(r=>r.auftragId===a.id && r.status!=='storniert');
+}
+function ahBillSnapshot(a){
+  const pick=(v,keys)=>Object.fromEntries(keys.split(' ').map(key=>[key,v?.[key]??'']));
+  const k=db.kunden.find(x=>x.id===a.kundeId);
+  const f=db.fahrzeuge.find(x=>x.id===a.fahrzeugId);
+  const firma=pick(FIRMA,'name rechtsform strasse nr plz ort qr_iban uid telefon email website zahlungsfrist_tage mahnung1_frist_tage mahnung2_frist_tage mahnung3_frist_tage mahnung1_gebuehr mahnung2_gebuehr mahnung3_gebuehr');
+  const garage=pick(GARAGE,'name logo claim strasse plz ort telefon email web uid zahlungsbedingungen zahlungsfrist');
+  garage.iban=firma.qr_iban;
+  garage.zahlungsfrist=firma.zahlungsfrist_tage||garage.zahlungsfrist;
+  return {auftrag:pick(a,'id datum status beschreibung fahrzeugId'),
+    kunde:pick(k,'vorname nachname firma strasse plz ort'),
+    fahrzeug:f?{...pick(f,'kennzeichen marke modell typ vin erstzulassung'),km:a.kmAusgang||a.kmEingang||a.km||f.km||''}:null,
+    firma,garage};
+}
+function ahValidateBill(draft){
+  const fail=msg=>{showToast(msg,'warning');return false;};
+  const {firma,kunde}=draft.snapshot;
+  const check=firmaCheckIban(firma.qr_iban);
+  if(!check.valid || !check.isQr) return fail('Bitte unter Einstellungen → Firmendaten eine gültige QR-IBAN eintragen. Es wurde keine Nummer vergeben.');
+  if(!['name','strasse','plz','ort'].every(key=>String(firma[key]).trim()))return fail('Bitte Name und Adresse der Garage in den Firmendaten ergänzen.');
+  if(!(kunde.firma||kunde.nachname)) return fail('Bitte die Kundendaten prüfen.');
+  if(!['ausstehend','bezahlt'].includes(draft.status)||!Number.isFinite(draft.total)||draft.total<=0)return fail('Bitte Rechnungsbetrag und Status prüfen.');
+  return true;
+}
+
+const ahBills=(()=>{
+  let revision=-1,last=0,busy=false,reading=null,problem='',local=[],conflicts=[];
+  const manager=()=>CURRENT_PROFILE?.rolle==='admin' && AH_SYNC.phase==='ready';
+  const signature=r=>JSON.stringify(ahSyncStable(r));
+  function reset(){
+    revision=-1;last=0;busy=false;reading=null;problem='';local=[];conflicts=[];ahInvoiceSource=null;
+    const note=el('ah-bill-note'); if(note)note.replaceChildren();
+    el('teilzahl-overlay')?.remove(); el('print-overlay')?.remove();
+    try{sessionStorage.removeItem('ah_print_doc');}catch{}
+  }
+  function report(){
+    const note=el('ah-bill-note');
+    if(!note)return;
+    note.replaceChildren();
+    if(!manager())return;
+    const msg=document.createElement('span');
+    msg.textContent=problem || (busy?'Wird gespeichert …':revision<0?'Rechnungen werden abgeglichen …':'Rechnungen der Garage synchronisiert');
+    note.append(msg);
+    const button=(text,fn)=>{
+      const b=document.createElement('button'); b.className='btn btn-secondary';b.textContent=text;b.disabled=busy;b.onclick=fn;note.append(b);
+    };
+    if(problem)button('Neu laden',()=>refresh());
+    if(local.length)button(local.length+' lokale Rechnung(en) prüfen',review);
+    if(conflicts.length){
+      const warning=document.createElement('div');
+      warning.textContent='Abweichende lokale Belege bleiben gesichert. Bitte vor der Weiterverarbeitung vergleichen: '+conflicts.map(rechnungNr).join(', ');
+      note.append(warning);
+      button('Lokale Version sichern',()=>{
+        const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(conflicts,null,2)],{type:'application/json'}));
+        a.download='autohelfer-rechnungskonflikte.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+      });
+    }
+  }
+  function compare(rows){
+    const byId=new Map(rows.map(r=>[r.id,r]));
+    const retained=[];
+    for(const r of local){
+      const same=byId.get(r.id);
+      if(!same){retained.push(r);continue;}
+      const {_rev,...original}=same;
+      if(signature(r)!==signature(original))conflicts.push(r);
+    }
+    local=retained;
+  }
+  function apply(book){
+    if(!book || book.revision<revision)return;
+    const full=revision<0;
+    const changed=book.revision!==revision;
+    revision=book.revision;last=book.last;problem='';
+    if(changed){
+      const rows=new Map((full?[]:db.rechnungen.filter(r=>r._rev)).map(r=>[r.id,r]));
+      (book.rows||[]).forEach(r=>rows.set(r.id,r));
+      compare([...rows.values()]);
+      db.rechnungen=[...rows.values(),...local]; db._c.r=Math.max(last,db._c.r||0);
+      void ahSyncCacheApp();
+      if(el('page-rechnungen')?.classList.contains('active'))renderRechnungen();
+      if(el('page-debitoren')?.classList.contains('active'))renderDebitoren();
+      if(el('page-dashboard')?.classList.contains('active'))renderMahnwesenKachel();
+      if(el('page-auftraege')?.classList.contains('active'))renderAuftraege();
+    }
+    report();
+  }
+  async function refresh(){
+    if(!manager() || busy)return;
+    if(reading)return reading;
+    const epoch=AH_SYNC.epoch;
+    reading=ahSyncRpc('ah_invoice_state',{p_revision:revision}).then(data=>{
+      if(epoch===AH_SYNC.epoch && !busy)apply(data);
+    }).catch(()=>{
+      if(epoch===AH_SYNC.epoch){problem='Rechnungsabgleich unterbrochen. Stand kann veraltet sein.';report();}
+    }).finally(()=>{if(epoch===AH_SYNC.epoch)reading=null;});
+    return reading;
+  }
+  async function start(cached){
+    if(!manager()){db.rechnungen=[];return;}
+    local=cached.filter(r=>!r._rev);
+    conflicts=ahSyncCopy(db.ahBillConflicts||[]);
+    await refresh();
+    if(!manager())return;
+    if(local.length||conflicts.length)showToast('Unter Rechnungen sind lokale Belege zu prüfen.','warning');
+  }
+  async function commit(action,rows,source){
+    if(!manager()||busy||revision<0){showToast('Bitte zuerst den Rechnungsabgleich abwarten.','warning');return false;}
+    const epoch=AH_SYNC.epoch;
+    busy=true;report();
+    const button=el('btn-save-rechnung'); if(button)button.disabled=true;
+    try {
+      await ahSyncFlush();
+      if(epoch!==AH_SYNC.epoch)return false;
+      if(AH_SYNC.conflict || AH_SYNC.outbox.length)throw Error('AH_CONFLICT');
+      const a=source&&db.auftraege.find(x=>x.id===source.id);
+      if(action==='issue'){
+        if(!ahCanInvoice(a)||ahInvoiceKey(a)!==ahInvoiceSource)throw Error('AH_BILL_ORDER');
+        const draft=rows[0];
+        draft.id=last+1;
+        draft.qrr=buildQRR(rechnungNr(draft).replace(/\D/g,''));
+        if(!buildQRBillHTML(draft,draft.snapshot.kunde).includes('data:image/png'))throw Error('AH_BILL_QR');
+      }
+      const book=await ahSyncRpc('ah_invoice_commit',{p_request_id:ahSyncUuid(),p_payload:{action,rows,since:revision,orderVersion:a?.updatedAt}});
+      if(epoch!==AH_SYNC.epoch)return false;
+      apply(book);
+      await ahSyncRefresh();
+      if(epoch!==AH_SYNC.epoch)return false;
+      showToast(action==='issue'?rechnungNr(rows[0])+' gespeichert.':'Rechnungen aktualisiert.','success');
+      return true;
+    } catch(error){
+      if(epoch!==AH_SYNC.epoch)return false;
+      const msg=error.message||'';
+      problem=/AH_BILL_CONFLICT|AH_BILL_DUPLICATE|AH_CONFLICT/.test(msg)?'Rechnung bereits vorhanden oder geändert. Bitte aktuellen Stand prüfen.':
+        /AH_BILL_ORDER/.test(msg)?'Bitte Auftrag und Kunde neu prüfen.':
+        /AH_BILL_QR/.test(msg)?'Zahlteil nicht erstellbar. Bitte QR-IBAN und Adressen prüfen.':
+        /AH_BAD_BILL/.test(msg)?'Bitte Rechnungspositionen und Summen prüfen.':'Keine Speicherbestätigung. Vor erneutem Buchen den Stand unter Rechnungen prüfen.';
+      showToast(problem,'warning');return false;
+    } finally {
+      if(epoch===AH_SYNC.epoch){busy=false;if(button)button.disabled=false;report();if(problem)void refresh();}
+    }
+  }
+  async function review(){
+    const epoch=AH_SYNC.epoch;
+    const rows=local.filter(r=>r.id && db.auftraege.some(a=>a.id===r.auftragId&&a.kundeId===r.kundeId));
+    if(!rows.length){showToast('Keine eindeutige Zuordnung zu einem Auftrag. Die lokalen Belege bleiben erhalten.','warning');return;}
+    const batch=rows.slice(0,100);
+    const title=CURRENT_GARAGE?.name||GARAGE.name;
+    if(await appConfirm('Lokale Rechnungen übernehmen',batch.length+' Beleg(e) für '+title+' mit bestehender Nummer synchronisieren? '+batch.slice(0,8).map(rechnungNr).join(', ')+(batch.length>8?' …':''),'Übernehmen',false)
+        && epoch===AH_SYNC.epoch)await commit('import',batch);
+  }
+  return {reset,start,refresh,report,get busy(){return busy;},get revision(){return revision;},
+    conflicts:()=>conflicts,
+    issue(draft,a){
+      if(local.some(r=>r.auftragId && db.auftraege.some(x=>x.id===r.auftragId && x.kundeId===r.kundeId))){showToast('Zuerst unter Rechnungen die lokalen Belege prüfen.','warning');return false;}
+      return commit('issue',[draft],a);
+    },
+    change(rows){
+      if(!rows.length)return true;
+      if(rows.some(r=>!r._rev)){showToast('Lokale Rechnung bitte zuerst unter Rechnungen übernehmen.','warning');return false;}
+      return commit('change',rows);
+    }
+  };
+})();
+
 const R_STATUS={ausstehend:['badge-yellow','Ausstehend'],bezahlt:['badge-green','Bezahlt'],mahnung:['badge-red','Mahnung'],storniert:['badge-gray','Storniert']};
 
 let _positionen=[], _posCounter=0;
 function posId(){ return ++_posCounter; }
 
 function addPosition(p={}){
-  _positionen.push({ _id:posId(), typ:p.typ||'arbeit', beschreibung:p.beschreibung||'', menge:parseFloat(p.menge!=null?p.menge:1), preis:parseFloat(p.preis!=null?p.preis:0) });
+  _positionen.push({ _id:posId(), rabatt:Number(p.rabatt??0), typ:p.typ||'arbeit', beschreibung:p.beschreibung||'', menge:parseFloat(p.menge!=null?p.menge:1), preis:parseFloat(p.preis!=null?p.preis:0) });
   renderPositionen();
 }
 function removePosition(id){
@@ -13308,6 +13499,7 @@ function renderPositionen(){
       <td><select class="pos-select" id="ptyp-${p._id}" onchange="syncPos(${p._id});recalcTotals()">
         <option value="arbeit"   ${p.typ==='arbeit'  ?'selected':''}><svg class="icon-svg" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg> Arbeit</option>
         <option value="material" ${p.typ==='material'?'selected':''}><svg class="icon-svg" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg> Material</option>
+        <option value="diverses" ${p.typ==='diverses'?'selected':''}>Diverses</option>
       </select></td>
       <td><input class="pos-input" id="pdesc-${p._id}" placeholder="Beschreibung..." value="${esc(p.beschreibung)}"
         oninput="syncPos(${p._id})"
@@ -13316,7 +13508,9 @@ function renderPositionen(){
         oninput="syncPos(${p._id});recalcTotals()"
         onkeydown="if(event.key==='Enter'){event.preventDefault();el('ppreis-${p._id}')?.focus();}" /></td>
       <td><input class="pos-input medium" id="ppreis-${p._id}" type="number" min="0" step="0.05" value="${p.preis}"
-        oninput="syncPos(${p._id});recalcTotals()" /></td>
+        oninput="syncPos(${p._id});recalcTotals()" />
+        <input class="pos-input medium" id="prab-${p._id}" type="number" min="0" max="100" step="0.01" value="${p.rabatt}" aria-label="Rabatt in Prozent" title="Rabatt in Prozent"
+          oninput="syncPos(${p._id});recalcTotals()" /></td>
       <td class="pos-total" id="ptotal-${p._id}">CHF ${chf(posZwischensumme(p.menge,p.preis))}</td>
       <td><button class="pos-del" onclick="removePosition(${p._id})" title="L\u00f6schen"><svg class="icon-svg" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></td>
     </tr>
@@ -13349,6 +13543,7 @@ let _rMwstListener=null;
 let _rAuftragListener=null;
 
 function prepRechnungModal(){
+  ahInvoiceSource=null;
   const auftragSel=el('r-auftrag');
 
   // Auftrag-Combobox befuellen (wird durch rAuftragComboboxInit gesucht)
@@ -13399,7 +13594,8 @@ el('btn-add-pos')?.addEventListener('click',()=>{
   },20);
 });
 
-function saveRechnung(){
+async function saveRechnung(){
+  if(ahBills.busy) return;
   if(!val('r-auftrag')){ const w=el('r-auftrag-search'); if(w){w.style.borderColor='var(--danger)'; w.focus();} return; }
   if(!_positionen.length){ showToast('Bitte mindestens eine Position erfassen.','warning'); return; }
 
@@ -13422,6 +13618,12 @@ function saveRechnung(){
 
   const auftragId=parseInt(val('r-auftrag'));
   const auftrag=db.auftraege.find(a=>a.id===auftragId);
+  if (!ahCanInvoice(auftrag) || ahInvoiceSource!==ahInvoiceKey(auftrag)) {
+    showToast('Auftrag geändert, noch nicht freigegeben oder bereits fakturiert. Bitte neu auswählen.','warning');return;
+  }
+  if(!val('r-datum') || _positionen.some(p=>!el('prab-'+p._id).validity.valid || p.rabatt<0 || p.rabatt>100)){
+    showToast('Bitte Datum und Rabatt (0 bis 100 %) prüfen.','warning');return;
+  }
   const mwst=parseFloat(val('r-mwst'));
 
   // Positionen als unveraenderbarer Snapshot -- keine Live-Verknuepfung zum Auftrag
@@ -13430,44 +13632,28 @@ function saveRechnung(){
     menge:p.menge, preis:p.preis,
     zwischensumme:posZwischensumme(p.menge,p.preis,p.rabatt||0), rabatt:p.rabatt||0
   }));
-  const subtotal  =positionen.reduce((s,p)=>s+p.zwischensumme,0);  // exakt (Positionen unveraendert)
+  const subtotal  =Math.round(positionen.reduce((s,p)=>s+p.zwischensumme,0)*100)/100;  // exakt (Positionen unveraendert)
   const mwstBetrag=roundRp(subtotal*mwst/100);                      // MwSt auf 5 Rappen
   const total     =roundRp(subtotal+mwstBetrag);                    // Total auf 5 Rappen
 
   const now=new Date().toISOString();
-  db.rechnungen.push({
-    id:nextId('r'), createdAt:now, updatedAt:now,
-    auftragId,
-    kundeId: auftrag?auftrag.kundeId:null,
-    auftragBeschreibung: auftrag?auftrag.beschreibung:'',
-    positionen, subtotal, mwst, mwstBetrag, total,
-    datum:val('r-datum'), status:val('r-status'),
-    sent_log: []
-  });
-
-  // Auftrag automatisch auf "fakturiert" setzen (falls nicht bereits)
-  if(auftrag && auftrag.status !== 'fakturiert'){
-    auftrag.status = 'fakturiert';
-    auftrag.updatedAt = now;
+  const draft={
+    createdAt:now,updatedAt:now,auftragId,kundeId:auftrag.kundeId,
+    auftragBeschreibung:auftrag.beschreibung||'', positionen,subtotal:Math.round(subtotal*100)/100,
+    mwst,mwstBetrag,total,datum:val('r-datum'),status:val('r-status'),sent_log:[],
+    snapshot:ahBillSnapshot(auftrag)
+  };
+  if (!ahValidateBill(draft)) return;
+  if(await ahBills.issue(draft,auftrag)) {
+    closeModal('rechnung'); renderRechnungen(); renderAuftraege(); renderDashboard();
   }
-
-  saveDb(); closeModal('rechnung'); renderRechnungen(); renderAuftraege(); renderDashboard();
 }
 
-function deleteRechnung(id){
-  appConfirm('Rechnung löschen','Rechnung wirklich löschen?','Löschen',true).then(function(ok){if(!ok)return;
-  const re=db.rechnungen.find(x=>x.id===id);
-  db.rechnungen=db.rechnungen.filter(x=>x.id!==id);
-  if(re&&re.auftragId){
-    const auftrag=db.auftraege.find(a=>a.id===re.auftragId);
-    const hatNoch=db.rechnungen.some(r=>r.auftragId===re.auftragId);
-    if(auftrag&&auftrag.status==='fakturiert'&&!hatNoch){
-      auftrag.status='erledigt';
-      auftrag.updatedAt=new Date().toISOString();
-    }
-  }
-  saveDb(); renderRechnungen(); renderDashboard();
-  });
+async function deleteRechnung(id){
+  const r=db.rechnungen.find(row=>row.id===id);
+  if(!r||r.status==='storniert')return;
+  if(!await appConfirm('Rechnung stornieren',rechnungNr(r)+' stornieren? Die Rechnung bleibt im Archiv und ihre Nummer bleibt reserviert.','Stornieren',true))return;
+  await ahBills.change([{...r,status:'storniert',updatedAt:new Date().toISOString()}]);
 }
 
 // ============================================================
@@ -13558,16 +13744,13 @@ function mahnungTelLink(k) {
 function rechnungVersand(rId, via) {
   const r = db.rechnungen.find(x => x.id === rId);
   if (!r) return;
-  if (!r.sent_log) r.sent_log = [];
+
   const entry = {
     via: via,
     at: new Date().toISOString().slice(0,16),
-    by: 'Daniele'
+    by: [CURRENT_PROFILE?.vorname,CURRENT_PROFILE?.nachname].filter(Boolean).join(' ')
   };
-  r.sent_log.push(entry);
-  r.updatedAt = new Date().toISOString();
-  saveDB();
-  renderRechnungen();
+  void ahBills.change([{...r,sent_log:[...(r.sent_log||[]),entry],updatedAt:new Date().toISOString()}]);
 }
 
 // WhatsApp Rechnungslink mit automatischem Text
@@ -13579,7 +13762,7 @@ function rechnungWaLink(r, k) {
   const text  = encodeURIComponent(
     'Hallo ' + name + '\n\n' +
     'Anbei Ihre Rechnung Nr. ' + nr + ' über CHF ' + chf(tot) + '.\n\n' +
-    'Freundliche Grüsse\nGarage Fuoco'
+    'Freundliche Grüsse\n'+GARAGE.name
   );
   const url = tel
     ? 'https://wa.me/' + tel.replace(/\D/g,'') + '?text=' + text
@@ -13594,9 +13777,9 @@ function rechnungEmailLink(r, k) {
   const nr    = rechnungNr(r);
   const tot   = r.total != null ? r.total : ((r.subtotal||r.betrag||0)+(r.mwstBetrag||0));
   const email = k ? (k.email || '') : '';
-  const betr  = encodeURIComponent('Rechnung Nr. ' + nr + ' – Garage Fuoco');
+  const betr  = encodeURIComponent('Rechnung Nr. ' + nr + ' – '+GARAGE.name);
   const body  = encodeURIComponent(
-    'Guten Tag\n\nAnbei Ihre Rechnung Nr. ' + nr + ' über CHF ' + chf(tot) + '.\n\nFreundliche Grüsse\nGarage Fuoco'
+    'Guten Tag\n\nAnbei Ihre Rechnung Nr. ' + nr + ' über CHF ' + chf(tot) + '.\n\nFreundliche Grüsse\n'+GARAGE.name
   );
   rechnungVersand(r.id, 'email');
   window.location.href = 'mailto:' + email + '?subject=' + betr + '&body=' + body;
@@ -13674,17 +13857,16 @@ function mahnungAusloesen(id) {
   if (!r) return;
   const mi = rMahnInfo(r);
   if (!mi.naechsteStufe) { showToast('Höchste Mahnstufe bereits erreicht.', 'warning'); return; }
-  const doIt = () => {
+  const source=ahSyncCopy(r);
+  const doIt = async () => {
+    const r=source;
     const heute = new Date().toISOString().split('T')[0];
     r.mahnstufe = mi.naechsteStufe;
     if (!Array.isArray(r.mahnung_log)) r.mahnung_log = [];
     r.mahnung_log.push({ stufe: mi.naechsteStufe, datum: heute });
     r.status = 'mahnung';
     r.updatedAt = new Date().toISOString();
-    saveDb();
-    renderRechnungen();
-    renderDashboard();
-    generatePdfMahnung(r.id);
+    if(await ahBills.change([r])) generatePdfMahnung(r.id);
   };
   if (mi.naechsteMoeglich) { doIt(); return; }
   appConfirm(
@@ -13696,7 +13878,7 @@ function mahnungAusloesen(id) {
 
 // Letzte Mahnstufe zuruecknehmen (Fehlklick-Korrektur)
 function mahnungZuruecksetzen(id) {
-  const r = db.rechnungen.find(x => x.id === id);
+  const r = ahSyncCopy(db.rechnungen.find(x => x.id === id)||null);
   if (!r || !(r.mahnstufe >= 1)) return;
   appConfirm('Mahnstufe zurücknehmen',
     MAHNSTUFE_TITEL[r.mahnstufe] + ' für ' + rechnungNr(r) + ' zurücknehmen?',
@@ -13710,9 +13892,7 @@ function mahnungZuruecksetzen(id) {
     r.mahnstufe = r.mahnstufe - 1;
     if (r.mahnstufe <= 0) { delete r.mahnstufe; r.status = 'ausstehend'; }
     r.updatedAt = new Date().toISOString();
-    saveDb();
-    renderRechnungen();
-    renderDashboard();
+    void ahBills.change([r]);
   });
 }
 
@@ -13817,9 +13997,11 @@ function renderRechnungen(){
   list.forEach(r => {
     if (rendered.has(r.id)) return;
 
-    const k   = db.kunden.find(x => x.id === r.kundeId);
-    const auf = db.auftraege.find(x => x.id === r.auftragId);
-    const fz  = auf ? db.fahrzeuge.find(x => x.id === auf.fahrzeugId) : null;
+    const k = db.kunden.find(x=>x.id===r.kundeId) || r.snapshot?.kunde;
+    const auf = r.snapshot?.auftrag || db.auftraege.find(x=>x.id===r.auftragId);
+    const liveFz=auf && db.fahrzeuge.find(x=>x.id===auf.fahrzeugId);
+    const fz=r.snapshot ? r.snapshot.fahrzeug :
+      (liveFz ? {...liveFz,km:auf.kmAusgang||auf.kmEingang||auf.km||r.km||''} : null);
     const tot  = r.total != null ? r.total : ((r.subtotal||r.betrag||0)+(r.mwstBetrag||0));
     const saldo = rSaldo(r);
     const tage  = tageSeit(r.datum);
@@ -13905,7 +14087,7 @@ function renderRechnungen(){
         '<button class="btn-icon" title="Email" onclick="event.stopPropagation();rechnungEmailLink(db.rechnungen.find(x=>x.id===' + r.id + '),db.kunden.find(x=>x.id===\'' + (r.kundeId||'') + '\'))" style="color:var(--accent)">✉</button>' +
         teilzahlBtn +
         '<button class="btn-icon btn-icon-edit btn-pdf-r" title="PDF" data-id="' + r.id + '" style="color:var(--accent);width:28px;height:28px"><svg class="icon-svg" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></button>' +
-        '<button class="btn-icon btn-icon-del btn-dr" title="Löschen" data-id="' + r.id + '" style="width:28px;height:28px"><svg class="icon-svg" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg></button>' +
+        '<button class="btn-icon btn-icon-del btn-dr" title="Stornieren" data-id="' + r.id + '" style="width:28px;height:28px"><svg class="icon-svg" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg></button>' +
       '</div></td>' +
     '</tr>';
 
@@ -13954,8 +14136,9 @@ function camtImport(input) {
   const file = input.files[0];
   if (!file) return;
   const reader = new FileReader();
-  reader.onload = e => {
+  reader.onload = async e => {
     try {
+      const changes=new Map();
       const parser = new DOMParser();
       const xml = parser.parseFromString(e.target.result, 'text/xml');
       const entries = xml.querySelectorAll('Ntry');
@@ -13967,10 +14150,12 @@ function camtImport(input) {
                      ntry.querySelector('RmtInf Ustrd')?.textContent || '';
         const date = ntry.querySelector('BookgDt Dt')?.textContent || '';
         // Rechnung via QRR-Referenz suchen (r.qrr, gesetzt von rechnungQRR)
-        const r = db.rechnungen.find(x =>
-          x.qrr && ref.replace(/\s/g,'').includes(x.qrr.replace(/\s/g,''))
+        const found = db.rechnungen.find(x =>
+          x.status!=='storniert' && x.qrr && ref.replace(/\s/g,'').includes(x.qrr.replace(/\s/g,''))
         );
+        const r=found && (changes.get(found.id)||ahSyncCopy(found));
         if (r && amt > 0) {
+          changes.set(r.id,r);
           r.bezahlt = roundRp((parseFloat(r.bezahlt||0)) + amt);
           r.bezahltAm = date;
           r.zahlungsart = 'camt Import';
@@ -13980,7 +14165,7 @@ function camtImport(input) {
           unmatched++;
         }
       });
-      saveDb();
+      if(!await ahBills.change([...changes.values()]))return;
       renderDebitoren();
       showToast('Import: ' + matched + ' Zahlungen zugeordnet, ' + unmatched + ' nicht erkannt.','info');
     } catch(err) {
@@ -15073,7 +15258,7 @@ function closeTeilzahlOverlay() {
 }
 
 function openTeilzahlungModal(rId) {
-  const r = db.rechnungen.find(x => x.id === rId);
+  const r = ahSyncCopy(db.rechnungen.find(x => x.id === rId)||null);
   if (!r) return;
   const saldo = rSaldo(r);
   const k = db.kunden.find(x => x.id === r.kundeId);
@@ -15112,9 +15297,11 @@ function openTeilzahlungModal(rId) {
   ov.addEventListener('click', e => { if (e.target === ov) ov.remove(); });
   document.getElementById('tz-betrag').focus();
 
-  document.getElementById('tz-save')?.addEventListener('click', () => {
+  document.getElementById('tz-save')?.addEventListener('click', async () => {
+    if(ahBills.busy)return;
     const betrag = parseFloat(document.getElementById('tz-betrag').value) || 0;
     if (betrag <= 0) return;
+    const previous=ahSyncCopy(r);
     r.bezahlt = roundRp((parseFloat(r.bezahlt||0)) + betrag);
     const tot = r.total != null ? r.total : ((r.subtotal||0)+(r.mwstBetrag||0));
     if (rSaldo(r) <= 0) {
@@ -15124,10 +15311,8 @@ function openTeilzahlungModal(rId) {
       r.status = 'ausstehend';
     }
     r.updatedAt = new Date().toISOString();
-    saveDb();
-    ov.remove();
-    renderRechnungen();
-    renderDashboard();
+    if (await ahBills.change([r]))ov.remove();
+    else Object.assign(r,previous,{bezahlt:previous.bezahlt||0});
   });
 }
 
@@ -15286,7 +15471,7 @@ function kiInsertIntoAuftrag(auftragId) {
 
 function showRechnungDetail(id){
   const r=db.rechnungen.find(x=>x.id===id); if(!r)return;
-  const k=db.kunden.find(x=>x.id===r.kundeId);
+  const k=r.snapshot?.kunde||db.kunden.find(x=>x.id===r.kundeId);
   const pos=r.positionen||[];
   const tot=r.total!=null?r.total:((r.subtotal||r.betrag||0)+(r.mwstBetrag||0));
   const sub=r.subtotal!=null?r.subtotal:(r.betrag||0);
@@ -15602,7 +15787,7 @@ function renderDashboardOhneTermin(){
   if (!wrap) return;
 
   const ohneTermin = db.auftraege
-    .filter(a => !a.geloescht && (!a.datum || a.datum === '') && !['erledigt','fakturiert'].includes(a.status))
+    .filter(a => !a.geloescht && (!a.datum || a.datum === '') && !['fertig','freigegeben','erledigt','fakturiert'].includes(a.status))
     .sort((a,b) => {
       // Offerten zuerst, dann nach createdAt
       if (a.status === 'offerte' && b.status !== 'offerte') return -1;
@@ -15883,10 +16068,10 @@ function renderDashHeute() {
   var heute  = isoDate(0);
   var morgen = isoDate(1);
   var heuteAuf = db.auftraege
-    .filter(function(a){ return !a.geloescht && a.datum===heute && !['erledigt','fakturiert','storniert'].includes(a.status); })
+    .filter(function(a){ return !a.geloescht && a.datum===heute && !['fertig','freigegeben','erledigt','fakturiert','storniert'].includes(a.status); })
     .sort(function(a,b){ return (a.ankunft||'').localeCompare(b.ankunft||''); });
   var morgenAuf = db.auftraege
-    .filter(function(a){ return !a.geloescht && a.datum===morgen && !['erledigt','fakturiert','storniert'].includes(a.status); })
+    .filter(function(a){ return !a.geloescht && a.datum===morgen && !['fertig','freigegeben','erledigt','fakturiert','storniert'].includes(a.status); })
     .sort(function(a,b){ return (a.ankunft||'').localeCompare(b.ankunft||''); });
   var kritMaengel = 0;
   db.fahrzeuge.filter(function(f){return f.status!=='inaktiv';}).forEach(function(fz){
@@ -15963,7 +16148,7 @@ function renderDashHeute() {
   }
 
   // Bereit zur Abnahme (status = fertig)
-  var bereitAbnahme = db.auftraege.filter(function(a){ return !a.geloescht && a.status === 'fertig'; });
+  var bereitAbnahme = window.CURRENT_PROFILE?.rolle!=='admin' ? [] : db.auftraege.filter(function(a){ return !a.geloescht && a.status === 'fertig'; });
   if (bereitAbnahme.length > 0) {
     h += '<div style="margin-top:12px;background:rgba(230,126,34,0.07);border:2px solid rgba(230,126,34,0.35);border-radius:10px;padding:12px 14px" id="dash-abnahme-section">';
     h += '<div style="font-size:9px;letter-spacing:2px;text-transform:uppercase;color:#e67e22;font-weight:700;margin-bottom:10px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:11px;height:11px;vertical-align:middle;margin-right:4px"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Bereit zur Abnahme</div>';
@@ -16007,6 +16192,7 @@ function renderDashHeute() {
       e.stopPropagation();
       var a = db.auftraege.find(function(x){ return x.id === parseInt(btn.dataset.aufid); });
       if (!a) return;
+      if(a.status!=='fertig' || CURRENT_PROFILE?.rolle==='mechaniker') return;
       a.status = 'freigegeben';
       a.freigegebenAt = new Date().toISOString();
       a.updatedAt = new Date().toISOString();
@@ -16211,7 +16397,7 @@ const ahDesk=(()=>{
   const fullName=m=>[m.vorname,m.nachname].filter(Boolean).join(' ');
   const valid=a=>!a.geloescht&&!['offerte','storniert'].includes(a.status);
   const customerJob=a=>valid(a)&&a.auftragstyp!=='intern'&&a.typ!=='intern'&&!!a.kundeId;
-  const completed=a=>['fertig','erledigt','fakturiert'].includes(a.status);
+  const completed=a=>['fertig','freigegeben','erledigt','fakturiert'].includes(a.status);
   const manager=()=>ahSales.allowed();
   const closed=iso=>[0,6].includes(new Date(iso+'T12:00:00').getDay())||!!getSchweizFeiertage(+iso.slice(0,4))[iso];
   const padDate=(d,m,y)=>`${y}-${two(m)}-${two(d)}`;
@@ -16256,7 +16442,7 @@ const ahDesk=(()=>{
     const list=(db.rechnungen||[]).filter(r=>!r.geloescht&&rMahnInfo({...r})[overdue?'ueberfaellig':'offen']);
     const amount=list.reduce((s,r)=>s+rSaldo(r),0);
     const text=`${list.length} ${overdue?'überfällige':'offene'} Rechnungen · CHF ${fmt(amount)}`;
-    const box=say(text+'\nRechnungsbestand auf diesem Gerät. Teilzahlungen sind abgezogen.',text);
+    const box=say(text+'\nTeilzahlungen sind abgezogen.',text);
     lines(box,'Einträge prüfen',list.map(r=>{
       const k=db.kunden.find(k=>k.id===r.kundeId);
       return [rechnungNr(r),k&&(k.firma||fullName(k)),'CHF '+fmt(rSaldo(r))].filter(Boolean).join(' · ');
@@ -16629,7 +16815,7 @@ function aaQuickAction(action) {
 
 // Hinweis: 'ah_ocr_key' speichert historisch bedingt den Claude-API-Key
 // der KI-Features (aiCall, Diagnose, KI-Texte) — NICHT mehr fuer OCR genutzt.
-function getApiKey(){ return localStorage.getItem('ah_ocr_key')||''; }
+function getApiKey(){ return ahStorage.getItem('ah_ocr_key')||''; }
 
 // ============================================================
 // OCR
@@ -17236,7 +17422,7 @@ function mechFilterAuftraege(tab) {
     case 'offen':
       return alle.filter(a => ['offen', 'geplant', 'in_arbeit'].includes(a.status));
     case 'erledigt':
-      return alle.filter(a => ['erledigt', 'fakturiert'].includes(a.status));
+      return alle.filter(a => ['fertig','freigegeben','erledigt','fakturiert'].includes(a.status));
     default:
       return alle;
   }
@@ -17263,7 +17449,7 @@ const MECH_STATUS_ORDER = {
   in_arbeit: 0,
   geplant:   1,
   offen:     2,
-  erledigt:  3,
+  fertig: 3, freigegeben: 3, erledigt:  3,
   fakturiert: 4,
 };
 
@@ -17308,7 +17494,7 @@ function mechStatusBadge(status) {
 function mechCardHTML(auftrag) {
   const kunde  = db.kunden.find(k  => k.id === auftrag.kundeId);
   const fz     = db.fahrzeuge.find(f => f.id === auftrag.fahrzeugId);
-  const istAbgeschlossen = ['erledigt','fakturiert'].includes(auftrag.status);
+  const istAbgeschlossen = ['fertig','freigegeben','erledigt','fakturiert'].includes(auftrag.status);
   const istInArbeit      = mechHatLaufendeSession(auftrag);
   const istFakturiert    = auftrag.status === 'fakturiert';
   const fzName = fz ? esc(fz.marke + (fz.modell ? ' ' + fz.modell : '')) : 'Kein Fahrzeug';
@@ -17580,7 +17766,7 @@ function renderMechanik() {
   const sortiert  = mechSortAuftraege(gefiltert);
 
   // Erledigt/Freigegeben trennen
-  const erledigtStatus = ['erledigt','freigegeben','fakturiert'];
+  const erledigtStatus = ['fertig','erledigt','freigegeben','fakturiert'];
   const aktiv    = sortiert.filter(a => !erledigtStatus.includes(a.status));
   const erledigt = sortiert.filter(a =>  erledigtStatus.includes(a.status));
   const alle     = [...aktiv, ...erledigt];
@@ -17700,7 +17886,7 @@ function loadMechanikerListe() {
   namen.add(MECHANIC_SESSION.mechaniker.name);
   db.auftraege.forEach(a => { if (a.mechanikerName) namen.add(a.mechanikerName); });
   try {
-    const saved = JSON.parse(localStorage.getItem('ah_mech_liste') || '[]');
+    const saved = JSON.parse(ahStorage.getItem('ah_mech_liste') || '[]');
     saved.forEach(n => namen.add(n));
   } catch(_e) {}
   return [...namen].filter(Boolean);
@@ -17744,7 +17930,7 @@ function mechRenderFilterDropdown() {
       if (key !== 'meine' && key !== 'team') {
         const kuerzel = key.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 3);
         MECHANIC_SESSION.mechaniker = { id: Date.now(), name: key, kuerzel };
-        localStorage.setItem('ah_mechaniker', JSON.stringify(MECHANIC_SESSION.mechaniker));
+        ahStorage.setItem('ah_mechaniker', JSON.stringify(MECHANIC_SESSION.mechaniker));
       }
 
       dd.style.display = 'none';
@@ -17817,7 +18003,7 @@ function mechIdentitaet(name) {
   let personal = [];
   try {
     const shared=typeof ahSyncPersonnel==='function'?ahSyncPersonnel():null;
-    personal=shared===null?JSON.parse(localStorage.getItem('ah_mitarbeiter')||'[]'):shared;
+    personal=shared===null?JSON.parse((typeof ahStorage==='undefined'?localStorage:ahStorage).getItem('ah_mitarbeiter')||'[]'):shared;
   } catch (_e) {}
   const ma = personal.find(m =>
     (m.vorname + ' ' + m.nachname).trim().toLocaleLowerCase('de-CH') === name.toLocaleLowerCase('de-CH'));
@@ -18878,7 +19064,7 @@ function mechSigSaveModal(auftragId) {
   if (!a) return;
   a.unterschrift      = canvas.toDataURL('image/png');
   a.unterschriftDatum = new Date().toISOString();
-  a.status = 'erledigt';
+  if(mechIstArbeitsauftrag(a)) a.status=a.auftragstyp==='intern'?'erledigt':'fertig';
   saveDb();
 
   if (wrap) wrap.classList.add('signed');
@@ -19015,13 +19201,13 @@ function mechSigSave(auftragId) {
   if (!a) return;
   a.unterschrift     = dataUrl;
   a.unterschriftDatum = new Date().toISOString();
-  a.status = 'erledigt';
+  if(mechIstArbeitsauftrag(a)) a.status=a.auftragstyp==='intern'?'erledigt':'fertig';
   saveDb();
 
   if (wrap) wrap.classList.add('signed');
   if (status) {
     status.className = 'sig-status ok';
-    status.textContent = 'Unterschrift gespeichert. Auftrag als erledigt markiert.';
+    status.textContent = 'Unterschrift gespeichert.';
   }
 
   // Tab-Label und Auftragskarte aktualisieren
@@ -19077,6 +19263,8 @@ function mechCloseDrawer() {
 function mechSetStatusDrawer(id, newStatus) {
   const auftrag = db.auftraege.find(a => a.id === id);
   if (!auftrag) return;
+  if(!mechIstArbeitsauftrag(auftrag)) return;
+  if(newStatus==='erledigt'&&auftrag.auftragstyp!=='intern')newStatus='fertig';
   auftrag.status = newStatus;
   auftrag.updatedAt = new Date().toISOString();
   // Falls erledigt und Timer läuft → automatisch stoppen
@@ -19293,10 +19481,10 @@ function mechOpenMenu(auftragId, event) {
     { key: 'offen',     label: 'Offen' },
     { key: 'geplant',   label: 'Geplant' },
     { key: 'in_arbeit', label: 'In Arbeit' },
-    { key: 'erledigt',  label: 'Erledigt' },
+    { key: 'erledigt',  label: 'Fertig melden' },
   ];
   const statusOptionen = ALLE_STATUS
-    .filter(s => s.key !== auftrag.status)
+    .filter(s => mechIstArbeitsauftrag(auftrag) && s.key !== auftrag.status)
     .map(s => `<button class="mech-dropdown-item" onclick="mechSetStatus(${auftragId},'${s.key}')">
       <span class="mech-dropdown-icon"><svg class="icon-svg" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>${s.label}
     </button>`)
@@ -19360,6 +19548,8 @@ function mechSetStatus(id, newStatus) {
   mechCloseMenu();
   const auftrag = db.auftraege.find(a => a.id === id);
   if (!auftrag) return;
+  if(!mechIstArbeitsauftrag(auftrag)) return;
+  if(newStatus==='erledigt'&&auftrag.auftragstyp!=='intern')newStatus='fertig';
   auftrag.status = newStatus;
   // Laufende Session stoppen wenn Auftrag als erledigt markiert wird
   if ((newStatus === 'erledigt' || newStatus === 'fakturiert') && mechHatLaufendeSession(auftrag)) {
@@ -19429,7 +19619,7 @@ function mechDelete(id) {
 // ---- Mechaniker-Name setzen ----
 // Später: aus Auth-Payload befüllen. Aktuell: aus localStorage.
 function mechInitSession() {
-  const saved = localStorage.getItem('ah_mechaniker');
+  const saved = ahStorage.getItem('ah_mechaniker');
   if (saved) {
     try {
       const m = JSON.parse(saved);
@@ -19456,7 +19646,7 @@ mechInitFilterDropdown();
 function mechCheckName() {
   if (typeof CURRENT_PROFILE !== 'undefined' && CURRENT_PROFILE && CURRENT_PROFILE.rolle === 'mechaniker' &&
       ((CURRENT_PROFILE.vorname || '') + (CURRENT_PROFILE.nachname || '')).trim()) return;
-  const saved = localStorage.getItem('ah_mechaniker');
+  const saved = ahStorage.getItem('ah_mechaniker');
   if (saved) return; // Bereits gesetzt
   // Ersten Mechaniker aus der Liste nehmen
   const liste = loadMechanikerListe();
@@ -19466,7 +19656,7 @@ function mechCheckName() {
     const m = { id: Date.now(), name, kuerzel };
     MECHANIC_SESSION.mechaniker = m;
     MECHANIC_SESSION.mechFilter = 'meine';
-    localStorage.setItem('ah_mechaniker', JSON.stringify(m));
+    ahStorage.setItem('ah_mechaniker', JSON.stringify(m));
     renderMechanik();
   }
 }
@@ -19536,19 +19726,18 @@ function appBackup() {
     'ah_mech_kapazitaet',   // Tageskapazität pro Mechaniker
     'ah_mitarbeiter',       // Mitarbeiter-Daten
     'ah_ersatzwagen',       // Ersatzwagen-Flotte
-    'ah_ocr_key',           // OCR API-Key
     'ah_fzdetail',          // Fahrzeug-Detailansicht Einstellungen
   ];
 
   // Dynamische Keys (Fahrzeug-Prüfpunkte, Fotos etc.)
-  Object.keys(localStorage).forEach(function(k) {
+  ahStorage.keys().forEach(function(k) {
     if (k.startsWith('ah_fzp_') && !keys.includes(k)) keys.push(k);
   });
 
   // Daten sammeln — nur Keys die wirklich Daten enthalten
-  const daten = {};
-  keys.forEach(function(k) {
-    const v = localStorage.getItem(k);
+  const daten = {autohelfer_v4:JSON.stringify(db)};
+  keys.filter(k=>k!==STORAGE_KEY).forEach(function(k) {
+    const v = ahStorage.getItem(k);
     if (v) daten[k] = v;
   });
 
@@ -19580,14 +19769,15 @@ function appBackup() {
 }
 
 function loadGarage() {
+  const defaults=ahStorage.legacy?GARAGE_DEFAULTS:{...GARAGE_DEFAULTS,name:'',claim:'',tagline:'',strasse:'',plz:'',ort:'',telefon:'',email:'',web:'',iban:'',uid:'',logo:''};
   try {
-    const saved = localStorage.getItem('ah_garage_settings');
-    return saved ? Object.assign({}, GARAGE_DEFAULTS, JSON.parse(saved)) : { ...GARAGE_DEFAULTS };
-  } catch(e) { return { ...GARAGE_DEFAULTS }; }
+    const saved = ahStorage.getItem('ah_garage_settings');
+    return saved ? Object.assign({},defaults,JSON.parse(saved)) : {...defaults};
+  } catch(e) { return {...defaults}; }
 }
 
 function saveGarage(data) {
-  try { localStorage.setItem('ah_garage_settings', JSON.stringify(data)); } catch(e) {}
+  try { ahStorage.setItem('ah_garage_settings', JSON.stringify(data)); } catch(e) {}
 }
 
 let GARAGE = loadGarage();
@@ -19619,14 +19809,15 @@ const FIRMA_DEFAULTS = {
 };
 
 function loadFirma() {
+  const defaults=ahStorage.legacy?FIRMA_DEFAULTS:{...FIRMA_DEFAULTS,name:'',rechtsform:'',strasse:'',nr:'',plz:'',ort:'',uid:'',telefon:'',email:'',website:''};
   try {
-    const saved = localStorage.getItem('firma');
-    return saved ? Object.assign({}, FIRMA_DEFAULTS, JSON.parse(saved)) : { ...FIRMA_DEFAULTS };
-  } catch(e) { return { ...FIRMA_DEFAULTS }; }
+    const saved = ahStorage.getItem('firma');
+    return saved ? Object.assign({},defaults,JSON.parse(saved)) : {...defaults};
+  } catch(e) { return {...defaults}; }
 }
 
 function saveFirma(data) {
-  try { localStorage.setItem('firma', JSON.stringify(data)); } catch(e) {}
+  try { ahStorage.setItem('firma', JSON.stringify(data)); } catch(e) {}
 }
 
 let FIRMA = loadFirma();
@@ -19985,7 +20176,7 @@ function buildQRR(quelleDigits) {
 function rechnungQRR(r) {
   if (r && typeof r.qrr === 'string' && /^\d{27}$/.test(r.qrr)) return r.qrr;
   var ref = buildQRR(rechnungNr(r).replace(/\D/g, ''));
-  if (r) { r.qrr = ref; try { saveDb(); } catch (e) {} }
+  // Der Ausdruck allein ändert keine gespeicherte Rechnung.
   return ref;
 }
 
@@ -20051,6 +20242,7 @@ function drawQRToDataURL(text) {
 // opts.betrag: optionaler Betrag-Override (z.B. Mahnung: Saldo + Mahngebuehr);
 // die QRR-Referenz bleibt in jedem Fall dieselbe.
 function buildQRBillHTML(r, k, opts) {
+  const FIRMA=r.snapshot?.firma||ahLiveFirma();
   try {
   const qrIbanRaw = FIRMA.qr_iban || '';
   const chk       = firmaCheckIban(qrIbanRaw);
@@ -20311,13 +20503,18 @@ const PDF_CSS = `
       }
     `;
 
+function ahLiveFirma(){return FIRMA;}
+function ahLiveGarage(){return GARAGE;}
 function generatePdfRechnung(rechnungId) {
   try {
     const r = db.rechnungen.find(x => x.id === rechnungId);
     if (!r) { showToast('Rechnung #' + rechnungId + ' nicht gefunden.','error'); return; }
-    const k   = db.kunden.find(x => x.id === r.kundeId);
-    const auf = db.auftraege.find(x => x.id === r.auftragId);
-    const fz  = auf ? db.fahrzeuge.find(x => x.id === auf.fahrzeugId) : null;
+    const GARAGE = r.snapshot?.garage || ahLiveGarage();
+    const k = r.snapshot?.kunde || db.kunden.find(x=>x.id===r.kundeId);
+    const auf = r.snapshot?.auftrag || db.auftraege.find(x=>x.id===r.auftragId);
+    const liveFz=auf && db.fahrzeuge.find(x=>x.id===auf.fahrzeugId);
+    const fz=r.snapshot ? r.snapshot.fahrzeug :
+      (liveFz ? {...liveFz,km:auf.kmAusgang||auf.kmEingang||auf.km||r.km||''} : null);
 
     const pos     = r.positionen || [];
     const sub     = r.subtotal   != null ? r.subtotal   : (r.betrag || 0);
@@ -20352,7 +20549,7 @@ function generatePdfRechnung(rechnungId) {
       const zs = p.zwischensumme ?? (p.menge * p.preis);
       return `<tr>
         <td class="pos-nr">${String(nr).padStart(2,'0')}</td>
-        <td>${esc(p.beschreibung)}${p.notizen ? '<br><span class="pos-note">'+esc(p.notizen)+'</span>' : ''}</td>
+        <td>${esc(p.beschreibung)}${p.rabatt ? " (−"+esc(p.rabatt)+" %)" : ""}${p.notizen ? '<br><span class="pos-note">'+esc(p.notizen)+'</span>' : ''}</td>
         <td class="r">${String(p.menge||1).replace('.',',')}</td>
         <td class="r">${chf(p.preis)}</td>
         <td class="r">${chf(zs)}</td>
@@ -20678,7 +20875,9 @@ function generatePdfMahnung(rechnungId) {
     const mi = rMahnInfo(r);
     if (!(mi.stufe >= 1)) { showToast('Für diese Rechnung wurde noch keine Mahnstufe ausgelöst.','warning'); return; }
 
-    const k     = db.kunden.find(x => x.id === r.kundeId);
+    const k = r.snapshot?.kunde || db.kunden.find(x=>x.id===r.kundeId);
+    const GARAGE=r.snapshot?.garage||ahLiveGarage();
+    const FIRMA=r.snapshot?.firma||ahLiveFirma();
     const stufe = mi.stufe;
     const titel = MAHNSTUFE_TITEL[stufe];
     const reNr  = rechnungNr(r);
@@ -20820,16 +21019,16 @@ const FZ_DETAIL_STORAGE = 'ah_fzdetail';
 
 function loadFzDetail(fzId) {
   try {
-    const all = JSON.parse(localStorage.getItem(FZ_DETAIL_STORAGE) || '{}');
+    const all = JSON.parse(ahStorage.getItem(FZ_DETAIL_STORAGE) || '{}');
     return all[fzId] || { naechsteMfk: '', naechsterService: '', bemerkungen: '', serviceHistorie: [], kontaktLog: [], reifen: null };
   } catch(_e) { return { naechsteMfk: '', naechsterService: '', bemerkungen: '', serviceHistorie: [], kontaktLog: [], reifen: null }; }
 }
 
 function saveFzDetail(fzId, data) {
   try {
-    const all = JSON.parse(localStorage.getItem(FZ_DETAIL_STORAGE) || '{}');
+    const all = JSON.parse(ahStorage.getItem(FZ_DETAIL_STORAGE) || '{}');
     all[fzId] = data;
-    localStorage.setItem(FZ_DETAIL_STORAGE, JSON.stringify(all));
+    ahStorage.setItem(FZ_DETAIL_STORAGE, JSON.stringify(all));
   } catch(_e) { showToast('Speicherfehler Fahrzeug-Detail.','error'); }
 }
 
@@ -20843,11 +21042,11 @@ function saveFzDetail(fzId, data) {
 const TEAM_STORAGE = 'ah_team_msgs';
 
 function loadTeamMsgs() {
-  try { return JSON.parse(localStorage.getItem(TEAM_STORAGE) || '[]'); }
+  try { return JSON.parse(ahStorage.getItem(TEAM_STORAGE) || '[]'); }
   catch(_e) { return []; }
 }
 function saveTeamMsgs(msgs) {
-  try { localStorage.setItem(TEAM_STORAGE, JSON.stringify(msgs)); }
+  try { ahStorage.setItem(TEAM_STORAGE, JSON.stringify(msgs)); }
   catch(_e) { showToast('Speicherfehler beim Speichern.','error'); }
 }
 
@@ -20990,7 +21189,7 @@ function tmsgGelesenMitName(id, name) {
   // Mechaniker-Session setzen damit nächste Mal direkt geht
   if (MECHANIC_SESSION) {
     MECHANIC_SESSION.mechaniker = { name, kuerzel: name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,3) };
-    localStorage.setItem('ah_mechaniker', JSON.stringify(MECHANIC_SESSION.mechaniker));
+    ahStorage.setItem('ah_mechaniker', JSON.stringify(MECHANIC_SESSION.mechaniker));
   }
   saveTeamMsgs(msgs);
   renderTeam();
@@ -21180,11 +21379,11 @@ let _currentFzId = null;
 
 function fzPunkteKey(fzId) { return 'ah_fzp_' + fzId; }
 function loadFzPunkte(fzId) {
-  try { return JSON.parse(localStorage.getItem(fzPunkteKey(fzId)) || '[]'); }
+  try { return JSON.parse(ahStorage.getItem(fzPunkteKey(fzId)) || '[]'); }
   catch(_e) { return []; }
 }
 function saveFzPunkte(fzId, punkte) {
-  try { localStorage.setItem(fzPunkteKey(fzId), JSON.stringify(punkte)); }
+  try { ahStorage.setItem(fzPunkteKey(fzId), JSON.stringify(punkte)); }
   catch(_e) { showToast('Speicherfehler Fahrzeugpunkte.','error'); }
 }
 
@@ -22110,10 +22309,10 @@ function openMechSettingsModal() {
       if (!name) { showToast('Bitte Namen eingeben.','warning'); return; }
       MECHANIC_SESSION.mechaniker.name = name;
       MECHANIC_SESSION.mechaniker.kuerzel = name.split(' ').map(w=>w[0]||'').join('').substring(0,2).toUpperCase();
-      localStorage.setItem('ah_mechaniker', JSON.stringify(MECHANIC_SESSION.mechaniker));
+      ahStorage.setItem('ah_mechaniker', JSON.stringify(MECHANIC_SESSION.mechaniker));
       // Team-Liste speichern
       const liste = (el('ms-liste').value || '').split('\n').map(s=>s.trim()).filter(Boolean);
-      localStorage.setItem('ah_mech_liste', JSON.stringify(liste));
+      ahStorage.setItem('ah_mech_liste', JSON.stringify(liste));
       overlay.classList.remove('open');
       renderMechanik();
     });
@@ -22217,11 +22416,11 @@ function getSchweizFeiertage(year) {
 const CAP_KEY = 'ah_mech_kapazitaet';
 
 function loadMechKap() {
-  try { return JSON.parse(localStorage.getItem(CAP_KEY) || '{}'); }
+  try { return JSON.parse(ahStorage.getItem(CAP_KEY) || '{}'); }
   catch(_e) { return {}; }
 }
 function saveMechKap(data) {
-  try { localStorage.setItem(CAP_KEY, JSON.stringify(data)); }
+  try { ahStorage.setItem(CAP_KEY, JSON.stringify(data)); }
   catch(_e) {}
 }
 
@@ -22514,7 +22713,7 @@ function renderKalender() {
     const feiertage = getSchweizFeiertage(d.getFullYear());
     const feiertagName = feiertage[iso] || null;
     const { verfuegbar, gebucht } = calKapazitaetFuerDatum(iso);
-    const auftraege = db.auftraege.filter(a => !a.geloescht && a.datum === iso && !['erledigt','fakturiert'].includes(a.status));
+    const auftraege = db.auftraege.filter(a => !a.geloescht && a.datum === iso && !['fertig','freigegeben','erledigt','fakturiert'].includes(a.status));
     const anzahl = auftraege.length;
     let capCls = 'cap-none', pct = 0, capText = '';
     if (verfuegbar <= 0) {
@@ -22629,13 +22828,13 @@ const MA_KEY = 'ah_mitarbeiter';
 function loadMitarbeiter() {
   try {
     const shared=typeof ahSyncPersonnel==='function'?ahSyncPersonnel():null;
-    return shared===null?JSON.parse(localStorage.getItem(MA_KEY)||'[]'):shared;
+    return shared===null?JSON.parse(ahStorage.getItem(MA_KEY)||'[]'):shared;
   }
   catch(_e) { return []; }
 }
 function saveMitarbeiter(list) {
   if (typeof ahSyncUsesCloud==='function' && ahSyncUsesCloud()) return ahSyncSaveLocal(list);
-  try { localStorage.setItem(MA_KEY, JSON.stringify(list)); }
+  try { ahStorage.setItem(MA_KEY, JSON.stringify(list)); }
   catch(_e) {}
 }
 function nextMaId() {
@@ -22844,7 +23043,7 @@ function openMitarbeiterModal(editId = null) {
     saveMechKap(kapNeu);
     // Mechaniker-Liste synchronisieren
     const maNamen = [...loadMitarbeiter().filter(m => m.id !== neuMa.id).map(m => m.vorname+' '+m.nachname), name];
-    localStorage.setItem('ah_mech_liste', JSON.stringify(maNamen));
+    ahStorage.setItem('ah_mech_liste', JSON.stringify(maNamen));
     // Mitarbeiter speichern
     const updated = loadMitarbeiter().filter(m => m.id !== neuMa.id);
     updated.push(neuMa);
@@ -23048,7 +23247,7 @@ function calKapazitaetFuerDatum(isoDateStr) {
     namen.forEach(name => { verfuegbar += mechKapNettoH(name, wt); });
   }
   const gebucht = db.auftraege
-    .filter(a => a.datum === isoDateStr && !['erledigt','fakturiert'].includes(a.status))
+    .filter(a => a.datum === isoDateStr && !['fertig','freigegeben','erledigt','fakturiert'].includes(a.status))
     .reduce((s, a) => s + (parseFloat(a.geplantH)||0), 0);
   return { verfuegbar, gebucht };
 }
@@ -23277,7 +23476,7 @@ function openTagAnsicht(dateStr) {
     const verfH = abwesend ? 0 : (cfg.tage[wt]||0) * (cfg.produktivitaet/100);
     // Geplante Stunden für diesen Mechaniker
     const gebH = auftraege
-      .filter(a => a.mechanikerName === name && !['erledigt','fakturiert'].includes(a.status))
+      .filter(a => a.mechanikerName === name && !['fertig','freigegeben','erledigt','fakturiert'].includes(a.status))
       .reduce((s,a) => s + (parseFloat(a.geplantH)||0), 0);
     const pct  = verfH > 0 ? Math.min(100, Math.round(gebH / verfH * 100)) : 0;
     const freiH = Math.max(0, verfH - gebH);
@@ -23455,17 +23654,17 @@ function openAnwesenheitTag(dateStr) {
 const RL_KEY = 'ah_reifenlager';
 
 function loadReifenlager() {
-  try { return JSON.parse(localStorage.getItem(RL_KEY) || '[]'); }
+  try { return JSON.parse(ahStorage.getItem(RL_KEY) || '[]'); }
   catch(_e) { return []; }
 }
 function saveReifenlager(data) {
-  try { localStorage.setItem(RL_KEY, JSON.stringify(data)); }
+  try { ahStorage.setItem(RL_KEY, JSON.stringify(data)); }
   catch(_e) {}
 }
 
 const RL_CNT_KEY = 'ah_reifenlager_counter';
 function loadRlCounter() {
-  const stored = parseInt(localStorage.getItem(RL_CNT_KEY));
+  const stored = parseInt(ahStorage.getItem(RL_CNT_KEY));
   if (!isNaN(stored)) return stored;
   const list = loadReifenlager();
   if (!list.length) return 1001;
@@ -23480,7 +23679,7 @@ function consumeRlEinlNr(usedNr) {
   // Beim Speichern: falls die verwendete Nummer = aktueller Counter, hochzählen
   const cur = loadRlCounter();
   if (parseInt(usedNr) >= cur) {
-    localStorage.setItem(RL_CNT_KEY, parseInt(usedNr) + 1);
+    ahStorage.setItem(RL_CNT_KEY, parseInt(usedNr) + 1);
   }
 }
 function nextRlId() {
@@ -23490,7 +23689,7 @@ function nextRlId() {
 
 // Gesamtplätze (konfigurierbar)
 function rlMaxPlaetze() {
-  return parseInt(localStorage.getItem('ah_rl_max') || '50');
+  return parseInt(ahStorage.getItem('ah_rl_max') || '50');
 }
 
 function renderReifenlager() {
@@ -23653,7 +23852,7 @@ function renderReifenlager() {
   if (btnMax) btnMax.addEventListener('click', () => {
     const neu = prompt('Maximale Anzahl Lagerplätze:', rlMaxPlaetze());
     if (neu && !isNaN(parseInt(neu))) {
-      localStorage.setItem('ah_rl_max', parseInt(neu));
+      ahStorage.setItem('ah_rl_max', parseInt(neu));
       renderReifenlager();
     }
   });
@@ -24555,7 +24754,7 @@ const LIEF_KEY = 'ah_lieferanten';
 
 function loadLieferanten() {
   try {
-    const saved = JSON.parse(localStorage.getItem(LIEF_KEY) || 'null');
+    const saved = JSON.parse(ahStorage.getItem(LIEF_KEY) || 'null');
     if (saved) return saved;
     // Demo-Daten beim ersten Mal laden
     const demo = [{"id": 1, "name": "Hostettler AG", "telefon": "+41 61 333 44 55", "kategorie": "Autoersatzteile", "adresse": "", "web": "", "aspName": "", "aspTel": "", "aspEmail": "", "bemerkung": "", "fotos": [], "docs": []}, {"id": 2, "name": "Lorch AG", "telefon": "+41 61 666 77 88", "kategorie": "Autoersatzteile", "adresse": "", "web": "", "aspName": "", "aspTel": "", "aspEmail": "", "bemerkung": "", "fotos": [], "docs": []}, {"id": 3, "name": "Derendinger AG", "telefon": "+41 61 456 78 90", "kategorie": "Autoersatzteile", "adresse": "", "web": "", "aspName": "", "aspTel": "", "aspEmail": "", "bemerkung": "", "fotos": [], "docs": []}, {"id": 4, "name": "Weckerle AG", "telefon": "+41 61 333 44 66", "kategorie": "Verbrauchsmaterial", "adresse": "", "web": "", "aspName": "", "aspTel": "", "aspEmail": "", "bemerkung": "", "fotos": [], "docs": []}, {"id": 5, "name": "Berner AG", "telefon": "+41 61 555 66 77", "kategorie": "Verbrauchsmaterial", "adresse": "", "web": "", "aspName": "", "aspTel": "", "aspEmail": "", "bemerkung": "", "fotos": [], "docs": []}];
@@ -24564,7 +24763,7 @@ function loadLieferanten() {
   } catch(_e) { return []; }
 }
 function saveLieferanten(list) {
-  try { localStorage.setItem(LIEF_KEY, JSON.stringify(list)); } catch(_e) {}
+  try { ahStorage.setItem(LIEF_KEY, JSON.stringify(list)); } catch(_e) {}
 }
 function nextLiefId() {
   const list = loadLieferanten();
@@ -24857,6 +25056,7 @@ document.querySelectorAll('.mobile-bottombar-item[data-page]').forEach(btn => {
 
 const DEMO_DATA = {"kunden":[{"id":1,"vorname":"Marco","nachname":"Keller","firma":"","strasse":"Hauptstrasse 14","plz":"4132","ort":"Muttenz","telefon":"+41 61 461 12 34","mobile":"+41 79 234 56 78","email":"marco.keller@gmail.com","bemerkungen":"Stammkunde seit 2019","createdAt":"2024-01-10T08:00:00Z","updatedAt":"2024-01-10T08:00:00Z"},{"id":2,"vorname":"Sandra","nachname":"Meier","firma":"","strasse":"Birkenweg 7","plz":"4133","ort":"Pratteln","telefon":"+41 61 821 44 55","mobile":"+41 76 345 67 89","email":"sandra.meier@bluewin.ch","bemerkungen":"Bevorzugt Abholung nach 17:00","createdAt":"2024-02-15T09:00:00Z","updatedAt":"2024-02-15T09:00:00Z"},{"id":3,"vorname":"Thomas","nachname":"Frei","firma":"Frei Transporte GmbH","strasse":"Industriestrasse 33","plz":"4127","ort":"Birsfelden","telefon":"+41 61 312 77 00","mobile":"+41 79 456 78 90","email":"t.frei@frei-transporte.ch","bemerkungen":"Flottenvertrag 3 Fahrzeuge","createdAt":"2024-03-01T10:00:00Z","updatedAt":"2024-03-01T10:00:00Z"},{"id":4,"vorname":"Daniela","nachname":"Brunner","firma":"","strasse":"Gartenstrasse 22","plz":"4054","ort":"Basel","telefon":"+41 61 302 88 99","mobile":"+41 76 567 89 01","email":"d.brunner@hispeed.ch","bemerkungen":"","createdAt":"2024-03-15T08:00:00Z","updatedAt":"2024-03-15T08:00:00Z"},{"id":5,"vorname":"Roberto","nachname":"Conti","firma":"Conti Bau AG","strasse":"Bauernweg 5","plz":"4144","ort":"Arlesheim","telefon":"+41 61 701 33 44","mobile":"+41 79 678 90 12","email":"r.conti@contibau.ch","bemerkungen":"Bezahlt nur per Rechnung (30 Tage netto)","createdAt":"2024-04-01T09:00:00Z","updatedAt":"2024-04-01T09:00:00Z"},{"id":6,"vorname":"Monika","nachname":"Steinmann","firma":"","strasse":"Rebgasse 18","plz":"4102","ort":"Binningen","telefon":"+41 61 421 55 66","mobile":"+41 76 789 01 23","email":"monika.steinmann@gmail.com","bemerkungen":"MFK faellig","createdAt":"2024-04-10T08:00:00Z","updatedAt":"2024-04-10T08:00:00Z"},{"id":7,"vorname":"Patrick","nachname":"Zahner","firma":"","strasse":"Austrasse 9","plz":"4153","ort":"Reinach BL","telefon":"+41 61 711 22 33","mobile":"+41 79 890 12 34","email":"p.zahner@yahoo.com","bemerkungen":"","createdAt":"2024-05-01T08:00:00Z","updatedAt":"2024-05-01T08:00:00Z"},{"id":8,"vorname":"Ursula","nachname":"Widmer","firma":"Widmer Catering AG","strasse":"Rheinstrasse 44","plz":"4310","ort":"Rheinfelden","telefon":"+41 61 836 11 22","mobile":"+41 76 901 23 45","email":"info@widmer-catering.ch","bemerkungen":"2 Lieferwagen im Reifenhotel","createdAt":"2024-05-20T09:00:00Z","updatedAt":"2024-05-20T09:00:00Z"},{"id":9,"vorname":"Kevin","nachname":"Bärtschi","firma":"","strasse":"Feldweg 3","plz":"4107","ort":"Ettingen","telefon":"+41 61 721 66 77","mobile":"+41 79 012 34 56","email":"k.baertschi@gmx.ch","bemerkungen":"Jung, zahlt bar","createdAt":"2024-06-01T08:00:00Z","updatedAt":"2024-06-01T08:00:00Z"},{"id":10,"vorname":"Nadia","nachname":"Rossetti","firma":"Rossetti Immobilien GmbH","strasse":"Lindenallee 12","plz":"4125","ort":"Riehen","telefon":"+41 61 641 88 00","mobile":"+41 76 123 45 67","email":"n.rossetti@rossetti-immo.ch","bemerkungen":"Firmenwagen, Rechnung auf Firma","createdAt":"2024-06-15T09:00:00Z","updatedAt":"2024-06-15T09:00:00Z"}],"fahrzeuge":[{"id":1,"kennzeichen":"BL123456","vin":"WVWZZZ1JZYW123456","typengenehmigung":"1AJ2 65","stammnummer":"123.456.789","marke":"VW","modell":"Golf 7","typ":"Comfortline","farbe":"Silber","erstzulassung":"2019-03-15","treibstoff":"benzin","getriebe":"manuell","km":"87500","kmDatum":"2026-04-29","motor":"1.4 TSI 125 PS","bemerkungen":"","kundeId":1,"createdAt":"2024-01-10T08:00:00Z","updatedAt":"2024-01-10T08:00:00Z"},{"id":2,"kennzeichen":"BL234567","vin":"WAUZZZ8K9AA234567","typengenehmigung":"1BK4 22","stammnummer":"234.567.890","marke":"Audi","modell":"A4 Avant","typ":"S-Line","farbe":"Schwarz","erstzulassung":"2017-06-08","treibstoff":"diesel","getriebe":"automat","km":"124000","kmDatum":"2026-04-29","motor":"2.0 TDI 150 PS","bemerkungen":"Zahnriemen gewechselt 2023","kundeId":1,"createdAt":"2024-01-10T08:10:00Z","updatedAt":"2024-01-10T08:10:00Z"},{"id":3,"kennzeichen":"BL345678","vin":"WBAFG61000L345678","typengenehmigung":"1CG8 53","stammnummer":"345.678.901","marke":"BMW","modell":"X5","typ":"xDrive20d","farbe":"Weiss","erstzulassung":"2020-09-22","treibstoff":"diesel","getriebe":"automat","km":"63200","kmDatum":"2026-04-29","motor":"2.0d 190 PS","bemerkungen":"Ersatzwagen bei Service","kundeId":2,"createdAt":"2024-02-15T09:00:00Z","updatedAt":"2024-02-15T09:00:00Z"},{"id":4,"kennzeichen":"BL456789","vin":"VF3YCTMFC12947331","typengenehmigung":"2AH3 11","stammnummer":"456.789.012","marke":"Peugeot","modell":"Boxer","typ":"335-130FL Nr. 1","farbe":"Weiss","erstzulassung":"2015-02-10","treibstoff":"diesel","getriebe":"manuell","km":"196072","kmDatum":"2026-04-29","motor":"2.2 HDI 130 PS","bemerkungen":"Hauptfahrzeug Frei Transporte","kundeId":3,"createdAt":"2024-03-01T10:00:00Z","updatedAt":"2024-03-01T10:00:00Z"},{"id":5,"kennzeichen":"BL567890","vin":"VF3YCTMFC12847220","typengenehmigung":"2AH3 11","stammnummer":"456.789.013","marke":"Peugeot","modell":"Boxer","typ":"335-130FL Nr. 2","farbe":"Weiss","erstzulassung":"2016-04-05","treibstoff":"diesel","getriebe":"manuell","km":"178400","kmDatum":"2026-04-29","motor":"2.2 HDI 130 PS","bemerkungen":"","kundeId":3,"createdAt":"2024-03-01T10:05:00Z","updatedAt":"2024-03-01T10:05:00Z"},{"id":6,"kennzeichen":"BL678901","vin":"TMBZZZ3VZ12678901","typengenehmigung":"1MJ2 65","stammnummer":"567.890.123","marke":"Skoda","modell":"Octavia","typ":"Ambition","farbe":"Graphit","erstzulassung":"2018-11-20","treibstoff":"benzin","getriebe":"manuell","km":"98300","kmDatum":"2026-04-29","motor":"1.5 TSI 150 PS","bemerkungen":"","kundeId":4,"createdAt":"2024-03-15T08:00:00Z","updatedAt":"2024-03-15T08:00:00Z"},{"id":7,"kennzeichen":"BL789012","vin":"WDB9066321S789012","typengenehmigung":"1CF8 68","stammnummer":"678.901.234","marke":"Mercedes","modell":"Sprinter","typ":"316 CDI","farbe":"Weiss","erstzulassung":"2021-01-14","treibstoff":"diesel","getriebe":"automat","km":"54700","kmDatum":"2026-04-29","motor":"2.1 CDI 163 PS","bemerkungen":"Reifenhotel Winter","kundeId":5,"createdAt":"2024-04-01T09:00:00Z","updatedAt":"2024-04-01T09:00:00Z"},{"id":8,"kennzeichen":"BL890123","vin":"JTDKN3DU0D3890123","typengenehmigung":"3AB5 44","stammnummer":"789.012.345","marke":"Toyota","modell":"Yaris","typ":"Sol","farbe":"Rot","erstzulassung":"2013-07-03","treibstoff":"hybrid","getriebe":"automat","km":"141200","kmDatum":"2026-04-29","motor":"1.5 Hybrid 100 PS","bemerkungen":"MFK Aug 2026","kundeId":6,"createdAt":"2024-04-10T08:00:00Z","updatedAt":"2024-04-10T08:00:00Z"},{"id":9,"kennzeichen":"BL901234","vin":"WAUZZZ4G0GN901234","typengenehmigung":"1BF6 29","stammnummer":"890.123.456","marke":"Audi","modell":"A3","typ":"Sport","farbe":"Blau","erstzulassung":"2016-09-18","treibstoff":"benzin","getriebe":"manuell","km":"112600","kmDatum":"2026-04-29","motor":"2.0 TFSI 190 PS","bemerkungen":"","kundeId":7,"createdAt":"2024-05-01T08:00:00Z","updatedAt":"2024-05-01T08:00:00Z"},{"id":10,"kennzeichen":"BL012345","vin":"WDF90700312012345","typengenehmigung":"1CH7 14","stammnummer":"901.234.567","marke":"Mercedes","modell":"Vito","typ":"116 CDI","farbe":"Silber","erstzulassung":"2019-05-27","treibstoff":"diesel","getriebe":"automat","km":"88900","kmDatum":"2026-04-29","motor":"2.1 CDI 163 PS","bemerkungen":"Reifenhotel belegt","kundeId":8,"createdAt":"2024-05-20T09:00:00Z","updatedAt":"2024-05-20T09:00:00Z"},{"id":11,"kennzeichen":"BL111222","vin":"WDF90700312011111","typengenehmigung":"1CH7 14","stammnummer":"901.234.568","marke":"Mercedes","modell":"Vito","typ":"114 CDI","farbe":"Silber","erstzulassung":"2019-08-12","treibstoff":"diesel","getriebe":"automat","km":"76300","kmDatum":"2026-04-29","motor":"2.1 CDI 136 PS","bemerkungen":"Reifenhotel belegt","kundeId":8,"createdAt":"2024-05-20T09:05:00Z","updatedAt":"2024-05-20T09:05:00Z"},{"id":12,"kennzeichen":"BL333444","vin":"WVWZZZ6RZHY333444","typengenehmigung":"1AK1 95","stammnummer":"012.345.678","marke":"VW","modell":"Polo","typ":"Highline","farbe":"Orange","erstzulassung":"2017-04-30","treibstoff":"benzin","getriebe":"manuell","km":"67800","kmDatum":"2026-04-29","motor":"1.0 TSI 95 PS","bemerkungen":"","kundeId":9,"createdAt":"2024-06-01T08:00:00Z","updatedAt":"2024-06-01T08:00:00Z"},{"id":13,"kennzeichen":"BL555666","vin":"W1KZF6BB2MA555666","typengenehmigung":"1CL9 77","stammnummer":"135.791.357","marke":"Mercedes","modell":"GLC 220d","typ":"AMG Line","farbe":"Schwarz","erstzulassung":"2021-03-08","treibstoff":"diesel","getriebe":"automat","km":"41300","kmDatum":"2026-04-29","motor":"2.0 CDI 194 PS","bemerkungen":"Firmenwagen","kundeId":10,"createdAt":"2024-06-15T09:00:00Z","updatedAt":"2024-06-15T09:00:00Z"}],"auftraege":[{"id":1,"kundeId":1,"fahrzeugId":1,"beschreibung":"Grosser Service inkl. Räder montieren","notizen":"Winterräder auf Sommerräder, Ölfilter, Luftfilter, Innenraumfilter wechseln","datum":"2026-04-10","status":"in_arbeit","geplantH":2.5,"ankunft":"08:15","abholung":"13:00","mfkZeit":"","mechanikerName":"Pascal Runser","ersatzwagen":false,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Grosser Service","menge":2,"preis":175,"zwischensumme":350}],"kosten":440,"zeiterfassung":[{"start":"2026-04-10T08:20:00.000Z","stop":"2026-04-10T10:45:00.000Z"},{"start":"2026-04-10T11:15:00.000Z"}],"checkliste":[{"id":1001,"text":"Ölstand prüfen","erledigt":true},{"id":1002,"text":"Reifendruck prüfen","erledigt":true},{"id":1003,"text":"Bremsen visuell prüfen","erledigt":false}],"mechFotos":[],"mechNotizen":"Bremsbeläge vorne ca. 40% — Kunde informiert","createdAt":"2026-04-10T07:00:00Z","updatedAt":"2026-04-10T11:15:00Z","material":[{"typ":"material","beschreibung":"Motoröl 5W-30 5L","menge":1,"preis":48,"zwischensumme":48},{"typ":"material","beschreibung":"Ölfilter VW","menge":1,"preis":18,"zwischensumme":18},{"typ":"material","beschreibung":"Luftfilter","menge":1,"preis":24,"zwischensumme":24}]},{"id":2,"kundeId":2,"fahrzeugId":3,"beschreibung":"MFK Bereitstellung inkl. Vorführung","notizen":"MFK 13:40 Uhr, Ersatzwagen BMW 320d ausgegeben","datum":"2026-04-10","status":"fakturiert","geplantH":3.0,"ankunft":"09:00","abholung":"15:00","mfkZeit":"13:40","mechanikerName":"Pascal Runser","ersatzwagen":true,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"MFK Bereitstellung / Vorführung","menge":1.5,"preis":175,"zwischensumme":262.5}],"kosten":307.5,"zeiterfassung":[{"start":"2026-04-10T09:05:00.000Z","stop":"2026-04-10T11:20:00.000Z"},{"start":"2026-04-10T12:00:00.000Z","stop":"2026-04-10T13:35:00.000Z"}],"checkliste":[{"id":2001,"text":"Lichttest komplett","erledigt":true},{"id":2002,"text":"Bremsen testen","erledigt":true},{"id":2003,"text":"Abgasmessung","erledigt":true},{"id":2004,"text":"Scheibenwaschanlage auffüllen","erledigt":true}],"mechFotos":[],"mechNotizen":"Alles bestanden, MFK bis 2027","createdAt":"2026-04-10T07:00:00Z","updatedAt":"2026-04-10T14:30:00Z","material":[{"typ":"material","beschreibung":"Abgastest / Gebühren","menge":1,"preis":45,"zwischensumme":45}]},{"id":3,"kundeId":3,"fahrzeugId":4,"beschreibung":"Reifen montieren (Sommerreifen)","notizen":"Kunde wartet vor Ort","datum":"2026-04-10","status":"offen","geplantH":1.0,"ankunft":"10:05","abholung":"","mfkZeit":"","mechanikerName":"Ruben Da Costa Ventura","ersatzwagen":false,"reifenhotel":true,"wartekunde":true,"positionen":[{"typ":"arbeit","beschreibung":"Räder montieren + auswuchten (4×)","menge":1,"preis":80,"zwischensumme":80}],"kosten":80,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-10T07:30:00Z","updatedAt":"2026-04-10T10:00:00Z","material":[]},{"id":4,"kundeId":3,"fahrzeugId":5,"beschreibung":"Schloss Hecktüre instandgestellt","notizen":"Schloss klemmt seit Wochen","datum":"2026-04-10","status":"erledigt","geplantH":1.5,"ankunft":"07:30","abholung":"11:00","mfkZeit":"","mechanikerName":"Ruben Da Costa Ventura","ersatzwagen":false,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Schloss Hecktüre instandgestellt","menge":2.5,"preis":175,"zwischensumme":437.5}],"kosten":452.5,"zeiterfassung":[{"start":"2026-04-10T07:35:00.000Z","stop":"2026-04-10T10:25:00.000Z"}],"checkliste":[{"id":4001,"text":"Funktion Schloss testen","erledigt":true},{"id":4002,"text":"Zentralverriegelung prüfen","erledigt":true}],"mechFotos":[],"mechNotizen":"Mechanismus war stark korrodiert, Austausch nötig — länger als geplant","createdAt":"2026-04-10T07:00:00Z","updatedAt":"2026-04-10T10:30:00Z","material":[{"typ":"material","beschreibung":"Klein- und Verbrauchsmaterial","menge":1,"preis":15,"zwischensumme":15}],"geloescht":true,"geloeschtAm":"2026-04-11T09:15:00Z","geloeschtVon":"Benutzer"},{"id":5,"kundeId":4,"fahrzeugId":6,"beschreibung":"Kleiner Service + Klimaservice","notizen":"","datum":"2026-04-10","status":"geplant","geplantH":2.0,"ankunft":"13:30","abholung":"17:00","mfkZeit":"","mechanikerName":"Cristian Conidi","ersatzwagen":false,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Kleiner Service","menge":1,"preis":175,"zwischensumme":175},{"typ":"arbeit","beschreibung":"Klimaservice (Kältemittel befüllen)","menge":0.5,"preis":175,"zwischensumme":87.5}],"kosten":330.5,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-10T07:00:00Z","updatedAt":"2026-04-10T07:00:00Z","material":[{"typ":"material","beschreibung":"Kältemittel R134a","menge":1,"preis":68,"zwischensumme":68}]},{"id":6,"kundeId":5,"fahrzeugId":7,"beschreibung":"Räder montieren (Sommerreifen) + Reifenhotel einlagern","notizen":"Winterräder ins Regal B-12","datum":"2026-04-10","status":"in_arbeit","geplantH":1.5,"ankunft":"11:00","abholung":"12:30","mfkZeit":"","mechanikerName":"Cristian Conidi","ersatzwagen":false,"reifenhotel":true,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Räder montieren + auswuchten (4×)","menge":1,"preis":80,"zwischensumme":80},{"typ":"arbeit","beschreibung":"Reifenhotel Einlagerung","menge":0.25,"preis":40,"zwischensumme":10}],"kosten":108,"zeiterfassung":[{"start":"2026-04-10T11:05:00.000Z"}],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-10T07:00:00Z","updatedAt":"2026-04-10T11:05:00Z","material":[{"typ":"material","beschreibung":"Ventile ersetzen","menge":4,"preis":4.5,"zwischensumme":18}]},{"id":7,"kundeId":6,"fahrzeugId":8,"beschreibung":"Bremsbeläge vorne + hinten ersetzen","notizen":"MFK in 4 Monaten — Zustand kritisch","datum":"2026-04-10","status":"offen","geplantH":2.5,"ankunft":"14:00","abholung":"17:00","mfkZeit":"","mechanikerName":"Pascal Runser","ersatzwagen":false,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Bremsbeläge vorne ersetzen","menge":1,"preis":175,"zwischensumme":175},{"typ":"arbeit","beschreibung":"Bremsbeläge hinten ersetzen","menge":0.75,"preis":175,"zwischensumme":131.25}],"kosten":463.25,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-10T07:00:00Z","updatedAt":"2026-04-10T07:00:00Z","material":[{"typ":"material","beschreibung":"Bremsbeläge vorne (Satz)","menge":1,"preis":85,"zwischensumme":85},{"typ":"material","beschreibung":"Bremsbeläge hinten (Satz)","menge":1,"preis":72,"zwischensumme":72}]},{"id":8,"kundeId":7,"fahrzeugId":9,"beschreibung":"Diagnose Motorleuchte / Fehlerspeicher auslesen","notizen":"Leuchte seit gestern an","datum":"2026-04-10","status":"erledigt","geplantH":1.0,"ankunft":"08:30","abholung":"10:00","mfkZeit":"","mechanikerName":"Ruben Da Costa Ventura","ersatzwagen":false,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Diagnose / Fehlerspeicher auslesen","menge":0.5,"preis":175,"zwischensumme":87.5}],"kosten":87.5,"zeiterfassung":[{"start":"2026-04-10T08:35:00.000Z","stop":"2026-04-10T09:20:00.000Z"}],"checkliste":[{"id":8001,"text":"Fehlercodes notieren","erledigt":true},{"id":8002,"text":"Kostenvoranschlag erstellen","erledigt":false}],"mechFotos":[],"mechNotizen":"Code P0420 — Katalysator Effizienz. Offerte für Austausch erstellen.","createdAt":"2026-04-10T07:00:00Z","updatedAt":"2026-04-10T09:25:00Z","material":[]},{"id":9,"kundeId":8,"fahrzeugId":10,"beschreibung":"Kleiner Service + Räder montieren","notizen":"Sommerreifen aus Reifenhotel Regal C-04","datum":"2026-04-10","status":"erledigt","geplantH":2.0,"ankunft":"07:00","abholung":"09:30","mfkZeit":"","mechanikerName":"Cristian Conidi","ersatzwagen":false,"reifenhotel":true,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Kleiner Service","menge":1,"preis":175,"zwischensumme":175},{"typ":"arbeit","beschreibung":"Räder montieren (4×)","menge":0.75,"preis":80,"zwischensumme":60}],"kosten":290,"zeiterfassung":[{"start":"2026-04-10T07:05:00.000Z","stop":"2026-04-10T09:10:00.000Z"}],"checkliste":[{"id":9001,"text":"Ölstand OK","erledigt":true},{"id":9002,"text":"Reifendruck gesetzt","erledigt":true}],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-10T07:00:00Z","updatedAt":"2026-04-10T09:15:00Z","material":[{"typ":"material","beschreibung":"Motoröl 5W-30 6L","menge":1,"preis":55,"zwischensumme":55}]},{"id":10,"kundeId":9,"fahrzeugId":12,"beschreibung":"Beleuchtung vorne rechts ersetzen","notizen":"Abblendlicht und Tagfahrlicht defekt","datum":"2026-04-10","status":"erledigt","geplantH":0.5,"ankunft":"09:30","abholung":"10:30","mfkZeit":"","mechanikerName":"Pascal Runser","ersatzwagen":false,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Beleuchtung vorne rechts — Abblendlicht ersetzt","menge":0.25,"preis":175,"zwischensumme":43.75}],"kosten":61.75,"zeiterfassung":[{"start":"2026-04-10T09:35:00.000Z","stop":"2026-04-10T09:55:00.000Z"}],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-10T07:00:00Z","updatedAt":"2026-04-10T10:00:00Z","material":[{"typ":"material","beschreibung":"Scheinwerferlampe H7","menge":1,"preis":18,"zwischensumme":18}],"geloescht":true,"geloeschtAm":"2026-04-10T18:05:00Z","geloeschtVon":"Benutzer"},{"id":11,"kundeId":10,"fahrzeugId":13,"beschreibung":"Grosser Service inkl. Inspektion","notizen":"Ersatzwagen GLA 200 ausgegeben","datum":"2026-04-10","status":"geplant","geplantH":3.5,"ankunft":"08:00","abholung":"16:30","mfkZeit":"","mechanikerName":"Ruben Da Costa Ventura","ersatzwagen":true,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Grosser Service / Inspektion","menge":2.5,"preis":175,"zwischensumme":437.5}],"kosten":593.5,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-10T07:00:00Z","updatedAt":"2026-04-10T07:00:00Z","material":[{"typ":"material","beschreibung":"Motoröl 5W-40 Longlife 6L","menge":1,"preis":72,"zwischensumme":72},{"typ":"material","beschreibung":"Ölfilter MB","menge":1,"preis":28,"zwischensumme":28},{"typ":"material","beschreibung":"Luftfilter MB","menge":1,"preis":34,"zwischensumme":34},{"typ":"material","beschreibung":"Pollenfilter MB","menge":1,"preis":22,"zwischensumme":22}]},{"id":12,"kundeId":null,"fahrzeugId":null,"beschreibung":"TO-DO: Abfallcontainer auf Strasse stellen (Entsorgung morgen früh)","notizen":"Vorabend bis 20:00","datum":"2026-04-10","status":"offen","geplantH":0.17,"ankunft":"Ganztags","abholung":"","mfkZeit":"","mechanikerName":"Cristian Conidi","ersatzwagen":false,"reifenhotel":false,"wartekunde":false,"positionen":[],"kosten":0,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-10T07:00:00Z","updatedAt":"2026-04-10T07:00:00Z","material":[],"geloescht":true,"geloeschtAm":"2026-04-10T19:45:00Z","geloeschtVon":"Benutzer"},{"id":13,"kundeId":7,"fahrzeugId":9,"beschreibung":"Sommerreifen montieren","notizen":"Reifen im Reifenhotel, Regal A-03","datum":"","status":"offen","geplantH":1.0,"ankunft":"","abholung":"","mfkZeit":"","mechanikerName":"","ersatzwagen":false,"reifenhotel":true,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Räder montieren + auswuchten (4×)","menge":1,"preis":80,"zwischensumme":80}],"material":[],"kosten":80,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-08T14:30:00Z","updatedAt":"2026-04-08T14:30:00Z"},{"id":14,"kundeId":9,"fahrzeugId":12,"beschreibung":"Offerte Zahnriemenwechsel","notizen":"Kunde meldet sich für Terminvereinbarung","datum":"","status":"offerte","geplantH":3.0,"ankunft":"","abholung":"","mfkZeit":"","mechanikerName":"","ersatzwagen":false,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Zahnriemen + Wasserpumpe wechseln","menge":3,"preis":175,"zwischensumme":525}],"material":[{"typ":"material","beschreibung":"Zahnriemensatz VW","menge":1,"preis":145,"zwischensumme":145},{"typ":"material","beschreibung":"Wasserpumpe","menge":1,"preis":88,"zwischensumme":88}],"kosten":758,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-05T09:15:00Z","updatedAt":"2026-04-05T09:15:00Z"},{"id":15,"kundeId":6,"fahrzeugId":8,"beschreibung":"Winterreifen einlagern","notizen":"","datum":"","status":"offen","geplantH":0.5,"ankunft":"","abholung":"","mfkZeit":"","mechanikerName":"","ersatzwagen":false,"reifenhotel":true,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Reifenhotel Einlagerung","menge":1,"preis":40,"zwischensumme":40}],"material":[],"kosten":40,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-10T10:00:00Z","updatedAt":"2026-04-10T10:00:00Z"},{"id":16,"kundeId":1,"fahrzeugId":2,"beschreibung":"Zahnriemen + Wasserpumpe wechseln","notizen":"","datum":"2026-04-14","status":"geplant","geplantH":6.0,"ankunft":"07:00","abholung":"12:00","mechanikerName":"Pascal Runser","ersatzwagen":false,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Zahnriemen + Wasserpumpe","menge":4,"preis":175,"zwischensumme":700}],"material":[{"typ":"material","beschreibung":"Zahnriemensatz Audi","menge":1,"preis":165,"zwischensumme":165},{"typ":"material","beschreibung":"Wasserpumpe","menge":1,"preis":92,"zwischensumme":92}],"diverses":[],"kosten":957,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-13T08:00:00Z","updatedAt":"2026-04-13T08:00:00Z"},{"id":17,"kundeId":3,"fahrzeugId":4,"beschreibung":"Grosser Service Boxer","notizen":"Flottenvertrag","datum":"2026-04-14","status":"geplant","geplantH":3.5,"ankunft":"07:30","abholung":"13:00","mechanikerName":"Ruben Da Costa Ventura","ersatzwagen":false,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Grosser Service","menge":3.5,"preis":175,"zwischensumme":612.5}],"material":[{"typ":"material","beschreibung":"Motoröl 5W-30 7L","menge":1,"preis":62,"zwischensumme":62},{"typ":"material","beschreibung":"Ölfilter Peugeot","menge":1,"preis":22,"zwischensumme":22}],"diverses":[],"kosten":696.5,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-13T08:00:00Z","updatedAt":"2026-04-13T08:00:00Z"},{"id":18,"kundeId":5,"fahrzeugId":7,"beschreibung":"Bremsen vorne + hinten erneuern","notizen":"Sprinter Flottenfahrzeug","datum":"2026-04-14","status":"geplant","geplantH":5.0,"ankunft":"07:00","abholung":"13:30","mechanikerName":"Ammar Demir","ersatzwagen":false,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Bremsen vorne + hinten","menge":3.5,"preis":175,"zwischensumme":612.5}],"material":[{"typ":"material","beschreibung":"Bremsbeläge vorne","menge":1,"preis":95,"zwischensumme":95},{"typ":"material","beschreibung":"Bremsbeläge hinten","menge":1,"preis":85,"zwischensumme":85},{"typ":"material","beschreibung":"Bremsscheiben vorne","menge":2,"preis":78,"zwischensumme":156}],"diverses":[],"kosten":948.5,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-13T08:00:00Z","updatedAt":"2026-04-13T08:00:00Z"},{"id":19,"kundeId":8,"fahrzeugId":11,"beschreibung":"Service + Räder montieren Vito 2","notizen":"Reifenhotel Regal C-05","datum":"2026-04-14","status":"geplant","geplantH":2.5,"ankunft":"08:00","abholung":"11:30","mechanikerName":"Cristian Conidi","ersatzwagen":false,"reifenhotel":true,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Kleiner Service","menge":1,"preis":175,"zwischensumme":175},{"typ":"arbeit","beschreibung":"Räder montieren (4×)","menge":1,"preis":80,"zwischensumme":80}],"material":[{"typ":"material","beschreibung":"Motoröl 5W-30 6L","menge":1,"preis":55,"zwischensumme":55}],"diverses":[],"kosten":310,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-13T08:00:00Z","updatedAt":"2026-04-13T08:00:00Z"},{"id":20,"kundeId":6,"fahrzeugId":8,"beschreibung":"Stossdämpfer hinten ersetzen","notizen":"","datum":"2026-04-14","status":"geplant","geplantH":4.0,"ankunft":"13:00","abholung":"17:00","mechanikerName":"Pascal Runser","ersatzwagen":false,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Stossdämpfer hinten (2×)","menge":3,"preis":175,"zwischensumme":525}],"material":[{"typ":"material","beschreibung":"Stossdämpfer hinten (Paar)","menge":1,"preis":185,"zwischensumme":185}],"diverses":[],"kosten":710,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-13T08:00:00Z","updatedAt":"2026-04-13T08:00:00Z"},{"id":21,"kundeId":4,"fahrzeugId":6,"beschreibung":"Klimaanlage Service + Nachfüllen","notizen":"","datum":"2026-04-14","status":"geplant","geplantH":2.0,"ankunft":"13:30","abholung":"16:00","mechanikerName":"Ruben Da Costa Ventura","ersatzwagen":false,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Klimaservice","menge":1.5,"preis":175,"zwischensumme":262.5}],"material":[{"typ":"material","beschreibung":"Kältemittel R134a","menge":1,"preis":68,"zwischensumme":68}],"diverses":[],"kosten":330.5,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-13T08:00:00Z","updatedAt":"2026-04-13T08:00:00Z"},{"id":22,"kundeId":7,"fahrzeugId":9,"beschreibung":"Sommerreifen montieren","notizen":"Reifen aus Reifenhotel A-03","datum":"2026-04-14","status":"geplant","geplantH":1.0,"ankunft":"14:00","abholung":"15:30","mechanikerName":"Ammar Demir","ersatzwagen":false,"reifenhotel":true,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Räder montieren + auswuchten","menge":1,"preis":80,"zwischensumme":80}],"material":[],"diverses":[],"kosten":80,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-13T08:00:00Z","updatedAt":"2026-04-13T08:00:00Z"},{"id":23,"kundeId":2,"fahrzeugId":3,"beschreibung":"Inspektion + Ölwechsel BMW X5","notizen":"Wartekunde","datum":"2026-04-14","status":"geplant","geplantH":2.5,"ankunft":"09:00","abholung":"12:00","mechanikerName":"Cristian Conidi","ersatzwagen":false,"reifenhotel":false,"wartekunde":true,"positionen":[{"typ":"arbeit","beschreibung":"Inspektion + Ölwechsel","menge":2.5,"preis":175,"zwischensumme":437.5}],"material":[{"typ":"material","beschreibung":"Motoröl 5W-30 7L","menge":1,"preis":62,"zwischensumme":62}],"diverses":[],"kosten":499.5,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-13T08:00:00Z","updatedAt":"2026-04-13T08:00:00Z"},{"id":24,"kundeId":9,"fahrzeugId":12,"beschreibung":"Zahnriemenwechsel VW Polo","notizen":"Offerte genehmigt","datum":"2026-04-16","status":"geplant","geplantH":5.0,"ankunft":"07:00","abholung":"13:00","mechanikerName":"Pascal Runser","ersatzwagen":false,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Zahnriemen + Wasserpumpe","menge":4,"preis":175,"zwischensumme":700}],"material":[{"typ":"material","beschreibung":"Zahnriemensatz VW","menge":1,"preis":145,"zwischensumme":145},{"typ":"material","beschreibung":"Wasserpumpe","menge":1,"preis":88,"zwischensumme":88}],"diverses":[],"kosten":933,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-14T09:00:00Z","updatedAt":"2026-04-14T09:00:00Z"},{"id":25,"kundeId":10,"fahrzeugId":13,"beschreibung":"Räder montieren Sommerreifen GLC","notizen":"","datum":"2026-04-16","status":"geplant","geplantH":1.5,"ankunft":"08:00","abholung":"10:00","mechanikerName":"Ruben Da Costa Ventura","ersatzwagen":false,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Räder montieren (4×)","menge":1,"preis":80,"zwischensumme":80}],"material":[],"diverses":[],"kosten":80,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-14T09:00:00Z","updatedAt":"2026-04-14T09:00:00Z"},{"id":26,"kundeId":1,"fahrzeugId":1,"beschreibung":"Abgastest + kleine Inspektion Golf","notizen":"Wartekunde","datum":"2026-04-16","status":"geplant","geplantH":3.0,"ankunft":"10:00","abholung":"13:00","mechanikerName":"Ammar Demir","ersatzwagen":false,"reifenhotel":false,"wartekunde":true,"positionen":[{"typ":"arbeit","beschreibung":"Kleine Inspektion","menge":2,"preis":175,"zwischensumme":350}],"material":[{"typ":"material","beschreibung":"Luftfilter VW","menge":1,"preis":24,"zwischensumme":24}],"diverses":[],"kosten":374,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-14T09:00:00Z","updatedAt":"2026-04-14T09:00:00Z"},{"id":27,"kundeId":3,"fahrzeugId":5,"beschreibung":"Stossdämpfer vorne Boxer 2","notizen":"","datum":"2026-04-16","status":"geplant","geplantH":3.5,"ankunft":"13:00","abholung":"16:30","mechanikerName":"Ruben Da Costa Ventura","ersatzwagen":false,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Stossdämpfer vorne (2×)","menge":2.5,"preis":175,"zwischensumme":437.5}],"material":[{"typ":"material","beschreibung":"Stossdämpfer vorne (Paar)","menge":1,"preis":175,"zwischensumme":175}],"diverses":[],"kosten":612.5,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-14T09:00:00Z","updatedAt":"2026-04-14T09:00:00Z"},{"id":28,"kundeId":4,"fahrzeugId":6,"beschreibung":"Bremsflüssigkeit wechseln Octavia","notizen":"","datum":"2026-04-16","status":"geplant","geplantH":1.0,"ankunft":"14:00","abholung":"15:30","mechanikerName":"Cristian Conidi","ersatzwagen":false,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Bremsflüssigkeit wechseln","menge":1,"preis":85,"zwischensumme":85}],"material":[{"typ":"material","beschreibung":"Bremsflüssigkeit DOT 4 1L","menge":1,"preis":25,"zwischensumme":25}],"diverses":[],"kosten":110,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-14T09:00:00Z","updatedAt":"2026-04-14T09:00:00Z"}],"rechnungen":[],"_c":{"k":10,"f":13,"a":28,"r":0}};
 function loadDemoData() {
+  if(ahSyncUsesCloud()){showToast('Demodaten sind im gemeinsamen Bestand deaktiviert.','warning');return;}
   if (typeof ahSyncUsesCloud==='function' && ahSyncUsesCloud()) {showToast('Demo-Daten können im gemeinsamen Bestand nicht geladen werden.','warning');return;}
   try {
     db.kunden = DEMO_DATA.kunden.concat([
@@ -24987,16 +25187,16 @@ function loadDemoData() {
        regal:'A-08', datumEin:'2025-11-22',
        status:'ausgegeben', datumAus:'2026-04-05', abgeholtDurch:'Patrick Zahner'}
     ];
-    localStorage.setItem('ah_reifenlager', JSON.stringify(rlDemo));
-    localStorage.setItem('ah_reifenlager_counter', '1020'); // Demo hat bis 1015, nächste = 1020
+    ahStorage.setItem('ah_reifenlager', JSON.stringify(rlDemo));
+    ahStorage.setItem('ah_reifenlager_counter', '1020'); // Demo hat bis 1015, nächste = 1020
 
     // Mitarbeiter-Demo-Daten
     const demoMA = [{"id":1,"vorname":"Pascal","nachname":"Runser","rolle":"Automobil-Mechatroniker/in EFZ (Personenwagen)","geburtsdatum":"","eintritt":"2015-10-01","austritt":"","abwesenheiten":[]},{"id":2,"vorname":"Ruben","nachname":"Da Costa Ventura","rolle":"Automobil-Fachmann/-frau EFZ (Personenwagen)","geburtsdatum":"","eintritt":"2016-08-01","austritt":"","abwesenheiten":[]},{"id":3,"vorname":"Ammar","nachname":"Demir","rolle":"Automobil-Assistent/in EBA","geburtsdatum":"","eintritt":"2026-04-01","austritt":"","abwesenheiten":[]},{"id":4,"vorname":"Cristian","nachname":"Conidi","rolle":"Automobil-Fachmann/-frau EFZ (Personenwagen)","geburtsdatum":"","eintritt":"2024-08-01","austritt":"","abwesenheiten":[]}];
     const demoKap = {"Pascal Runser":{"produktivitaet":100,"tage":{"1":8.5,"2":8.5,"3":8.5,"4":8.5,"5":7.5,"6":0}},"Ruben Da Costa Ventura":{"produktivitaet":100,"tage":{"1":8.5,"2":8.5,"3":8.5,"4":8.5,"5":7.5,"6":0}},"Ammar Demir":{"produktivitaet":100,"tage":{"1":8.5,"2":8.5,"3":8.5,"4":8.5,"5":7.5,"6":0}},"Cristian Conidi":{"produktivitaet":50,"tage":{"1":8.5,"2":4.5,"3":0,"4":8.5,"5":7.5,"6":0}}};
     const demoListe = ["Pascal Runser", "Ruben Da Costa Ventura", "Ammar Demir", "Cristian Conidi"];
-    localStorage.setItem('ah_mitarbeiter', JSON.stringify(demoMA));
-    localStorage.setItem('ah_mech_kapazitaet', JSON.stringify(demoKap));
-    localStorage.setItem('ah_mech_liste', JSON.stringify(demoListe));
+    ahStorage.setItem('ah_mitarbeiter', JSON.stringify(demoMA));
+    ahStorage.setItem('ah_mech_kapazitaet', JSON.stringify(demoKap));
+    ahStorage.setItem('ah_mech_liste', JSON.stringify(demoListe));
 
     // Ersatzwagen
     const ewDemo = {
@@ -25012,7 +25212,7 @@ function loadDemoData() {
       ],
       _c:2
     };
-    localStorage.setItem('ah_ersatzwagen', JSON.stringify(ewDemo));
+    ahStorage.setItem('ah_ersatzwagen', JSON.stringify(ewDemo));
   } catch(_e) {
     console.error('[Demo] Fehler:', _e);
     return;
@@ -25037,14 +25237,14 @@ function loadDemoData() {
   ];
 
   try {
-    const allDetails = JSON.parse(localStorage.getItem(FZ_DETAIL_STORAGE) || '{}');
+    const allDetails = JSON.parse(ahStorage.getItem(FZ_DETAIL_STORAGE) || '{}');
     demoServiceDaten.forEach(({ fzId, naechsterService, naechsteMfk, bemerkungen }) => {
       allDetails[fzId] = Object.assign(
         allDetails[fzId] || { serviceHistorie: [] },
         { naechsterService, naechsteMfk, bemerkungen }
       );
     });
-    localStorage.setItem(FZ_DETAIL_STORAGE, JSON.stringify(allDetails));
+    ahStorage.setItem(FZ_DETAIL_STORAGE, JSON.stringify(allDetails));
   } catch(e) {}
 
   renderServiceKachel();
@@ -25098,13 +25298,13 @@ const EW_KEY = 'ah_ersatzwagen';
 
 function loadErsatzwagen() {
   try {
-    const s = localStorage.getItem(EW_KEY);
+    const s = ahStorage.getItem(EW_KEY);
     if (s) return JSON.parse(s);
   } catch(_e) {}
   return { fahrzeuge: [], ausgaben: [], _c: 0 };
 }
 function saveErsatzwagen(data) {
-  try { localStorage.setItem(EW_KEY, JSON.stringify(data)); } catch(_e) {}
+  try { ahStorage.setItem(EW_KEY, JSON.stringify(data)); } catch(_e) {}
 }
 
 // Ist ein Fahrzeug an einem Datum vergeben?
@@ -26187,7 +26387,7 @@ function resetGarageSettings() {
   appConfirm('Einstellungen zurücksetzen', 'Alle Einstellungen auf Standard zurücksetzen?', 'Zurücksetzen', true)
     .then(function(ok) {
       if (!ok) return;
-      localStorage.removeItem('ah_garage_settings');
+      ahStorage.removeItem('ah_garage_settings');
       GARAGE = loadGarage();
       renderEinstellungen();
     });
@@ -26500,7 +26700,7 @@ function renderEinstellungen() {
     akInp.value = getApiKey();
     akInp.addEventListener('input', function() {
       const v = this.value.trim();
-      try { localStorage.setItem('ah_ocr_key', v); } catch (e) {}
+      try { ahStorage.setItem('ah_ocr_key', v); } catch (e) {}
       const s = el('apikey-status');
       if (!s) return;
       if (!v) { s.textContent = ''; s.style.color = ''; }
@@ -27108,7 +27308,9 @@ const ahSyncCopy = value => JSON.parse(JSON.stringify(value));
 function ahSyncUuid() { return crypto.randomUUID(); }
 function ahSyncUsesCloud() { return AH_SYNC.phase !== 'local' || (typeof CURRENT_USER !== 'undefined' && !!CURRENT_USER); }
 function ahSyncNow() { return Date.now() + (AH_SYNC.phase === 'ready' ? AH_SYNC.clockOffset : 0); }
-function ahSyncCacheKey() { return 'ah_cloud_v1:'+AH_SYNC.garage; }
+function ahSyncCacheKey() {
+  return 'ah_cloud_v1:'+AH_SYNC.garage+(CURRENT_PROFILE?.rolle==='admin'?'':':staff:'+AH_SYNC.actor);
+}
 function ahSyncTabId() {
   let id=sessionStorage.getItem('ah_sync_tab');
   if (!id) { id=ahSyncUuid(); sessionStorage.setItem('ah_sync_tab',id); }
@@ -27161,7 +27363,13 @@ function ahSyncPersist(job) {
 function ahSyncMergeRequests(a,b) { return [...new Map([...a,...b].map(request=>[request.id,request])).values()]; }
 function ahSyncCacheApp() {
   const key=ahSyncCacheKey(),cache={app:ahSyncCopy(db),people:ahSyncCopy(AH_SYNC.people)};
-  return ahSyncPersist(()=>ahSyncWrite(key,()=>cache));
+  if(ahBills.revision>=0)cache.app.ahBillConflicts=ahSyncCopy(ahBills.conflicts());
+  return ahSyncPersist(()=>ahSyncWrite(key,previous=>{
+    // Ein alter Tab darf ungeprüfte lokale Belege anderer Tabs nicht verwerfen.
+    const known=new Set([...(cache.app.rechnungen||[]),...(cache.app.ahBillConflicts||[])].map(r=>r.id));
+    for(const r of previous?.app?.rechnungen||[])if(!r._rev&&!known.has(r.id))cache.app.rechnungen.push(r);
+    return cache;
+  }));
 }
 function ahSyncStable(value) {
   if (Array.isArray(value)) return value.map(ahSyncStable);
@@ -27241,6 +27449,7 @@ function ahSyncApply(snapshot) {
   AH_SYNC.saved=ahSyncCapture(db,merged.mitarbeiter||[]);
   renderDashboardWerkstatt();
   const active=document.querySelector('.page.active');
+  if (active && active.id==='page-dashboard') renderDashHeute();
   if (active && active.id==='page-mechaniker') renderMechanik();
   if (active && active.id==='page-auftraege') renderAuftraege();
   if (active && active.id==='page-verkauf') ahSales.sync();
@@ -27343,6 +27552,7 @@ async function ahSyncRefresh() {
     const snapshot=await ahSyncRpc('ah_workshop_snapshot');
     if (epoch!==AH_SYNC.epoch) return;
     if (snapshot) { if(!AH_SYNC.conflict)AH_SYNC.error=''; ahSyncApply(snapshot); }
+    await ahBills.refresh();
   })().catch(error=>{if(epoch===AH_SYNC.epoch){AH_SYNC.error=ahSyncMessage(error);ahSyncRenderStatus();}})
     .finally(()=>{if(epoch===AH_SYNC.epoch)AH_SYNC.fetching=null;});
   return AH_SYNC.fetching;
@@ -27391,9 +27601,25 @@ async function ahSyncImport(empty) {
   } catch(error) {AH_SYNC.phase='needs_import';ahSyncShowSetup(ahSyncMessage(error),true);}
 }
 async function ahSyncFinishConnection(snapshot,keepLegacy=false) {
+  const connection=AH_SYNC.epoch;
   const cached=await ahSyncRead(ahSyncCacheKey());
+  if(connection!==AH_SYNC.epoch)return;
   db=keepLegacy?ahSyncCopy(AH_SYNC.legacyApp):cached?.app||ahSyncCopy(EMPTY_DB);
+  db.rechnungen=CURRENT_PROFILE.rolle==='admin'?(db.rechnungen||[]):[];
+  if(CURRENT_PROFILE.rolle==='admin' && ahStorage.legacy && !keepLegacy && !cached?.app?.ahBillsChecked){
+    const legacy=AH_SYNC.legacyApp;
+    for(const r of legacy?.rechnungen||[]){
+      if(db.rechnungen.some(v=>v.id===r.id))continue;
+      const k=legacy.kunden?.find(v=>v.id===r.kundeId);
+      const own=snapshot.data.kunden.find(v=>v.id===r.kundeId);
+      if(k&&own&&['firma','nachname','vorname'].every(f=>(k[f]||'')===(own[f]||'')) &&
+          snapshot.data.auftraege.some(v=>v.id===r.auftragId && v.kundeId===r.kundeId))db.rechnungen.push(r);
+    }
+  }
+  db.ahBillsChecked=true;
   AH_SYNC.phase='ready';AH_SYNC.error='';
+  await ahBills.start(db.rechnungen);
+  if(connection!==AH_SYNC.epoch)return;
   ahSales.nav();
   ahSyncApply(snapshot);
   await ahSyncReserve();
@@ -27415,10 +27641,22 @@ async function ahSyncConnect() {
   AH_SYNC.phase='connecting';AH_SYNC.actor=CURRENT_USER.id;
   if (!garage) {AH_SYNC.phase='error';ahSyncShowSetup('Dein Benutzer ist noch keiner Garage zugeordnet. Bitte bei der Geschäftsführung melden.');return;}
   AH_SYNC.garage=String(garage);
+  const epoch=AH_SYNC.epoch;
+  let scope;
+  try {scope=await ahSyncRpc('ah_invoice_state',{p_revision:-2});}
+  catch(error){if(epoch===AH_SYNC.epoch){AH_SYNC.phase='error';AH_SYNC.error=ahSyncMessage(error);ahSyncShowSetup(AH_SYNC.error);}return;}
+  if(epoch!==AH_SYNC.epoch)return;
+  ahStorage.garage=AH_SYNC.garage;ahStorage.legacy=scope.legacy===true;
+  GARAGE=loadGarage(); FIRMA=loadFirma();
+  if(!ahStorage.legacy&&CURRENT_GARAGE&&!ahStorage.getItem('firma')){
+    for(const k of ['name','strasse','plz','ort','uid','telefon','email','website'])FIRMA[k]=CURRENT_GARAGE[k]||'';
+  }
+  document.querySelectorAll('#btn-load-demo,[onclick="loadDemoData()"]').forEach(b=>b.style.display='none');
+
   let legacyPeople=[];
-  try {legacyPeople=JSON.parse(localStorage.getItem('ah_mitarbeiter')||'[]');}catch(_e){}
+  try {legacyPeople=JSON.parse(ahStorage.getItem('ah_mitarbeiter')||'[]');}catch(_e){}
   let legacyApp=ahSyncCopy(EMPTY_DB);
-  try {legacyApp=JSON.parse(localStorage.getItem(STORAGE_KEY)||'null')||legacyApp;}catch(_e){}
+  try {legacyApp=JSON.parse(ahStorage.getItem(STORAGE_KEY)||'null')||legacyApp;}catch(_e){}
   AH_SYNC.legacyApp=legacyApp;
   AH_SYNC.importData=ahSyncCapture(legacyApp,legacyPeople);
   try {
@@ -27433,6 +27671,10 @@ async function ahSyncConnect() {
   } catch(error) {AH_SYNC.phase='error';AH_SYNC.error=ahSyncMessage(error);ahSyncShowSetup(AH_SYNC.error);}
 }
 function ahSyncDisconnect(clearData=false) {
+  ahBills.reset();ahStorage.garage=null;ahStorage.legacy=false;
+  GARAGE=loadGarage();FIRMA=loadFirma();
+  AH_SYNC.legacyApp=null;AH_SYNC.importData=null;
+  db=ahSyncCopy(EMPTY_DB);
   ahDesk.reset();
   ahSales.reset();
   AH_SYNC.epoch++;
@@ -27441,6 +27683,13 @@ function ahSyncDisconnect(clearData=false) {
   Object.assign(AH_SYNC,{phase:'local',garage:null,actor:null,server:null,revision:-1,saved:null,outbox:[],blocks:{},pump:null,fetching:null,channel:null,poll:null,reserving:null,conflict:false,error:'',timeBusy:false,clockOffset:0,appliedKey:null,people:[],persist:Promise.resolve(),storageError:false});
   if (clearData) {
     db=ahSyncCopy(EMPTY_DB);
+    el('ah-sync-setup')?.remove();
+    for(const id of ['rechnungen-tbody','kunden-tbody','fahrzeuge-tbody','auftraege-tbody','deb-list','deb-detail','pdf-print-area','aa-messages','mech-fullscreen-body','einstellungen-content']){
+      el(id)?.replaceChildren();
+    }
+    document.querySelectorAll('.page.active').forEach(p=>p.classList.remove('active'));
+    el('page-dashboard')?.classList.add('active');
+    window.ahFreshLogin=true;
     document.querySelector('#mech-fullscreen')?.classList.remove('open');
     document.querySelectorAll('.modal-overlay.open').forEach(modal=>modal.classList.remove('open'));
     if (_mfsTimer) {clearInterval(_mfsTimer);_mfsTimer=null;}
@@ -27577,19 +27826,17 @@ function showLoginError(msg) {
 
 // ── Profil + Garage laden ────────────────────────────────────
 async function loadUserProfile() {
+  if(window.ahFreshLogin){location.reload();return;}
   try {
-    // Profil laden
+    CURRENT_PROFILE=null;CURRENT_GARAGE=null;
     var profResult = await _sb.from('profile')
       .select('*')
       .eq('id', CURRENT_USER.id)
       .single();
 
-    if (profResult.error || !profResult.data) {
-      // Kein Profil — trotzdem als Admin starten
-      CURRENT_PROFILE = { id: CURRENT_USER.id, rolle: 'admin', vorname: 'Admin', nachname: '' };
-    } else {
-      CURRENT_PROFILE = profResult.data;
-    }
+    if (profResult.error || !profResult.data?.garage_id || profResult.data.aktiv===false
+        || !['admin','mechaniker'].includes(profResult.data.rolle)) throw new Error('AH_PROFILE_REQUIRED');
+    CURRENT_PROFILE=profResult.data;
 
     // Garage laden
     if (CURRENT_PROFILE.garage_id) {
@@ -27607,11 +27854,12 @@ async function loadUserProfile() {
 
   } catch(err) {
     console.error('loadUserProfile Fehler:', err);
-    // Im Fehlerfall trotzdem starten
-    if (!CURRENT_PROFILE) {
-      CURRENT_PROFILE = { id: CURRENT_USER.id, rolle: 'admin', vorname: 'Admin', nachname: '' };
-    }
-    await startApp();
+    ahSyncDisconnect(true);
+    CURRENT_PROFILE=null;CURRENT_GARAGE=null;
+    window.ahFreshLogin=false;
+    el('login-screen').style.display='flex';
+    showLoginError('Kein aktives Garagenprofil oder Verbindung unterbrochen. Bitte erneut anmelden.');
+    el('login-btn').disabled=false; el('login-btn').textContent='Anmelden';
   }
 }
 

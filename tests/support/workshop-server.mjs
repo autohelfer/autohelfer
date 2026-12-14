@@ -38,7 +38,7 @@ const server=http.createServer(async(request,response)=>{
       try {
         const data=await database.rpc(name,args,user);
         response.writeHead(200,{'content-type':'application/json'});response.end(JSON.stringify({data,error:null}));
-        if(!['ah_workshop_snapshot','ah_workshop_command_status'].includes(name))for(const target of events)target.write('data: {}\n\n');
+        if(!['ah_workshop_snapshot','ah_workshop_command_status','ah_invoice_state'].includes(name))for(const target of events)target.write('data: {}\n\n');
       } catch(error) {response.writeHead(200,{'content-type':'application/json'});response.end(JSON.stringify({data:null,error:{message:error.message,code:error.code}}));}
       return;
     }
