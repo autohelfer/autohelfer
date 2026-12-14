@@ -9,6 +9,7 @@ export const users = {
 };
 export const garages = { own:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', other:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' };
 const signatures = {
+  ah_pilot_manage:{p_action:"text",p_data:"jsonb"},ah_pilot_accept:{p_code:"text",p_data:"jsonb"},
   ah_camt_reconcile:{p_entries:"jsonb",p_since:"bigint"},
   ah_callbacks:{p_action:"text",p_id:"uuid",p_rev:"integer",p_data:"jsonb"},
   ah_book_manage:{p_action:"text",p_job:"bigint",p_data:"jsonb"},
@@ -43,6 +44,8 @@ export async function workshopDatabase() {
   const db = new PGlite();
   await db.exec(`create role anon;create role authenticated;create schema auth;
     create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+    create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz);
+    create table public.garagen(id uuid primary key default gen_random_uuid(),name text not null,email text);
     create table public.profile(id uuid primary key,garage_id uuid,rolle text,vorname text,nachname text,aktiv boolean default true);
     alter table public.profile enable row level security;
     grant select,update on public.profile to authenticated;

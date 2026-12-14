@@ -11,12 +11,23 @@ const profiles={
   [users.ruben]:{id:users.ruben,garage_id:garages.own,rolle:'mechaniker',vorname:'Ruben',nachname:'Costa'},
   [users.other]:{id:users.other,garage_id:garages.other,rolle:'admin',vorname:'Andere',nachname:'Garage'},
 };
+if(process.env.AH_TEST_PILOT){
+  users.pilot='55555555-5555-4555-8555-555555555555';
+  profiles[users.pilot]={id:users.pilot,rolle:'admin',aktiv:true,garage_id:null};
+  await database.db.query("insert into auth.users(id,email,email_confirmed_at) values($1,'garage@example.test',now())",[users.pilot]);
+  await database.db.query("insert into public.profile(id,rolle) values($1,'admin')",[users.pilot]);
+  await database.rpc('ah_workshop_import',{p_data:seedWorkshop(),p_request_id:'66666666-6666-4666-8666-666666666666'});
+  await database.db.query('insert into ah_billing.books(garage,legacy) values($1,true)',[garages.own]);
+}
 const sdk=`
 const testProfiles=${JSON.stringify(profiles)};
 window.supabase={createClient:()=>({
-  auth:{getSession:async()=>({data:{session:{user:{id:sessionStorage.getItem('test-user')}}}}),signOut:async()=>{}},
+  auth:{getSession:async()=>({data:{session:sessionStorage.getItem('test-user')?{user:{id:sessionStorage.getItem('test-user')}}:null}}),
+    signUp:async options=>{window.testSignup=options.email;return {data:{session:null}};},signOut:async()=>{}},
   from:table=>({select(){return this;},eq(){return this;},single:async()=>({data:table==='profile'?testProfiles[sessionStorage.getItem('test-user')]:{id:testProfiles[sessionStorage.getItem('test-user')].garage_id,name:'Testgarage'},error:null})}),
-  rpc:async(name,args={})=>{const response=await fetch('/__test/rpc',{method:'POST',headers:{'content-type':'application/json','x-test-user':sessionStorage.getItem('test-user')},body:JSON.stringify({name,args})});return response.json();},
+  rpc:async(name,args={})=>{const response=await fetch('/__test/rpc',{method:'POST',headers:{'content-type':'application/json','x-test-user':sessionStorage.getItem('test-user')},body:JSON.stringify({name,args})});const result=await response.json();
+    if(name==='ah_pilot_accept'&&result.data)testProfiles[sessionStorage.getItem('test-user')].garage_id=result.data.garage;
+    return result;},
   channel:()=>{const channel={callback:null,eventSource:null,on(event,filter,callback){this.callback=callback;return this;},subscribe(callback){this.eventSource=new EventSource('/__test/events');this.eventSource.onmessage=()=>this.callback?.({});setTimeout(()=>callback?.('SUBSCRIBED'),0);return this;}};return channel;},
   removeChannel:async channel=>channel.eventSource?.close()
 })};`;

@@ -1,0 +1,89 @@
+"""Pilotregistrierung mit synthetischen Daten und isolierten Browsern."""
+import json,subprocess,urllib.request,os,shutil
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+root=Path(__file__).resolve().parents[1]
+artifacts=Path(os.environ.get('TEST_ARTIFACT_DIR',str(root/'test-results')))
+artifacts.mkdir(parents=True,exist_ok=True)
+server=subprocess.Popen(['node','tests/support/workshop-server.mjs'],cwd=root,env={**os.environ,"AH_TEST_PILOT":"1"},stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+contexts=[];errors=[];results=[]
+try:
+    line=server.stdout.readline()
+    if not line: raise RuntimeError(server.stderr.read())
+    base='http://127.0.0.1:'+str(json.loads(line)['port'])
+    fixture=json.load(urllib.request.urlopen(base+'/__test/seed'))
+    with sync_playwright() as p:
+        browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium'),headless=True,args=['--no-sandbox'])
+        def open_page(user,legacy=False,width=1440):
+            context=browser.new_context(viewport={'width':width,'height':1000},timezone_id='Europe/Zurich')
+            contexts.append(context)
+            init="if(!sessionStorage.getItem('skip-test-init')&&!sessionStorage.getItem('test-user'))sessionStorage.setItem('test-user',"+json.dumps(fixture['users'][user])+");"
+            if legacy:
+                fixture['data']['auftraege'][0].update(kmAusgang='85000',positionen=[dict(beschreibung='Diagnose',typ='arbeit',preis=175,menge=1,rabatt=10)])
+                source={**fixture['data'],'rechnungen':[],'verbrauchsmaterial':[]}
+                init+="if(!localStorage.getItem('autohelfer_v4')){localStorage.setItem('autohelfer_v4',JSON.stringify("+json.dumps(source)+"));localStorage.setItem('ah_mitarbeiter',JSON.stringify("+json.dumps(fixture['data']['mitarbeiter'])+"));}"
+            context.add_init_script(init)
+            def route(request):
+                url=request.request.url
+                if url.startswith(base): request.continue_()
+                elif url.startswith('https://cdn.jsdelivr.net/npm/@supabase/'):
+                    request.fulfill(status=200,content_type='text/javascript',body=urllib.request.urlopen(base+'/__test/sdk.js').read().decode())
+                else: request.fulfill(status=200,body='',content_type='text/css')
+            context.route('**/*',route)
+            page=context.new_page();page.set_default_timeout(7000)
+            page.on('pageerror',lambda error:errors.append(str(error)))
+            page.goto(base,wait_until='load')
+            return page,context
+        p,_=open_page('admin',width=390)
+        p.wait_for_function("AH_SYNC.phase==='ready' && !!AH_SYNC.channel")
+        p.evaluate("showPage('einstellungen')")
+        p.locator('#ah-pilots').click()
+        d=p.locator('#ah-pilot')
+        assert d.evaluate('e=>e.scrollWidth<=e.clientWidth+1')
+        def invite():
+            d.locator('[name=label]').fill('Garage Test AG')
+            d.locator('[name=email]').fill('garage@example.test')
+            d.locator('button[type=submit]').click()
+            code=d.locator('textarea').input_value().splitlines()[-1]
+            assert len(code)==64
+            return code
+        invite()
+        d.locator('[data-revoke]').first.click()
+        d.locator('[data-revoke]').first.click()
+        d.get_by_text('Widerrufen',exact=True).wait_for()
+        code=invite()
+        assert d.evaluate('e=>e.scrollWidth<=e.clientWidth+1')
+        p.evaluate("doLogout()")
+        d.wait_for(state='hidden')
+        assert code not in p.content()
+        p.evaluate("sessionStorage.setItem('skip-test-init','true');sessionStorage.removeItem('test-user')")
+        p.reload()
+        p.locator('#ah-pilot-login').click()
+        d.locator('[name=email]').fill('garage@example.test')
+        d.locator('[name=password]').fill('NurImLokalenTest13')
+        d.locator('input[type=checkbox]').check()
+        d.locator('button[type=submit]').click()
+        p.wait_for_function("window.testSignup==='garage@example.test'")
+        assert d.locator('form').is_hidden()
+        p.evaluate("sessionStorage.setItem('test-user',"+json.dumps(fixture['users']['pilot'])+")")
+        p.reload()
+        d.locator('[name=code]').fill('0'*64)
+        d.locator('[name=name]').fill('Garage Test AG')
+        d.locator('[name=first]').fill('Anna')
+        d.locator('[name=last]').fill('Test')
+        d.locator('[type=submit]').click()
+        d.get_by_text('Einrichtung nicht bestätigt.',exact=False).wait_for()
+        d.locator('[name=code]').fill(code)
+        d.locator('[type=submit]').click()
+        p.wait_for_function("AH_SYNC.phase==='ready' && !!AH_SYNC.channel")
+        assert p.evaluate("db.kunden.length===0 && db.auftraege.length===0 && db.rechnungen.length===0 && !ahStorage.legacy")
+        p.evaluate("showPage('einstellungen')")
+        assert p.locator('#ah-pilots').count()==0
+        assert p.evaluate("FIRMA.name==='Testgarage' && GARAGE.name===FIRMA.name && !FIRMA.qr_iban && !GARAGE.iban")
+        assert not errors,errors
+        print('Pilot · Einladung, Widerruf, simulierte Anmeldung, leere Garage im selben Browser und Verwaltungssperre bestanden')
+        browser.close()
+finally:
+    server.terminate()
+    server.wait(timeout=6)

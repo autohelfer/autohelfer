@@ -5021,6 +5021,21 @@
     #ah-book input[type=checkbox] {width:22px;height:22px;flex:none;accent-color:var(--accent)}
     #ah-book [role=status] {color:var(--accent)}
 
+    #ah-pilot {width:min(470px,95vw);max-height:92dvh;padding:18px;margin:auto;overflow:auto;background:var(--surface);color:var(--text);border:1px solid var(--border-light);border-radius:12px;font-size:14px;line-height:1.5}
+    #ah-pilot::backdrop {background:#070809d9}
+    #ah-pilot header,#ah-pilot article {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+    #ah-pilot article {border-top:1px solid var(--border-light);padding:10px 0;overflow-wrap:anywhere}
+    #ah-pilot h2 {font-size:18px}
+    #ah-pilot fieldset {border:0;padding:0;min-width:0}
+    #ah-pilot p,#ah-pilot label,#ah-pilot form {display:block;margin:12px 0}
+    #ah-pilot label.ahpi-check {display:flex;align-items:center;gap:12px;min-height:44px}
+    #ah-pilot [role=status] {color:var(--accent)}
+    #ah-pilot small {display:block;color:#bbb}
+    #ah-pilot input:not([type=checkbox]),#ah-pilot textarea {display:block;width:100%;font-size:16px;border-radius:6px;color:white;background:#131416;padding:11px;border:1px solid #4b5055}
+    #ah-pilot button {white-space:normal;min-height:42px}
+    #ah-pilot[open] [hidden] {display:none}
+    #ah-pilots {margin:0 0 16px}
+    #ah-pilot-login {background:none;border:0;width:100%;min-height:44px;color:#eee;margin-top:10px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;font-size:14px}
     #ah-bank {background:var(--surface);color:var(--text);width:min(555px,96vw);max-height:90dvh;margin:auto;padding:18px;overflow:auto;border:1px solid var(--border-light);border-radius:12px}
     #ah-bank::backdrop {background:#050709bd}
     #ah-bank header,#ah-bank label {display:flex;align-items:center;gap:10px;min-height:44px}
@@ -5494,12 +5509,12 @@
      LOGIN SCREEN
      ============================================================ -->
 <div id="login-screen" style="
-  position:fixed;inset:0;z-index:99999;
+  position:fixed;inset:0;z-index:99999;overflow:auto;
   background:#0a0a0a;
   display:flex;align-items:center;justify-content:center;
   font-family:'IBM Plex Sans',sans-serif;
 ">
-  <div style="width:100%;max-width:380px;padding:32px 28px;box-sizing:border-box">
+  <div style="width:100%;max-width:380px;margin:auto;padding:32px 28px;box-sizing:border-box">
 
     <!-- Logo -->
     <div style="text-align:center;margin-bottom:40px">
@@ -5524,7 +5539,7 @@
     <div style="margin-bottom:14px">
       <label style="display:block;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#888;margin-bottom:6px">E-Mail</label>
       <input id="login-email" type="email" autocomplete="email"
-        placeholder="info@garage-fuoco.ch"
+        placeholder="info@garage.example"
         style="width:100%;box-sizing:border-box;background:#1a1a1a;border:1px solid #333;color:#fff;padding:12px 14px;border-radius:6px;font-size:14px;outline:none;font-family:inherit"
       />
     </div>
@@ -5552,6 +5567,7 @@
       Anmelden
     </button>
 
+    <button type="button" id="ah-pilot-login" onclick="ahPilot.signup()">Pilotzugang einrichten</button>
     <!-- Version -->
     <div style="text-align:center;margin-top:28px;font-size:10px;color:#333;letter-spacing:1px">
       AUTOHELFER.CH &mdash; GARAGE SOFTWARE
@@ -6449,6 +6465,7 @@
 <dialog id="ah-cost" aria-label="Interne Kosten"></dialog>
 <dialog id="ah-message" aria-label="Kundennachricht"></dialog>
 <dialog id="ah-book" aria-label="Terminauswahl"></dialog>
+<dialog id="ah-pilot" aria-label="Pilotzugang"></dialog>
 <dialog id="ah-bank" aria-label="Bankabgleich prüfen"></dialog>
 <dialog id="ah-call-form" aria-label="Rückruf erfassen"></dialog>
 <dialog id="ah-parts" aria-label="Ersatzteile importieren"></dialog>
@@ -10534,7 +10551,7 @@ function openGeburtstagModal() {
     else                 { diffLabel = `in ${diff} Tagen`; diffColor = 'var(--text-subtle)'; }
 
     // WhatsApp-Nachricht vorformuliert
-    const waText = encodeURIComponent(`Herzlichen Glückwunsch zum ${alter}. Geburtstag, ${k.vorname||name}! 🎉 Das ganze Team der Garage Fuoco wünscht dir alles Gute! 🎂`);
+    const waText = encodeURIComponent(`Herzlichen Glückwunsch zum ${alter}. Geburtstag, ${k.vorname||name}! 🎉 Das ganze Team${GARAGE.name?' von '+GARAGE.name:''} wünscht dir alles Gute! 🎂`);
     const waHref = waNum ? `https://wa.me/${waNum}?text=${waText}` : '';
 
     return `<div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)">
@@ -28181,6 +28198,7 @@ function renderEinstellungen() {
   wrap.innerHTML = `
     <div style="max-width:600px">
       ${ahArchive.settings()}
+      ${ahPilot.settings()}
       <!-- Firmendaten — Basis QR-Rechnung + Mahnwesen -->
       <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;margin-bottom:20px;overflow:hidden">
         <div style="padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px">
@@ -28194,7 +28212,7 @@ function renderEinstellungen() {
           <div class="form-row">
             <div class="form-group">
               <label>Firmenname *</label>
-              <input class="form-input" id="fd-name" value="${esc(f.name)}" placeholder="Garage Fuoco" />
+              <input class="form-input" id="fd-name" value="${esc(f.name)}" placeholder="Garage Muster" />
               <div id="fd-name-msg" style="font-size:10px;margin-top:4px;display:none"></div>
             </div>
             <div class="form-group">
@@ -28205,7 +28223,7 @@ function renderEinstellungen() {
           <div class="form-row">
             <div class="form-group" style="flex:2">
               <label>Strasse</label>
-              <input class="form-input" id="fd-strasse" value="${esc(f.strasse)}" placeholder="Frohburgerstrasse" />
+              <input class="form-input" id="fd-strasse" value="${esc(f.strasse)}" placeholder="Musterstrasse" />
             </div>
             <div class="form-group" style="flex:1">
               <label>Nr.</label>
@@ -28215,11 +28233,11 @@ function renderEinstellungen() {
           <div class="form-row">
             <div class="form-group" style="flex:1">
               <label>PLZ</label>
-              <input class="form-input" id="fd-plz" value="${esc(f.plz)}" placeholder="4132" maxlength="6" />
+              <input class="form-input" id="fd-plz" value="${esc(f.plz)}" placeholder="4000" maxlength="6" />
             </div>
             <div class="form-group" style="flex:2">
               <label>Ort</label>
-              <input class="form-input" id="fd-ort" value="${esc(f.ort)}" placeholder="Muttenz" />
+              <input class="form-input" id="fd-ort" value="${esc(f.ort)}" placeholder="Basel" />
             </div>
           </div>
           <div class="form-group">
@@ -28244,17 +28262,17 @@ function renderEinstellungen() {
           <div class="form-row">
             <div class="form-group">
               <label>Telefon</label>
-              <input class="form-input" id="fd-telefon" value="${esc(f.telefon)}" placeholder="061 461 46 33" />
+              <input class="form-input" id="fd-telefon" value="${esc(f.telefon)}" placeholder="061 …" />
             </div>
             <div class="form-group">
               <label>E-Mail</label>
-              <input class="form-input" id="fd-email" type="email" value="${esc(f.email)}" placeholder="info@garage-fuoco.ch" />
+              <input class="form-input" id="fd-email" type="email" value="${esc(f.email)}" placeholder="info@garage.example" />
             </div>
           </div>
           <div class="form-row">
             <div class="form-group" style="flex:2">
               <label>Website</label>
-              <input class="form-input" id="fd-website" value="${esc(f.website)}" placeholder="www.garage-fuoco.ch" />
+              <input class="form-input" id="fd-website" value="${esc(f.website)}" placeholder="www.garage.example" />
             </div>
             <div class="form-group" style="flex:1">
               <label>MwSt-Satz (%)</label>
@@ -28316,7 +28334,7 @@ function renderEinstellungen() {
           <div class="form-row">
             <div class="form-group">
               <label>Firmenname *</label>
-              <input class="form-input" id="g-name" value="${esc(g.name)}" placeholder="Garage Fuoco GmbH" />
+              <input class="form-input" id="g-name" value="${esc(g.name)}" placeholder="Garage Muster GmbH" />
             </div>
             <div class="form-group">
               <label>Slogan / Unterzeile</label>
@@ -28325,36 +28343,36 @@ function renderEinstellungen() {
           </div>
           <div class="form-group">
             <label>Strasse</label>
-            <input class="form-input" id="g-strasse" value="${esc(g.strasse)}" placeholder="Frohburgerstrasse 11" />
+            <input class="form-input" id="g-strasse" value="${esc(g.strasse)}" placeholder="Musterstrasse 1" />
           </div>
           <div class="form-row">
             <div class="form-group">
               <label>PLZ</label>
-              <input class="form-input" id="g-plz" value="${esc(g.plz)}" placeholder="4132" maxlength="6" />
+              <input class="form-input" id="g-plz" value="${esc(g.plz)}" placeholder="4000" maxlength="6" />
             </div>
             <div class="form-group">
               <label>Ort</label>
-              <input class="form-input" id="g-ort" value="${esc(g.ort)}" placeholder="Muttenz" />
+              <input class="form-input" id="g-ort" value="${esc(g.ort)}" placeholder="Basel" />
             </div>
           </div>
           <div class="form-row">
             <div class="form-group">
               <label>Telefon</label>
-              <input class="form-input" id="g-telefon" value="${esc(g.telefon)}" placeholder="Tel. 061 461 46 33" />
+              <input class="form-input" id="g-telefon" value="${esc(g.telefon)}" placeholder="Tel. 061 …" />
             </div>
             <div class="form-group">
               <label>E-Mail</label>
-              <input class="form-input" id="g-email" type="email" value="${esc(g.email)}" placeholder="info@garage-fuoco.ch" />
+              <input class="form-input" id="g-email" type="email" value="${esc(g.email)}" placeholder="info@garage.example" />
             </div>
           </div>
           <div class="form-row">
             <div class="form-group">
               <label>Website</label>
-              <input class="form-input" id="g-web" value="${esc(g.web)}" placeholder="www.garage-fuoco.ch" />
+              <input class="form-input" id="g-web" value="${esc(g.web)}" placeholder="www.garage.example" />
             </div>
             <div class="form-group">
               <label>UID / MWST-Nr.</label>
-              <input class="form-input" id="g-uid" value="${esc(g.uid)}" placeholder="CHE-112.803.934 MWST" />
+              <input class="form-input" id="g-uid" value="${esc(g.uid)}" placeholder="CHE-123.456.789 MWST" />
             </div>
           </div>
         </div>
@@ -28371,7 +28389,7 @@ function renderEinstellungen() {
             <label>IBAN *</label>
             <input class="form-input" id="g-iban"
               value="${esc(g.iban)}"
-              placeholder="CH49 3000 0001 6015 7414 6"
+              placeholder="CH…"
               style="font-family:'IBM Plex Mono',monospace;letter-spacing:1px" />
             <div style="font-size:10px;color:var(--text-muted);margin-top:4px">Format: CH49 3000 0001 6015 7414 6 (mit Leerzeichen)</div>
           </div>
@@ -29434,6 +29452,10 @@ async function ahSyncConnect() {
   if(epoch!==AH_SYNC.epoch)return;
   ahStorage.garage=AH_SYNC.garage;ahStorage.legacy=scope.legacy===true;
   GARAGE=loadGarage(); FIRMA=loadFirma();
+  if(!ahStorage.legacy&&CURRENT_GARAGE&&!ahStorage.getItem('ah_garage_settings')){
+    for(const k of ['name','strasse','plz','ort','uid','telefon','email'])GARAGE[k]=CURRENT_GARAGE[k]||'';
+    GARAGE.web=CURRENT_GARAGE.website||'';
+  }
   if(!ahStorage.legacy&&CURRENT_GARAGE&&!ahStorage.getItem('firma')){
     for(const k of ['name','strasse','plz','ort','uid','telefon','email','website'])FIRMA[k]=CURRENT_GARAGE[k]||'';
   }
@@ -29464,7 +29486,7 @@ function ahSyncDisconnect(clearData=false) {
   GARAGE=loadGarage();FIRMA=loadFirma();
   AH_SYNC.legacyApp=null;AH_SYNC.importData=null;
   db=ahSyncCopy(EMPTY_DB);
-  ahBank.reset();ahCalls.reset();ahDesk.reset();
+  ahPilot.reset();ahBank.reset();ahCalls.reset();ahDesk.reset();
   ahSales.reset();
   AH_SYNC.epoch++;
   if (AH_SYNC.channel && typeof _sb!=='undefined') void _sb.removeChannel(AH_SYNC.channel);
@@ -29553,6 +29575,127 @@ var SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSI
 var _sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 // Aktuell eingeloggter Benutzer + Profil
+// Pilotfreischaltung nur für die in der Einladung angegebene, bestätigte Anmeldung.
+const ahPilot=(()=>{
+  const dialog=()=>el('ah-pilot'),manager=()=>ahSales.allowed()&&ahStorage.legacy;
+  let generation=0,working=false;
+  function reset(){
+    generation++;working=false;
+    const d=dialog();if(d.open)d.close();d.replaceChildren();
+  }
+  function panel(title,content){
+    reset();const d=dialog(),current=generation;
+    d.innerHTML=`<header><h2>${esc(title)}</h2><button type="button" class="btn btn-secondary" aria-label="Schliessen">Schliessen</button></header>
+       ${content}<p role="status"></p>`;
+    d.querySelector('header button').onclick=()=>{if(!working)d.close();};
+    d.oncancel=e=>{if(working)e.preventDefault();};
+    d.onclose=()=>{if(!d.open)reset();};
+    d.showModal();
+    return {active:()=>d.open&&generation===current,form:d.querySelector('form'),message:d.querySelector('[role=status]')};
+  }
+  function lock(yes){
+    working=yes;
+    dialog().querySelectorAll('button,fieldset').forEach(n=>n.disabled=yes);
+  }
+  function settings(){
+    return manager()?'<button type="button" class="btn btn-secondary" id="ah-pilots" onclick="ahPilot.manage()">Pilotgaragen verwalten</button>':'';
+  }
+  function manage(){
+    if(!manager())return;
+    const view=panel('Pilotgaragen',`<p>Eine Einladung gilt sieben Tage für eine E-Mail-Adresse. Die neue Garage startet mit leeren Listen. Sie erhält keinen Zugriff auf deine Daten. Kein Abo, kein automatischer Versand.</p>
+      <form><fieldset><label>Garage<input name="label" required minlength="2" maxlength="100" autocomplete="off"></label>
+      <label>Geschäftliche E-Mail<input name="email" type="email" required maxlength="254" autocapitalize="none" autocomplete="off"></label>
+      <button type="submit" class="btn btn-primary">Einladungscode erstellen</button></fieldset></form>
+      <div id="ahpi-code"></div><div id="ahpi-list"></div>`);
+    const status={active:'Aktiviert',cancelled:'Widerrufen',pending:'Offen',expired:'Abgelaufen'};
+    async function send(action,data){
+      if(working||!manager()||!view.active())return;
+      lock(true);view.message.textContent='Wird geprüft …';
+      try{
+        const result=await ahSyncRpc('ah_pilot_manage',{p_action:action,p_data:data});
+        if(!view.active()||!manager())return;
+        view.message.textContent='';
+        const list=el('ahpi-list'),code=el('ahpi-code');
+        code.replaceChildren();
+        list.innerHTML=result.items.map(i=>`<article><div>${esc(i.label)}<small>${status[i.state]}${i.state==='pending'?' bis '+new Date(i.expires).toLocaleString('de-CH',{timeZone:'Europe/Zurich'}):''}</small></div>
+          ${i.state==='pending'?'<button type="button" class="btn btn-secondary" data-revoke="'+esc(i.id)+'">Widerrufen</button>':''}</article>`).join('');
+        list.querySelectorAll('[data-revoke]').forEach(b=>b.onclick=()=>{
+          if(b.dataset.checked!=='yes'){b.dataset.checked='yes';b.textContent='Wirklich widerrufen?';return;}
+          void send('revoke',{id:b.dataset.revoke});
+        });
+        if(result.code){
+          view.form.reset();
+          code.innerHTML='<label>Jetzt kopieren und persönlich weitergeben. Der Code wird nur einmal angezeigt.<textarea rows="4" readonly></textarea></label><button type="button" class="btn btn-secondary">Einladung kopieren</button>';
+          const area=code.querySelector('textarea');
+          area.value=location.origin+location.pathname+'\n«Pilotzugang einrichten» öffnen. Mit der eingeladenen E-Mail-Adresse registrieren, E-Mail bestätigen und anmelden. Anschliessend den folgenden Code eingeben.\n'+result.code;
+          code.querySelector('button').onclick=async()=>{
+            try{await navigator.clipboard.writeText(area.value);view.message.textContent='Kopiert. Es wurde nichts versendet.';}
+            catch{area.focus();area.select();view.message.textContent='Bitte markierten Text kopieren.';}
+          };
+          area.scrollIntoView({block:'nearest'});
+        }
+      }catch{if(view.active())view.message.textContent='Einladungen konnten nicht bestätigt werden. Bitte neu öffnen und prüfen.';}
+      finally{if(view.active())lock(false);}
+    }
+    view.form.onsubmit=e=>{e.preventDefault();void send('invite',Object.fromEntries(new FormData(view.form)));};
+    void send('list',null);
+  }
+  function signup(){
+    if(CURRENT_USER)return;
+    const view=panel('Pilotzugang einrichten',`<p>Nur für eingeladene Garagen. Bereits angemeldet oder registriert? Fenster schliessen und mit deiner bestätigten E-Mail-Adresse anmelden. Den Code gibst du nach der Anmeldung ein.</p>
+      <form><fieldset><label>Eingeladene E-Mail-Adresse<input name="email" type="email" autocomplete="email" required maxlength="254" autocapitalize="none"></label>
+      <label>Neues Passwort · mindestens 12 Zeichen<input name="password" type="password" autocomplete="new-password" minlength="12" required maxlength="128"></label>
+      <label class="ahpi-check"><input type="checkbox" required> Ich habe eine Einladung für diese Adresse.</label>
+      <button type="submit" class="btn btn-primary">Bestätigungs-E-Mail anfordern</button></fieldset></form>`);
+    view.form.onsubmit=async e=>{
+      e.preventDefault();if(working||CURRENT_USER)return;
+      const {email,password}=Object.fromEntries(new FormData(view.form));
+      lock(true);view.message.textContent='Anfrage läuft …';
+      try{
+        const result=await _sb.auth.signUp({email:email.trim(),password,options:{emailRedirectTo:location.origin+location.pathname}});
+        if(!view.active())return;
+        if(result.error)throw result.error;
+        view.form.reset();view.form.hidden=true;
+        el('login-email').value=email.trim();
+        if(result.data?.session?.user){
+          CURRENT_USER=result.data.session.user;reset();await loadUserProfile();return;
+        }
+        view.message.textContent='Falls die Adresse neu ist und zugelassen wurde, erhältst du eine Bestätigung. Link öffnen, dann hier anmelden und den Code eingeben. Erhältst du keine E-Mail, kontaktiere die Pilotleitung.';
+      }catch{if(view.active())view.message.textContent='Registrierung nicht bestätigt. Adresse und Passwort prüfen. Falls die E-Mail ausbleibt, muss die Pilotleitung den Mailversand prüfen.';}
+      finally{if(view.active())lock(false);}
+    };
+  }
+  function activate(){
+    const uid=CURRENT_USER?.id;if(!uid)return;
+    el('login-password').value='';
+    const view=panel('Eigene Garage aktivieren',`<p>Einmalige Einrichtung mit deiner bestätigten E-Mail-Adresse. Die Garage startet leer. Es wird kein kostenpflichtiges Abo abgeschlossen.</p>
+      <form><fieldset><label>Persönlicher Einladungscode<input name="code" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="84" required></label>
+        <label>Firmenname<input name="name" required autocomplete="organization" minlength="2" maxlength="100"></label>
+        <label>Vorname<input name="first" required maxlength="80" autocomplete="given-name"></label>
+        <label>Nachname<input name="last" required maxlength="80" autocomplete="family-name"></label>
+        <button type="submit" class="btn btn-primary">Leere Garage einrichten</button>
+      </fieldset></form>`);
+    const d=dialog();
+    d.onclose=()=>{if(!d.open&&CURRENT_USER?.id===uid&&!CURRENT_PROFILE){reset();void doLogout();}};
+    view.form.onsubmit=async e=>{
+      e.preventDefault();if(working||CURRENT_USER?.id!==uid)return;
+      const {code,...info}=Object.fromEntries(new FormData(view.form));
+      const key=code.trim().toLowerCase();
+      if(!/^[0-9a-f]{64}$/.test(key)){view.message.textContent='Bitte nur den vollständigen Einladungscode einfügen.';return;}
+      lock(true);view.message.textContent='Wird eingerichtet …';
+      try{
+        await ahSyncRpc('ah_pilot_accept',{p_code:key,p_data:info});
+        if(!view.active()||CURRENT_USER?.id!==uid)return;
+        d.onclose=null;reset();
+        el('login-btn').disabled=false;el('login-btn').textContent='Anmelden';
+        await loadUserProfile();
+      }catch{if(view.active())view.message.textContent='Einrichtung nicht bestätigt. E-Mail-Adresse, Gültigkeit und Code prüfen. Bei Verbindungsabbruch bitte neu anmelden.';}
+      finally{if(view.active())lock(false);}
+    };
+  }
+  return {settings,manage,activate,signup,reset};
+})();
+
 var CURRENT_USER    = null;
 var CURRENT_PROFILE = null;
 var CURRENT_GARAGE  = null;
@@ -29623,6 +29766,9 @@ async function loadUserProfile() {
       .eq('id', CURRENT_USER.id)
       .single();
 
+    if(!profResult.error&&profResult.data?.id===CURRENT_USER?.id&&profResult.data.garage_id===null&&profResult.data.rolle==='admin'&&profResult.data.aktiv===true){
+      el('login-screen').style.display='flex';ahPilot.activate();return;
+    }
     if (profResult.error || !profResult.data?.garage_id || profResult.data.aktiv===false
         || !['admin','mechaniker'].includes(profResult.data.rolle)) throw new Error('AH_PROFILE_REQUIRED');
     CURRENT_PROFILE=profResult.data;
