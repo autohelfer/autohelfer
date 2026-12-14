@@ -4917,6 +4917,41 @@
     #aa-mic.listening { background: rgba(231,76,60,0.15); border-color: #e74c3c; }
     #aa-send { background: var(--accent); color:#fff; }
     /* Werkstatt jetzt: nur das Dashboard und die neuen Arbeitsaktionen. */
+    #page-dashboard #ah-money { margin:0 0 22px; color:var(--text); font-variant-numeric:tabular-nums }
+    #ah-money .ahm-heading { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:10px }
+    #ah-money .ahm-heading h2 { font-size:19px; font-weight:600; line-height:1.2 }
+    #ah-money .ahm-heading button { display:flex; align-items:center; gap:6px; font-size:12px; padding:8px; background:none; color:#bbb; border:0 }
+    #ah-money button:focus-visible { outline:2px solid var(--accent); outline-offset:2px }
+    #ah-money .ahm-grid { display:grid; gap:8px; grid-template-columns:repeat(6,minmax(0,1fr)) }
+    #ah-money .ahm-tile { display:flex; flex-direction:column; justify-content:space-between; min-width:0; padding:12px; text-align:left; color:inherit; background:var(--surface); border-radius:8px; border:1px solid var(--border-light); gap:6px }
+    #ah-money .ahm-label { width:100%; display:flex; gap:6px; align-items:center; justify-content:space-between; font-size:12px; font-weight:500; line-height:1.2; color:#c9c9c9 }
+    #ah-money .ahm-count { font-size:12px; padding:3px 6px; border-radius:5px; background:var(--surface3); color:var(--text) }
+    #ah-money .ahm-tile[data-count]:not([data-count="0"]) .ahm-count { color:var(--accent); background:var(--accent-dim) }
+    #ah-money .ahm-tile strong { font-size:clamp(15px,1.3vw,20px); letter-spacing:-.35px; overflow-wrap:anywhere; line-height:1.2 }
+    #ah-money .ahm-unit { color:#aaa; font-size:11px; letter-spacing:0; font-weight:400 }
+    #ah-money .ahm-tile[aria-expanded="true"], #ah-money .ahm-tile:hover { border-color:var(--accent); background:var(--accent-dim) }
+    #ah-money .ahm-list { border-radius:8px; background:var(--surface); margin-top:9px; border:1px solid var(--border-light); padding:0 14px 6px }
+    #ah-money .ahm-list header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 0; font-weight:600; font-size:14px }
+    #ah-money .ahm-list small, #ah-money .ahm-note { display:block; font-size:12px; font-weight:400; color:#b4b4b4; margin-top:4px; overflow-wrap:anywhere }
+    #ah-money .ahm-list button { min-height:44px }
+    #ah-money .ahm-list .btn { color:var(--text); border-color:var(--border-light) }
+    #ah-money .ahm-list button[data-action] { color:var(--accent); background:var(--accent-dim) }
+    #ah-money .ahm-label { overflow-wrap:anywhere }
+    #ah-money .ahm-rows { max-height:min(48vh,440px); overflow-y:auto }
+    #ah-money .ahm-row { display:grid; grid-template-columns:1fr auto auto; align-items:center; gap:12px; padding:10px 1px; border-top:1px solid var(--border-light) }
+    #ah-money .ahm-item { min-width:0; text-align:left; background:none; color:var(--text); font-size:14px; border:0; overflow-wrap:anywhere; font-weight:600 }
+    #ah-money .ahm-item:hover { color:var(--accent) }
+    #ah-money .ahm-value { text-align:right; font-weight:600 }
+    #ah-money .ahm-note { margin:8px 0 0; color:var(--accent) }
+    @media(max-width:1340px){#ah-money .ahm-grid {grid-template-columns:repeat(3,minmax(0,1fr))}}
+    @media(max-width:620px){
+      #ah-money .ahm-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+      #ah-money .ahm-tile {padding:10px;gap:5px}
+      #ah-money .ahm-row {grid-template-columns:minmax(0,1fr) auto;gap:7px}
+      #ah-money .ahm-row>.btn {grid-column:1/-1;justify-content:center}
+      #ah-money .ahm-tile strong {font-size:16px}
+    }
+
     #page-dashboard .wl-wrap { --wl-muted:#a2a2a2;margin:0 0 24px; }
     #page-dashboard .wl-heading { display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:14px; }
     #page-dashboard .wl-title { margin:0;font-size:24px;font-weight:600;line-height:1.2; }
@@ -5406,6 +5441,7 @@
       </div>
       <!-- WERKSTATT JETZT: Details oeffnen ohne Stempelwechsel -->
       <div id="ah-sync-status" hidden role="status" aria-live="polite"></div>
+      <section id="ah-money" aria-label="Finanzübersicht" hidden></section>
       <section id="dash-werkstatt-wrap" class="wl-wrap" aria-label="Werkstatt jetzt"></section>
       <!-- TERMINKALENDER -->
       <!-- Pick-Mode Banner -->
@@ -6903,7 +6939,7 @@ function roundRp(v){ return Math.round(v*20)/20; }
 
 // Saldo einer Rechnung (Total minus bereits bezahlter Betrag)
 function rSaldo(r) {
-  const tot  = r.total != null ? r.total : ((r.subtotal||0)+(r.mwstBetrag||0));
+  const tot  = r.total != null ? r.total : ((r.subtotal??r.betrag??0)+(r.mwstBetrag||0));
   const bez  = parseFloat(r.bezahlt||0);
   return Math.max(0, roundRp(tot - bez));
 }
@@ -6925,7 +6961,7 @@ const MAHNSTUFE_TITEL = { 1: 'Zahlungserinnerung', 2: '2. Mahnung', 3: '3. Mahnu
 
 // Zentrale Mahn-Info einer Rechnung: Faelligkeit, Stufe, naechste Stufe, Gebuehr
 function rMahnInfo(r) {
-  const heute = new Date().toISOString().split('T')[0];
+  const heute = isoDate(0);
   // Legacy-Toleranz: fruehere String-Stufen auf Zahlen mappen
   if (typeof r.mahnstufe === 'string' && r.mahnstufe) {
     r={...r};
@@ -13376,7 +13412,7 @@ const ahBills=(()=>{
   function apply(book){
     if(!book || book.revision<revision)return;
     const full=revision<0;
-    const changed=book.revision!==revision;
+    const recovered=!!problem;const changed=book.revision!==revision;
     revision=book.revision;last=book.last;problem='';
     if(changed){
       const rows=new Map((full?[]:db.rechnungen.filter(r=>r._rev)).map(r=>[r.id,r]));
@@ -13386,9 +13422,10 @@ const ahBills=(()=>{
       void ahSyncCacheApp();
       if(el('page-rechnungen')?.classList.contains('active'))renderRechnungen();
       if(el('page-debitoren')?.classList.contains('active'))renderDebitoren();
-      if(el('page-dashboard')?.classList.contains('active'))renderMahnwesenKachel();
+      if(el('page-dashboard')?.classList.contains('active')){renderMahnwesenKachel();ahRenderMoney();}
       if(el('page-auftraege')?.classList.contains('active'))renderAuftraege();
     }
+    if(recovered&&!changed)ahRenderMoney();
     report();
   }
   async function refresh(){
@@ -13398,7 +13435,7 @@ const ahBills=(()=>{
     reading=ahSyncRpc('ah_invoice_state',{p_revision:revision}).then(data=>{
       if(epoch===AH_SYNC.epoch && !busy)apply(data);
     }).catch(()=>{
-      if(epoch===AH_SYNC.epoch){problem='Rechnungsabgleich unterbrochen. Stand kann veraltet sein.';report();}
+      if(epoch===AH_SYNC.epoch){problem='Rechnungsabgleich unterbrochen. Stand kann veraltet sein.';report();ahRenderMoney();}
     }).finally(()=>{if(epoch===AH_SYNC.epoch)reading=null;});
     return reading;
   }
@@ -13456,7 +13493,7 @@ const ahBills=(()=>{
         && epoch===AH_SYNC.epoch)await commit('import',batch);
   }
   return {reset,start,refresh,report,get busy(){return busy;},get revision(){return revision;},
-    conflicts:()=>conflicts,
+    conflicts:()=>conflicts,pending:()=>Boolean(problem||local.length||conflicts.length),
     issue(draft,a){
       if(local.some(r=>r.auftragId && db.auftraege.some(x=>x.id===r.auftragId && x.kundeId===r.kundeId))){showToast('Zuerst unter Rechnungen die lokalen Belege prüfen.','warning');return false;}
       return commit('issue',[draft],a);
@@ -15647,7 +15684,106 @@ function dashMahnGo(filter) {
   setTimeout(function(){ rechnungenFilter(filter); }, 60);
 }
 
+// Kundenaufträge und Forderungen werden getrennt gezählt. Beträge in Rappen summieren.
+function ahFinanceData(source){
+  const group=(key,label,caption)=>({key,label,caption,rows:[],cents:0,missing:0});
+  const groups={
+    unbilled:group('unbilled','Zu verrechnen','Erledigt oder freigegeben, ohne aktive Rechnung'),
+    check:group('check','Chefabnahme','Vom Mechaniker fertig gemeldet'),
+    waiting:group('waiting','Kundenfreigabe','Warten auf die Zustimmung des Kunden'),
+    quotes:group('quotes','Offerten','Offene Angebote, noch kein Umsatz'),
+    open:group('open','Offene Rechnungen','Restbetrag nach Teilzahlungen, ohne Mahngebühren'),
+    late:group('late','Davon überfällig','Teil der offenen Rechnungen, ohne Mahngebühren')
+  };
+  const add=(g,row)=>{g.rows.push(row);g.cents+=row.cents;if(row.missing)g.missing++;};
+  const byId=arr=>new Map(arr.map(e=>[e.id,e]));
+  const customers=byId(source.kunden),cars=byId(source.fahrzeuge),orders=byId(source.auftraege);
+  const names=(a,k)=>{
+    const f=cars.get(a?.fahrzeugId);
+    return {name:k?.firma||[k?.vorname,k?.nachname].filter(Boolean).join(' ')||'Kunde fehlt',
+      car:[f?.kennzeichen,f?.marke,f?.modell].filter(Boolean).join(' ')};
+  };
+  const charged=new Set();
+  for(const r of source.rechnungen){
+    if(r.geloescht||r.status==='storniert')continue;
+    charged.add(r.auftragId);
+    const state=rMahnInfo(r);
+    if(!state.offen)continue;
+    const row={...names(orders.get(r.auftragId),r.snapshot?.kunde||customers.get(r.kundeId)),
+      id:r.id,ref:rechnungNr(r),due:state.faellig||r.datum||'',invoice:true,cents:Math.round(rSaldo(r)*100)};
+    add(groups.open,row);
+    if(state.ueberfaellig)add(groups.late,row);
+  }
+  for(const a of source.auftraege){
+    if(a.geloescht||a.auftragstyp==='intern'||['storniert','fakturiert'].includes(a.status)||charged.has(a.id))continue;
+    const g=['erledigt','freigegeben'].includes(a.status)?groups.unbilled:a.status==='fertig'?groups.check:
+      a.status==='offerte'?groups.quotes:a.zeitPause?.grund==='Warten auf Kundenfreigabe'?groups.waiting:null;
+    if(!g)continue;
+    const lines=[...(a.positionen||[]),...(a.material||[]),...(a.diverses||[])].filter(p=>p.beschreibung?.trim());
+    let missing=!lines.length,cents=0;
+    for(const p of lines){
+      if(!(Number(p.menge)>0) || !(Number(p.preis)>0) || !Number.isFinite(Number(p.rabatt||0))){missing=true;continue;}
+      cents+=Math.round(posZwischensumme(p.menge,p.preis,p.rabatt||0)*100);
+    }
+    add(g,{...names(a,customers.get(a.kundeId)),id:a.id,ref:auftragNr(a),due:a.datum||'',text:a.beschreibung||'',cents,missing});
+  }
+  for(const g of Object.values(groups))g.rows.sort((x,y)=>(x.due||'9999').localeCompare(y.due||'9999')||x.id-y.id);
+  return groups;
+}
+let ahMoneySelection='',ahMoneyHidden=false;
+function ahRenderMoney(){
+  const root=el('ah-money');
+  if(!root)return;
+  if(window.CURRENT_PROFILE?.rolle!=='admin'||AH_SYNC.phase!=='ready'){
+    root.hidden=true;root.replaceChildren();ahMoneySelection='';return;
+  }
+  root.hidden=false;
+  const amount=cents=>(cents/100).toLocaleString('de-CH',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const groups=ahFinanceData(db);
+  const selected=groups[ahMoneySelection];
+  const title=g=>g.key==='open'||g.key==='late'?'inkl. MwSt':'exkl. MwSt';
+  const tiles=Object.values(groups).map(g=>`<button type="button" class="ahm-tile" data-group="${g.key}" data-count="${g.rows.length}" aria-expanded="${g===selected}" aria-controls="ahm-list">
+    <span class="ahm-label">${g.label}<b class="ahm-count">${g.rows.length}</b></span>
+    <strong><span class="ahm-unit">CHF</span> ${amount(g.cents)}</strong>
+    <span class="ahm-unit">${title(g)}${g.missing?' · '+g.missing+' prüfen':''}</span>
+  </button>`).join('');
+  function detail(g){
+    const rows=g.rows.map(row=>`<div class="ahm-row">
+      <button type="button" data-record="${row.id}" class="ahm-item">${esc(row.name)}<small>${esc([row.ref,row.car,row.due?(row.invoice?'Fällig ':'')+formatDateDE(row.due):'ohne Datum',row.text].filter(Boolean).join(' · '))}</small></button>
+      <div class="ahm-value">CHF ${amount(row.cents)}${row.missing?'<small>Preis prüfen</small>':''}</div>
+      <button type="button" class="btn btn-secondary" data-record="${row.id}" data-action="go">${row.invoice?'Rechnung öffnen':g.key==='unbilled'&&!row.missing?'Verrechnen':'Auftrag öffnen'}</button>
+    </div>`).join('');
+    return `<header><div>${g.label} · ${g.rows.length}<small>${g.caption}. ${g.missing?'Unvollständige Beträge bitte prüfen.':''}</small></div><button type="button" class="btn btn-secondary" data-collapse>Schliessen</button></header>
+      <div class="ahm-rows">${rows||'<p style="padding:12px 0">Keine Einträge.</p>'}</div>`;
+  }
+  const previous=root.querySelector('.ahm-rows')?.scrollTop||0;
+  const pending=ahBills.revision<0||ahBills.pending();
+  root.innerHTML=`<div class="ahm-heading"><h2>Finanzübersicht</h2>
+    <button type="button" data-toggle aria-expanded="${!ahMoneyHidden}">${ahMoneyHidden?'Anzeigen':'Ausblenden'} <span aria-hidden="true">${ahMoneyHidden?'＋':'−'}</span></button></div>`+
+    (ahMoneyHidden?'':`<div class="ahm-grid">${tiles}</div>
+      ${pending?'<div class="ahm-note">Rechnungsstand prüfen · Einzelne Belege sind noch lokal oder der Abgleich steht aus.</div>':''}
+      <div id="ahm-list" class="ahm-list" ${selected?'':'hidden'}>${selected?detail(selected):''}</div>`);
+  const list=root.querySelector('.ahm-rows');if(list)list.scrollTop=previous;
+  root.onclick=event=>{
+    const button=event.target.closest('button');if(!button||!root.contains(button))return;
+    const data=button.dataset;
+    if('record' in data){
+      const row=selected?.rows.find(r=>r.id===Number(data.record));if(!row)return;
+      if(row.invoice)showRechnungDetail(row.id);
+      else if(data.action && selected.key==='unbilled'&&!row.missing)openRechnungFromAuftrag(row.id);
+      else openModal('auftrag',row.id);
+      return;
+    }
+    if('toggle' in data)ahMoneyHidden=!ahMoneyHidden;
+    else ahMoneySelection=ahMoneySelection===data.group?'':data.group||'';
+    ahRenderMoney();
+    const next=root.querySelector('.ahm-rows');if(next)next.scrollTop=0;
+    root.querySelector(data.group?'[data-group="'+data.group+'"]':'[data-toggle]')?.focus({preventScroll:true});
+  };
+}
+
 function renderDashboard(){
+  ahRenderMoney();
   renderDashboardWerkstatt();
   renderKalender();
   if(typeof renderMaengelKachel==="function") renderMaengelKachel();
@@ -15662,7 +15798,7 @@ function renderDashboard(){
   if(el('stat-auftraege')) el('stat-auftraege').textContent = off;
   const offerten = db.auftraege.filter(a=>!a.geloescht&&a.status==='offerte').length;
   if(el('stat-offerten')) el('stat-offerten').textContent = offerten;
-  const offChf = db.rechnungen.filter(r=>r.status==='ausstehend').reduce((s,r)=>s+(r.total||0),0);
+  const offChf = db.rechnungen.filter(r=>!r.geloescht&&rMahnInfo(r).offen).reduce((s,r)=>s+rSaldo(r),0);
   if(el('stat-umsatz'))    el('stat-umsatz').textContent    = offChf>0 ? chf(offChf) : '0';
 
   const laufend = db.auftraege.filter(a=>!a.geloescht&&a.status==='in_arbeit').length;
@@ -27352,7 +27488,7 @@ function ahSyncApply(snapshot) {
   AH_SYNC.saved=ahSyncCapture(db,merged.mitarbeiter||[]);
   renderDashboardWerkstatt();
   const active=document.querySelector('.page.active');
-  if (active && active.id==='page-dashboard'){ renderDashHeute(); renderDashboardHeute(); }
+  if (active && active.id==='page-dashboard'){ ahRenderMoney(); renderDashHeute(); renderDashboardHeute(); }
   if (active && active.id==='page-mechaniker') renderMechanik();
   if (active && active.id==='page-auftraege') renderAuftraege();
   if (active && active.id==='page-verkauf') ahSales.sync();
@@ -27574,6 +27710,7 @@ async function ahSyncConnect() {
   } catch(error) {AH_SYNC.phase='error';AH_SYNC.error=ahSyncMessage(error);ahSyncShowSetup(AH_SYNC.error);}
 }
 function ahSyncDisconnect(clearData=false) {
+  ahMoneySelection='';ahMoneyHidden=false;
   ahBills.reset();ahStorage.garage=null;ahStorage.legacy=false;
   GARAGE=loadGarage();FIRMA=loadFirma();
   AH_SYNC.legacyApp=null;AH_SYNC.importData=null;
