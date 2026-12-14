@@ -4967,6 +4967,30 @@
     #ah-approval input[type=checkbox] {flex:none;width:22px;height:22px;min-height:0;accent-color:var(--accent)}
     #ah-approval #aha-err {color:var(--accent)}
 
+    #ah-cost {width:min(500px,100%);max-width:100%;max-height:94dvh;overscroll-behavior:contain;overflow:auto;margin:auto;padding:18px;color:var(--text);background:var(--surface);border:1px solid var(--border-light);border-radius:12px;font-size:14px;line-height:1.45}
+    #ah-cost::backdrop {background:#000b}
+    #ah-cost h2 {font-size:18px;margin-bottom:10px}
+    #ah-cost p {margin:12px 0}
+    #ah-cost form {display:grid;gap:12px}
+    #ah-cost label {display:grid;gap:4px}
+    #ah-cost input, #ah-profit input {border:1px solid var(--border-light);background:var(--surface2);border-radius:6px;font-size:16px;color:var(--text);width:100%;padding:10px;min-height:44px;color-scheme:dark}
+    #ah-cost .ahc-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    #ah-cost .btn {min-height:44px;justify-content:center;color:var(--text)}
+    #ah-cost .btn-primary {color:#141414}
+    #ah-cost small, #ah-profit small {display:block;font-size:13px;color:#bbb;font-weight:400}
+    #ah-cost .ahc-totals {padding:12px;border-radius:8px;background:var(--surface2);font-variant-numeric:tabular-nums}
+    #ah-cost .ahc-totals div {display:flex;justify-content:space-between;gap:10px;padding:3px 0}
+    #ah-cost .ahc-totals div:last-child, #ah-cost [role=status] {color:var(--accent)}
+    #ah-profit {margin:-10px 0 22px;font-size:14px;line-height:1.4;border:1px solid var(--border-light);border-radius:8px;background:var(--surface)}
+    #ah-profit summary {cursor:pointer;padding:12px;font-weight:600}
+    #ah-profit label {display:flex;align-items:center;gap:12px;padding:0 12px 10px}
+    #ah-profit input {max-width:220px}
+    #ah-profit .ahc-body {padding:0 12px 12px}
+    #ah-profit .ahc-rows {max-height:38vh;overflow-y:auto;margin-top:8px}
+    #ah-profit button {width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:46px;text-align:left;background:none;border:0;border-top:1px solid var(--border-light);color:var(--text);padding:10px 0;overflow-wrap:anywhere;font-size:14px}
+    #ah-profit button b {text-align:right}
+    #ah-profit .ahc-missing {color:var(--accent)}
+
     #ah-sheet { width:min(920px,100%); margin:auto; max-width:100%; max-height:94dvh; color:var(--text); background:var(--bg); padding:0; border:1px solid var(--border-light); border-radius:14px; overscroll-behavior:contain; overflow:hidden; font-size:14px; }
     #ah-sheet[open] { display:flex; flex-direction:column }
     #ah-sheet::backdrop {background:#000b}
@@ -5526,6 +5550,7 @@
       <div id="ah-sync-status" hidden role="status" aria-live="polite"></div>
       <section id="aha-inbox" aria-label="Digitale Freigaben" hidden></section>
       <section id="ah-money" aria-label="Finanzübersicht" hidden></section>
+      <section id="ah-profit" aria-label="Deckungsbeitrag" hidden></section>
       <section id="dash-werkstatt-wrap" class="wl-wrap" aria-label="Werkstatt jetzt"></section>
       <!-- TERMINKALENDER -->
       <!-- Pick-Mode Banner -->
@@ -6336,6 +6361,7 @@
 
 <!-- MODAL: AUFTRAG -->
 <dialog id="ah-approval" aria-label="Digitale Kundenfreigabe"></dialog>
+<dialog id="ah-cost" aria-label="Interne Kosten"></dialog>
 <dialog id="ah-sheet" aria-labelledby="ahs-title"></dialog>
 <div class="modal-overlay" id="modal-auftrag">
   <div class="modal modal-wide" style="max-width:560px">
@@ -13510,11 +13536,149 @@ const ahApproval=(()=>{
   return {sheet,open,close,reset,refresh,audit,overview};
 })();
 
+// Deckungsbeitrag auf Nettobasis. Ein fehlender Kosteneintrag ist kein Nullbetrag.
+const ahCost=(()=>{
+  let costs=new Map(),ready=false,busy=false,seq=0,month='',failed=false;
+  const admin=()=>window.CURRENT_PROFILE?.rolle==='admin'&&AH_SYNC.phase==='ready';
+  const dialog=()=>el('ah-cost'),dash=()=>el('ah-profit');
+  const job=id=>db.auftraege.find(a=>a.id===id&&!a.geloescht);
+  const money=c=>'CHF '+(c/100).toLocaleString('de-CH',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const rate=(c,n)=>n>0?(100*c/n).toFixed(1)+' %':'–';
+  function calc(a,cost,bill){
+    if(!a)return null;
+    const rows=ahJobLines(a);
+    const auto=mechCalcGesamtzeit(a)/3600000;
+    const hours=cost?.hours??auto;
+    const net=bill?(bill.subtotal==null?null:Math.round(Number(bill.subtotal)*100)):rows.missing?null:rows.cents;
+    const known=!!cost&&Number.isFinite(hours)&&(cost.hours!=null||auto>0)&&!mechHatLaufendeSession(a);
+    const labour=known?Math.round(hours*cost.rate*100):null;
+    const total=known?labour+Math.round(cost.material*100)+Math.round(cost.external*100):null;
+    const margin=known&&Number.isFinite(net)&&net>0?net-total:null;
+    return {bill,auto,hours,net,labour,total,margin};
+  }
+  function result(a,inputs=costs.get(a.id)){
+    const bill=db.rechnungen.find(r=>!r.geloescht&&r.status!=='storniert'&&r.auftragId===a.id);
+    const n=calc(a,inputs,bill);
+    if(!bill&&a.status==='fakturiert'){n.margin=null;n.net=null;}
+    return n;
+  }
+  const caption=n=>n?.margin==null?'Kalkulation unvollständig':money(n.margin)+' · '+rate(n.margin,n.net);
+  function sheet(a){
+    if(a.auftragstyp==='intern')return '';
+    const n=result(a);
+    return `<section data-cost-job="${Number(a.id)}"><h3>${n.bill?'Nachkalkulation':'Vorkalkulation'} · Deckungsbeitrag</h3>
+      <div class="ahc-summary">${failed?'Stand nicht verfügbar':ready?caption(n):'Wird geladen …'}</div>
+      <button class="btn btn-secondary ahs-share" data-sheet="cost" type="button">Kosten erfassen</button></section>`;
+  }
+  function render(){
+    const root=dash();if(!root)return;
+    root.hidden=!admin();
+    if(root.hidden){root.replaceChildren();return;}
+    const node=document.querySelector('[data-cost-job]');
+    if(node){
+      const a=job(Number(node.dataset.costJob));
+      if(a)node.querySelector('.ahc-summary').textContent=failed?'Stand nicht verfügbar':ready?caption(result(a)):'Wird geladen …';
+    }
+    if(!month)month=isoDate(0).slice(0,7);
+    if(!root.firstElementChild){
+      root.innerHTML=`<details><summary></summary><label>Rechnungsmonat <input type="month" value="${month}"></label><div class="ahc-body"></div></details>`;
+      root.querySelector('input').onchange=e=>{month=e.target.value||isoDate(0).slice(0,7);e.target.value=month;render();};
+      root.onclick=e=>{const id=e.target.closest('[data-cost]')?.dataset.cost;if(id)ahSheet.open(Number(id));};
+    }
+    const records=db.rechnungen.filter(r=>!r.geloescht&&r.status!=='storniert'&&r.datum?.slice(0,7)===month).map(r=>{
+      const a=job(r.auftragId);return {a,r,n:calc(a,costs.get(r.auftragId),r)};
+    });
+    const counted=records.filter(x=>x.n?.margin!=null);
+    const margin=counted.reduce((v,x)=>v+x.n.margin,0);
+    const net=counted.reduce((v,x)=>v+x.n.net,0);
+    const body=root.querySelector('.ahc-body');
+    const unavailable=failed||ahBills.revision<0||!ready;
+    root.querySelector('summary').textContent='Deckungsbeitrag · '+month.split('-').reverse().join('.')+' · '+
+      (unavailable?(failed?'Stand nicht verfügbar':'Stand ausstehend'):!records.length?'Keine Rechnungen':
+       (counted.length?money(margin)+' · '+rate(margin,net):'Kosten ergänzen')+' · '+counted.length+'/'+records.length+' berechnet');
+    if(unavailable){body.textContent='Für die Auswertung müssen Kosten und Rechnungen geladen sein.';return;}
+    body.innerHTML=`<strong>Nettoerlös ${money(net)} · direkte Kosten ${money(net-margin)}</strong>
+      <small>Nur vollständig kalkulierte Rechnungen, ohne Stornos. Ohne übrige Gemeinkosten, vor Steuern. ${records.length-counted.length} fehlen in der Summe.${ahBills.pending()?' Lokale Belege oder Synchronisierung prüfen.':''}</small>
+      <div class="ahc-rows">${records.map(({a,r,n})=>`<button type="button" ${a?'data-cost="'+Number(a.id)+'"':'disabled'}>
+      <span>${esc(rechnungNr(r))}<small>${esc(a?auftragNr(a)+' · '+(a.beschreibung||''):'Auftrag fehlt')}</small></span>
+      <b class="${n?.margin==null?'ahc-missing':''}">${n?.margin==null?'Prüfen':caption(n)}</b></button>`).join('')}</div>`;
+  }
+  async function refresh(){
+    if(!admin()||busy)return;
+    const ticket=++seq;
+    try{
+      const rows=await ahSyncRpc('ah_cost_sheet');
+      if(ticket!==seq||!admin())return;
+      const changed=!ready||failed||!ahSyncEqual([...costs.values()],rows);
+      costs=new Map(rows.map(c=>[c.job,c]));ready=true;failed=false;if(changed)render();
+    }catch{if(ticket===seq){failed=true;render();}}
+  }
+  function reset(){
+    seq++;ready=false;failed=false;busy=false;month='';costs.clear();
+    const root=dash();if(root){root.hidden=true;root.replaceChildren();}
+    close();
+  }
+  function close(){
+    const d=dialog();if(!d)return;
+    if(d.open)d.close();d.replaceChildren();
+  }
+  function open(id){
+    const a=job(id);if(!admin()||!a||a.auftragstyp==='intern'||busy)return;
+    const d=dialog(),saved=costs.get(id),n=result(a),revision=saved?.revision||0;
+    const lot=costs.size?[...costs.values()].sort((a,b)=>b.changed.localeCompare(a.changed))[0].rate:null;
+    const input=(key,label,max,optional=false)=>`<label>${label}<input name="${key}" type="number" min="${key==='rate'?'0.01':'0'}" max="${max}" step="0.01" value="${esc(saved?.[key]??'')}" inputmode="decimal" ${optional?'':'required'}></label>`;
+    d.innerHTML=`<h2>${esc(auftragNr(a))} · Kosten</h2>
+      <p>${n.bill?'Nettoerlös '+esc(rechnungNr(n.bill)):'Auftragswert exkl. MwSt'} · <strong>${n.net==null?'unbekannt':money(n.net)}</strong>
+      <small>Gestempelt ${n.auto.toFixed(2)} h · geplant ${esc(a.geplantH||'–')} h${mechHatLaufendeSession(a)?' · Uhr läuft':''}</small></p>
+      <form>
+      ${input('rate','Interne Arbeitskosten pro Stunde · CHF',100000)}
+      ${lot&&!saved?'<button type="button" class="btn btn-secondary" id="ahc-use">Letzten Ansatz CHF '+chf(lot)+' übernehmen</button>':''}
+      ${input('hours','Arbeitsstunden manuell · optional',10000,true)}
+      <small>Leer lassen für die gestempelte Zeit. Ohne Stempelung bitte die tatsächlichen Stunden eintragen.</small>
+      ${input('material','Materialeinkauf netto · CHF',10000000)}
+      ${input('external','Fremdleistungen und weitere direkte Kosten · CHF',10000000)}
+      <small>Bitte 0 eingeben, wenn keine Kosten angefallen sind.</small>
+      <div class="ahc-totals"></div><div role="status"></div>
+      <div class="ahc-grid"><button class="btn btn-secondary" type="button" id="ahc-cancel">Abbrechen</button>
+      <button type="submit" class="btn btn-primary">Speichern</button></div></form>`;
+    const form=d.querySelector('form'),msg=form.querySelector('[role=status]'),total=form.querySelector('.ahc-totals');
+    const values=()=>Object.fromEntries([...new FormData(form)].map(([k,v])=>[k,v===''?null:Number(v)]));
+    function show(){
+      const v=values(),current=job(id);if(!current)return;
+      const p=result(current,form.checkValidity()?v:null);
+      const line=(title,amount)=>'<div><span>'+title+'</span><b>'+(amount==null?'–':money(amount))+'</b></div>';
+      total.innerHTML=line('Arbeit',p.labour)+line('Direkte Kosten',p.total)+line('Deckungsbeitrag',p.margin)+
+        (p.margin!=null?'<div><span>Marge</span><b>'+rate(p.margin,p.net)+'</b></div>':'');
+    }
+    form.oninput=()=>{msg.textContent='';show();};
+    const use=el('ahc-use');if(use)use.onclick=()=>{form.elements.rate.value=lot;show();};
+    el('ahc-cancel').onclick=()=>{if(!busy)close();};
+    d.oncancel=e=>{if(busy)e.preventDefault();};
+    d.onclose=()=>{if(!d.open)close();};
+    form.onsubmit=async e=>{
+      e.preventDefault();if(!admin()||busy||!form.checkValidity())return;
+      const v=values(),current=job(id);
+      if(!current||(!mechCalcGesamtzeit(current)&&v.hours==null)){msg.textContent='Bitte die tatsächlichen Stunden ergänzen.';return;}
+      const ticket=++seq;busy=true;
+      const save=form.querySelector('[type=submit]');save.disabled=true;
+      try{
+        const [data]=await ahSyncRpc('ah_cost_sheet',{p_job:id,p_revision:revision,p_values:v});
+        if(seq!==ticket||!admin())return;
+        costs.set(id,data);close();render();void Promise.resolve().then(()=>refresh());
+      }catch(error){
+        if(ticket===seq){void Promise.resolve().then(()=>refresh());msg.textContent=/AH_COST_CONFLICT/.test(error.message)?'Kosten auf anderem Gerät geändert. Bitte schliessen und neu öffnen.':'Kosten nicht bestätigt. Bitte erneut prüfen.';}
+      }finally{if(seq===ticket){busy=false;save.disabled=false;}}
+    };
+    show();d.showModal();
+  }
+  return {open,close,refresh,render,reset,sheet,calc};
+})();
+
 const ahSheet=(()=>{
   let selected=null,timer=null;
   const root=()=>el('ah-sheet');
   function close(){
-    ahApproval.close();selected=null;clearInterval(timer);timer=null;
+    ahCost.close();ahApproval.close();selected=null;clearInterval(timer);timer=null;
     const d=root();if(!d)return;
     if(d.open)d.close();
     d.replaceChildren();d.onclick=null;
@@ -13522,7 +13686,7 @@ const ahSheet=(()=>{
   function open(id){
     if(CURRENT_PROFILE?.rolle!=='admin'){mechOpenDrawer(id);return;}
     if(AH_SYNC.phase!=='ready')return;
-    selected=Number(id);render();void ahApproval.refresh(selected);
+    selected=Number(id);render();void ahApproval.refresh(selected);void ahCost.refresh();
   }
   function render(){
     if(selected===null)return;
@@ -13559,7 +13723,7 @@ const ahSheet=(()=>{
       </div><div>
         ${card('Positionen · CHF exkl. MwSt',renderRows||'<p>Noch keine Positionen erfasst.</p>')}
         ${r?card('Rechnung',esc(rechnungNr(r))+' · CHF '+chf(r.total)+' inkl. MwSt · '+esc(r.status)):''}
-        ${ahApproval.sheet(a)}
+        ${ahApproval.sheet(a)}${ahCost.sheet(a)}
         ${note('Werkstattbericht',a.mechNotizen)}${note('Kontrollen und Mängel',list)}
         ${photos.length?card('Fotos · in der Werkstattansicht vergrössern','<div class="ahs-pics">'+photos.map(src=>'<img alt="Auftragsfoto" loading="lazy" src="'+esc(src)+'">').join('')+'</div>'):''}
       </div></div>
@@ -13576,6 +13740,7 @@ const ahSheet=(()=>{
     d.onclose=()=>{if(!d.open)close();};
     d.onclick=e=>{
       const action=e.target.closest('[data-sheet]')?.dataset.sheet;if(!action)return;
+      if(action==='cost'){ahCost.open(a.id);return;}
       if(action==='approval'){ahApproval.open(a.id);return;}
       if(action==='approve'){ahApproveJob(a);render();return;}
       close();
@@ -16176,6 +16341,7 @@ function ahFinanceData(source){
 }
 let ahMoneySelection='',ahMoneyHidden=false;
 function ahRenderMoney(){
+  ahCost.render();
   const root=el('ah-money');
   if(!root)return;
   if(window.CURRENT_PROFILE?.rolle!=='admin'||AH_SYNC.phase!=='ready'){
@@ -16227,7 +16393,7 @@ function ahRenderMoney(){
 }
 
 function renderDashboard(){
-  void ahApproval.overview();
+  void ahApproval.overview();void ahCost.refresh();
   ahRenderMoney();
   renderDashboardWerkstatt();
   renderKalender();
@@ -28112,7 +28278,7 @@ async function ahSyncFinishConnection(snapshot,keepLegacy=false) {
   AH_SYNC.channel=_sb.channel('workshop:'+AH_SYNC.garage+':'+ahSyncTabId())
     .on('postgres_changes',{event:'UPDATE',schema:'public',table:'ah_workshop_revisions',filter:'garage_id=eq.'+AH_SYNC.garage},()=>{void ahSyncRefresh();})
     .subscribe(status=>{if(epoch===AH_SYNC.epoch && status==='SUBSCRIBED')void ahSyncRefresh();});
-  AH_SYNC.poll=setInterval(()=>{if(!document.hidden){void ahApproval.refresh();if(el('page-dashboard')?.classList.contains('active'))void ahApproval.overview();void ahSyncRefresh();void ahSyncFlush().catch(()=>{});}},10000);
+  AH_SYNC.poll=setInterval(()=>{if(!document.hidden){void ahApproval.refresh();void ahCost.refresh();if(el('page-dashboard')?.classList.contains('active'))void ahApproval.overview();void ahSyncRefresh();void ahSyncFlush().catch(()=>{});}},10000);
   void ahSyncFlush().catch(()=>{});
   renderDashboard();
   ahSales.fromLink();
@@ -28155,7 +28321,7 @@ async function ahSyncConnect() {
   } catch(error) {AH_SYNC.phase='error';AH_SYNC.error=ahSyncMessage(error);ahSyncShowSetup(AH_SYNC.error);}
 }
 function ahSyncDisconnect(clearData=false) {
-  ahSheet.close();ahApproval.reset();
+  ahSheet.close();ahApproval.reset();ahCost.reset();
   const flight=el('ah-preflight');if(flight){flight.hidden=true;flight.ahKey=null;flight.replaceChildren();}
   ahMoneySelection='';ahMoneyHidden=false;
   ahBills.reset();ahStorage.garage=null;ahStorage.legacy=false;
