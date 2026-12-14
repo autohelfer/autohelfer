@@ -12843,20 +12843,19 @@ el('btn-add-apos')?.addEventListener('click', () => {
   }, 30);
 });
 
+let _editAuftragId=null;
 function prepAuftragModal(editId, vorDatum=null){
   _editAuftragId = editId != null ? editId : null;
+  renderAdminKundeInformieren(null);
   el('modal-auftrag-title').textContent=editId!=null?'Auftrag bearbeiten':'Neuer Auftrag';
   const saveBtn = el('btn-save-auftrag');
   if (saveBtn) saveBtn.textContent = editId!=null ? 'Speichern' : 'Auftrag erstellen';
   _apos=[]; _aposCounter=0;
   if(editId!=null){
     const a=db.auftraege.find(x=>x.id===editId); if(!a)return;
-    aKundeComboboxSet(a.kundeId); buildFzDropdown(a.kundeId,a.fahrzeugId);
+    aKundeComboboxSet(a.kundeId);
     loadInternFields(a);
-    setTimeout(() => {
-      onAKundeSelected(a.kundeId);
-      if (a.fahrzeugId) renderFzInfo(a.fahrzeugId);
-    }, 200);
+    onAKundeSelected(a.kundeId,a.fahrzeugId||null,true);
     setVal('a-beschreibung',a.beschreibung); setVal('a-notizen',a.notizen);
     _aMaengel = (a.maengel || []).map(m => ({...m})); renderAMaengel(); setTimeout(initMaengelListeners, 50);
     setVal('a-datum',a.datum); setVal('a-status',a.status);
@@ -12996,7 +12995,8 @@ function buildFzDropdown(kundeId, selId=null){
   sel.innerHTML='<option value="">-- Kein Fahrzeug --</option>'+
     list.map(f=>{const yr=f.erstzulassung?f.erstzulassung.substring(0,4):'';return`<option value="${f.id}" ${f.id===selId?'selected':''}>${esc(kz(f.kennzeichen))} - ${esc(f.marke+' '+(f.modell||''))}${yr?' · '+yr:''}</option>`;}).join('');
   // Info-Box beim initialen Laden (Edit-Modus) befüllen
-  if (selId) renderFzInfo(selId);
+  if (sel.value) renderFzInfo(sel.value);
+  else renderAdminKundeInformieren(null);
 }
 
 function renderFzInfo(fahrzeugId) {
@@ -13005,6 +13005,7 @@ function renderFzInfo(fahrzeugId) {
   const fz = fahrzeugId ? db.fahrzeuge.find(x => x.id === parseInt(fahrzeugId)) : null;
   if (!fz) {
     box.style.display = 'none'; box.onclick = null;
+    renderAdminKundeInformieren(null);
     // Auftrag-Warn-Box leeren
     const warnBox = el('a-fz-auftrag-warn');
     if (warnBox) warnBox.style.display = 'none';
@@ -13012,7 +13013,7 @@ function renderFzInfo(fahrzeugId) {
   }
 
   // Offene Aufträge für dieses Fahrzeug prüfen
-  const editAuftrId = parseInt(val('a-id')||'0');
+  const editAuftrId = _editAuftragId;
   const offeneAuftraege = db.auftraege.filter(a =>
     !a.geloescht &&
     a.fahrzeugId === fz.id &&
@@ -13021,13 +13022,12 @@ function renderFzInfo(fahrzeugId) {
   );
   const warnBox = el('a-fz-auftrag-warn');
   if (warnBox) {
-    if (offeneAuftraege.length > 0 && !editAuftrId) {
+    if (offeneAuftraege.length > 0 && editAuftrId==null) {
       // Picker nur beim NEUEN Auftrag anzeigen
-      if (_editAuftragId != null) { warnBox.style.display = 'none'; return; }
       warnBox.style.display = 'flex';
       warnBox.innerHTML = '<span style="font-size:11px;color:#e67e22"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px;flex-shrink:0;display:inline-block;vertical-align:middle"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> <strong>' + offeneAuftraege.length + ' offene' + (offeneAuftraege.length > 1 ? 'r Auftrag' : ' Aufträge') + '</strong> für dieses Fahrzeug &mdash; </span>'
         + '<button onclick="showOffeneAuftraege(' + fz.id + ', null)" style="font-size:11px;color:var(--accent);background:none;border:none;cursor:pointer;font-family:inherit;padding:0;font-weight:600">Anzeigen ›</button>';
-      setTimeout(function(){ if (_editAuftragId == null) showOffeneAuftraege(fz.id, null); }, 100);
+      setTimeout(function(){ if (_editAuftragId == null && el('modal-auftrag')?.classList.contains('open') && Number(val('a-fahrzeug'))===fz.id) showOffeneAuftraege(fz.id, null); }, 100);
     } else {
       warnBox.style.display = 'none';
     }
@@ -13126,7 +13126,7 @@ function renderFzInfo(fahrzeugId) {
   });
 
   // Kunde informieren Panel
-  var kiAuftrag = editId != null ? db.auftraege.find(function(x){ return x.id === editId; }) : null;
+  const kiAuftrag = editAuftrId!=null ? db.auftraege.find(x=>x.id===editAuftrId && x.fahrzeugId===fz.id) : null;
   renderAdminKundeInformieren(kiAuftrag);
 }
 
@@ -13137,13 +13137,13 @@ function renderFzInfo(fahrzeugId) {
 })();
 // a-kunde hidden input: Fahrzeug-Dropdown und Rabatt aktualisieren
 // wird von aKundeComboboxInit() aufgerufen wenn Kunde gewählt wird
-function onAKundeSelected(kundeId) {
+function onAKundeSelected(kundeId,selectedVehicle=undefined,loadingOrder=false) {
   // Beim Bearbeiten: bestehende Fahrzeugauswahl beibehalten
-  const currentFzId = parseInt(el('a-fahrzeug')?.value) || null;
+  const currentFzId = selectedVehicle===undefined ? (parseInt(el('a-fahrzeug')?.value)||null) : selectedVehicle;
   buildFzDropdown(kundeId, currentFzId);
   const k = db.kunden.find(x=>x.id===parseInt(kundeId));
   const rab = k && k.rabatt ? parseFloat(k.rabatt) : 0;
-  if (rab > 0) {
+  if (rab > 0 && !loadingOrder) {
     _apos.forEach(p => { p.rabatt = rab; });
     renderApos();
   }
@@ -13158,7 +13158,7 @@ function onAKundeSelected(kundeId) {
       if (k.plz || k.ort) teile.push((k.plz||'') + ' ' + (k.ort||''));
       if (k.mobile) teile.push(k.mobile);
       else if (k.telefon) teile.push(k.telefon);
-      kBox.innerHTML = `<span>${teile.filter(Boolean).join(' · ')}</span>`;
+      kBox.textContent = teile.filter(Boolean).join(' · ');
       kBox.style.display = 'flex';
       kBox.style.cursor = 'pointer';
       kBox.title = 'Klicken zum Bearbeiten';
