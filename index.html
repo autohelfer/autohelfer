@@ -5273,6 +5273,12 @@
 #page-verkauf :is(.vs-actions,.vs-head,header) {justify-content:space-between}
 #page-verkauf .vs-head {margin-bottom:22px}
 #page-verkauf .vs-head [data-vs="import"] span {margin-left:-4px}
+#page-verkauf .vs-recall {margin-top:10px;width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;gap:12px;border-radius:12px;padding:14px 18px;background:var(--vs-panel)}
+#page-verkauf .vs-recall[aria-pressed=true] {border-color:var(--accent)}
+#page-verkauf .vs-recall b {font-size:16px;color:var(--accent)}
+#page-verkauf .vs-recall strong {font-size:24px}
+#page-verkauf .vs-recall small {display:block;font-size:13px;line-height:1.4;margin-top:4px;font-weight:400;white-space:normal;color:#c4c4c4}
+#page-verkauf .vs-tag.vs-reason {white-space:normal;text-align:left;line-height:1.5}
 #page-verkauf .vs-metrics {display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
 #page-verkauf .vs-metric {display:grid;justify-content:stretch;text-align:left;border-radius:15px;padding:18px 20px;background:var(--vs-panel);gap:14px}
 #page-verkauf .vs-metric span {display:flex;align-items:center;gap:9px;color:#c3c3c4;font-size:14px}
@@ -9163,14 +9169,45 @@ const ahSales = (() => {
         ? parts.reduce((s,p)=>s+(Number(p.zwischensumme)||0),0) : number(a.kosten)||0;
       if(['freigegeben','erledigt','fakturiert','fertig'].includes(a.status)) {
         if(dt && dt<=day && dt>j.last) j.last=dt;
+        if(dt&&dt<=day){
+          const done=norm([a.beschreibung,...parts.map(p=>p.beschreibung)].join(' '));
+          if(/\b(service|wartung|inspektion|olwechsel)\b/.test(done)&&dt>(j.lastService||''))j.lastService=dt;
+          if(/\bmfk\b|motorfahrzeugkontrolle/.test(done)&&dt>(j.lastMfk||''))j.lastMfk=dt;
+        }
         if(repair && dt>=start && dt<=day) {j.count++; j.cost+=amount;}
       } else if(['geplant','offen','in_arbeit','offerte'].includes(a.status)) {
+        if(a.status==='in_arbeit'||(a.status!=='offerte'&&(!dt||dt>=isoDate(-7)))) j.booked=true;
         const mfk=date(a.mfkDatum);
         if(mfk && (!j.mfk||mfk<j.mfk)) j.mfk=mfk;
         if(repair && (!dt||dt>=isoDate(-90))) j.next=Math.max(j.next,amount);
       }
     }
     return result;
+  }
+  // Wiedervorlage nur für eigene, aktive Fahrzeuge mit freigegebenem Kontaktweg.
+  function recallReason(r,day){
+    const {key,p,f,ok,last}=r;
+    if(!key.startsWith('a:')||!f.id||!r.car||(!ok.wa&&!ok.mail)||f.booked||date(p.recallAfter)>day)return null;
+    if(last?.at&&date(last.at)>=isoDate(-30))return null;
+    if(f.recentContact||f.last&&f.last>isoDate(-30))return null;
+    const dates=[['Service',f.serviceDate,f.lastService],['MFK',f.mfk,f.lastMfk]]
+      .filter(([,d,done])=>d&&d>=isoDate(-180)&&d<=isoDate(30)&&(!done||done<d))
+      .sort((x,y)=>x[1].localeCompare(y[1]));
+    if(dates.length){
+      const [topic,when]=dates[0];
+      return {kind:topic,when,reason:topic+' · '+displayDate(when),priority:when<=day?0:1};
+    }
+    if(f.last&&f.last<=isoDate(-365)&&f.last>=isoDate(-1095)&&!f.serviceDate)
+      return {kind:'Besuch',when:f.last,reason:'Letzter Besuch · '+displayDate(f.last),priority:2};
+    return null;
+  }
+  function recallText(r,du){
+    const car=r.car||'Fahrzeug',you=du?'deinen':'Ihren';
+    if(r.recall?.kind==='Service')
+      return 'Für '+you+' '+car+' ist bei uns der '+displayDate(r.recall.when)+' als nächstes Servicedatum hinterlegt. '+(du?'Soll ich dir':'Soll ich Ihnen')+' zwei freie Termine vorschlagen?';
+    if(r.recall?.kind==='MFK')
+      return 'Bei uns ist für '+you+' '+car+' die MFK am '+displayDate(r.recall.when)+' vermerkt. '+(du?'Hast du die Einladung schon erhalten? Gerne reserviere ich dir':'Haben Sie die Einladung schon erhalten? Gerne reserviere ich Ihnen')+' einen Termin für die Vorbereitung.';
+    return (du?'Wie läuft dein ':'Wie läuft Ihr ')+car+'? Der letzte Besuch bei uns liegt schon etwas zurück. '+(du?'Möchtest du':'Möchten Sie')+', dass ich den nächsten Service mit einplane?';
   }
   function buildRows(store) {
     const day=isoDate(0), soon=isoDate(60), hist=jobs(day);
@@ -9187,7 +9224,10 @@ const ahSales = (() => {
       const customer=source.get('a:'+f.kundeId);
       if(!customer) continue;
       const j=hist.get(f.kundeId+'/'+f.id)||{};
-      customer.cars.push({...f,...j,mfk:j.mfk||date(f.naechsteMfk)||date(details[f.id]?.naechsteMfk)});
+      const detail=details[f.id]||{};
+      customer.cars.push({...f,...j,mfk:j.mfk||date(f.naechsteMfk)||date(detail.naechsteMfk),
+        serviceDate:date(f.naechsterService)||date(detail.naechsterService),
+        recentContact:(detail.kontaktLog||[]).some(l=>date(l.datum)>=isoDate(-30))});
     }
     for(const f of store.filaks?.data.rows||[]) {
       const key='f:'+f.kid;
@@ -9197,6 +9237,7 @@ const ahSales = (() => {
     const out=[];
     for(const [key,{k,cars}] of source) {
       const p=store[key]?.data||{}, dest=contact(k);
+      const pauseRecall=cars.some(f=>f.booked||f.recentContact||f.last&&f.last>isoDate(-30));
       const name=k.firma||compact([k.vorname,k.nachname])||'Kunde '+key.slice(2);
       const ok={};
       for(const ch of channels) ok[ch]=!!(dest[ch]&&p[ch]?.state==='ok'&&p[ch].dest===dest[ch]&&!suppressed[ch].has(dest[ch]));
@@ -9211,7 +9252,9 @@ const ahSales = (() => {
         const rank=(p.wish?16:0)+(major?8:0)+(repeated?4:0)+(due?2:0)+Number(high)+Number(old);
         const last=p.log?.[0];
         const search=norm([name,car,k.ort,k.plz,f.kennzeichen,p.model,key.slice(2)].join(' '));
-        out.push({key,k,f,vkey,car,name,km,ez,p,dest,ok,signals,rank,last,search});
+        const row={key,k,f,vkey,car,name,km,ez,p,dest,ok,signals,rank,last,search};
+        row.recall=pauseRecall?null:recallReason(row,day);
+        out.push(row);
       }
     }
     return out.sort((a,b)=>b.rank-a.rank||a.name.localeCompare(b.name,'de-CH'));
@@ -9348,6 +9391,9 @@ const ahSales = (() => {
       ${btn('offer','FELP!','vs-gold')}${btn('import',icon('upload')+' FILAKS<span> importieren</span>')}</div></div>
       <div class="vs-felp" hidden></div>
       <div class="vs-metrics"></div>
+      <button type="button" data-vs="segment" data-id="recall" class="vs-recall">
+        <span><b>Werkstatt · Wiederkontakt</b><small>Service oder MFK in den nächsten 30 Tagen, überfällige Termine bis 180 Tage oder letzter Besuch vor 1–3 Jahren. Nur freigegebene Kontakte ohne aktuelle Buchung.</small></span>
+        <strong></strong></button>
       <form class="vs-filter" autocomplete="off">
         <div class="vs-line"><label class="vs-search">${icon('search')}<input type="search" name="query" aria-label="Kunden suchen" placeholder="Name, Auto oder Ort …"></label>
         ${btn('filters',icon('sliders')+' Filter <b></b>','','aria-expanded="false" aria-controls="vs-options"')}
@@ -9387,6 +9433,10 @@ const ahSales = (() => {
     rows=buildRows(data);
     if(offer) rows=rows.map(fit).filter(Boolean).sort((a,b)=>b.fitScore-a.fitScore||b.rank-a.rank);
     felpBar();
+    const recall=$('.vs-recall');
+    recall.hidden=!!offer;
+    recall.setAttribute('aria-pressed',String(segment==='recall'));
+    recall.querySelector('strong').textContent=fmt(distinct(rows.filter(r=>r.recall)).length);
     $('.vs-metrics').innerHTML=groups.map(([id,name,ic,match])=>
       btn('segment',`<span>${icon(ic)}${name}</span><strong>${fmt(distinct(rows.filter(match)).length)}</strong>`,'vs-metric',`data-id="${id}" aria-pressed="${id===segment}"`)).join('');
     filter();
@@ -9398,8 +9448,10 @@ const ahSales = (() => {
     const count=Object.entries(q).filter(([key,value])=>!['query','text','signals'].includes(key)&&value).length;
     $('[data-vs="filters"] b').textContent=count||'';
     $('[data-vs="clear"]').hidden=!(count||q.text.length||segment!=='all');
-    const rule=groups.find(g=>g[0]===segment)[3];
-    visible=distinct(rows.filter(r=>rule(r)&&matches(r,q)));
+    const rule=segment==='recall'?r=>!!r.recall:groups.find(g=>g[0]===segment)[3];
+    const filtered=rows.filter(r=>rule(r)&&matches(r,q));
+    if(segment==='recall')filtered.sort((a,b)=>a.recall.priority-b.recall.priority||a.recall.when.localeCompare(b.recall.when)||a.name.localeCompare(b.name,'de-CH'));
+    visible=distinct(filtered);
     const ids=new Set(visible.map(r=>r.key));
     for(const k of selection) if(!ids.has(k)) selection.delete(k);
     list();
@@ -9437,7 +9489,7 @@ const ahSales = (() => {
         <span class="vs-avatar">${esc(initials)}</span>
         <span class="vs-name"><strong>${esc(r.name)}</strong><small>${esc([r.k.ort,r.key.startsWith('f:')?'FILAKS':'',r.last?'Kontakt '+displayDate(r.last.at):''].filter(Boolean).join(' · ')||'Profil öffnen')}</small></span>
         <span class="vs-car"><strong>${esc(r.car||'Ohne Fahrzeug')}</strong><small>${esc(carInfo(r))}</small></span>
-        <span class="vs-tags">${r.fitLabel?'<span class="vs-tag">'+esc(r.fitLabel)+'</span>':''}${reasons.slice(0,offer?1:2).map(s=>`<span class="vs-tag ${s==='wish'?'vs-gold':''}">${esc(tag(s))}</span>`).join('')}${!offer&&reasons.length>2?' +'+(reasons.length-2):''}</span>
+        <span class="vs-tags">${segment==='recall'?'<span class="vs-tag vs-gold vs-reason">'+esc(r.recall.reason)+'</span>':r.fitLabel?'<span class="vs-tag">'+esc(r.fitLabel)+'</span>':''}${(segment==='recall'?[]:reasons).slice(0,offer?1:2).map(s=>`<span class="vs-tag ${s==='wish'?'vs-gold':''}">${esc(tag(s))}</span>`).join('')}${segment!=='recall'&&!offer&&reasons.length>2?' +'+(reasons.length-2):''}</span>
         <span class="vs-channel">${channels.filter(ch=>r.ok[ch]).map(ch=>`<span title="${labels[ch]} freigegeben" aria-label="${labels[ch]} freigegeben">${icon(ch)}</span>`).join('')||'<small>Keine Freigabe</small>'}</span>
         ${icon('next')}</button></div>`;
     }).join('') || `<div class="vs-empty">${icon('search')}<h2>${offer?'Keine passenden Kaufwünsche':rows.length?'Keine passenden Kunden':'Noch keine Kunden'}</h2>${offer?btn('end-offer','Alle Kunden anzeigen'):rows.length?btn('clear','Filter zurücksetzen'):btn('import','CSV aus FILAKS PLUS laden')}</div>`;
@@ -9472,6 +9524,7 @@ const ahSales = (() => {
       :`<strong>${esc(r.car||'Kein Fahrzeug')}</strong><small>${esc(carInfo(r))}</small>`}
       <div class="vs-facts"><span>Letzter Besuch<b>${displayDate(f.last)}</b></span><span>MFK<b>${displayDate(f.mfk)}</b></span>
       <span>Reparaturen · 24 M.<b>${f.count!=null?fmt(f.count)+'×':'–'} · ${f.cost!=null?'CHF '+fmt(f.cost):'–'}</b></span></div></div>
+      ${key.startsWith('a:')?field('recallAfter','Wiederkontakt frühestens ab',p.recallAfter||'','type="date"'):''}
       <h3>Interesse</h3>${check('wish','Fahrzeugwechsel ausdrücklich gewünscht',p.wish)}
       <div class="vs-fields">${field('model','Wunschfahrzeug',p.model,'maxlength="100" placeholder="z. B. Toyota Yaris"')}
         ${field('budget','Budget in CHF',p.budget,amount)}
@@ -9500,7 +9553,7 @@ const ahSales = (() => {
   }
   async function storeProfile(form) {
     const {r,rev}=editing, q=Object.fromEntries(new FormData(form));
-    const p={...r.p,model:q.model.trim(),budget:q.budget,by:q.by,gear:q.gear,trade:q.trade.trim(),tone:q.tone,wish:!!q.wish};
+    const p={...r.p,recallAfter:q.recallAfter||'',model:q.model.trim(),budget:q.budget,by:q.by,gear:q.gear,trade:q.trade.trim(),tone:q.tone,wish:!!q.wish};
     const at=new Date().toISOString();
     for(const ch of channels) {
       const state=q[ch], prev=p[ch];
@@ -9528,11 +9581,13 @@ const ahSales = (() => {
     offer:['Fahrzeug anbieten','Eine Occasion für {Name}','{Anrede}\n\nWir haben gerade {Angebot} im Verkauf. {Frage} Gerne reserviere ich einen Termin für eine unverbindliche Probefahrt.'],
     search:['Suchwunsch aufnehmen','Fahrzeugwechsel bei {Garage}','{Anrede}\n\nIst ein Fahrzeugwechsel in nächster Zeit ein Thema? Gerne halte ich bei unseren Occasionen nach einem passenden Auto Ausschau. Welche Modelle und welches Budget kommen infrage?'],
     trade:['Eintausch anbieten','Eintausch bei {Garage}','{Anrede}\n\nWir suchen gepflegte Occasionen aus der Region. Falls ein Wechsel infrage kommt, schätze ich den Eintauschwert von {Fahrzeug} gerne unverbindlich ein.'],
+    recall:['Werkstatt · Wiederkontakt','Werkstatttermin für {Fahrzeug}','{Anrede}\n\n{Werkstatt}'],
     free:['Eigener Text','Grüsse von {Garage}','{Anrede}\n\n']
   };
   function compose(ch,recipients) {
     if(!recipients.length) return;
-    campaign={ch,recipients,i:0,opened:false,template:'offer',subject:templates.offer[1],body:templates.offer[2],offer:'',seen:new Set()};
+    const recall=segment==='recall',template=recall?'recall':'offer';
+    campaign={ch,recipients,i:0,opened:false,recall,template,subject:templates[template][1],body:templates[template][2],offer:'',seen:new Set()};
     editing=null;
     draft();
   }
@@ -9543,7 +9598,7 @@ const ahSales = (() => {
       <small>${esc((c.ch==='wa'?'+':'')+r.dest[c.ch])} · ${esc(r.car||'Ohne Fahrzeug')}</small></div></div>
       ${r.last?`<small>Letzter bestätigter Kontakt am ${displayDate(r.last.at)} via ${esc(labels[r.last.ch])}</small>`:''}
       <form class="vs-compose" autocomplete="off">
-        ${select('template','Textvorlage',Object.fromEntries(Object.entries(templates).map(([k,v])=>[k,v[0]])),c.template)}
+        ${select('template','Textvorlage',Object.fromEntries(Object.entries(templates).filter(([k])=>k!=='recall'||c.recall).map(([k,v])=>[k,v[0]])),c.template)}
         ${field('offer','Angebot für alle Empfänger',c.offer,'maxlength="260" placeholder="z. B. einen Toyota Yaris Hybrid für CHF 15’500"')}
         ${c.ch==='mail'?field('subject','Betreff',c.subject,'maxlength="140"'):''}
         <label>Text für die Auswahl<textarea name="body" rows="5" maxlength="1100">${esc(c.body)}</textarea></label>
@@ -9573,7 +9628,7 @@ const ahSales = (() => {
     Object.assign(c,Object.fromEntries(new FormData(form)));
     const du=r.p.tone==='du'&&r.k.vorname&&!r.k.firma;
     const values={Anrede:du?'Hallo '+r.k.vorname:r.k.firma?'Guten Tag':'Grüezi '+r.name,Name:r.name,Vorname:r.k.vorname,Fahrzeug:r.car,
-      Wunsch:r.p.model,Angebot:c.offer.trim(),Garage:GARAGE.name,Frage:du?'Wäre das etwas für dich?':'Wäre das etwas für Sie?'};
+      Werkstatt:recallText(r,du),Wunsch:r.p.model,Angebot:c.offer.trim(),Garage:GARAGE.name,Frage:du?'Wäre das etwas für dich?':'Wäre das etwas für Sie?'};
     const fill=t=>t.replace(/\{([^{}]+)\}/g,(m,k)=>Object.hasOwn(values,k)&&values[k]?values[k]:m).trim();
     const sign=compact([CURRENT_PROFILE.vorname,CURRENT_PROFILE.nachname]);
     c.title=c.ch==='mail'?fill(c.subject).replace(/[\r\n]/g,' '):templates[c.template][0];
@@ -9611,6 +9666,7 @@ const ahSales = (() => {
       if(!canSell()||campaign!==c||!$('dialog')?.open||c.recipients[c.i]!==r||expected!==c.message||title!==c.title||
           AH_SYNC.error||AH_SYNC.conflict||AH_SYNC.outbox.length) throw Error('stale');
       const fresh=buildRows(latest).find(o=>o.key===r.key&&o.vkey===r.vkey);
+      if(c.recall&&(!fresh?.recall||!ahSyncEqual(fresh.recall,r.recall)))throw Error('stale');
       if(!fresh?.ok[c.ch]||fresh.dest[c.ch]!==dest||fresh.name!==r.name||fresh.car!==r.car||
           fresh.k.vorname!==r.k.vorname||fresh.k.firma!==r.k.firma||
           latest[r.key]?.rev!==data[r.key]?.rev||c.seen.has(dest)) throw Error('stale');
