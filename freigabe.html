@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow,noarchive">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-6IV9108mp+GRl5sg1hs6baenkRSG9Aomr7xhH+ZfYf8='; style-src 'unsafe-inline'; connect-src https://nkbwylhfmiasikczpmbm.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-jOgBRJQNQ4UnYg4oBMj9aOPalvEqpPblPZLVFbSZcsE='; style-src 'unsafe-inline'; connect-src https://nkbwylhfmiasikczpmbm.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>Arbeiten freigeben · Autohelfer</title>
 <style>
 *{box-sizing:border-box} body{margin:0;color:#222;background:#f4f4f2;font:16px/1.48 system-ui,sans-serif}
 main{max-width:620px;margin:24px auto;padding:24px;background:#fff;border-radius:16px;overflow-wrap:anywhere}
-header{font-weight:700;display:flex;align-items:center;gap:10px}header span{background:#f5ac21;width:10px;height:24px;border-radius:3px;flex:none}
+header{font-weight:700;display:flex;align-items:center;gap:10px}#brand{min-width:0;flex:1}#language{font:inherit;font-weight:500;min-height:44px;padding:6px;border-radius:7px;background:#fff;color:#222;border:1px solid #bbb}header span{background:#f5ac21;width:10px;height:24px;border-radius:3px;flex:none}
 h1{font-size:26px;line-height:1.2;margin:24px 0 8px}p{margin:10px 0}small{display:block;color:#525252;font-size:14px}
 .row{display:flex;gap:12px;justify-content:space-between;align-items:baseline;padding:12px 0;border-bottom:1px solid #e8e8e8}
 .row div{min-width:0}b{font-variant-numeric:tabular-nums;white-space:nowrap} .sum{font-size:19px;font-weight:650;border:0}
@@ -23,7 +23,10 @@ footer{font-size:13px;color:#555;margin:24px 0 0}
 </head>
 <body>
 <main>
-<header><span></span><div id="brand">Autohelfer</div></header>
+<header><span></span><div id="brand">Autohelfer</div>
+<select id="language" aria-label="Sprache / Langue / Lingua">
+<option lang="de" value="de">Deutsch</option><option lang="fr" value="fr">Français</option><option lang="it" value="it">Italiano</option>
+</select></header>
 <h1 id="title">Angebot laden …</h1>
 <div id="offer"></div>
 <div id="actions" aria-live="polite"></div>
@@ -33,8 +36,54 @@ footer{font-size:13px;color:#555;margin:24px 0 0}
 'use strict';
 const el=id=>document.getElementById(id);
 const token=location.hash.slice(1);
-const fmt=n=>Number(n).toLocaleString('de-CH',{minimumFractionDigits:2,maximumFractionDigits:2});
-const date=v=>new Date(v).toLocaleString('de-CH',{timeZone:'Europe/Zurich',dateStyle:'medium',timeStyle:'short'});
+const labels={"private":["Bitte behandle diesen Link vertraulich. Bei Fragen wende dich direkt an die Garage.", "Garde ce lien confidentiel. Si tu as des questions, contacte directement le garage.", "Mantieni riservato questo link. Per qualsiasi domanda, contatta direttamente il garage."],
+  "bad":["Der Link ist ungültig, abgelaufen oder der Auftrag wurde geändert. Bitte frage bei der Garage nach.", "Le lien est invalide, a expiré ou les travaux ont été modifiés. Contacte le garage.", "Il link non è valido, è scaduto oppure i lavori sono stati modificati. Contatta l’officina."],
+  "back":["Zurück", "Retour", "Indietro"],
+  "unknown":["Stand unbekannt", "Statut inconnu", "Stato sconosciuto"],
+  "failed":["Keine Bestätigung erhalten. Bitte prüfe zuerst den aktuellen Stand.", "Aucune confirmation reçue. Vérifie d’abord le statut actuel.", "Nessuna conferma ricevuta. Controlla prima lo stato attuale."],
+  "refresh":["Stand prüfen", "Vérifier le statut", "Controlla lo stato"],
+  "valid":["Gültig bis {date} Uhr (Schweizer Zeit).", "Valable jusqu’au {date} (heure suisse).", "Valido fino al {date} (ora svizzera)."],
+  "page":["Arbeiten freigeben", "Autoriser les travaux", "Autorizza i lavori"],
+  "invalid":["Angebot nicht verfügbar", "Devis indisponible", "Preventivo non disponibile"],
+  "loading":["Angebot wird geladen …", "Chargement du devis…", "Caricamento del preventivo…"],
+  "sending":["Entscheidung wird übermittelt …", "Envoi de ta réponse…", "Invio della risposta…"],
+  "approved":["Arbeiten freigegeben", "Travaux autorisés", "Lavori autorizzati"],
+  "declined":["Angebot abgelehnt", "Devis refusé", "Preventivo rifiutato"],
+  "check":["Arbeiten prüfen", "Vérifier les travaux", "Verifica i lavori"],
+  "excl":["Alle Positionen in CHF exkl. MwSt", "Tous les montants sont en CHF hors TVA", "Tutte le voci sono in CHF, IVA esclusa"],
+  "discount":["Rabatt", "de remise", "di sconto"],
+  "sub":["Zwischentotal", "Sous-total", "Subtotale"],
+  "vat":["MwSt", "TVA", "IVA"],
+  "rounded":["Rundung", "Arrondi", "Arrotondamento"],
+  "total":["Total inkl. MwSt", "Total TTC", "Totale IVA inclusa"],
+  "accept":["Für {total} freigeben", "Accepter pour {total}", "Approva per {total}"],
+  "decline":["Ablehnen", "Refuser", "Rifiuta"],
+  "acceptAsk":["Die oben aufgeführten Arbeiten für insgesamt {total} in Auftrag geben?", "Confier au garage les travaux indiqués ci-dessus pour un total de {total} ?", "Vuoi incaricare l’officina di eseguire i lavori elencati per un totale di {total}?"],
+  "declineAsk":["Möchtest du das Angebot ablehnen?", "Souhaites-tu refuser le devis ?", "Vuoi rifiutare il preventivo?"],
+  "warning":["Nach dem Bestätigen kann die Entscheidung über diesen Link nicht mehr geändert werden.", "Après confirmation, tu ne pourras plus modifier ta décision via ce lien.", "Dopo la conferma non potrai più modificare la tua decisione tramite questo link."],
+  "yes":["Auftrag verbindlich freigeben", "Autoriser définitivement les travaux", "Autorizza definitivamente i lavori"],
+  "no":["Ablehnung bestätigen", "Confirmer le refus", "Conferma il rifiuto"],
+  "answered":["Entscheidung vom {date} Uhr (Schweizer Zeit). Die Garage sieht die Antwort im Auftrag.", "Réponse du {date} (heure suisse). Le garage peut la consulter dans le dossier.", "Risposta del {date} (ora svizzera). L’officina vede la risposta nell’ordine di lavoro."]};
+const language=el('language');
+const supported=['de','fr','it'];
+let lang=supported.includes(navigator.language.slice(0,2))?navigator.language.slice(0,2):'de';
+let repaint=()=>{};
+function t(key,value){
+  const text=labels[key][supported.indexOf(lang)];
+  return value===undefined?text:text.replace(/\{(date|total)\}/,()=>value);
+}
+function localize(){
+  language.value=lang;
+  document.documentElement.lang=lang+'-CH';
+  document.title=t('page')+' · Autohelfer';
+  document.querySelector('footer').textContent='Autohelfer · '+t('private');
+  repaint();
+}
+language.onchange=()=>{if(supported.includes(language.value)){lang=language.value;localize();}};
+localize();
+
+const fmt=n=>Number(n).toLocaleString(lang+'-CH',{minimumFractionDigits:2,maximumFractionDigits:2});
+const date=v=>new Date(v).toLocaleString(lang+'-CH',{timeZone:'Europe/Zurich',dateStyle:'medium',timeStyle:'short'});
 const area=el('actions');
 function add(parent,tag,text,style=''){
   const node=document.createElement(tag);
@@ -49,39 +98,45 @@ function row(label,amount,detail='',style=''){
   add(r,'b',amount);
 }
 function invalid(){
-  el('brand').textContent='Autohelfer';el('title').textContent='Angebot nicht verfügbar';
-  el('offer').replaceChildren();area.textContent='Der Link ist ungültig, abgelaufen oder der Auftrag wurde geändert. Bitte frage bei der Garage nach.';
+  repaint=invalid;
+  el('brand').textContent='Autohelfer';el('title').textContent=t('invalid');
+  el('offer').replaceChildren();area.textContent=t('bad');
 }
-function draw(data){
+function draw(data,selected=null){
+  repaint=()=>draw(data,selected);
   const o=data.offer,total='CHF '+fmt(o.total);
   el('brand').textContent=o.company;
-  el('title').textContent=data.choice?(data.choice==='approved'?'Arbeiten freigegeben':'Angebot abgelehnt'):'Arbeiten prüfen';
+  el('title').textContent=data.choice?(data.choice==='approved'?t('approved'):t('declined')):t('check');
   el('offer').replaceChildren();
-  add(el('offer'),'small','Alle Positionen in CHF exkl. MwSt');
-  for(const p of o.lines)row(p.label,fmt(p.amount),p.qty+' × '+fmt(p.price)+(p.discount?' · '+p.discount+' % Rabatt':''));
-  row('Zwischentotal',fmt(o.net));row('MwSt '+o.vat+' %',fmt(o.tax));
-  const diff=Math.round((o.total-o.net-o.tax)*100)/100;if(diff)row('Rundung',fmt(diff));
-  row('Total inkl. MwSt',total,'','sum');
+  add(el('offer'),'small',t('excl'));
+  for(const p of o.lines)row(p.label,fmt(p.amount),Number(p.qty).toLocaleString(lang+'-CH',{maximumFractionDigits:8})+' × '+fmt(p.price)+(p.discount?' · '+p.discount+' % '+t('discount'):''));
+  row(t('sub'),fmt(o.net));row(t('vat')+' '+o.vat+' %',fmt(o.tax));
+  const diff=Math.round((o.total-o.net-o.tax)*100)/100;if(diff)row(t('rounded'),fmt(diff));
+  row(t('total'),total,'','sum');
   function choose(){
+    repaint=()=>draw(data);
     area.replaceChildren();
-    add(area,'p','Gültig bis '+date(data.expires)+' Uhr (Schweizer Zeit).');
-    button('Für '+total+' freigeben',()=>confirmChoice('approved'),true);
-    button('Ablehnen',()=>confirmChoice('declined'));
+    add(area,'p',t('valid',date(data.expires)));
+    button(t('accept',total),()=>confirmChoice('approved'),true);
+    button(t('decline'),()=>confirmChoice('declined'));
   }
   function confirmChoice(choice){
+    repaint=()=>draw(data,choice);
     const yes=choice==='approved';area.replaceChildren();
-    add(area,'p',yes?'Die oben aufgeführten Arbeiten für insgesamt '+total+' in Auftrag geben?':'Möchtest du das Angebot ablehnen?');
-    add(area,'small','Nach dem Bestätigen kann die Entscheidung über diesen Link nicht mehr geändert werden.');
-    button(yes?'Auftrag verbindlich freigeben':'Ablehnung bestätigen',()=>request(choice),yes).focus();
-    button('Zurück',choose);
+    add(area,'p',yes?t('acceptAsk',total):t('declineAsk'));
+    add(area,'small',t('warning'));
+    const submit=button(yes?t('yes'):t('no'),()=>request(choice),yes);
+    if(document.activeElement!==language)submit.focus();
+    button(t('back'),choose);
   }
   if(data.choice){
-    area.replaceChildren();add(area,'p','Entscheidung vom '+date(data.answered)+' Uhr (Schweizer Zeit). Die Garage sieht die Antwort im Auftrag.');
-  }else choose();
+    area.replaceChildren();add(area,'p',t('answered',date(data.answered)));
+  }else if(selected)confirmChoice(selected);else choose();
 }
 async function request(choice='read'){
   if(window.top!==window.self||!/^[a-f0-9]{64}$/.test(token)){invalid();return;}
-  area.textContent=choice==='read'?'Angebot wird geladen …':'Entscheidung wird übermittelt …';
+  repaint=()=>{el('title').textContent=t('page');el('offer').replaceChildren();area.textContent=choice==='read'?t('loading'):t('sending');};
+  repaint();
   try{
     const r=await fetch('https://nkbwylhfmiasikczpmbm.supabase.co/rest/v1/rpc/ah_approval_customer',{
       method:'POST',credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',
@@ -91,8 +146,9 @@ async function request(choice='read'){
     if(!r.ok)throw Error('network');
     const data=await r.json();if(!data)return invalid();draw(data);
   }catch{
-    el('title').textContent='Stand unbekannt';area.textContent='Keine Bestätigung erhalten. Bitte prüfe zuerst den aktuellen Stand.';
-    button('Stand prüfen',()=>request());
+    repaint=()=>{el('title').textContent=t('unknown');area.textContent=t('failed');
+    button(t('refresh'),()=>request());};
+    repaint();
   }
 }
 window.addEventListener('hashchange',()=>location.reload());
