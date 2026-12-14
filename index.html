@@ -20412,6 +20412,255 @@ const GARAGE_DEFAULTS = {
 // ============================================================
 // BACKUP / EXPORT — App + Daten als HTML herunterladen
 // ============================================================
+// Lokales ZIP ohne externe Dienste. Unicode-Pfade und CRC32, optional Deflate.
+function ahZip(){
+  const table=Array.from({length:256},(_,i)=>{for(let b=0;b<8;b++)i=(i&1)?0xedb88320^(i>>>1):i>>>1;return i>>>0;});
+  const enc=new TextEncoder(),parts=[],index=[],names=new Set();
+  let offset=0;
+  const word=n=>[n&255,(n>>>8)&255],long=n=>[...word(n),...word(n>>>16)];
+  const now=new Date();
+  const stamp=[...word(now.getHours()*2048+now.getMinutes()*32+(now.getSeconds()>>1)),...word((now.getFullYear()-1980)*512+(now.getMonth()+1)*32+now.getDate())];
+  async function add(path,content){
+    if(names.has(path)||path.includes('..')||path.startsWith('/'))throw Error('AH_ARCHIVE_NAME');
+    names.add(path);
+    const name=enc.encode(path),raw=typeof content==='string'?enc.encode(content):content;
+    let crc=-1;
+    for(const b of raw)crc=(crc>>>8)^table[(crc^b)&255];
+    let bytes=raw,method=0;
+    if(raw.length>800&&window.CompressionStream)try{
+      const pipe=new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+      const smaller=new Uint8Array(await new Response(pipe).arrayBuffer());
+      if(smaller.length<raw.length){bytes=smaller;method=8;}
+    }catch{}
+    const meta=[...word(20),...word(2048),...word(method),...stamp,...long(~crc),...long(bytes.length),...long(raw.length),...word(name.length),0,0];
+    const head=Uint8Array.from([...long(0x04034b50),...meta,...name]);
+    const record=Uint8Array.from([...long(0x02014b50),...word(20),...meta,0,0,0,0,0,0,0,0,0,0,...long(offset),...name]);
+    index.push(record);parts.push(head,bytes);offset+=head.length+bytes.length;
+    if(index.length>=65535||offset>=0xffffffff)throw Error('AH_ARCHIVE_SIZE');
+  }
+  function finish(){
+    const length=index.reduce((n,p)=>n+p.length,0);
+    if(offset+length>=0xffffffff)throw Error('AH_ARCHIVE_SIZE');
+    const end=Uint8Array.from([...long(0x06054b50),0,0,0,0,...word(index.length),...word(index.length),...long(length),...long(offset),0,0]);
+    return new Blob([...parts,...index,end],{type:'application/zip'});
+  }
+  return {add,finish};
+}
+
+// Durchsuchbare A4-Archivkopien. Originalstrings bleiben zusätzlich vollständig im JSON.
+function ahArchivePdf(company,title,ref,content){
+  const hex=n=>n.toString(16).padStart(2,'0');
+  const ext='€ ‚ƒ„…†‡ˆ‰Š‹Œ Ž  ‘’“”•–—˜™š›œ žŸ';
+  const ansi=t=>Array.from(String(t).normalize('NFC')).map(ch=>{
+    const code=ch.codePointAt(0);
+    if(code>=32&&code<=255)return hex(code);
+    const idx=ext.indexOf(ch);return idx>=0?hex(128+idx):'3f';
+  }).join('');
+  const ctx=document.createElement('canvas').getContext('2d');
+  const width=(s,size,bold)=>{ctx.font=(bold?'bold ':'')+size+'px Arial,sans-serif';return ctx.measureText(s).width;};
+  const pages=[];let y=0,stream='';
+  function text(x,top,s,size=11,bold=false,colour='0.11 0.13 0.15'){
+    const v=String(s).replace(/[\r\n\t]/g,' ');
+    const run=ansi(v);
+    const utf=Array.from(v.split(''),c=>c.charCodeAt(0).toString(16).padStart(4,'0')).join('');
+    stream+=`/Span << /ActualText <FEFF${utf}> >> BDC BT /${bold?'B':'R'} ${size} Tf ${colour} rg ${x} ${842-top} Td <${run}> Tj ET EMC\n`;
+  }
+  const right=(top,s,size=11,bold=false)=>text(Math.round(548-width(String(s),size,bold)),top,s,size,bold);
+  const bar=top=>{stream+='0.85 0.86 0.88 RG 0.5 w 46 '+(842-top)+' m 549 '+(842-top)+' l S\n';};
+  function page(){
+    if(stream)pages.push(stream);
+    stream='0.92 0.64 0.12 rg 46 795 28 5 re f\n';
+    text(46,70,company,Math.max(7,Math.min(14,Math.floor(14*374/Math.max(1,width(company,14,true))))),true);
+    right(70,ref,11,true);text(46,110,title,23,true);bar(128);
+    bar(791);text(46,811,'Autohelfer   /   Archivkopie   /   '+ref,9,false,'0.34 0.36 0.38');
+    right(811,'Seite '+(pages.length+1),9);y=151;
+  }
+  function lines(t,max,size,bold){
+    const lines=[];
+    for(const segment of String(t).split(/\r?\n/)){
+      let line='';
+      for(const word of segment.split(/\s+/)){
+        const test=line?line+' '+word:word;
+        if(width(test,size,bold)<=max){line=test;continue;}
+        if(line)lines.push(line);
+        line='';
+        for(const c of word){if(width(line+c,size,bold)>max){lines.push(line);line='';}line+=c;}
+      }
+      lines.push(line);
+    }
+    return lines;
+  }
+  page();
+  for(const row of content){
+    const [desc,value,kind]=row;if(!desc&&value==null)continue;
+    const bold=kind==='h'||kind==='t',size=kind==='t'?14:kind==='s'?10:11;
+    const max=value==null?498:Math.max(220,478-width(String(value),size,bold));
+    const rendered=lines(desc,max,size,bold);
+    if(y+Math.min(rendered.length,4)*(size+5)+(kind==='h'?24:0)>781)page();
+    if(bold){bar(y-7);y+=10;}
+    if(value!=null)right(y,String(value),size,bold);
+    for(const part of rendered){
+      if(y>781)page();
+      text(46,y,part,size,bold,kind==='s'?'0.32 0.35 0.38':'0.10 0.13 0.16');y+=size+5;
+    }
+    y+=kind==='s'?6:3;
+  }
+  pages.push(stream);
+  const objs=['','<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Count '+pages.length+' /Kids ['+pages.map((_,i)=>(5+i*2)+' 0 R').join(' ')+'] >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'];
+  for(const body of pages){
+    objs.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /R 3 0 R /B 4 0 R >> >> /Contents '+(objs.length+1)+' 0 R >>');
+    objs.push('<< /Length '+body.length+' >>\nstream\n'+body+'endstream');
+  }
+  let out='%PDF-1.7\n',xref='0000000000 65535 f \n';
+  for(let i=1;i<objs.length;i++){xref+=String(out.length).padStart(10,'0')+' 00000 n \n';out+=i+' 0 obj\n'+objs[i]+'\nendobj\n';}
+  const start=out.length;
+  return out+'xref\n0 '+objs.length+'\n'+xref+'trailer\n<< /Size '+objs.length+' /Root 1 0 R >>\nstartxref\n'+start+'\n%%EOF\n';
+}
+
+const ahArchive=(()=>{
+  let active=false,url='';
+  const admin=()=>window.CURRENT_PROFILE?.rolle==='admin'&&AH_SYNC.phase==='ready';
+  const keep=(key,v)=>/^(password|passwort|api[_-]?key|ah_ocr_key|token|access_token|refresh_token|secret|pin|authorization)$/i.test(key)?undefined:v;
+  const clean=v=>JSON.parse(JSON.stringify(v,keep));
+  function settings(){
+    if(!admin())return '';
+    return `<section id="ah-export" style="background:var(--surface);border:1px solid var(--border);border-radius:8px;margin:0 0 18px;padding:18px">
+      <h2 style="font-size:17px">Datenexport der Garage</h2>
+      <p style="font-size:13px;color:#bbb;margin:10px 0;line-height:1.5">Gemeinsame CRM-Daten und lokale Daten dieses Geräts als ZIP mit JSON, CSV und PDF-Archivkopien. Lokale Daten anderer Geräte sind nicht enthalten. Die Datei enthält vertrauliche Kunden- und Kostendaten. Bitte geschützt aufbewahren.</p>
+      <button type="button" class="btn btn-primary" id="ah-export-go" onclick="ahArchive.start()">ZIP mit PDFs erstellen</button>
+      <p style="margin-top:10px;overflow-wrap:anywhere" id="ah-export-status" role="status"></p>
+      <a id="ah-export-download" hidden style="display:none;color:var(--accent);padding:12px 0;font-weight:600">ZIP herunterladen</a></section>`;
+  }
+  function reset(){
+    if(url)URL.revokeObjectURL(url);url='';active=false;
+    el('ah-export')?.remove();
+  }
+  function device(){
+    const local={};
+    const keys=['ah_garage_settings','firma',MA_KEY,RL_KEY,RL_CNT_KEY,'ah_rl_max','ah_mechaniker','ah_mech_liste',CAP_KEY,EW_KEY,FZ_DETAIL_STORAGE,TEAM_STORAGE,LIEF_KEY];
+    for(const key of new Set([...keys,...ahStorage.keys().filter(k=>/^ah_fzp_\d+$/.test(k))])){
+      const raw=ahStorage.getItem(key);if(!raw)continue;
+      try{local[key]=JSON.parse(raw);}catch{local[key]=raw;}
+    }
+    const {kunden,fahrzeuge,auftraege,rechnungen,ahBillConflicts,...extra}=db;
+    return clean({settings:local,extra,invoices:(rechnungen||[]).filter(r=>!r._rev),conflicts:ahBills.conflicts()});
+  }
+  function csv(rows,fields){
+    const cell=x=>{
+      let s=x==null?'':typeof x==='object'?JSON.stringify(x):String(x);
+      if(typeof x!=='number'&&/^[\s\u0000-\u001f]*[=+@-]/.test(s))s="'"+s;
+      return '"'+s.replace(/"/g,'""')+'"';
+    };
+    return '\ufeff'+[fields,...rows.map(r=>fields.map(k=>r[k]))].map(row=>row.map(cell).join(';')).join('\r\n');
+  }
+  const join=(...arr)=>arr.filter(Boolean).join(' · ');
+  const name=k=>k?.firma||[k?.vorname,k?.nachname].filter(Boolean).join(' ');
+  const car=f=>join(f?.kennzeichen,f?.marke,f?.modell,f?.km?f.km+' km':'');
+  const cash=n=>n==null?'–':'CHF '+chf(n);
+  const stamp=t=>t?new Date(t).toLocaleString('de-CH',{timeZone:'Europe/Zurich'}):'';
+  function items(rows){
+    return (rows||[]).flatMap((p,i)=>[
+      [(i+1)+'. '+(p.beschreibung||p.label||'Ohne Text'),cash(p.zwischensumme??p.amount??(p.preis==null?null:posZwischensumme(p.menge,p.preis,p.rabatt)))],
+      [join((p.menge??p.qty??'–')+' × '+cash(p.preis??p.price),(p.rabatt||p.discount)?(p.rabatt??p.discount)+' % Rabatt':''),null,'s']
+    ]);
+  }
+  function billRows(r,k,f,a){
+    const sub=r.subtotal??r.betrag;
+    return [[join('Rechnungsdatum '+formatDateDE(r.datum||''),r.status==='storniert'?'STORNIERT':r.status)],
+      [name(k)],[join(k?.strasse,[k?.plz,k?.ort].filter(Boolean).join(' '))],[car(f)],
+      [join(a?auftragNr(a):'',r.auftragBeschreibung||a?.beschreibung),null,'s'],
+      ['Positionen exkl. MwSt',null,'h'],...items(r.positionen),
+      ['Zwischentotal',cash(sub),'h'],['MwSt '+(r.mwst??'–')+' %',cash(r.mwstBetrag)],
+      ['Total inkl. MwSt',cash(r.total??(sub==null?null:Number(sub)+Number(r.mwstBetrag||0))),'t'],
+      [r.qrr?'Referenz '+r.qrr:'',null,'s'],[r.snapshot?'Archivkopie ohne Zahlteil.':'Altbeleg ohne vollständigen Originalstand. Ergänzungen aus dem aktuellen CRM sind möglich.',null,'s']];
+  }
+  function jobRows(a,k,f){
+    const lines=ahJobLines(a);
+    return [[join(formatDateDE(a.datum||''),a.ankunft,a.status,a.geloescht?'gelöscht':'')],[name(k)],[car(f)],[a.beschreibung],
+      [join(a.mechanikerName,'Zeit '+mechFormatMs(mechCalcGesamtzeit(a)),a.geplantH?a.geplantH+' h geplant':''),null,'s'],
+      ['Positionen exkl. MwSt',null,'h'],...items(lines.rows.map(p=>({...p,zwischensumme:p.cents/100}))),
+      [lines.missing?'Bekannte Beträge exkl. MwSt':'Total exkl. MwSt',cash(lines.cents/100),'t'],
+      [a.notizen?'Interne Notizen':'',null,'h'],[a.notizen],[a.mechNotizen?'Werkstattbericht':'',null,'h'],[a.mechNotizen],
+      ...(a.maengel||[]).map(m=>['Mangel · '+m.text]),...(a.checkliste||[]).map(c=>[(c.erledigt?'Erledigt':'Offen')+' · '+c.text])];
+  }
+  async function build(all,progress){
+    const zip=ahZip(),manifest={version:1,stand:all.timestamp,garage:all.garage,files:[],notizen:[]};
+    const add=async(path,data)=>{await zip.add(path,data);manifest.files.push(path);};
+    const w=all.workshop.data,byId=rows=>new Map(rows.map(row=>[row.id,row]));
+    const people=byId(w.kunden),cars=byId(w.fahrzeuge),orders=byId(w.auftraege);
+    const bills=all.billing.rows||[],company=FIRMA.name||CURRENT_GARAGE?.name||'Garage';
+    await add('Daten/Autohelfer.json',JSON.stringify(all,null,2));
+    for(const [label,rows,fields] of [
+      ['Kunden',w.kunden,'id firma vorname nachname strasse plz ort email telefon mobile status'],
+      ['Fahrzeuge',w.fahrzeuge,'id kundeId kennzeichen marke modell typ vin km erstzulassung status'],
+      ['Auftraege',w.auftraege,'id kundeId fahrzeugId datum status beschreibung mechanikerName geplantH kmEingang kmAusgang geloescht'],
+      ['Rechnungen',bills,'id auftragId kundeId datum status subtotal mwst mwstBetrag total bezahlt qrr'],
+      ['Zeitbuchungen',all.sessions,'id order_id mechanic_name started_at stopped_at stop_reason voided_at'],
+      ['Kosten',all.costs,'job rate hours material external_cost changed'],
+      ['Freigaben',all.approvals,'job created expires decision answered revoked']
+    ])await add('Tabellen/'+label+'.csv',csv(rows,fields.split(' ')));
+    const progressTotal=w.auftraege.length+bills.length+all.approvals.length+all.device.invoices.length+all.device.conflicts.length;
+    let count=0;
+    const page=async(path,brand,title,ref,body)=>{
+      if(++count%5===1){progress(count+' von '+progressTotal+' PDF-Archivkopien');await new Promise(resolve=>setTimeout(resolve,0));}
+      await add(path+'.pdf',ahArchivePdf(brand,title,ref,body));
+    };
+    for(const a of w.auftraege){
+      const ref=auftragNr(a);
+      await page('Auftraege/'+ref,company,a.status==='offerte'?'Offerte':'Werkstattauftrag',ref,jobRows(a,people.get(a.kundeId),cars.get(a.fahrzeugId)));
+    }
+    for(const [dir,records] of [['Rechnungen',bills],['Geraet/Lokal',all.device.invoices],['Geraet/Konflikte',all.device.conflicts]]){
+      for(const [i,r] of records.entries()){
+        const ref=rechnungNr(r),path=dir+'/'+ref+(dir==='Rechnungen'?'':'-'+(i+1));
+        const a=r.snapshot?.auftrag||orders.get(r.auftragId);
+        const f=r.snapshot?r.snapshot.fahrzeug:cars.get(a?.fahrzeugId);
+        await page(path,r.snapshot?.firma?.name||company,r.status==='storniert'?'Rechnung · storniert':'Rechnung',ref,
+          billRows(r,r.snapshot?.kunde||people.get(r.kundeId),f,a));
+        if(dir==='Rechnungen'&&r.snapshot&&r.status!=='storniert'){
+          const doc=generatePdfRechnung(r.id,r);
+          if(doc)await add('Druckansichten/'+ref+'.html',doc.replace('<head>','<head><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src data:; base-uri \'none\'; form-action \'none\'">'));
+          else manifest.notizen.push('Keine zusätzliche HTML-Druckansicht für '+ref);
+        }
+      }
+    }
+    for(const [i,q] of all.approvals.entries()){
+      const o=q.offer,ref='Anfrage '+(i+1)+' · Auftrag '+q.job;
+      await page('Freigaben/Anfrage-'+(i+1),o.company||company,'Kundenfreigabe',ref,[
+        ['Erstellt '+stamp(q.created)],['Gültig bis '+stamp(q.expires)],['Angebot exkl. MwSt',null,'h'],...items(o.lines),
+        ['Total inkl. MwSt',cash(o.total),'t'],[join(q.decision==='approved'?'Freigegeben':q.decision==='declined'?'Abgelehnt':'Ohne Antwort',stamp(q.answered))],
+        [q.revoked?'Deaktiviert '+stamp(q.revoked):'']]);
+    }
+    await add('Hinweise.txt','Autohelfer · Datenexport '+stamp(all.timestamp)+'\r\n\r\nDie JSON-Datei enthält den gemeinsamen CRM-Stand und Zusatzdaten dieses Geräts einschliesslich eingebetteter Anhänge. Andere Geräte können weitere lokale Daten enthalten. Zugangsschlüssel und aktive Freigabelinks sind ausgeschlossen.\r\nDie Tabellen sind Auszüge für die Weiterverarbeitung. PDF-Dateien sind neu erzeugte Archivkopien ohne Zahlteil. Druckansichten enthalten den gespeicherten Rechnungsstand für aktuelle Belege. Stornos und lokale Belege sind separat gekennzeichnet.\r\nDie Dateien enthalten vertrauliche Daten. Dieses ZIP ist nicht verschlüsselt.\r\n');
+    await zip.add('Verzeichnis.json',JSON.stringify(manifest,null,2));
+    return zip.finish();
+  }
+  async function start(){
+    if(active||!admin()||ahBills.busy)return;
+    const epoch=AH_SYNC.epoch,button=el('ah-export-go'),link=el('ah-export-download'),status=el('ah-export-status');
+    const verify=()=>{if(epoch!==AH_SYNC.epoch||!admin()||!button.isConnected)throw Error('AH_SESSION_CHANGED');};
+    if(!button||!status||!link)return;
+    if(url)URL.revokeObjectURL(url);url='';link.hidden=true;link.style.display='none';link.removeAttribute('href');
+    active=true;button.disabled=true;
+    try{
+      status.textContent='Gemeinsamen Stand laden …';await ahSyncFlush();verify();
+      if(AH_SYNC.outbox.length||AH_SYNC.conflict)throw Error('AH_CONFLICT');
+      const all=await ahSyncRpc('ah_garage_archive');verify();
+      if(!all?.workshop?.data||all.garage!==AH_SYNC.garage||!Array.isArray(all.billing?.rows))throw Error('AH_EXPORT_INCOMPLETE');
+      const content=clean({...all,device:device()});
+      const blob=await build(content,msg=>{verify();status.textContent=msg;});verify();
+      url=URL.createObjectURL(blob);link.href=url;link.download='Autohelfer-'+isoDate(0)+'.zip';
+      link.hidden=false;link.style.display='inline-block';
+      status.textContent=all.workshop.data.auftraege.length+' Aufträge · '+all.billing.rows.length+' zentrale Rechnungen · '+all.approvals.length+' Freigabeanfragen · '+(blob.size/1048576).toFixed(2)+' MB';
+    }catch(e){
+      if(epoch===AH_SYNC.epoch)status.textContent=e.message==='AH_CONFLICT'?'Bitte zuerst den Abgleich abschliessen.':e.message==='AH_ARCHIVE_SIZE'?'Archiv zu gross für ein einzelnes ZIP.':'Export nicht abgeschlossen. Bitte Verbindung und Speicher prüfen und erneut versuchen.';
+    }finally{if(epoch===AH_SYNC.epoch){button.disabled=false;active=false;}}
+  }
+  return {start,settings,reset};
+})();
+
 function appBackup() {
   // Alle localStorage Keys — vollständige Liste
   const keys = [
@@ -21205,9 +21454,9 @@ const PDF_CSS = `
 
 function ahLiveFirma(){return FIRMA;}
 function ahLiveGarage(){return GARAGE;}
-function generatePdfRechnung(rechnungId) {
+function generatePdfRechnung(rechnungId,archiveRecord=null) {
   try {
-    const r = db.rechnungen.find(x => x.id === rechnungId);
+    const r = archiveRecord||db.rechnungen.find(x => x.id === rechnungId);
     if (!r) { showToast('Rechnung #' + rechnungId + ' nicht gefunden.','error'); return; }
     const GARAGE = r.snapshot?.garage || ahLiveGarage();
     const k = r.snapshot?.kunde || db.kunden.find(x=>x.id===r.kundeId);
@@ -21419,6 +21668,7 @@ function generatePdfRechnung(rechnungId) {
       '</body></html>'
     ].join('');
 
+    if(archiveRecord)return fullDoc;
     // In sessionStorage ablegen (kein URI-Limit)
     try { sessionStorage.setItem('ah_print_doc', fullDoc); } catch(e) {}
 
@@ -27101,6 +27351,7 @@ function renderEinstellungen() {
 
   wrap.innerHTML = `
     <div style="max-width:600px">
+      ${ahArchive.settings()}
       <!-- Firmendaten — Basis QR-Rechnung + Mahnwesen -->
       <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;margin-bottom:20px;overflow:hidden">
         <div style="padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px">
@@ -28377,7 +28628,7 @@ async function ahSyncConnect() {
   } catch(error) {AH_SYNC.phase='error';AH_SYNC.error=ahSyncMessage(error);ahSyncShowSetup(AH_SYNC.error);}
 }
 function ahSyncDisconnect(clearData=false) {
-  ahSheet.close();ahApproval.reset();ahCost.reset();
+  ahSheet.close();ahApproval.reset();ahCost.reset();ahArchive.reset();
   const flight=el('ah-preflight');if(flight){flight.hidden=true;flight.ahKey=null;flight.replaceChildren();}
   ahMoneySelection='';ahMoneyHidden=false;
   ahBills.reset();ahStorage.garage=null;ahStorage.legacy=false;

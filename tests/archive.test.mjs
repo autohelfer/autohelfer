@@ -1,0 +1,27 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {workshopDatabase,seedWorkshop,users,garages} from './support/workshop-db.mjs';
+test('Ein Archiv umfasst nur die eigene Garage und enthält keine Zugangsschlüssel',async t=>{
+  const {db,rpc,close}=await workshopDatabase();
+  t.after(close);
+  const a=seedWorkshop(),b=seedWorkshop();
+  b.kunden[0].nachname='Garage B';
+  await rpc('ah_workshop_import',{p_data:a,p_request_id:randomUUID()});
+  await rpc('ah_workshop_import',{p_data:b,p_request_id:randomUUID()},users.other);
+  await rpc('ah_sales_save',{p_key:'a:1',p_rev:0,p_data:{model:'Golf'}});
+  await rpc('ah_cost_sheet',{p_job:1,p_values:{rate:60,material:27,external:0,hours:1.75}});
+  await db.query("insert into ah_approvals.requests(garage,job,actor,digest,basis,offer) values($1,1,$2,sha256('test'),'{}','{}')",[garages.own,users.admin]);
+  const archive=user=>rpc('ah_garage_archive',{},user);
+  await assert.rejects(archive(users.pascal),/AH_ADMIN_REQUIRED/);
+  const result=await archive(users.admin);
+  assert.equal(result.team.length,3);
+  assert.equal(result.workshop.data.auftraege.length,4);
+  assert.equal(result.workshop.data.fahrzeuge.length,4);
+  assert.equal(result.sales['a:1'].data.model,'Golf');
+  assert.equal(result.costs[0].rate,60);
+  assert.equal(result.approvals.length,1);
+  assert.doesNotMatch(JSON.stringify(result),/Garage B|digest/);
+  assert.equal((await archive(users.other)).approvals.length,0);
+  assert.equal((await archive(users.other)).costs.length,0);
+});
