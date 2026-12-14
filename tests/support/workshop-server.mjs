@@ -38,10 +38,11 @@ const server=http.createServer(async(request,response)=>{
       try {
         const data=await database.rpc(name,args,user);
         response.writeHead(200,{'content-type':'application/json'});response.end(JSON.stringify({data,error:null}));
-        if(!['ah_workshop_snapshot','ah_workshop_command_status','ah_invoice_state'].includes(name))for(const target of events)target.write('data: {}\n\n');
+        if(!['ah_workshop_snapshot','ah_workshop_command_status','ah_invoice_state','ah_approval_manage','ah_approval_customer'].includes(name))for(const target of events)target.write('data: {}\n\n');
       } catch(error) {response.writeHead(200,{'content-type':'application/json'});response.end(JSON.stringify({data:null,error:{message:error.message,code:error.code}}));}
       return;
     }
+    if(url.pathname==='/freigabe.html') {response.writeHead(200,{'content-type':'text/html'});response.end(await readFile(new URL('../../freigabe.html',import.meta.url)));return;}
     if(url.pathname==='/'||url.pathname==='/index.html') {response.writeHead(200,{'content-type':'text/html'});response.end(await readFile(new URL('../../index.html',import.meta.url)));return;}
     response.writeHead(404);response.end();
   } catch(error) {response.writeHead(500);response.end(JSON.stringify({error:String(error)}));}

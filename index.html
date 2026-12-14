@@ -4942,6 +4942,31 @@
       #modal-rechnung .pos-table :is(input,select,button) {width:100%; max-width:100%; min-width:0; height:44px; margin:0; font-size:16px}
     }
 
+    #aha-inbox {margin-bottom:14px; border:1px solid var(--border-light); border-radius:8px;background:var(--surface)}
+    #aha-inbox summary {cursor:pointer;color:var(--accent);font-size:14px;font-weight:600;padding:14px}
+    #aha-inbox button {width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;gap:8px;padding:12px 14px;border:0;border-top:1px solid var(--border);color:var(--text);background:none;font-size:14px;overflow-wrap:anywhere}
+    #aha-inbox small {display:block;font-size:12px;color:#bbb;margin-top:3px}
+    #aha-inbox b {text-align:right;font-size:13px}
+    #ah-sheet .ahs-share {width:100%; margin-top:10px}
+    #ah-approval {margin:auto; width:min(530px,100%); max-width:100%; max-height:94dvh; overflow:auto; overscroll-behavior:contain; padding:18px; background:var(--surface); border:1px solid var(--border-light); border-radius:14px; color:var(--text); line-height:1.45; font-size:14px; overflow-wrap:anywhere}
+    #ah-approval::backdrop {background:#000b}
+    #ah-approval header, #ah-approval .aha-line {display:flex; justify-content:space-between; gap:12px; align-items:center}
+    #ah-approval h2 {font-size:18px}
+    #ah-approval .aha-line {margin:6px 0; padding:6px 0; border-bottom:1px solid var(--border-light)}
+    #ah-approval .aha-line b {white-space:nowrap;font-variant-numeric:tabular-nums}
+    #ah-approval small {display:block;color:#bbb; font-size:13px}
+    #ah-approval p, #ah-approval details {margin:12px 0}
+    #ah-approval :is(button,select,input) {font-family:inherit; min-height:44px; border-radius:7px; color:var(--text); background:var(--surface2); border:1px solid var(--border-light); padding:8px 12px}
+    #ah-approval select, #ah-approval input {font-size:16px}
+    #ah-approval :is(button,input) {width:100%; margin:4px 0}
+    #ah-approval :is(button,summary) {cursor:pointer;font-weight:600}
+    #ah-approval button[data-approval=close] {width:auto}
+    #ah-approval button.aha-main {color:#141414;background:var(--accent)}
+    #ah-approval .aha-note {background:var(--accent-dim);border-radius:8px;padding:12px;margin:14px 0}
+    #ah-approval label {display:flex; gap:10px; align-items:center; padding:6px 0}
+    #ah-approval input[type=checkbox] {flex:none;width:22px;height:22px;min-height:0;accent-color:var(--accent)}
+    #ah-approval #aha-err {color:var(--accent)}
+
     #ah-sheet { width:min(920px,100%); margin:auto; max-width:100%; max-height:94dvh; color:var(--text); background:var(--bg); padding:0; border:1px solid var(--border-light); border-radius:14px; overscroll-behavior:contain; overflow:hidden; font-size:14px; }
     #ah-sheet[open] { display:flex; flex-direction:column }
     #ah-sheet::backdrop {background:#000b}
@@ -5499,6 +5524,7 @@
       </div>
       <!-- WERKSTATT JETZT: Details oeffnen ohne Stempelwechsel -->
       <div id="ah-sync-status" hidden role="status" aria-live="polite"></div>
+      <section id="aha-inbox" aria-label="Digitale Freigaben" hidden></section>
       <section id="ah-money" aria-label="Finanzübersicht" hidden></section>
       <section id="dash-werkstatt-wrap" class="wl-wrap" aria-label="Werkstatt jetzt"></section>
       <!-- TERMINKALENDER -->
@@ -6309,6 +6335,7 @@
 </div>
 
 <!-- MODAL: AUFTRAG -->
+<dialog id="ah-approval" aria-label="Digitale Kundenfreigabe"></dialog>
 <dialog id="ah-sheet" aria-labelledby="ahs-title"></dialog>
 <div class="modal-overlay" id="modal-auftrag">
   <div class="modal modal-wide" style="max-width:560px">
@@ -10484,7 +10511,7 @@ function openRechnungFromAuftrag(auftragId) {
     if (input)  input.value  = display;
     if (hidden) hidden.value = String(auftragId);
     if (clear)  clear.style.display = 'block';
-    ahInvoiceSource=ahInvoiceKey(a);
+    ahInvoiceSource=ahInvoiceKey(a);void ahApproval.refresh(a.id);
     // Alle Positionen importieren
     const allePos=ahDraftLines(a);
     if (allePos.length) {
@@ -11468,7 +11495,7 @@ function rAuftragComboboxInit() {
         if (allePos.length) allePos.forEach(addPosition);
         else addPosition();
         el('pos-import-hint').style.display = allePos.length?'block':'none';
-        ahInvoiceSource=ahInvoiceKey(auftrag);ahCheckDraft();
+        ahInvoiceSource=ahInvoiceKey(auftrag);ahCheckDraft();void ahApproval.refresh(auftrag.id);
         // Kunde und Fahrzeug Info anzeigen
         const k = db.kunden.find(x => x.id === auftrag.kundeId);
         const fz = db.fahrzeuge.find(x => x.id === auftrag.fahrzeugId);
@@ -13311,11 +13338,183 @@ function ahApproveJob(a){
   a.freigegebenAt=a.updatedAt=new Date().toISOString();
   saveDb();renderDashHeute();renderDashboard();renderAuftraege();
 }
+// Freigabe und Werkstattstatus bleiben unabhängig. Ausschliesslich die Vorschau wird geteilt.
+const ahApproval=(()=>{
+  let editing=null,history=[],vat=8.1,share='',busy=false,generation=0,readCounter=0;
+  const summary=new Map(),d=()=>el('ah-approval');
+  const when=v=>new Date(v).toLocaleString('de-CH',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Zurich'});
+  const label=r=>({approved:'Vom Kunden freigegeben',declined:'Vom Kunden abgelehnt',open:'Antwort ausstehend',changed:'Auftrag geändert',revoked:'Link widerrufen',expired:'Link abgelaufen'})[r?.state]||'Keine digitale Anfrage';
+  const admin=()=>window.CURRENT_PROFILE?.rolle==='admin'&&AH_SYNC.phase==='ready';
+  const order=id=>db.auftraege.find(a=>a.id===id&&!a.geloescht);
+  const available=a=>a&&a.auftragstyp!=='intern'&&a.kundeId&&a.fahrzeugId&&['offerte','offen','geplant','in_arbeit','fertig','freigegeben','erledigt'].includes(a.status);
+  const basis=a=>Object.fromEntries(['kundeId','fahrzeugId','beschreibung','positionen','material','diverses'].map(k=>[k,a[k]??null]));
+  const rpc=(id,action='read',data={})=>ahSyncRpc('ah_approval_manage',{p_action:action,p_job:id,p_data:data});
+  function preview(a,rate){
+    const items=ahJobLines(a);
+    if(items.missing||items.cents<=0)return null;
+    const net=items.cents/100,tax=roundRp(net*rate/100);
+    const lines=items.rows.map(p=>({label:p.beschreibung.trim(),qty:Number(p.menge),price:Number(p.preis),discount:Number(p.rabatt||0),amount:p.cents/100}));
+    return {company:String(FIRMA.name||CURRENT_GARAGE?.name||'').trim(),lines,net,vat:rate,tax,total:roundRp(net+tax)};
+  }
+  function sheet(a){
+    if(a.auftragstyp==='intern'||!a.kundeId||!a.fahrzeugId)return '';
+    const r=summary.get(a.id);
+    return `<section data-approval-job="${Number(a.id)}"><h3>Kundenfreigabe</h3>
+      <div class="aha-state">${summary.has(a.id)?status(r):'Stand wird geladen …'}</div>
+      <button type="button" class="btn btn-secondary ahs-share" data-sheet="approval">${available(a)?'Freigabe verwalten':'Verlauf ansehen'}</button></section>`;
+  }
+  function status(r){
+    return label(r)+(r?.answered?' · '+when(r.answered):'')+(r&&!r.same?' · Aktueller Auftrag weicht ab':'');
+  }
+  function showStatus(id,r){
+    summary.set(id,r||null);
+    const node=document.querySelector('[data-approval-job="'+id+'"] .aha-state');
+    if(node)node.textContent=status(r);
+    if(Number(val('r-auftrag'))===id&&el('modal-rechnung')?.classList.contains('open'))ahCheckDraft();
+  }
+  async function refresh(id=Number(document.querySelector('[data-approval-job]')?.dataset.approvalJob)){
+    if(!admin()||!id||busy)return;
+    const ticket=++readCounter;
+    try{
+      const rows=await rpc(id);
+      if(ticket!==readCounter||!admin())return;
+      if(summary.get(id)?.state!==rows[0]?.state)void overview();
+      showStatus(id,rows[0]);
+      if(editing===id&&(!ahSyncEqual(history,rows)||!d().querySelector('#aha-content'))){
+        history=rows;if(rows[0]?.state!=='open')share='';draw();
+      }
+      return true;
+    }catch{
+      if(ticket!==readCounter)return;
+      const node=document.querySelector('[data-approval-job="'+id+'"] .aha-state');
+      if(node)node.textContent='Stand nicht verfügbar';
+      if(editing===id)el('aha-err').textContent='Verbindung unterbrochen. Bitte erneut öffnen.';
+    }
+  }
+  function close(){
+    editing=null;history=[];share='';busy=false;generation++;readCounter++;
+    const dlg=d();if(!dlg)return;
+    if(dlg.open)dlg.close();
+    dlg.replaceChildren();dlg.onclick=null;dlg.onchange=null;
+  }
+  function reset(){close();summary.clear();loading++;expanded=false;inbox=[];renderInbox();}
+  function offerView(o){
+    return `<p><strong>${esc(o.company)}</strong><small>Positionen in CHF exkl. MwSt</small></p>`+
+      o.lines.map(p=>`<div class="aha-line"><div>${esc(p.label)}<small>${p.qty} × ${chf(p.price)}${p.discount?' · '+p.discount+' % Rabatt':''}</small></div><b>${chf(p.amount)}</b></div>`).join('')+
+      `<div class="aha-line"><div>Total inkl. ${o.vat} % MwSt<small>Davon MwSt CHF ${chf(o.tax)}</small></div><b>CHF ${chf(o.total)}</b></div>`;
+  }
+  const btn=(id,text,main=false)=>`<button type="button" data-approval="${id}" class="${main?'aha-main':''}">${text}</button>`;
+  function draw(){
+    const a=order(editing);
+    if(!a||!admin())return close();
+    const dlg=d(),r=history[0],o=available(a)&&preview(a,vat);
+    const source=ahSyncCopy(basis(a));
+    const issued=!!share&&r?.state==='open';
+    const records=history.map(item=>`<details><summary>${status(item)} · CHF ${chf(item.offer.total)}</summary>
+      <small>Erstellt ${when(item.created)}${item.revoked?' · Link deaktiviert '+when(item.revoked):''}</small>${offerView(item.offer)}</details>`).join('');
+    const create=o&&o.company?`<p><strong>Kundenvorschau</strong></p>
+      <label>MwSt <select id="aha-vat">${[8.1,2.6,0].map(n=>'<option value="'+n+'" '+(n===vat?'selected':'')+'>'+n+' %</option>').join('')}</select></label>
+      ${offerView(o)}<small>Bitte prüfe die Positionstexte auf interne oder persönliche Angaben. Wer den Link erhält, kann das Angebot ansehen und einmal entscheiden. Der Link gilt sieben Tage.</small>
+      <label><input type="checkbox" id="aha-reviewed">Vorschau geprüft${r?.state==='open'?' · bisherigen Link ersetzen':''}</label>
+      ${btn('create',r?'Neuen Link erstellen':'Link erstellen',true)}`:available(a)?'<p>Bitte Garagenname, Positionstexte, Mengen und Preise ergänzen.</p>':'';
+    dlg.innerHTML=`<header><h2>Kundenfreigabe</h2>${btn('close','Schliessen')}</header>
+      <div id="aha-content">
+      ${r?'<div class="aha-note">'+status(r)+(r.state==='open'?'<small>Gültig bis '+when(r.expires)+'</small>':'')+'</div>':''}
+      ${issued?`<p>Der Link wird nur hier angezeigt. Bitte vor dem Schliessen kopieren und persönlich weitergeben.</p>
+        <input readonly aria-label="Freigabelink" id="aha-link" value="${esc(share)}">${btn('copy','Link kopieren',true)}`:''}
+      ${r?.state==='open'||r?.state==='changed'?btn('revoke','Link widerrufen'):''}
+      ${issued?'':create}
+      <div id="aha-err" role="status"></div>
+      ${records?'<p><strong>Verlauf</strong></p>'+records:''}</div>`;
+    dlg.onchange=e=>{if(e.target.id==='aha-vat'){vat=Number(e.target.value);draw();}};
+    dlg.onclick=async e=>{
+      const b=e.target.closest('[data-approval]');if(!b||busy||!admin())return;
+      const action=b.dataset.approval;
+      if(action==='close'){close();return;}
+      if(action==='copy'){
+        const field=el('aha-link');field.select();
+        try{await navigator.clipboard.writeText(field.value);if(field.isConnected)b.textContent='Kopiert';}
+        catch{if(field.isConnected)el('aha-err').textContent='Link markieren und über das Gerätemenü kopieren.';}
+        return;
+      }
+      const msg=el('aha-err');
+      if(action==='create'&&!el('aha-reviewed')?.checked){msg.textContent='Bitte zuerst die Vorschau bestätigen.';return;}
+      const epoch=generation,job=a.id,approvedBasis=source;
+      msg.textContent='';busy=true;readCounter++;b.disabled=true;
+      try{
+        await ahSyncFlush();
+        if(epoch!==generation)return;
+        if(AH_SYNC.conflict||AH_SYNC.outbox.length||!order(job)||!ahSyncEqual(approvedBasis,basis(order(job))))throw Error('AH_APPROVAL_CHANGED');
+        const token=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('');
+        const data=action==='create'?{company:o.company,vat,token,preview:o,basis:approvedBasis}:{id:r.id};
+        const rows=await rpc(job,action,data);
+        if(epoch!==generation)return;
+        history=rows;share=action==='create'?new URL('freigabe.html#'+token,location.href).href:'';
+        showStatus(job,rows[0]);draw();dlg.scrollTop=0;void overview();
+      }catch(error){
+        if(epoch===generation)msg.textContent=/AH_APPROVAL_CHANGED/.test(error.message)?'Auftrag geändert. Bitte erneut öffnen.':'Keine Bestätigung. Bitte den Verlauf und die Beträge prüfen.';
+      }finally{if(epoch===generation){busy=false;b.disabled=false;}}
+    };
+  }
+  function open(id){
+    if(!admin()||!order(id))return;
+    close();editing=id;vat=8.1;
+    const dlg=d();
+    dlg.innerHTML='<header><h2>Kundenfreigabe</h2>'+btn('close','Schliessen')+'</header><p id="aha-err" role="status">Stand wird geladen …</p>';
+    dlg.onclick=e=>{if(e.target.dataset.approval==='close')close();};
+    dlg.oncancel=e=>{if(busy)e.preventDefault();};
+    dlg.onclose=()=>{if(!dlg.open)close();};
+    dlg.showModal();void refresh(id);
+  }
+  function audit(a,lines,review){
+    const r=summary.get(a.id);if(!r)return;
+    if(r.state==='declined')review.push('Der Kunde hat das letzte Angebot abgelehnt. Bitte Rücksprache halten.');
+    else if(['expired','changed','open'].includes(r.state))review.push('Eine Kundenfreigabe steht aus oder ist nicht mehr gültig.');
+    else if(r.state==='approved'){
+      const items=lines.map(p=>({label:p.beschreibung.trim(),qty:p.menge,price:p.preis,discount:p.rabatt,amount:posZwischensumme(p.menge,p.preis,p.rabatt)}));
+      if(!r.same||r.offer.vat!==Number(val('r-mwst'))||!ahSyncEqual(items,r.offer.lines))
+        review.push('Die Rechnung weicht von der Kundenfreigabe über CHF '+chf(r.offer.total)+' ab.');
+    }
+  }
+  let inbox=[],loading=0;
+  function renderInbox(){
+    const root=el('aha-inbox');
+    if(!root)return;
+    const entries=inbox.filter(item=>available(order(item.job)));
+    root.hidden=!entries.length||!admin();root.replaceChildren();
+    if(root.hidden)return;
+    const open=entries.filter(r=>r.state==='open').length;
+    const yes=entries.filter(r=>r.state==='approved').length;
+    const details=document.createElement('details');
+    details.open=expanded;
+    details.ontoggle=()=>{if(details.isConnected)expanded=details.open;};
+    details.innerHTML=`<summary>Digitale Freigaben · ${open} offen · ${yes} zugesagt · ${entries.length-open-yes} prüfen</summary>`+
+      entries.map(item=>{
+        const a=order(item.job),f=db.fahrzeuge.find(x=>x.id===a.fahrzeugId);
+        return `<button type="button" data-job="${Number(a.id)}"><span>${esc([auftragNr(a),f?.kennzeichen].filter(Boolean).join(' · '))}<small>${label(item)}${item.answered?' · '+when(item.answered):''}</small></span><b>CHF ${chf(item.total)} inkl. MwSt</b></button>`;
+      }).join('');
+    details.onclick=e=>{const job=e.target.closest('[data-job]')?.dataset.job;if(job)ahSheet.open(Number(job));};
+    root.append(details);
+  }
+  let expanded=false;
+  async function overview(){
+    if(!admin())return;
+    const ticket=++loading;
+    try{
+      const rows=await rpc(0,'overview');
+      if(ticket!==loading||!admin())return;
+      if(ahSyncEqual(rows,inbox))return;
+      inbox=rows;renderInbox();
+    }catch{if(ticket===loading){inbox=[];renderInbox();}}
+  }
+  return {sheet,open,close,reset,refresh,audit,overview};
+})();
+
 const ahSheet=(()=>{
   let selected=null,timer=null;
   const root=()=>el('ah-sheet');
   function close(){
-    selected=null;clearInterval(timer);timer=null;
+    ahApproval.close();selected=null;clearInterval(timer);timer=null;
     const d=root();if(!d)return;
     if(d.open)d.close();
     d.replaceChildren();d.onclick=null;
@@ -13323,7 +13522,7 @@ const ahSheet=(()=>{
   function open(id){
     if(CURRENT_PROFILE?.rolle!=='admin'){mechOpenDrawer(id);return;}
     if(AH_SYNC.phase!=='ready')return;
-    selected=Number(id);render();
+    selected=Number(id);render();void ahApproval.refresh(selected);
   }
   function render(){
     if(selected===null)return;
@@ -13360,6 +13559,7 @@ const ahSheet=(()=>{
       </div><div>
         ${card('Positionen · CHF exkl. MwSt',renderRows||'<p>Noch keine Positionen erfasst.</p>')}
         ${r?card('Rechnung',esc(rechnungNr(r))+' · CHF '+chf(r.total)+' inkl. MwSt · '+esc(r.status)):''}
+        ${ahApproval.sheet(a)}
         ${note('Werkstattbericht',a.mechNotizen)}${note('Kontrollen und Mängel',list)}
         ${photos.length?card('Fotos · in der Werkstattansicht vergrössern','<div class="ahs-pics">'+photos.map(src=>'<img alt="Auftragsfoto" loading="lazy" src="'+esc(src)+'">').join('')+'</div>'):''}
       </div></div>
@@ -13376,6 +13576,7 @@ const ahSheet=(()=>{
     d.onclose=()=>{if(!d.open)close();};
     d.onclick=e=>{
       const action=e.target.closest('[data-sheet]')?.dataset.sheet;if(!action)return;
+      if(action==='approval'){ahApproval.open(a.id);return;}
       if(action==='approve'){ahApproveJob(a);render();return;}
       close();
       if(action==='edit')openModal('auftrag',a.id);
@@ -13561,6 +13762,7 @@ function ahAuditInvoice(a,lines,snapshot){
   if(/(pneu|reifen)(montage|ersatz)|montage.*(pneu|reifen)/.test(text)&&!/(entsorg|recycl|altreifen|altpneu)/.test(text))review.push('Reifenmontage erfasst. Wurden Altreifen entsorgt?');
   const notes=norm(a.mechNotizen);
   if(/(verschleiss(sensor|anzeig)|warnkontakt)/.test(notes)&&!/(verschleiss|warnkontakt)/.test(text))review.push('Im Werkstattbericht steht ein Verschleisssensor. Ist er enthalten?');
+  ahApproval.audit(a,lines,review);
   return {stop,review,info};
 }
 function ahCheckDraft(submit=false){
@@ -13901,6 +14103,11 @@ async function saveRechnung(){
   if (!ahCanInvoice(auftrag) || ahInvoiceSource!==ahInvoiceKey(auftrag)) {
     showToast('Auftrag geändert, noch nicht freigegeben oder bereits fakturiert. Bitte neu auswählen.','warning');return;
   }
+  if(!await ahApproval.refresh(auftrag.id)) {
+    showToast('Kundenfreigabe konnte nicht geprüft werden. Bitte erneut versuchen.','warning');return;
+  }
+  if(!el('modal-rechnung')?.classList.contains('open')||Number(val('r-auftrag'))!==auftragId||
+      !ahCanInvoice(auftrag)||ahInvoiceSource!==ahInvoiceKey(auftrag)||ahBills.busy)return;
   if(!val('r-datum') || _positionen.some(p=>!el('prab-'+p._id).validity.valid || p.rabatt<0 || p.rabatt>100)){
     showToast('Bitte Datum und Rabatt (0 bis 100 %) prüfen.','warning');return;
   }
@@ -16020,6 +16227,7 @@ function ahRenderMoney(){
 }
 
 function renderDashboard(){
+  void ahApproval.overview();
   ahRenderMoney();
   renderDashboardWerkstatt();
   renderKalender();
@@ -27904,7 +28112,7 @@ async function ahSyncFinishConnection(snapshot,keepLegacy=false) {
   AH_SYNC.channel=_sb.channel('workshop:'+AH_SYNC.garage+':'+ahSyncTabId())
     .on('postgres_changes',{event:'UPDATE',schema:'public',table:'ah_workshop_revisions',filter:'garage_id=eq.'+AH_SYNC.garage},()=>{void ahSyncRefresh();})
     .subscribe(status=>{if(epoch===AH_SYNC.epoch && status==='SUBSCRIBED')void ahSyncRefresh();});
-  AH_SYNC.poll=setInterval(()=>{if(!document.hidden){void ahSyncRefresh();void ahSyncFlush().catch(()=>{});}},10000);
+  AH_SYNC.poll=setInterval(()=>{if(!document.hidden){void ahApproval.refresh();if(el('page-dashboard')?.classList.contains('active'))void ahApproval.overview();void ahSyncRefresh();void ahSyncFlush().catch(()=>{});}},10000);
   void ahSyncFlush().catch(()=>{});
   renderDashboard();
   ahSales.fromLink();
@@ -27947,7 +28155,7 @@ async function ahSyncConnect() {
   } catch(error) {AH_SYNC.phase='error';AH_SYNC.error=ahSyncMessage(error);ahSyncShowSetup(AH_SYNC.error);}
 }
 function ahSyncDisconnect(clearData=false) {
-  ahSheet.close();
+  ahSheet.close();ahApproval.reset();
   const flight=el('ah-preflight');if(flight){flight.hidden=true;flight.ahKey=null;flight.replaceChildren();}
   ahMoneySelection='';ahMoneyHidden=false;
   ahBills.reset();ahStorage.garage=null;ahStorage.legacy=false;
