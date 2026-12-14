@@ -4991,6 +4991,23 @@
     #ah-profit button b {text-align:right}
     #ah-profit .ahc-missing {color:var(--accent)}
 
+    #ah-message {width:min(540px,100%);max-width:100%;max-height:94dvh;overscroll-behavior:contain;overflow:auto;margin:auto;padding:18px;color:var(--text);background:var(--surface);border:1px solid var(--border-light);border-radius:12px;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+    #ah-message::backdrop {background:#000b}
+    #ah-message h2 {font-size:18px}
+    #ah-message p,#ah-message details {margin:12px 0}
+    #ah-message header {display:flex;align-items:center;justify-content:space-between;gap:8px}
+    #ah-message label {display:grid;gap:5px;margin:10px 0}
+    #ah-message :is(textarea,select,input){width:100%;min-width:0;padding:10px;color:var(--text);background:var(--surface2);border-radius:6px;border:1px solid var(--border-light);min-height:44px;font:inherit;font-size:16px}
+    #ah-message textarea {resize:vertical;min-height:145px}
+    #ah-message small {display:block;color:#bbb;font-size:13px}
+    #ah-message .btn {min-height:44px;justify-content:center;white-space:normal;color:var(--text)}
+    #ah-message .btn-primary {color:#131313}
+    #ah-message .ahx-list {display:grid;gap:8px}
+    #ah-message [role=status],#ah-message .ahx-note {color:var(--accent)}
+    #ah-message .btn[hidden] {display:none!important}
+    #ah-message .ahx-review {display:flex;align-items:center;gap:10px}
+    #ah-message input[type=checkbox] {width:22px;height:22px;min-height:0;flex:none;accent-color:var(--accent)}
+
     #ah-sheet { width:min(920px,100%); margin:auto; max-width:100%; max-height:94dvh; color:var(--text); background:var(--bg); padding:0; border:1px solid var(--border-light); border-radius:14px; overscroll-behavior:contain; overflow:hidden; font-size:14px; }
     #ah-sheet[open] { display:flex; flex-direction:column }
     #ah-sheet::backdrop {background:#000b}
@@ -6368,6 +6385,7 @@
 <!-- MODAL: AUFTRAG -->
 <dialog id="ah-approval" aria-label="Digitale Kundenfreigabe"></dialog>
 <dialog id="ah-cost" aria-label="Interne Kosten"></dialog>
+<dialog id="ah-message" aria-label="Kundennachricht"></dialog>
 <dialog id="ah-sheet" aria-labelledby="ahs-title"></dialog>
 <div class="modal-overlay" id="modal-auftrag">
   <div class="modal modal-wide" style="max-width:560px">
@@ -9885,7 +9903,7 @@ const ahSales = (() => {
       finally {b.disabled=false;}
     }
   });
-  return {allowed:canSell,nav,reset,leave,open,sync,fromLink};
+  return {allowed:canSell,nav,reset,leave,open,sync,fromLink,contact};
 })();
 
 // ============================================================
@@ -13505,7 +13523,7 @@ const ahApproval=(()=>{
       <div id="aha-content">
       ${r?'<div class="aha-note">'+status(r)+(r.state==='open'?'<small>Gültig bis '+when(r.expires)+'</small>':'')+'</div>':''}
       ${issued?`<p>Der Link wird nur hier angezeigt. Bitte vor dem Schliessen kopieren und persönlich weitergeben.</p>
-        <input readonly aria-label="Freigabelink" id="aha-link" value="${esc(share)}">${btn('copy','Link kopieren',true)}`:''}
+        <input readonly aria-label="Freigabelink" id="aha-link" value="${esc(share)}">${btn('copy','Link kopieren',true)}${btn('message','WhatsApp oder E-Mail vorbereiten')}`:''}
       ${r?.state==='open'||r?.state==='changed'?btn('revoke','Link widerrufen'):''}
       ${issued?'':create}
       <div id="aha-err" role="status"></div>
@@ -13515,6 +13533,7 @@ const ahApproval=(()=>{
       const b=e.target.closest('[data-approval]');if(!b||busy||!admin())return;
       const action=b.dataset.approval;
       if(action==='close'){close();return;}
+      if(action==='message'){void ahMessage.open(editing,{share,requestId:r.id});return;}
       if(action==='copy'){
         const field=el('aha-link');field.select();
         try{await navigator.clipboard.writeText(field.value);if(field.isConnected)b.textContent='Kopiert';}
@@ -13732,11 +13751,133 @@ const ahCost=(()=>{
   return {open,close,refresh,render,reset,sheet,calc};
 })();
 
+// Entwürfe werden erst nach Prüfung an die vom Benutzer gewählte App übergeben.
+const ahMessage=(()=>{
+  const root=()=>el('ah-message');
+  let generation=0;
+  const modes={appointment:'Termin bestätigen',ready:'Fahrzeug abholbereit',question:'Rückfrage',approval:'Kundenfreigabe',invoice:'Rechnung'};
+  function close(){
+    generation++;
+    const d=root();if(!d)return;
+    if(d.open)d.close();d.replaceChildren();d.onclick=null;
+  }
+  function source(id,bill){
+    const a=db.auftraege.find(x=>x.id===id&&!x.geloescht&&x.auftragstyp!=='intern');
+    const r=bill?db.rechnungen.find(x=>x.id===bill&&x.status!=='storniert'&&!x.geloescht):null;
+    const k=db.kunden.find(x=>x.id===(bill?r?.kundeId:a?.kundeId)&&!x.geloescht&&x.status!=='inaktiv');
+    if(!k||(!bill&&(!a||a.status==='storniert'))||bill&&(!r||r.auftragId!==id))return null;
+    const f=db.fahrzeuge.find(x=>x.id===a?.fahrzeugId);
+    const name=k.firma||[k.vorname,k.nachname].filter(Boolean).join(' ');
+    const car=[f?.marke,f?.modell].filter(Boolean).join(' ')||'Fahrzeug';
+    const key='a:'+k.id;
+    return {a,r,k,name,car,key,ref:bill?rechnungNr(r):auftragNr(a),dest:ahSales.contact(k),
+      sig:JSON.stringify([k.id,name,car,k.mobile,k.email,r?._rev,a?.datum,a?.ankunft,a?.status,a?.fahrzeugId])};
+  }
+  function address(src,store,ch){
+    const v=src.dest[ch];
+    if(!v||store[src.key]?.data[ch]?.state==='stop'||Object.values(store).some(x=>x.data[ch]?.state==='stop'&&x.data[ch].dest===v))return '';
+    return v;
+  }
+  async function open(id,{bill=null,prefer='wa',share='',requestId=null}={}){
+    if(!ahSales.allowed())return;
+    const src=source(id,bill);
+    if(!src){showToast('Kunde oder Beleg nicht verfügbar. Bitte Zuordnung prüfen.','warning');return;}
+    close();const token=generation,d=root(),alive=()=>token===generation&&ahSales.allowed()&&d.open;
+    d.onclose=()=>{if(!d.open)close();};
+    d.innerHTML=`<header><h2>Nachricht · ${esc(src.ref)}</h2><button type="button" class="btn btn-secondary" id="ahx-close">Schliessen</button></header>
+      <p><strong>${esc(src.name)}</strong> · ${esc(src.car)}</p><div id="ahx-body"></div><p id="ahx-status" role="status">Kontaktdaten werden geprüft …</p>`;
+    el('ahx-close').onclick=close;d.showModal();
+    const status=el('ahx-status');
+    let store;
+    try{store=await ahSyncRpc('ah_sales_read');}catch{if(alive())status.textContent='Keine Bestätigung der Kontaktfreigaben. Bitte erneut öffnen.';return;}
+    if(!alive())return;
+    const profile=store[src.key]?.data||{},log=profile.log||[],du=profile.tone==='du'&&src.k.vorname&&!src.k.firma;
+    const options=bill?['invoice']:share?['approval']:[
+      ...(src.a.datum?['appointment']:[]),...(['fertig','freigegeben','erledigt','fakturiert'].includes(src.a.status)?['ready']:[]),'question'];
+    const channels=[prefer,prefer==='wa'?'mail':'wa'].filter(ch=>address(src,store,ch));
+    const intro=du?'Hallo '+src.k.vorname:src.k.firma?'Guten Tag':'Grüezi '+src.name;
+    const garage=FIRMA.name||GARAGE.name||CURRENT_GARAGE?.name||'';
+    const previous=bill?(src.r.sent_log||[]).map(e=>({ch:e.via==='whatsapp'?'wa':'mail',at:e.at,topic:'Rechnung'})).reverse():log.filter(e=>e.job===id);
+    el('ahx-body').innerHTML=(previous.length?'<details><summary>Bestätigter Versand · '+previous.length+'</summary>'+previous.slice(0,10).map(e=>'<small>'+esc(formatDateDE(e.at.slice(0,10))+' · '+(e.ch==='wa'?'WhatsApp':'E-Mail')+' · '+e.topic)+'</small>').join('')+'</details>':'')+
+      `<label>Empfänger und Kanal<select id="ahx-ch">${channels.map(ch=>'<option value="'+ch+'">'+(ch==='wa'?'WhatsApp · +':'E-Mail · ')+esc(src.dest[ch])+'</option>').join('')}</select></label>
+      <label>Vorlage<select id="ahx-mode">${options.map(key=>'<option value="'+key+'">'+modes[key]+'</option>').join('')}</select></label>
+      <label id="ahx-title">Betreff<input id="ahx-subject" maxlength="130"></label>
+      <label>Entwurf<textarea id="ahx-text" rows="7" maxlength="1500"></textarea></label>
+      ${bill?'<p class="ahx-note">Kein automatischer Anhang. Bitte die Rechnung als PDF aus der Druckansicht sichern und in der App selbst anhängen.</p>':''}
+      <small>Der Text wird an die gewählte App übergeben. Senden und Anhänge prüfst du dort selbst. In Autohelfer wird erst deine Versandbestätigung erfasst.</small>
+      <label class="ahx-review"><input id="ahx-ok" type="checkbox">Empfänger und Nachricht geprüft. Dieser Kontakt zum Auftrag ist vereinbart.</label>
+      <div class="ahx-list"><button class="btn btn-primary" id="ahx-go" type="button">Entwurf öffnen</button>
+      <button class="btn btn-secondary" type="button" hidden id="ahx-done">Als gesendet bestätigen</button></div>`;
+    const mode=el('ahx-mode'),ch=el('ahx-ch'),body=el('ahx-text'),subject=el('ahx-subject'),check=el('ahx-ok'),go=el('ahx-go'),done=el('ahx-done');
+    if(!bill&&!share)mode.value=src.a.datum&&src.a.status==='geplant'?'appointment':['fertig','freigegeben','erledigt'].includes(src.a.status)?'ready':'question';
+    let handed=null;
+    function reset(){
+      status.textContent=channels.length?'':'Keine gültige Kontaktadresse oder beide Kanäle gesperrt. Bitte Kundenprofil prüfen.';
+      done.hidden=true;handed=null;check.checked=false;go.disabled=true;
+      el('ahx-title').style.display=ch.value==='mail'?'grid':'none';
+      go.textContent=ch.value==='mail'?'E-Mail-Entwurf öffnen':'WhatsApp-Entwurf öffnen';
+    }
+    function write(){
+      const when=[src.a?.datum?formatDateDE(src.a.datum):'',src.a?.ankunft?'um '+src.a.ankunft+' Uhr':''].filter(Boolean).join(' ');
+      const messages={
+        appointment:'Gerne bestätigen wir '+(du?'dir':'Ihnen')+' den Werkstatttermin für '+(du?'deinen ':'Ihren ')+src.car+' am '+when+'.',
+        ready:(du?'Dein ':'Ihr ')+src.car+' ist abholbereit. Vielen Dank für '+(du?'deinen':'Ihren')+' Auftrag.',
+        question:'Wir haben eine Rückfrage zum Auftrag für '+(du?'deinen ':'Ihren ')+src.car+'. Wann erreichen wir '+(du?'dich':'Sie')+' am besten?',
+        approval:'Bitte '+(du?'prüfe':'prüfen Sie')+' unser Angebot für '+(du?'deinen ':'Ihren ')+src.car+'. Über diesen persönlichen Link '+(du?'kannst du':'können Sie')+' die Arbeiten freigeben oder ablehnen.\n\n'+share,
+        invoice:'Im Anhang '+(du?'findest du':'finden Sie')+' die Rechnung '+src.ref+' über CHF '+chf(src.r?.total??src.r?.betrag)+'. Vielen Dank für '+(du?'deinen':'Ihren')+' Auftrag.'
+      };
+      subject.value=modes[mode.value]+' · '+src.ref+' · '+garage;
+      body.value=intro+'\n\n'+messages[mode.value]+'\n\nFreundliche Grüsse\n'+garage;
+      reset();
+    }
+    mode.onchange=write;ch.onchange=reset;body.oninput=reset;subject.oninput=reset;
+    check.onchange=()=>{go.disabled=!check.checked||!ch.value||!body.value.trim()||ch.value==='mail'&&!subject.value.trim();if(!check.checked){done.hidden=true;handed=null;}};
+    write();
+    go.onclick=async()=>{
+      if(go.disabled||!check.checked||!alive())return;
+      let popup;
+      const channel=ch.value,dest=src.dest[channel],text=body.value.trim(),title=subject.value.trim(),topic=modes[mode.value];
+      if(mode.value==='appointment'&&!src.a?.datum){status.textContent='Bitte zuerst das Datum eintragen.';return;}
+      go.disabled=true;done.hidden=true;handed=null;
+      try{
+        if(channel==='wa'){popup=window.open('about:blank','_blank');if(!popup)throw Error('popup');popup.opener=null;}
+        await ahSyncRefresh();if(!alive())throw Error('stale');
+        const fresh=await ahSyncRpc('ah_sales_read');
+        if(share){
+          const [r]=await ahSyncRpc('ah_approval_manage',{p_job:id,p_action:'read'});
+          if(r?.id!==requestId||r.state!=='open')throw Error('stale');
+        }
+        if(!alive()||AH_SYNC.error||AH_SYNC.conflict||AH_SYNC.outbox.length||!check.checked||ch.value!==channel||body.value.trim()!==text||subject.value.trim()!==title||
+          source(id,bill)?.sig!==src.sig||address(src,fresh,channel)!==dest||fresh[src.key]?.rev!==store[src.key]?.rev)throw Error('stale');
+        if(channel==='wa')popup.location.replace('https://wa.me/'+dest+'?text='+encodeURIComponent(text));
+        else window.location.href='mailto:'+dest+'?subject='+encodeURIComponent(title)+'&body='+encodeURIComponent(text);
+        handed={ch:channel,topic,job:id};done.hidden=false;
+        status.textContent='Entwurf geöffnet. Nur bestätigen, wenn du selbst gesendet hast.';
+      }catch(err){popup?.close();if(alive())status.textContent=err.message==='popup'?'Bitte Pop-ups für WhatsApp erlauben.':'Daten oder Freigabe verändert. Bitte neu öffnen und prüfen.';}
+      finally{if(alive())go.disabled=!check.checked||!ch.value;}
+    };
+    done.onclick=async()=>{
+      if(!handed||!alive()||done.disabled)return;
+      done.disabled=true;go.disabled=true;
+      const entry={...handed,at:new Date().toISOString()};
+      try{
+        if(bill){
+          if(source(id,bill)?.sig!==src.sig||!await rechnungVersand(bill,entry.ch==='wa'?'whatsapp':'email'))throw Error();
+        }else{
+          await ahSyncRpc('ah_sales_save',{p_key:src.key,p_rev:store[src.key]?.rev||0,p_data:{...profile,log:[entry,...log].slice(0,30)}});
+        }
+        if(alive()){close();showToast('Versand vermerkt.','success');}
+      }catch{if(alive())status.textContent='Eintrag nicht bestätigt. Verlauf prüfen und bei Bedarf neu öffnen.';}
+    };
+  }
+  return {close,open};
+})();
+
 const ahSheet=(()=>{
   let selected=null,timer=null;
   const root=()=>el('ah-sheet');
   function close(){
-    ahCost.close();ahApproval.close();selected=null;clearInterval(timer);timer=null;
+    ahMessage.close();ahCost.close();ahApproval.close();selected=null;clearInterval(timer);timer=null;
     const d=root();if(!d)return;
     if(d.open)d.close();
     d.replaceChildren();d.onclick=null;
@@ -13781,6 +13922,7 @@ const ahSheet=(()=>{
       </div><div>
         ${card('Positionen · CHF exkl. MwSt',renderRows||'<p>Noch keine Positionen erfasst.</p>')}
         ${r?card('Rechnung',esc(rechnungNr(r))+' · CHF '+chf(r.total)+' inkl. MwSt · '+esc(r.status)):''}
+        ${a.kundeId&&a.auftragstyp!=='intern'&&a.status!=='storniert'?card('Kundenkontakt',btn('message','WhatsApp oder E-Mail')):''}
         ${ahApproval.sheet(a)}${ahCost.sheet(a)}
         ${note('Werkstattbericht',a.mechNotizen)}${note('Kontrollen und Mängel',list)}
         ${photos.length?card('Fotos · in der Werkstattansicht vergrössern','<div class="ahs-pics">'+photos.map(src=>'<img alt="Auftragsfoto" loading="lazy" src="'+esc(src)+'">').join('')+'</div>'):''}
@@ -13798,6 +13940,7 @@ const ahSheet=(()=>{
     d.onclose=()=>{if(!d.open)close();};
     d.onclick=e=>{
       const action=e.target.closest('[data-sheet]')?.dataset.sheet;if(!action)return;
+      if(action==='message'){void ahMessage.open(a.id);return;}
       if(action==='cost'){ahCost.open(a.id);return;}
       if(action==='approval'){ahApproval.open(a.id);return;}
       if(action==='approve'){ahApproveJob(a);render();return;}
@@ -14461,40 +14604,12 @@ function rechnungVersand(rId, via) {
     at: new Date().toISOString().slice(0,16),
     by: [CURRENT_PROFILE?.vorname,CURRENT_PROFILE?.nachname].filter(Boolean).join(' ')
   };
-  void ahBills.change([{...r,sent_log:[...(r.sent_log||[]),entry],updatedAt:new Date().toISOString()}]);
+  return ahBills.change([{...r,sent_log:[...(r.sent_log||[]),entry],updatedAt:new Date().toISOString()}]);
 }
 
-// WhatsApp Rechnungslink mit automatischem Text
-function rechnungWaLink(r, k) {
-  const nr    = rechnungNr(r);
-  const tot   = r.total != null ? r.total : ((r.subtotal||r.betrag||0)+(r.mwstBetrag||0));
-  const name  = k ? (k.vorname || k.firma || '') : '';
-  const tel   = k ? (k.mobile || k.telefon || '') : '';
-  const text  = encodeURIComponent(
-    'Hallo ' + name + '\n\n' +
-    'Anbei Ihre Rechnung Nr. ' + nr + ' über CHF ' + chf(tot) + '.\n\n' +
-    'Freundliche Grüsse\n'+GARAGE.name
-  );
-  const url = tel
-    ? 'https://wa.me/' + tel.replace(/\D/g,'') + '?text=' + text
-    : 'https://wa.me/?text=' + text;
-  // Log versand
-  rechnungVersand(r.id, 'whatsapp');
-  window.open(url, '_blank');
-}
-
-// Email Rechnungslink
-function rechnungEmailLink(r, k) {
-  const nr    = rechnungNr(r);
-  const tot   = r.total != null ? r.total : ((r.subtotal||r.betrag||0)+(r.mwstBetrag||0));
-  const email = k ? (k.email || '') : '';
-  const betr  = encodeURIComponent('Rechnung Nr. ' + nr + ' – '+GARAGE.name);
-  const body  = encodeURIComponent(
-    'Guten Tag\n\nAnbei Ihre Rechnung Nr. ' + nr + ' über CHF ' + chf(tot) + '.\n\nFreundliche Grüsse\n'+GARAGE.name
-  );
-  rechnungVersand(r.id, 'email');
-  window.location.href = 'mailto:' + email + '?subject=' + betr + '&body=' + body;
-}
+// Ein Entwurf gilt erst nach Bestätigung des Benutzers als verschickt.
+function rechnungWaLink(r){if(r)void ahMessage.open(r.auftragId,{bill:r.id,prefer:'wa'});}
+function rechnungEmailLink(r){if(r)void ahMessage.open(r.auftragId,{bill:r.id,prefer:'mail'});}
 
 // Versand-Badge HTML für Rechnungsliste
 function rVersandBadge(r) {
