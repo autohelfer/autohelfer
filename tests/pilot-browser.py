@@ -94,6 +94,14 @@ try:
         p.evaluate("showPage('einstellungen')")
         assert p.locator('#ah-pilots').count()==0
         assert p.evaluate("FIRMA.name==='Testgarage' && GARAGE.name===FIRMA.name && !FIRMA.qr_iban && !GARAGE.iban")
+        # Ein Bestätigungslink kann im zweiten Tab eine andere Anmeldung aktivieren.
+        # Erneuerung derselben Anmeldung darf keine Arbeit unterbrechen.
+        p.evaluate("testAuthEvent('TOKEN_REFRESHED',{user:{id:CURRENT_USER.id}})")
+        assert p.evaluate("AH_SYNC.phase==='ready' && !!CURRENT_PROFILE && !!CURRENT_GARAGE")
+        p.evaluate("testAuthEvent('SIGNED_IN',{user:{id:"+json.dumps(fixture['users']['admin'])+"}})")
+        assert p.locator('#login-screen').is_visible(), 'Vorherige Garage ist noch sichtbar'
+        assert p.evaluate("!CURRENT_USER && !CURRENT_PROFILE && !CURRENT_GARAGE && !ahStorage.garage && !AH_SYNC.channel")
+        assert 'Konto' in p.locator('#login-error').inner_text()
         assert not errors,errors
         print('Pilot · Einladung, Widerruf, simulierte Anmeldung, leere Garage im selben Browser und Verwaltungssperre bestanden')
         browser.close()

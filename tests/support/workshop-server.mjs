@@ -22,7 +22,7 @@ if(process.env.AH_TEST_PILOT){
 const sdk=`
 const testProfiles=${JSON.stringify(profiles)};
 window.supabase={createClient:()=>({
-  auth:{getSession:async()=>({data:{session:sessionStorage.getItem('test-user')?{user:{id:sessionStorage.getItem('test-user')}}:null}}),
+  auth:{onAuthStateChange:fn=>{window.testAuthEvent=fn;},getSession:async()=>({data:{session:sessionStorage.getItem('test-user')?{user:{id:sessionStorage.getItem('test-user')}}:null}}),
     signUp:async options=>{window.testSignup=options.email;return {data:{session:null}};},signOut:async()=>{}},
   from:table=>({select(){return this;},eq(){return this;},single:async()=>({data:table==='profile'?testProfiles[sessionStorage.getItem('test-user')]:{id:testProfiles[sessionStorage.getItem('test-user')].garage_id,name:'Testgarage'},error:null})}),
   rpc:async(name,args={})=>{const response=await fetch('/__test/rpc',{method:'POST',headers:{'content-type':'application/json','x-test-user':sessionStorage.getItem('test-user')},body:JSON.stringify({name,args})});const result=await response.json();

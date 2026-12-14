@@ -29426,6 +29426,7 @@ async function ahSyncFinishConnection(snapshot,keepLegacy=false) {
   ahSales.nav();
   ahSyncApply(snapshot);
   await ahSyncReserve();
+  if(connection!==AH_SYNC.epoch)return;
   const old=el('ah-sync-setup');if(old)old.remove();
   const epoch=AH_SYNC.epoch;
   AH_SYNC.channel=_sb.channel('workshop:'+AH_SYNC.garage+':'+ahSyncTabId())
@@ -29467,15 +29468,18 @@ async function ahSyncConnect() {
   AH_SYNC.legacyApp=legacyApp;
   AH_SYNC.importData=ahSyncCapture(legacyApp,legacyPeople);
   try {
-    AH_SYNC.outbox=await ahSyncRead(ahSyncOutboxKey())||[];
+    const queue=await ahSyncRead(ahSyncOutboxKey())||[];
+    if(epoch!==AH_SYNC.epoch)return;
+    AH_SYNC.outbox=queue;
     const snapshot=await ahSyncRpc('ah_workshop_snapshot');
+    if(epoch!==AH_SYNC.epoch)return;
     if (snapshot) await ahSyncFinishConnection(snapshot);
     else if (CURRENT_PROFILE.rolle==='admin') {
       const count=AH_SYNC_KINDS.reduce((n,k)=>n+(AH_SYNC.importData[k]||[]).length,0);
       AH_SYNC.phase='needs_import';
       ahSyncShowSetup(count?'Prüfe einmalig, ob der Bestand dieses Browsers für diese Garage übernommen werden soll.':'Auf diesem Gerät ist kein lokaler Bestand vorhanden. Für die Datenübernahme bitte zuerst auf dem bisher verwendeten Gerät anmelden. Ein leerer gemeinsamer Bestand wird nur auf ausdrückliche Auswahl eingerichtet.',true);
     } else {AH_SYNC.phase='needs_import';ahSyncShowSetup('Die Geschäftsführung muss den gemeinsamen Bestand zuerst einrichten.');}
-  } catch(error) {AH_SYNC.phase='error';AH_SYNC.error=ahSyncMessage(error);ahSyncShowSetup(AH_SYNC.error);}
+  } catch(error) {if(epoch===AH_SYNC.epoch){AH_SYNC.phase='error';AH_SYNC.error=ahSyncMessage(error);ahSyncShowSetup(AH_SYNC.error);}}
 }
 function ahSyncDisconnect(clearData=false) {
   ahSheet.close();ahApproval.reset();ahCost.reset();ahArchive.reset();
@@ -29713,10 +29717,16 @@ var CURRENT_USER    = null;
 var CURRENT_PROFILE = null;
 var CURRENT_GARAGE  = null;
 
-if (typeof _sb.auth.onAuthStateChange==='function') _sb.auth.onAuthStateChange(event=>{
-  if (event==='SIGNED_OUT') {
-    ahSyncDisconnect(true);CURRENT_USER=null;CURRENT_PROFILE=null;CURRENT_GARAGE=null;
-    document.getElementById('login-screen').style.display='flex';
+if (typeof _sb.auth.onAuthStateChange==='function') _sb.auth.onAuthStateChange((event,session)=>{
+  // Ein Bestätigungslink in einem anderen Tab kann die gemeinsame Sitzung wechseln.
+  const changed=!!(CURRENT_USER?.id && session?.user?.id && CURRENT_USER.id!==session.user.id);
+  if (event==='SIGNED_OUT'||changed) {
+    el('login-screen').style.display='flex';
+    CURRENT_USER=null;CURRENT_PROFILE=null;CURRENT_GARAGE=null;
+    el('login-password').value='';loginSetPwVisible(false);
+    el('login-btn').disabled=false;el('login-btn').textContent='Anmelden';
+    ahSyncDisconnect(true);
+    if(changed)showLoginError('In einem anderen Fenster wurde das Konto gewechselt. Bitte prüfe die Adresse und melde dich neu an.');
   }
 });
 
@@ -29771,6 +29781,8 @@ function showLoginError(msg) {
 
 // ── Profil + Garage laden ────────────────────────────────────
 async function loadUserProfile() {
+  const actor=CURRENT_USER;
+  if(!actor)return;
   if(window.ahFreshLogin){location.reload();return;}
   try {
     CURRENT_PROFILE=null;CURRENT_GARAGE=null;
@@ -29779,6 +29791,8 @@ async function loadUserProfile() {
       .eq('id', CURRENT_USER.id)
       .single();
 
+    if(CURRENT_USER!==actor)return;
+    if(profResult.data&&profResult.data.id!==actor.id)throw new Error('AH_SESSION_CHANGED');
     if(!profResult.error&&profResult.data?.id===CURRENT_USER?.id&&profResult.data.garage_id===null&&profResult.data.rolle==='admin'&&profResult.data.aktiv===true){
       el('login-screen').style.display='flex';ahPilot.activate();return;
     }
@@ -29793,7 +29807,9 @@ async function loadUserProfile() {
         .eq('id', CURRENT_PROFILE.garage_id)
         .single();
 
+      if(CURRENT_USER!==actor)return;
       if (!garageResult.error && garageResult.data) {
+        if(String(garageResult.data.id)!==String(CURRENT_PROFILE.garage_id))throw new Error('AH_SESSION_CHANGED');
         CURRENT_GARAGE = garageResult.data;
       }
     }
@@ -29801,6 +29817,7 @@ async function loadUserProfile() {
     await startApp();
 
   } catch(err) {
+    if(CURRENT_USER!==actor)return;
     console.error('loadUserProfile Fehler:', err);
     ahSyncDisconnect(true);
     CURRENT_PROFILE=null;CURRENT_GARAGE=null;
@@ -29813,7 +29830,10 @@ async function loadUserProfile() {
 
 // ── App starten nach Login ───────────────────────────────────
 async function startApp() {
-  if (CURRENT_USER) await ahSyncConnect();
+  const actor=CURRENT_USER;
+  if(!actor)return;
+  await ahSyncConnect();
+  if(CURRENT_USER!==actor||!CURRENT_PROFILE||AH_SYNC.actor!==actor.id)return;
   // Login-Screen ausblenden
   document.getElementById('login-screen').style.display = 'none';
 
