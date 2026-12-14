@@ -5033,6 +5033,22 @@
     #ah-fleet [role=status] {color:var(--accent)}
     #ah-fleet-go,#ah-fleet button {margin-bottom:12px}
     #ah-fleet #ahfl-check {overflow-wrap:anywhere}
+    #ah-sub {width:min(565px,95vw);max-height:92dvh;overflow:auto;padding:18px;margin:auto;background:var(--surface);color:var(--text);border:1px solid var(--border-light);border-radius:12px;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+    #ah-sub::backdrop {background:#070809d9}
+    #ah-sub header,#ah-sub article>div,#ah-sub .ahs-actions {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+    #ah-sub h2 {font-size:18px;margin:0}
+    #ah-sub p,#ah-sub label,#ah-sub details {display:block;margin:12px 0}
+    #ah-sub input,#ah-sub select {box-sizing:border-box;display:block;width:100%;min-width:0;max-width:100%;min-height:44px;padding:9px;font-size:16px;color:white;background:#141416;border:1px solid #54565b;border-radius:6px}
+    #ah-sub summary {cursor:pointer;font-weight:600;min-height:42px;padding:10px 0;color:var(--accent)}
+    #ah-sub article {border-top:1px solid var(--border-light);padding:12px 0}
+    #ah-sub small {display:block;margin:6px 0;color:#bbb}
+    #ah-sub [role=status] {color:var(--accent)}
+    #ah-sub button,#ah-sub-go {white-space:normal;min-height:44px}
+    #ah-sub-go {margin-bottom:16px}
+    #ah-sub [hidden] {display:none}
+    #ah-sub .ahs-totalbox {border:1px solid var(--border-light);border-radius:10px;padding:12px;background:var(--surface);margin:10px 0}
+    #ah-sub .ahs-totalbox div {display:flex;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;font-variant-numeric:tabular-nums;margin-top:6px}
+    #ah-sub .ahs-totalbox b {color:var(--accent);white-space:nowrap}
     #ah-pilot {width:min(470px,95vw);max-height:92dvh;padding:18px;margin:auto;overflow:auto;background:var(--surface);color:var(--text);border:1px solid var(--border-light);border-radius:12px;font-size:14px;line-height:1.5}
     #ah-pilot::backdrop {background:#070809d9}
     #ah-pilot header,#ah-pilot article {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
@@ -6477,6 +6493,7 @@
 <dialog id="ah-message" aria-label="Kundennachricht"></dialog>
 <dialog id="ah-book" aria-label="Terminauswahl"></dialog>
 <dialog id="ah-fleet" aria-label="Kunden und Fahrzeuge importieren"></dialog>
+<dialog id="ah-sub" aria-label="Abos und Zahlungen"></dialog>
 <dialog id="ah-pilot" aria-label="Pilotzugang"></dialog>
 <dialog id="ah-bank" aria-label="Bankabgleich prüfen"></dialog>
 <dialog id="ah-call-form" aria-label="Rückruf erfassen"></dialog>
@@ -21460,6 +21477,8 @@ const ahArchive=(()=>{
       ['Zeitbuchungen',all.sessions,'id order_id mechanic_name started_at stopped_at stop_reason voided_at'],
       ['Kosten',all.costs,'job rate hours material external_cost changed'],
       ['Terminanfragen',all.bookings||[],'job mechanic hours created expires chosen booked revoked'],
+      ['AboKonditionen',(all.subscriptions?.items||[]).flatMap(i=>i.terms.map(t=>({garage:i.name,id:i.id,...t}))),'garage id period state cents'],
+      ['AboBelege',(all.subscriptions?.items||[]).flatMap(i=>i.months.map(m=>({garage:i.name,id:i.id,...m}))),'garage id period cents ref issued paid'],
       ['Bankabgleich',all.bankMatches||[],'bill booked amount recorded fingerprint'],
       ['Rueckrufe',all.callbacks||[],'id created phone caller topic note completed'],
       ['Freigaben',all.approvals,'job created expires decision answered revoked']
@@ -28216,6 +28235,7 @@ function renderEinstellungen() {
     <div style="max-width:600px">
       ${ahArchive.settings()}
       ${ahPilot.settings()}
+      ${ahSub.settings()}
       ${ahFleet.settings()}
       <!-- Firmendaten — Basis QR-Rechnung + Mahnwesen -->
       <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;margin-bottom:20px;overflow:hidden">
@@ -29508,7 +29528,7 @@ function ahSyncDisconnect(clearData=false) {
   GARAGE=loadGarage();FIRMA=loadFirma();
   AH_SYNC.legacyApp=null;AH_SYNC.importData=null;
   db=ahSyncCopy(EMPTY_DB);
-  ahFleet.reset();ahPilot.reset();ahBank.reset();ahCalls.reset();ahDesk.reset();
+  ahSub.reset();ahFleet.reset();ahPilot.reset();ahBank.reset();ahCalls.reset();ahDesk.reset();
   ahSales.reset();
   AH_SYNC.epoch++;
   if (AH_SYNC.channel && typeof _sb!=='undefined') void _sb.removeChannel(AH_SYNC.channel);
@@ -29701,6 +29721,135 @@ const ahFleet=(()=>{
     };
   }
   return {reset,open,settings};
+})();
+
+// Abos bleiben von Werkstattrechnungen, Zugangsrechten und Zahlungsverkehr getrennt.
+const ahSub=(()=>{
+  const dialog=()=>el('ah-sub'),money=c=>'CHF '+chf(c/100);
+  const month=k=>k.slice(5)+'/'+k.slice(0,4);
+  const states={active:'Aktiv',paused:'Pausiert',ended:'Beendet'};
+  const actions={terms:'Vereinbarung speichern',record:'Rechnung zuordnen',paid:'Zahlung erfassen',reopen:'Zahlungsstatus zurücksetzen',unassign:'Zuordnung aufheben'};
+  const describe=t=>states[t.state]+(t.cents?' · '+money(t.cents)+' pro Monat':'');
+  let epoch=0;
+  function reset(){
+    epoch++;
+    const d=dialog();if(d.open)d.close();d.replaceChildren();
+  }
+  function settings(){
+    return ahSales.allowed()?'<button class="btn btn-secondary" type="button" id="ah-sub-go" onclick="ahSub.open()">'+(ahStorage.legacy?'Abos verwalten':'Mein Abo')+'</button>':'';
+  }
+  function open(){
+    if(!ahSales.allowed())return;
+    reset();
+    const d=dialog(),gen=epoch;
+    let busy=false,list,selected;
+    d.innerHTML=`<header><h2>Abos und Zahlungen</h2><button type="button" class="btn btn-secondary">Schliessen</button></header>
+      <p role="status"></p><section></section>`;
+    const body=d.querySelector('section'),notice=d.querySelector('[role=status]');
+    const valid=()=>gen===epoch&&d.open&&ahSales.allowed();
+    d.querySelector('header button').onclick=()=>{if(!busy)reset();};
+    d.oncancel=e=>{if(busy)e.preventDefault();};
+    d.onclose=()=>{if(!d.open)reset();};
+    d.showModal();
+    async function send(action='list',data=null){
+      if(!valid()||busy)return;
+      busy=true;body.replaceChildren();d.scrollTop=0;
+      d.querySelector('header button').disabled=true;
+      notice.textContent=action==='list'?'Wird geladen …':'Wird gespeichert …';
+      try{
+        const reply=await ahSyncRpc('ah_subscriptions',{p_action:action,p_id:selected?.id||null,p_rev:selected?.rev??null,p_data:data});
+        if(!valid())return;
+        list=reply;
+        render(selected?.id);
+        notice.textContent=action==='list'?'':'Gespeichert.';
+      }catch(e){
+        if(!valid())return;
+        notice.textContent=e.message==='AH_SUB_CHANGED'?'Inzwischen hat jemand den Stand geändert. Bitte neu laden.':
+          e.code==='23505'?'Diese Rechnungsnummer ist schon zugeordnet. Bitte prüfen.':
+          e.message==='AH_SUB_LOCKED'?'Für diesen Monat ist bereits eine Rechnung oder eine spätere Vereinbarung erfasst.':
+          'Stand nicht bestätigt. Bitte neu laden und prüfen.';
+        body.innerHTML='<button type="button" class="btn btn-secondary">Neu laden</button>';
+        body.querySelector('button').onclick=()=>void send();
+      }finally{if(valid()){busy=false;d.querySelector('header button').disabled=false;}}
+    }
+    function review(action,data){
+      if(!valid()||busy||!list.operator)return;
+      const summary=[selected.name+' · '+selected.id.slice(0,8),month(data.period),
+        action==='terms'?describe(data):data.ref+' · '+money(data.cents),data.date&&formatDateDE(data.date)].filter(Boolean);
+      notice.textContent='';
+      body.innerHTML=`<p><strong>${actions[action]}?</strong></p><p>${summary.map(esc).join('<br>')}</p>
+        <p>Die Garage sieht den aktualisierten Stand. Es erfolgt kein Versand und keine Abbuchung. Der Zugang bleibt unverändert.</p>
+        <div class="ahs-actions"><button type="button" class="btn btn-secondary">Zurück</button><button type="button" class="btn btn-primary" id="ahs-confirm">Bestätigen</button></div>`;
+      body.querySelector('button').onclick=()=>render(selected.id);
+      el('ahs-confirm').onclick=()=>void send(action,data);
+      d.scrollTop=0;body.querySelector('button').focus();
+    }
+    function overview(items,period){
+      const all=items.flatMap(i=>i.months);
+      const sums=all.reduce((s,m)=>{
+        if(m.period===period){s.running++;s.contracts+=m.cents;}
+        if(!m.ref)s.missing+=m.cents;
+        else if(!m.paid)s.outstanding+=m.cents;
+        return s;
+      },{running:0,contracts:0,missing:0,outstanding:0});
+      return `<div class="ahs-totalbox"><strong>Alle Pilotgaragen</strong>
+        <div><span>Aktive Abos im ${month(period)} · ${sums.running}</span><b>${money(sums.contracts)}</b></div>
+        <div><span>Noch ohne Beleg</span><b>${money(sums.missing)}</b></div>
+        <div><span>Ausstehende Zahlungen</span><b>${money(sums.outstanding)}</b></div></div>`;
+    }
+    function render(id){
+      const {today,items,operator}=list,now=today.slice(0,7);
+      notice.textContent='';d.scrollTop=0;
+      selected=items.find(i=>i.id===id)||items[0];
+      if(!selected){body.textContent=operator?'Noch keine Pilotgarage aktiviert. Unter «Pilotgaragen verwalten» kannst du eine Garage einladen. Hier erscheint sie nach der Einrichtung.':'Kein Abo hinterlegt.';return;}
+      const {months,terms}=selected,latest=terms[0],current=terms.find(t=>t.period<=now);
+      const total=months.reduce((n,m)=>n+(m.ref&&!m.paid?m.cents:0),0);
+      const dates=Array.from({length:13},(_,i)=>new Date(Date.UTC(+now.slice(0,4),+now.slice(5)-1+i,1)).toISOString().slice(0,7))
+        .filter(k=>(!latest||k>=latest.period&&(latest.state!=='ended'||k===latest.period))&&!months.some(m=>m.period===k&&m.ref));
+      body.innerHTML=`${operator?`${overview(items,now)}<label>Aktivierte Garage<select id="ahs-tenant">${items.map(i=>`<option value="${esc(i.id)}" ${i===selected?'selected':''}>${esc(i.name)} · ${esc(i.id.slice(0,8))}</option>`).join('')}</select></label>
+        <small>Hier dokumentierst du bestehende Vereinbarungen und externe Rechnungen. Kein Versand, keine Abbuchung und keine Änderung des Zugangs.</small>`:`<p>${esc(selected.name)}</p>`}
+        <p>${month(now)} · <strong>${current?describe(current):'Kein laufendes Abo'}</strong><br>Offene Rechnungen · ${money(total)}</p>
+        ${terms.length?`<details ${latest.period>now?'open':''}><summary>Vereinbarungen (${terms.length})</summary>
+          ${terms.map(t=>`<p>Ab ${month(t.period)} · ${describe(t)}</p>`).join('')}</details>`:''}
+        ${operator&&dates.length?`<details ${!latest?'open':''}><summary>${latest?'Vereinbarung anpassen':'Vereinbarung erfassen'}</summary>
+          <form id="ahs-plan"><label>Ab Monat<select name="period">${dates.map(k=>`<option value="${k}">${month(k)}</option>`).join('')}</select></label>
+          <label>Status<select name="state">${Object.keys(states).filter(k=>latest||k==='active').map(k=>`<option value="${k}" ${latest?.state===k?'selected':''}>${states[k]}</option>`).join('')}</select></label>
+          <label>Monatspreis in CHF<input name="amount" type="text" autocomplete="off" inputmode="decimal" required pattern="[0-9]{1,6}([.,][0-9]{1,2})?" value="${latest?.cents?chf(latest.cents/100):''}"></label>
+          <button type="submit" class="btn btn-secondary">Vereinbarung prüfen</button></form></details>`:''}
+        ${months.map((m,i)=>`<article data-index="${i}"><div><strong>${month(m.period)} · ${money(m.cents)}</strong>${m.paid?'Bezahlt':m.ref?'Offen':'Ohne Beleg'}</div>
+          ${m.ref?`<small>${esc(m.ref)} vom ${formatDateDE(m.issued)}${m.paid?' · bezahlt am '+formatDateDE(m.paid):''}</small>`:''}
+          ${!operator?'':m.paid?'<button type="button" class="btn btn-secondary" data-action="reopen">Zahlung korrigieren</button>':
+            `<form>${m.ref?'':'<label>Externe Rechnungsnummer<input name="ref" required maxlength="60" autocomplete="off" pattern="[a-zA-Z0-9][a-zA-Z0-9._\\x2f\\x2d]{0,59}" title="Buchstaben, Ziffern, Punkt, Unterstrich, Schrägstrich oder Bindestrich"></label>'}
+            <label>${m.ref?'Zahlungseingang am':'Rechnungsdatum'}<input name="date" type="date" min="${m.issued||m.period+'-01'}" max="${today}" value="${today}" required></label>
+            <div class="ahs-actions"><button class="btn btn-secondary" type="submit">${m.ref?'Als bezahlt erfassen':'Beleg zuordnen'}</button>
+            ${m.ref?'<button type="button" class="btn btn-secondary" data-action="unassign">Zuordnung lösen</button>':''}</div></form>`}</article>`).join('')}`;
+      if(!operator)return;
+      el('ahs-tenant').onchange=e=>render(e.target.value);
+      const form=el('ahs-plan');
+      if(form){
+        const {amount,state,period}=form.elements;
+        state.onchange=()=>{amount.disabled=amount.parentElement.hidden=state.value!=='active';};
+        state.onchange();
+        amount.oninput=()=>amount.setCustomValidity('');
+        form.onsubmit=e=>{
+          e.preventDefault();
+          const cents=amount.disabled?0:Math.round(Number(amount.value.replace(',','.'))*100);
+          if(!amount.disabled&&!(cents>0)){amount.setCustomValidity('Bitte einen Betrag grösser als null eingeben.');amount.reportValidity();return;}
+          review('terms',{period:period.value,state:state.value,cents});
+        };
+      }
+      body.querySelectorAll('article').forEach(a=>{
+        const m=months[a.dataset.index],{period,cents,ref}=m,entry=a.querySelector('form'),button=a.querySelector('[data-action]');
+        if(entry)entry.onsubmit=e=>{
+          e.preventDefault();
+          review(ref?'paid':'record',{period,cents,ref:ref||entry.elements.ref.value.toUpperCase(),date:entry.elements.date.value});
+        };
+        if(button)button.onclick=()=>review(button.dataset.action,{period,cents,ref});
+      });
+    }
+    void send();
+  }
+  return {settings,open,reset};
 })();
 
 const ahPilot=(()=>{
