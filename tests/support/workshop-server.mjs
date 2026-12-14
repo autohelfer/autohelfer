@@ -43,9 +43,16 @@ const server=http.createServer(async(request,response)=>{
     if(url.pathname==='/__test/seed') {response.writeHead(200,{'content-type':'application/json'});response.end(JSON.stringify({data:seedWorkshop(),users}));return;}
     if(url.pathname==='/__test/rpc') {
       const user=request.headers['x-test-user'];
-      if(!profiles[user]) {response.writeHead(401,{'content-type':'application/json'});response.end(JSON.stringify({error:{message:'Login required',code:'42501'}}));return;}
       let body='';for await(const part of request)body+=part;
       const {name,args}=JSON.parse(body);
+      if(process.env.AH_TEST_PILOT&&name==='ah_pilot_check'){
+        const data=await database.db.transaction(async tx=>{
+          await tx.exec('set local role anon');
+          return (await tx.query('select public.ah_pilot_check($1) as ok',[args.p_proof])).rows[0].ok;
+        });
+        response.writeHead(200,{'content-type':'application/json'});response.end(JSON.stringify({data,error:null}));return;
+      }
+      if(!profiles[user]) {response.writeHead(401,{'content-type':'application/json'});response.end(JSON.stringify({error:{message:'Login required',code:'42501'}}));return;}
       try {
         const data=await database.rpc(name,args,user);
         response.writeHead(200,{'content-type':'application/json'});response.end(JSON.stringify({data,error:null}));

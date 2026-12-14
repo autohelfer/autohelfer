@@ -48,7 +48,7 @@ try:
             code=d.locator('textarea').input_value().splitlines()[-1]
             assert len(code)==64
             return code
-        invite()
+        revoked=invite()
         d.locator('[data-revoke]').first.click()
         d.locator('[data-revoke]').first.click()
         d.get_by_text('Widerrufen',exact=True).wait_for()
@@ -62,10 +62,23 @@ try:
         p.locator('#ah-pilot-login').click()
         d.locator('[name=email]').fill('garage@example.test')
         d.locator('[name=password]').fill('NurImLokalenTest13')
-        d.locator('input[type=checkbox]').check()
+        checks=[]
+        p.on('request',lambda r:checks.append(r.post_data_json['args']) if r.url.endswith('/__test/rpc') and r.post_data_json['name']=='ah_pilot_check' else None)
+        for key,address in [(revoked,'garage@example.test'),(code,'other@example.test'),('0'*64,'garage@example.test')]:
+            d.locator('[name=email]').fill(address)
+            d.locator('[name=code]').fill(key)
+            d.locator('button[type=submit]').click()
+            d.get_by_text('Bitte prüfe die eingeladene',exact=False).wait_for()
+            assert not p.evaluate('window.testSignup')
+        assert len(checks)==3 and all(list(x)==['p_proof'] and len(x['p_proof'])==64 for x in checks)
+        assert code not in str(checks) and revoked not in str(checks)
+        assert d.evaluate('e=>e.scrollWidth<=e.clientWidth+1')
+        d.locator('[name=code]').fill(' '+code.upper()+' ')
         d.locator('button[type=submit]').click()
         p.wait_for_function("window.testSignup==='garage@example.test'")
         assert d.locator('form').is_hidden()
+        assert d.locator('[name=code]').input_value()==d.locator('[name=password]').input_value()==''
+        assert code not in p.evaluate('JSON.stringify([localStorage,sessionStorage])')
         p.evaluate("sessionStorage.setItem('test-user',"+json.dumps(fixture['users']['pilot'])+")")
         p.reload()
         d.locator('[name=code]').fill('0'*64)

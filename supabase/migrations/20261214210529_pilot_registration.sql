@@ -2,12 +2,29 @@ begin;
 -- Nur die ursprüngliche Pilotgarage kann Einladungen freigeben. Weder E-Mail-Adresse noch Code im Klartext.
 create table ah_billing.pilots (
  id uuid primary key default gen_random_uuid(), sponsor text not null references ah_billing.books(garage),
- issuer uuid not null, digest bytea unique not null, recipient bytea not null, label text not null check(length(label) between 2 and 100),
+ issuer uuid not null, digest bytea unique not null, recipient bytea not null, proof bytea unique not null, label text not null check(length(label) between 2 and 100),
  created timestamptz not null default now(), expires timestamptz not null default now()+interval '7 days',
  cancelled timestamptz, used timestamptz, owner_id uuid unique, tenant uuid unique references public.garagen(id)
 );
 alter table ah_billing.pilots enable row level security;
 revoke all on table ah_billing.pilots from public,anon,authenticated;
+
+-- Für die Vorprüfung erhält der Browser nur Ja/Nein. Eine Freigabe benötigt
+-- weiterhin die bestätigte Adresse und den Originalcode in pilot_accept.
+create schema ah_registration;
+revoke all on schema ah_registration from public,anon,authenticated;
+grant usage on schema ah_registration to anon,authenticated;
+create function ah_registration.check_invitation(p_proof text) returns boolean
+language plpgsql stable security definer set search_path='' as $$
+begin
+  if p_proof is null or p_proof!~'^[0-9a-f]{64}$' then return false;end if;
+  return exists (select 1 from ah_billing.pilots p where p.proof=decode(p_proof,'hex')
+    and p.used is null and p.cancelled is null and p.expires>statement_timestamp());
+end $$;
+create function public.ah_pilot_check(p_proof text) returns boolean
+language sql stable security invoker set search_path='' as $$select ah_registration.check_invitation(p_proof)$$;
+revoke execute on function ah_registration.check_invitation(text),public.ah_pilot_check(text) from public,anon,authenticated;
+grant execute on function ah_registration.check_invitation(text),public.ah_pilot_check(text) to anon,authenticated;
 
 create function ah_billing.pilot_manage(p_action text,p_data jsonb) returns jsonb
 language plpgsql security definer set search_path='' as $$
@@ -20,8 +37,9 @@ begin
     if coalesce(length(email),0) not between 5 and 254 or email!~'^[^@[:space:]]+@[^@[:space:]]+[.][^@[:space:]]+$'
        or coalesce(length(trim(p_data->>'label')),0) not between 2 and 100 then raise exception 'AH_INVITE_INVALID'; end if;
     code:=replace(gen_random_uuid()::text||gen_random_uuid()::text,'-','');
-    insert into ah_billing.pilots(sponsor,issuer,digest,recipient,label)
-      values(g,auth.uid(),sha256(convert_to(code,'UTF8')),sha256(convert_to(email,'UTF8')),trim(p_data->>'label'));
+    insert into ah_billing.pilots(sponsor,issuer,digest,recipient,proof,label)
+      values(g,auth.uid(),sha256(convert_to(code,'UTF8')),sha256(convert_to(email,'UTF8')),
+        sha256(convert_to(code||':'||email,'UTF8')),trim(p_data->>'label'));
  elsif p_action='revoke' then
     update ah_billing.pilots set cancelled=clock_timestamp()
       where id=(p_data->>'id')::uuid and sponsor=g and used is null and cancelled is null;

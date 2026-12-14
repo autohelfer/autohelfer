@@ -5053,7 +5053,6 @@
     #ah-pilot h2 {font-size:18px}
     #ah-pilot fieldset {border:0;padding:0;min-width:0}
     #ah-pilot p,#ah-pilot label,#ah-pilot form {display:block;margin:12px 0}
-    #ah-pilot label.ahpi-check {display:flex;align-items:center;gap:12px;min-height:44px}
     #ah-pilot [role=status] {color:var(--accent)}
     #ah-pilot small {display:block;color:#bbb}
     #ah-pilot input:not([type=checkbox]),#ah-pilot textarea {display:block;width:100%;font-size:16px;border-radius:6px;color:white;background:#131416;padding:11px;border:1px solid #4b5055}
@@ -29872,7 +29871,7 @@ const ahPilot=(()=>{
           view.form.reset();
           code.innerHTML='<label>Jetzt kopieren und persönlich weitergeben. Der Code wird nur einmal angezeigt.<textarea rows="4" readonly></textarea></label><button type="button" class="btn btn-secondary">Einladung kopieren</button>';
           const area=code.querySelector('textarea');
-          area.value=location.origin+location.pathname+'\n«Pilotzugang einrichten» öffnen. Mit der eingeladenen E-Mail-Adresse registrieren, E-Mail bestätigen und anmelden. Anschliessend den folgenden Code eingeben.\n'+result.code;
+          area.value=location.origin+location.pathname+'\n«Pilotzugang einrichten» öffnen. Mit der eingeladenen E-Mail-Adresse und dem folgenden Code registrieren. E-Mail bestätigen, anmelden und den Code nochmals eingeben. Bitte bewahre ihn bis zur Einrichtung auf.\n'+result.code;
           code.querySelector('button').onclick=async()=>{
             try{await navigator.clipboard.writeText(area.value);view.message.textContent='Kopiert. Es wurde nichts versendet.';}
             catch{area.focus();area.select();view.message.textContent='Bitte markierten Text kopieren.';}
@@ -29887,16 +29886,28 @@ const ahPilot=(()=>{
   }
   function signup(){
     if(CURRENT_USER)return;
-    const view=panel('Pilotzugang einrichten',`<p>Nur für eingeladene Garagen. Bereits angemeldet oder registriert? Fenster schliessen und mit deiner bestätigten E-Mail-Adresse anmelden. Den Code gibst du nach der Anmeldung ein.</p>
+    const view=panel('Pilotzugang einrichten',`<p>Halte deinen Einladungscode bereit. Du brauchst ihn hier und nochmals nach der E-Mail-Bestätigung. Hast du schon ein Konto? Schliesse dieses Fenster und melde dich an.</p>
       <form><fieldset><label>Eingeladene E-Mail-Adresse<input name="email" type="email" autocomplete="email" required maxlength="254" autocapitalize="none"></label>
+      <label>Persönlicher Einladungscode<input name="code" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="84" required></label>
       <label>Neues Passwort · mindestens 12 Zeichen<input name="password" type="password" autocomplete="new-password" minlength="12" required maxlength="128"></label>
-      <label class="ahpi-check"><input type="checkbox" required> Ich habe eine Einladung für diese Adresse.</label>
       <button type="submit" class="btn btn-primary">Bestätigungs-E-Mail anfordern</button></fieldset></form>`);
     view.form.onsubmit=async e=>{
       e.preventDefault();if(working||CURRENT_USER)return;
-      const {email,password}=Object.fromEntries(new FormData(view.form));
-      lock(true);view.message.textContent='Anfrage läuft …';
+      const {email,password,code}=Object.fromEntries(new FormData(view.form));
+      const key=code.trim().toLowerCase();
+      const wrong='Bitte prüfe die eingeladene E-Mail-Adresse und den Code. Die Einladung muss noch gültig sein.';
+      if(!/^[0-9a-f]{64}$/.test(key)){view.message.textContent=wrong;return;}
+      lock(true);view.message.textContent='Einladung wird geprüft …';
+      let started=false;
       try{
+        // Nur die Kombination prüfen. Der Code bleibt bis zur Aktivierung im Formular.
+        const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(key+':'+email.trim().toLowerCase()));
+        const proof=Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('');
+        if(!view.active()||CURRENT_USER)return;
+        const ok=await ahSyncRpc('ah_pilot_check',{p_proof:proof});
+        if(!view.active()||CURRENT_USER)return;
+        if(ok!==true){view.message.textContent=wrong;return;}
+        started=true;view.message.textContent='Bestätigung wird angefordert …';
         const result=await _sb.auth.signUp({email:email.trim(),password,options:{emailRedirectTo:location.origin+location.pathname}});
         if(!view.active())return;
         if(result.error)throw result.error;
@@ -29906,7 +29917,9 @@ const ahPilot=(()=>{
           CURRENT_USER=result.data.session.user;reset();await loadUserProfile();return;
         }
         view.message.textContent='Falls die Adresse neu ist und zugelassen wurde, erhältst du eine Bestätigung. Link öffnen, dann hier anmelden und den Code eingeben. Erhältst du keine E-Mail, kontaktiere die Pilotleitung.';
-      }catch{if(view.active())view.message.textContent='Registrierung nicht bestätigt. Adresse und Passwort prüfen. Falls die E-Mail ausbleibt, muss die Pilotleitung den Mailversand prüfen.';}
+      }catch{
+        if(view.active())view.message.textContent=started?'Registrierung nicht bestätigt. Adresse und Passwort prüfen. Falls die E-Mail ausbleibt, muss die Pilotleitung den Mailversand prüfen.':'Die Einladung konnte nicht geprüft werden. Prüfe die Verbindung und versuche es erneut.';
+      }
       finally{if(view.active())lock(false);}
     };
   }
