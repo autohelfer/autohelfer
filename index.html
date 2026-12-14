@@ -5021,6 +5021,18 @@
     #ah-book input[type=checkbox] {width:22px;height:22px;flex:none;accent-color:var(--accent)}
     #ah-book [role=status] {color:var(--accent)}
 
+    #ah-fleet {width:min(590px,95vw);max-height:90dvh;overflow:auto;margin:auto;padding:16px;line-height:1.45;border:1px solid var(--border-light);border-radius:12px;color:var(--text);background:var(--surface);font-size:14px}
+    #ah-fleet header,#ah-fleet .ahfl-ok {display:flex;align-items:center;justify-content:space-between;gap:12px}
+    #ah-fleet h2 {font-size:18px}
+    #ah-fleet::backdrop {background:#06070ac9}
+    #ah-fleet p,#ah-fleet label {display:block;margin:12px 0}
+    #ah-fleet form {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    #ah-fleet form label {min-width:0;margin:0;display:flex;flex-direction:column;justify-content:space-between;overflow-wrap:anywhere}
+    #ah-fleet input[type=file],#ah-fleet select {width:100%;min-width:0;padding:7px;color:white;background:#141416;border:1px solid #54565b;border-radius:6px;min-height:42px;font-size:16px}
+    #ah-fleet button,#ah-fleet-go {white-space:normal;min-height:44px}
+    #ah-fleet [role=status] {color:var(--accent)}
+    #ah-fleet-go,#ah-fleet button {margin-bottom:12px}
+    #ah-fleet #ahfl-check {overflow-wrap:anywhere}
     #ah-pilot {width:min(470px,95vw);max-height:92dvh;padding:18px;margin:auto;overflow:auto;background:var(--surface);color:var(--text);border:1px solid var(--border-light);border-radius:12px;font-size:14px;line-height:1.5}
     #ah-pilot::backdrop {background:#070809d9}
     #ah-pilot header,#ah-pilot article {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
@@ -6465,6 +6477,7 @@
 <dialog id="ah-cost" aria-label="Interne Kosten"></dialog>
 <dialog id="ah-message" aria-label="Kundennachricht"></dialog>
 <dialog id="ah-book" aria-label="Terminauswahl"></dialog>
+<dialog id="ah-fleet" aria-label="Kunden und Fahrzeuge importieren"></dialog>
 <dialog id="ah-pilot" aria-label="Pilotzugang"></dialog>
 <dialog id="ah-bank" aria-label="Bankabgleich prüfen"></dialog>
 <dialog id="ah-call-form" aria-label="Rückruf erfassen"></dialog>
@@ -9831,19 +9844,19 @@ const ahSales = (() => {
       throw Error('Bitte eine CSV mit Kopfzeile und gleich vielen Feldern pro Zeile wählen.');
     return table;
   }
-  function importedRows([headers,...records],map) {
+  function importedRows([headers,...records],map,fields=columns) {
     if(!map.kid||!map.id||!(map.nachname||map.firma)) throw Error('Kunden- und Fahrzeugnummer sowie Nachname oder Firma zuordnen.');
     const indexes=Object.values(map).filter(Boolean);
     if(new Set(indexes).size!==indexes.length) throw Error('Eine Spalte ist mehrfach zugeordnet.');
     const cars=new Set(),customers=new Map();
     return records.map((line,i)=>{
       const f={}, error=msg=>{throw Error('Datensatz '+(i+1)+' · '+msg);};
-      for(const key of Object.keys(columns)) if(map[key]) {
+      for(const key of Object.keys(fields)) if(map[key]) {
         const v=line[+map[key]-1];
-        if(v.length>160) error(columns[key][0]+' ist zu lang.');
+        if(v.length>160) error(fields[key][0]+' ist zu lang.');
         if(v) f[key]=v;
       }
-      for(const key of ['kid','id']) if(!/^[\w.-]{1,64}$/.test(f[key]||'')) error(columns[key][0]+' fehlt oder ist ungültig.');
+      for(const key of ['kid','id']) if(!/^[\w.-]{1,64}$/.test(f[key]||'')) error(fields[key][0]+' fehlt oder ist ungültig.');
       if(!f.nachname&&!f.firma) error('Name fehlt.');
       if(cars.has(f.id)) error('Fahrzeugnummer doppelt. Eine Zeile pro Fahrzeug verwenden.');
       cars.add(f.id);
@@ -9852,12 +9865,12 @@ const ahSales = (() => {
       customers.set(f.kid,who);
       for(const k of ['mfk','erstzulassung','last']) if(f[k]) {
         if(k==='erstzulassung'&&/^\d{4}$/.test(f[k])) continue;
-        if(!date(f[k])) error(columns[k][0]+' als TT.MM.JJJJ oder JJJJ-MM-TT angeben.');
+        if(!date(f[k])) error(fields[k][0]+' als TT.MM.JJJJ oder JJJJ-MM-TT angeben.');
         f[k]=date(f[k]);
       }
       for(const k of ['km','count','cost','next']) if(f[k]) {
         f[k]=number(f[k]);
-        if(f[k]==null||(['km','count'].includes(k)&&!Number.isInteger(f[k]))) error(columns[k][0]+' prüfen.');
+        if(f[k]==null||(['km','count'].includes(k)&&!Number.isInteger(f[k]))) error(fields[k][0]+' prüfen.');
       }
       return f;
     });
@@ -9987,7 +10000,7 @@ const ahSales = (() => {
       finally {b.disabled=false;}
     }
   });
-  return {allowed:canSell,nav,reset,leave,open,sync,fromLink,contact,csv};
+  return {allowed:canSell,nav,reset,leave,open,sync,fromLink,contact,csv,columns,importedRows};
 })();
 
 // ============================================================
@@ -28199,6 +28212,7 @@ function renderEinstellungen() {
     <div style="max-width:600px">
       ${ahArchive.settings()}
       ${ahPilot.settings()}
+      ${ahFleet.settings()}
       <!-- Firmendaten — Basis QR-Rechnung + Mahnwesen -->
       <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;margin-bottom:20px;overflow:hidden">
         <div style="padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px">
@@ -29486,7 +29500,7 @@ function ahSyncDisconnect(clearData=false) {
   GARAGE=loadGarage();FIRMA=loadFirma();
   AH_SYNC.legacyApp=null;AH_SYNC.importData=null;
   db=ahSyncCopy(EMPTY_DB);
-  ahPilot.reset();ahBank.reset();ahCalls.reset();ahDesk.reset();
+  ahFleet.reset();ahPilot.reset();ahBank.reset();ahCalls.reset();ahDesk.reset();
   ahSales.reset();
   AH_SYNC.epoch++;
   if (AH_SYNC.channel && typeof _sb!=='undefined') void _sb.removeChannel(AH_SYNC.channel);
@@ -29576,6 +29590,104 @@ var _sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 // Aktuell eingeloggter Benutzer + Profil
 // Pilotfreischaltung nur für die in der Einladung angegebene, bestätigte Anmeldung.
+// Erstimport in eine leere Werkstatt. Der unabhängige Verkaufsimport bleibt unverändert.
+const ahFleet=(()=>{
+  const d=()=>el('ah-fleet');
+  const allowed=()=>ahSales.allowed()&&!db.kunden.length&&!db.fahrzeuge.length&&!db.auftraege.length&&!db.rechnungen.length;
+  const clean=h=>String(h||'').normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g,'');
+  let seq=0,writing=false;
+  const more={telefon:['Telefon','telefon','tel','festnetz'],strasse:['Strasse','strasse','adresse','strassehausnummer'],plz:['PLZ','plz','postleitzahl'],
+    kennzeichen:['Kontrollschild','nummernschild','kennzeichen','kontrollschild','schild'],vin:['Fahrgestellnummer','vin','fin','fahrgestellnummer','chassisnummer']};
+  const fields={...Object.fromEntries(Object.entries(ahSales.columns).filter(([k])=>!['count','cost','last','next','mfk'].includes(k))),...more};
+  function reset(){seq++;writing=false;if(d().open)d().close();d().replaceChildren();}
+  function settings(){
+    return allowed()?'<button type="button" class="btn btn-secondary" id="ah-fleet-go" onclick="ahFleet.open()">Kunden und Fahrzeuge importieren</button>':'';
+  }
+  function open(){
+    if(!allowed()){showToast('Erstimport nur bei leerem Bestand möglich.','warning');return;}
+    reset();const epoch=AH_SYNC.epoch,host=d();
+    host.innerHTML=`<header><h2>Erstimport per CSV</h2><button class="btn btn-secondary" type="button">Schliessen</button></header>
+      <p>Eine Zeile pro Fahrzeug. Fahrzeuge mit gleicher Kundennummer werden einem Kunden zugeordnet. Bis 10’000 Zeilen und 5 MB. Keine Rechnungen, Aufträge oder Werbeeinwilligungen.</p>
+      <button class="btn btn-secondary" id="ahfl-sample">Vorlage herunterladen</button>
+      <label>CSV-Datei<input id="ahfl-file" type="file" accept=".csv,.tsv,text/csv"></label>
+      <form id="ahfl-map"></form><div id="ahfl-check"></div><p role="status"></p>`;
+    const file=el('ahfl-file'),form=el('ahfl-map'),check=el('ahfl-check'),message=host.querySelector('[role=status]');
+    host.querySelector('header button').onclick=()=>{if(!writing)host.close();};
+    host.onclose=()=>{if(!host.open)reset();};host.oncancel=e=>{if(writing)e.preventDefault();};
+    host.showModal();
+    el('ahfl-sample').onclick=()=>{
+      const text=Object.values(fields).map(a=>a[0].replace(' *','')).join(';')+'\r\n';
+      const a=document.createElement('a');a.download='Autohelfer_Erstimport.csv';
+      a.href=URL.createObjectURL(new Blob(['\uFEFF'+text],{type:'text/csv;charset=utf-8'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+    };
+    let table;
+    const active=n=>n===seq&&epoch===AH_SYNC.epoch&&file.isConnected&&host.open&&ahSales.allowed();
+    file.onchange=async()=>{
+      const n=++seq;table=null;form.replaceChildren();check.replaceChildren();message.textContent='';
+      const f=file.files[0];if(!f)return;
+      try{
+        if(f.size>5000000)throw Error('Bitte Datei bis 5 MB wählen.');
+        const buffer=await f.arrayBuffer();if(!active(n))return;
+        let s;try{s=new TextDecoder('utf-8',{fatal:true}).decode(buffer);}catch{s=new TextDecoder('windows-1252').decode(buffer);}
+        table=ahSales.csv(s);
+        form.innerHTML=Object.entries(fields).map(([k,[label,...aliases]])=>{
+          const col=table[0].findIndex(h=>aliases.includes(clean(h)));
+          return `<label>${esc(label)}${k==='marke'?' *':''}<select name="${k}"><option value="">Nicht übernehmen</option>${table[0].map((h,i)=>'<option value="'+(i+1)+'" '+(i===col?'selected':'')+'>'+esc(h.slice(0,64))+'</option>').join('')}</select></label>`;
+        }).join('')+'<button type="submit" class="btn btn-secondary">Übernahme prüfen</button>';
+      }catch(e){message.textContent=e.message;}
+    };
+    form.onchange=()=>{check.replaceChildren();message.textContent='';};
+    form.onsubmit=e=>{
+      e.preventDefault();if(!table||writing)return;
+      form.onchange();
+      try{
+        const n=seq,values=Object.fromEntries(new FormData(form));
+        const rows=ahSales.importedRows(table,values,fields);
+        const names=new Map(),vin=new Set();
+        for(const [i,r] of rows.entries()){
+          const fail=what=>{throw Error('Datensatz '+(i+1)+' · '+what);};
+          if(!r.marke)fail('Marke fehlt.');
+          if(r.km!=null&&r.km>99999999)fail('Kilometer prüfen.');
+          if(r.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r.email))fail('E-Mail-Adresse prüfen.');
+          if(r.vin){
+            r.vin=r.vin.toUpperCase().replace(/\s/g,'');
+            if(!/^[A-HJ-NPR-Z0-9]{17}$/.test(r.vin)||vin.has(r.vin))fail('Ungültige oder doppelte Fahrgestellnummer.');
+            vin.add(r.vin);
+          }
+          const key=JSON.stringify([r.strasse,r.plz,r.ort,r.telefon]);
+          if(names.has(r.kid)&&names.get(r.kid)!==key)fail('Adresse oder Telefon weicht bei derselben Kundennummer ab.');
+          names.set(r.kid,key);
+        }
+        check.innerHTML=`<strong>${names.size} Kunden · ${rows.length} Fahrzeuge</strong><p>Vorschau der ersten ${Math.min(8,rows.length)} Fahrzeuge</p>
+          ${rows.slice(0,8).map(x=>'<div>'+esc([x.kid,x.firma||x.nachname,x.kennzeichen,x.marke,x.modell].filter(Boolean).join(' · '))+'</div>').join('')}
+          <label class="ahfl-ok"><input type="checkbox"> Zuordnung und Anzahl geprüft. Gesamten Bestand in diese leere Garage übernehmen.</label>
+          <button class="btn btn-primary" type="button" disabled>${rows.length} Fahrzeuge mit Kunden importieren</button>`;
+        const ok=check.querySelector('input'),send=check.querySelector('button'),request=ahSyncUuid();
+        ok.onchange=()=>{send.disabled=!ok.checked;};
+        send.onclick=async()=>{
+          if(writing||!ok.checked||!active(n)||!send.isConnected)return;
+          writing=true;host.querySelectorAll('input,select,button').forEach(x=>x.disabled=true);
+          message.textContent='Bestand wird geprüft …';
+          try{
+            await ahSyncFlush();await ahSyncRefresh();await ahBills.refresh();
+            if(!active(n)||!allowed()||ahBills.busy||ahBills.pending()||ahBills.revision<0||AH_SYNC.error||AH_SYNC.outbox.length||AH_SYNC.conflict)throw Error();
+            const snap=await ahSyncRpc('ah_fleet_import',{p_rows:rows,p_request:request});
+            if(!active(n))return;
+            ahSyncApply(snap);
+            if(db.fahrzeuge.length!==rows.length||db.kunden.length!==names.size)throw Error();
+            reset();el('ah-fleet-go')?.remove();
+            showPage('kunden');showToast(names.size+' Kunden und '+rows.length+' Fahrzeuge übernommen.','success');
+          }catch{
+            if(active(n)){writing=false;message.textContent='Import nicht bestätigt. Bitte schliessen und Bestand prüfen. Vorhandene Daten werden nie ersetzt.';host.querySelector('header button').disabled=false;}
+          }
+        };
+        check.scrollIntoView({block:'nearest'});
+      }catch(error){message.textContent=error.message;}
+    };
+  }
+  return {reset,open,settings};
+})();
+
 const ahPilot=(()=>{
   const dialog=()=>el('ah-pilot'),manager=()=>ahSales.allowed()&&ahStorage.legacy;
   let generation=0,working=false;

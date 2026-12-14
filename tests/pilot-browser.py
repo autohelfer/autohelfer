@@ -81,8 +81,34 @@ try:
         p.evaluate("showPage('einstellungen')")
         assert p.locator('#ah-pilots').count()==0
         assert p.evaluate("FIRMA.name==='Testgarage' && GARAGE.name===FIRMA.name && !FIRMA.qr_iban && !GARAGE.iban")
+        p.locator('#ah-fleet-go').click()
+        fleet=p.locator('#ah-fleet')
+        with p.expect_download() as event:fleet.locator('#ahfl-sample').click()
+        assert 'Kundennummer' in event.value.path().read_text(encoding='utf-8-sig')
+        def load(rows):
+            csv='Kundennummer;Fahrzeugnummer;Nachname;Marke;Kennzeichen;VIN;Kilometer;Ort;Firma;EMail\n'+rows
+            fleet.locator('#ahfl-file').set_input_files({'name':'kunden.csv','mimeType':'text/csv','buffer':csv.encode('cp1252')})
+            fleet.locator('select[name=marke]').wait_for()
+            fleet.locator('[type=submit]').click()
+        row='001;11;Müller;Renault;BL123;AAA00000000001234;85000;Rüttenen;;m@example.test\n'
+        load(row+row.replace(';11;',';12;'))
+        assert 'doppelte Fahrgestellnummer' in fleet.inner_text(),fleet.inner_text()
+        assert not p.evaluate('db.kunden.length')
+        load(row+row.replace('01234','02345').replace('BL123','BL1001').replace(';11;',';12;')+'002;03;;VW;BS123;;;Basel;Test AG;info@example.test')
+        assert '2 Kunden · 3 Fahrzeuge' in fleet.inner_text(),fleet.inner_text()
+        assert fleet.evaluate("e=>e.scrollWidth<=e.clientWidth+1")
+        check=fleet.locator('#ahfl-check')
+        assert check.locator('button').is_disabled()
+        check.locator('input').check()
+        check.locator('button').click()
+        fleet.wait_for(state='hidden')
+        assert p.evaluate('db.kunden.length===2 && db.fahrzeuge.length===3 && db.kunden[0].nachname==="Müller" && db.kunden[0].importNr==="001"')
+        assert p.evaluate("db.fahrzeuge[1].kundeId===db.kunden[0].id && db.fahrzeuge[2].kundeId===db.kunden[1].id")
+        p.evaluate("showPage('fahrzeuge');showPage('einstellungen')")
+        assert not p.locator('#ah-fleet-go').count()
+        assert p.evaluate("(async()=> (await ahSyncRpc('ah_workshop_snapshot')).data.fahrzeuge.length===3)()")
         assert not errors,errors
-        print('Pilot · Einladung, Widerruf, simulierte Anmeldung, leere Garage im selben Browser und Verwaltungssperre bestanden')
+        print('Pilot · Einladung, Widerruf, simulierte Anmeldung, leere Garage im selben Browser und Kundenimport bestanden')
         browser.close()
 finally:
     server.terminate()
