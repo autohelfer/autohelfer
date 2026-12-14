@@ -5021,6 +5021,23 @@
     #ah-book input[type=checkbox] {width:22px;height:22px;flex:none;accent-color:var(--accent)}
     #ah-book [role=status] {color:var(--accent)}
 
+    #ah-parts {width:min(620px,100%);max-width:100%;max-height:94dvh;overflow:auto;overscroll-behavior:contain;margin:auto;padding:18px;background:var(--surface);color:var(--text);border-radius:12px;border:1px solid var(--border-light);line-height:1.45;font-size:14px}
+    #ah-parts :is(button,a) {min-height:44px;white-space:normal;justify-content:center}
+    #ah-parts .btn-secondary {color:var(--text)}
+    #ah-parts header {display:flex;align-items:center;justify-content:space-between;gap:8px}
+    #ah-parts h2 {font-size:18px}
+    #ah-parts :is(input,select):not([type=checkbox]) {width:100%;min-width:0;background:var(--surface2);color:var(--text);border:1px solid var(--border-light);padding:10px;border-radius:6px;font-size:16px;min-height:44px}
+    #ah-parts label {display:block;margin:9px 0}
+    #ah-parts .ahp-entry {display:flex;gap:10px;align-items:center;padding:9px 0;margin:0;border-bottom:1px solid var(--border)}
+    #ah-parts input[type=checkbox] {flex:none;min-width:22px;height:22px;accent-color:var(--accent)}
+    #ah-parts .ahp-rows {max-height:32dvh;overflow:auto;overflow-wrap:anywhere}
+    #ah-parts .ahp-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    #ah-parts small {display:block;font-size:13px;color:#bbb}
+    #ah-parts p {margin:10px 0}
+    #ah-parts a,#ah-parts [role=status] {color:var(--accent)}
+    #ah-parts .btn[hidden] {display:none}
+    #ah-parts::backdrop {background:#000b}
+
     #ah-sheet { width:min(920px,100%); margin:auto; max-width:100%; max-height:94dvh; color:var(--text); background:var(--bg); padding:0; border:1px solid var(--border-light); border-radius:14px; overscroll-behavior:contain; overflow:hidden; font-size:14px; }
     #ah-sheet[open] { display:flex; flex-direction:column }
     #ah-sheet::backdrop {background:#000b}
@@ -6400,6 +6417,7 @@
 <dialog id="ah-cost" aria-label="Interne Kosten"></dialog>
 <dialog id="ah-message" aria-label="Kundennachricht"></dialog>
 <dialog id="ah-book" aria-label="Terminauswahl"></dialog>
+<dialog id="ah-parts" aria-label="Ersatzteile importieren"></dialog>
 <dialog id="ah-sheet" aria-labelledby="ahs-title"></dialog>
 <div class="modal-overlay" id="modal-auftrag">
   <div class="modal modal-wide" style="max-width:560px">
@@ -8768,7 +8786,7 @@ function mfsBstToggleModal(matId) {
   var current = p.bestellStatus || 'offen';
   p.bestellStatus = BSTATUS_NEXT[current] || 'offen';
   // Badge direkt updaten ohne full re-render
-  var btn = document.querySelector('[data-matidx].amat-bst-badge[onclick*="' + matId + '"]');
+  var btn = document.querySelector('[data-amat-id="' + matId + '"] .amat-bst-badge');
   var opt = BSTATUS_OPTS.find(function(o){ return o.val === p.bestellStatus; });
   if (btn && opt) {
     btn.className = 'amat-bst-badge bst-' + p.bestellStatus;
@@ -9917,7 +9935,7 @@ const ahSales = (() => {
       finally {b.disabled=false;}
     }
   });
-  return {allowed:canSell,nav,reset,leave,open,sync,fromLink,contact};
+  return {allowed:canSell,nav,reset,leave,open,sync,fromLink,contact,csv};
 })();
 
 // ============================================================
@@ -12448,6 +12466,7 @@ function addAmat(p = {}) {
     typ: 'material',
     beschreibung:  p.beschreibung  || '',
     artNr:         p.artNr         || '',
+    lieferant:     p.lieferant     || '',
     menge:         parseFloat(p.menge  != null ? p.menge  : 1),
     preis:         parseFloat(p.preis  != null ? p.preis  : 0),
     rabatt:        p.rabatt        || 0,
@@ -12468,7 +12487,7 @@ function syncAmat(id) {
   p.artNr         = el('amart-'    + id)?.value || '';
   p.menge         = parseFloat(el('ammenge-'  + id)?.value) || 1;
   p.preis         = parseFloat(el('ampreis-'  + id)?.value) || 0;
-  p.bestellStatus = el('ambst-'    + id)?.value || 'offen';
+  p.bestellStatus = p.bestellStatus || 'offen';
 }
 
 // Bestellstatus-Optionen
@@ -13272,6 +13291,7 @@ function validatePositionen(posArr, context){
 })();
 
 function saveAuftrag(){
+  const editId=_editId.auftrag, isEdit=editId!=null;
   if(!validateFields([{id:'a-kunde',check:v=>!!v&&v!='',msg:'Bitte Kunden w\u00e4hlen'}]))return;
   _apos.forEach(p=>syncApos(p._id));
   if(_apos.length&&!validatePositionen(_apos,'auftrag')){
@@ -13283,9 +13303,10 @@ function saveAuftrag(){
   const kosten=positionen.reduce((s,p)=>s+p.zwischensumme,0);
   const _erWagen=el('a-ersatzwagen'); const _reHotel=el('a-reifenhotel'); const _warteK=el('a-wartekunde');
   // Beschreibung automatisch aus Positionen zusammenstellen
+  _amat.forEach(p=>syncAmat(p._id));
   const _matArr = _amat
     .filter(p => p.beschreibung && p.beschreibung.trim())
-    .map(p => ({ typ: 'material', beschreibung: p.beschreibung, menge: p.menge, preis: p.preis, zwischensumme: posZwischensumme(p.menge, p.preis, p.rabatt||0), rabatt: p.rabatt||0 }));
+    .map(p => ({ typ: 'material', artNr:p.artNr||'', lieferant:p.lieferant||'', bestellStatus:p.bestellStatus||'offen', beschreibung: p.beschreibung, menge: p.menge, preis: p.preis, zwischensumme: posZwischensumme(p.menge, p.preis, p.rabatt||0), rabatt: p.rabatt||0 }));
   const _divArr = _adiv
     .filter(p => p.beschreibung && p.beschreibung.trim())
     .map(p => ({ typ: 'diverses', beschreibung: p.beschreibung, menge: p.menge, preis: p.preis, zwischensumme: posZwischensumme(p.menge, p.preis, 0) }));
@@ -14012,11 +14033,135 @@ const ahBooking=(()=>{
   return {sheet,open,close,options};
 })();
 
+// Es wird keine Bestellung ausgelöst. Einkaufskonditionen gehören nicht in den Kundenauftrag.
+const ahParts=(()=>{
+  const dialog=()=>el('ah-parts');
+  const norm=s=>String(s??'').toLowerCase().replace(/[^a-z0-9]/g,'');
+  const item=s=>String(s??'').trim().toUpperCase().replace(/\s/g,'');
+  const allowed=a=>a&&!a.geloescht&&!['storniert','fakturiert','freigegeben','erledigt','fertig'].includes(a.status);
+  const cols=[['artNr','Artikelnummer',['artnr','artikelnr','artikelnummer','artno','teilecode','sku','partnumber']],
+    ['beschreibung','Bezeichnung',['beschreibung','bezeichnung','text','artikelbezeichnung','artikeltext','description']],
+    ['menge','Menge',['menge','anzahl','qty','quantity','stck']],
+    ['preis','Verkaufspreis exkl. MwSt',['vk','vknetto','verkaufspreis','verkaufspreisnetto','verkaufspreisexklmwst','nettosaleprice']]];
+  function number(x){
+    const s=String(x||'').replace(/CHF|[\s’']/gi,'').replace(',','.');
+    return /^\d{1,7}(?:\.\d{1,2})?$/.test(s)?Number(s):NaN;
+  }
+  function download(name,body){
+    const csv=v=>{
+      let s=String(v??'');if(/^[\s\u0000-\u001f]*[=+@-]/.test(s))s="'"+s;
+      return '"'+s.replace(/"/g,'""')+'"';
+    };
+    const data='\ufeff'+body.map(r=>r.map(csv).join(';')).join('\r\n');
+    const href=URL.createObjectURL(new Blob([data],{type:'text/csv;charset=utf-8;'}));
+    const a=document.createElement('a');a.download=name;a.href=href;a.click();setTimeout(()=>URL.revokeObjectURL(href),30000);
+  }
+  function close(){
+    const d=dialog();if(!d)return;
+    if(d.open)d.close();d.replaceChildren();
+  }
+  function open(id){
+    const job=()=>db.auftraege.find(x=>x.id===id);
+    const a=job();if(!allowed(a)||!ahSales.allowed())return;
+    close();const d=dialog(),epoch=AH_SYNC.epoch;
+    const before=ahSyncCopy(a.material||[]),base=JSON.stringify([a.kundeId,a.fahrzeugId,before]);
+    const openLines=before.filter(p=>(!p.bestellStatus||p.bestellStatus==='offen')&&p.artNr&&Number(p.menge)>0);
+    d.innerHTML=`<header><h2>Ersatzteile · ${esc(auftragNr(a))}</h2><button type="button" id="ahp-close" class="btn btn-secondary">Schliessen</button></header>
+      <p>${openLines.length} offene Artikel mit Nummer. Die Bestellliste enthält nur Artikelnummer, Stückzahl und Lieferant. Sie löst keine Bestellung aus.</p>
+      <button type="button" class="btn btn-secondary" id="ahp-download" ${openLines.length?'':'disabled'}>Bestellliste herunterladen</button>
+      <button type="button" class="btn btn-secondary" id="ahp-example">CSV-Vorlage</button>
+      <label>Lieferant<input type="text" id="ahp-name" maxlength="100" autocomplete="off"></label>
+      <label>Teileliste importieren<input type="file" accept=".csv,.tsv,text/csv" id="ahp-file"></label>
+      <small>CSV mit Spaltenüberschriften. Preis pro Stück in CHF exkl. MwSt. Einkaufspreise bitte separat in der Kalkulation erfassen.</small>
+      <div id="ahp-map" class="ahp-grid"></div><div id="ahp-preview"></div><p role="status"></p>`;
+    d.onclose=()=>{if(!d.open)close();};d.showModal();
+    const file=el('ahp-file'),map=el('ahp-map'),preview=el('ahp-preview'),name=el('ahp-name'),msg=d.querySelector('[role=status]');
+    const same=()=>file.isConnected&&epoch===AH_SYNC.epoch&&ahSales.allowed();
+    const unchanged=()=>same()&&allowed(job())&&base===JSON.stringify([job().kundeId,job().fahrzeugId,job().material||[]]);
+    el('ahp-close').onclick=close;
+    el('ahp-download').onclick=()=>{
+      if(!unchanged()){msg.textContent='Auftrag geändert. Bitte erneut öffnen.';return;}
+      download('Bestellliste-'+auftragNr(a)+'.csv',[['Artikelnummer','Menge','Lieferant'],...openLines.map(p=>[p.artNr,p.menge,p.lieferant||''])]);
+    };
+    el('ahp-example').onclick=()=>download('Teile-Vorlage.csv',[cols.map(x=>x[1])]);
+    let table=[],generation=0;
+    file.onchange=async()=>{
+      const seq=++generation;map.replaceChildren();preview.replaceChildren();msg.textContent='';
+      const f=file.files[0];if(!f)return;
+      try{
+        if(f.size>12*1024*1024)throw Error('Datei grösser als 12 MB. Bitte einen Auszug verwenden.');
+        const raw=await f.arrayBuffer();if(!same()||seq!==generation)return;
+        let text;try{text=new TextDecoder('utf-8',{fatal:true}).decode(raw);}catch{text=new TextDecoder('windows-1252').decode(raw);}
+        table=ahSales.csv(text);
+        const head=table[0];
+        map.innerHTML=cols.map(([key,label,aliases])=>{
+          const idx=head.findIndex(h=>aliases.includes(norm(h)));
+          return `<label>${label}<select data-part="${key}"><option value="">Spalte wählen</option>${head.map((h,i)=>'<option value="'+i+'" '+(i===idx?'selected':'')+'>'+esc(h)+'</option>').join('')}</select></label>`;
+        }).join('');
+        draw();
+      }catch(e){msg.textContent=e.message;}
+    };
+    map.onchange=draw;
+    name.oninput=()=>{if(el('ahp-ok'))el('ahp-ok').checked=false;};
+    function draw(){
+      preview.replaceChildren();
+      const indexes=[...map.querySelectorAll('select')].map(e=>e.value);
+      if(indexes.includes('')||new Set(indexes).size!==4){msg.textContent='Bitte vier verschiedene Spalten zuordnen.';return;}
+      if(/^(ek|einkauf|beschaffung|kosten)|brutto|inkl.*mwst/.test(norm(table[0][indexes[3]]))){msg.textContent='Einkaufs- oder Bruttopreis erkannt. Bitte den Netto-Verkaufspreis wählen.';return;}
+      const seen=new Set(before.map(p=>item(p.artNr)));let invalid=0,duplicates=0;
+      const rows=[];
+      for(const row of table.slice(1)){
+        const [artNr,beschreibung,qty,price]=indexes.map(i=>row[i]);
+        const menge=number(qty),preis=number(price);
+        if(!artNr||artNr.length>100||!beschreibung||beschreibung.length>600||!(menge>0&&preis>0)){invalid++;continue;}
+        if(seen.has(item(artNr))){duplicates++;continue;}
+        seen.add(item(artNr));rows.push({typ:'material',artNr,beschreibung,menge,preis,rabatt:0,bestellStatus:'offen',zwischensumme:posZwischensumme(menge,preis,0)});
+      }
+      msg.textContent=rows.length+' verwendbar · '+duplicates+' doppelt · '+invalid+' unvollständig oder ungültig. Doppelte Artikel werden übersprungen.';
+      if(!rows.length)return;
+      preview.innerHTML=`<label>Artikel suchen<input type="search" id="ahp-search" placeholder="Nummer oder Bezeichnung"></label><div class="ahp-rows"></div>
+        <p id="ahp-total"></p><label class="ahp-entry"><input type="checkbox" id="ahp-ok">Lieferant, Mengen und Netto-Verkaufspreise geprüft</label>
+        <button type="button" id="ahp-add" class="btn btn-primary">Auswahl zum Auftrag hinzufügen</button>`;
+      const selected=new Set(),list=preview.querySelector('.ahp-rows'),ok=el('ahp-ok');
+      function show(){
+        const q=norm(el('ahp-search').value);let view='',count=0;
+        for(const [i,p] of rows.entries()){
+          if(!norm(p.artNr+' '+p.beschreibung).includes(q))continue;
+          if(++count>100)break;
+          view+=`<label class="ahp-entry"><input type="checkbox" value="${i}" ${selected.has(i)?'checked':''}><span>${esc(p.artNr)} · ${esc(p.beschreibung)}<small>${p.menge} × CHF ${chf(p.preis)} · CHF ${chf(p.zwischensumme)}</small></span></label>`;
+        }
+        list.innerHTML=view+(count>100?'<small>Erste 100 Treffer. Bitte die Suche eingrenzen.</small>':'');
+        sum();
+      }
+      function sum(){
+        el('ahp-total').textContent=selected.size+' ausgewählt · CHF '+chf([...selected].reduce((s,i)=>s+rows[i].zwischensumme,0))+' exkl. MwSt';
+      }
+      list.onchange=e=>{const i=Number(e.target.value);if(e.target.checked)selected.add(i);else selected.delete(i);ok.checked=false;sum();};
+      el('ahp-search').oninput=show;show();
+      el('ahp-add').onclick=async e=>{
+        if(!selected.size||!ok.checked||!name.value.trim()){msg.textContent='Bitte Lieferant eingeben, Artikel auswählen und Vorschau bestätigen.';return;}
+        const button=e.target,add=[...selected].map(i=>({...rows[i],lieferant:name.value.trim()}));
+        button.disabled=true;
+        try{
+          await ahSyncRefresh();
+          if(!unchanged()||!button.isConnected||!ok.checked||AH_SYNC.error||AH_SYNC.conflict||AH_SYNC.outbox.length)throw Error();
+          const now=job();now.material=[...before,...add];now.updatedAt=new Date().toISOString();saveDb();
+          await ahSyncFlush();
+          if(!same())return;
+          if(AH_SYNC.conflict||AH_SYNC.outbox.length)throw Error();
+          close();ahSheet.render();showToast('Material übernommen.','success');
+        }catch{if(same())msg.textContent='Übernahme nicht bestätigt. Bitte Auftrag und Abgleich prüfen und neu öffnen.';}
+      };
+    }
+  }
+  return {open,close,allowed};
+})();
+
 const ahSheet=(()=>{
   let selected=null,timer=null;
   const root=()=>el('ah-sheet');
   function close(){
-    ahBooking.close();ahMessage.close();ahCost.close();ahApproval.close();selected=null;clearInterval(timer);timer=null;
+    ahParts.close();ahBooking.close();ahMessage.close();ahCost.close();ahApproval.close();selected=null;clearInterval(timer);timer=null;
     const d=root();if(!d)return;
     if(d.open)d.close();
     d.replaceChildren();d.onclick=null;
@@ -14042,7 +14187,7 @@ const ahSheet=(()=>{
     const when=(date,time)=>[date?formatDateDE(date):'',time].filter(Boolean).join(' ');
     const appointment=summarize(when(a.datum,a.ankunft),a.abholung||a.abholDatum?'Abholung '+when(a.abholDatum!==a.datum?a.abholDatum:'',a.abholung):'',a.ersatzwagen?'Ersatzwagen':'',a.wartekunde?'Wartet vor Ort':'',a.reifenhotel?'Reifenhotel':'');
     const items=ahJobLines(a);
-    const renderRows=items.rows.map(p=>`<div class="ahs-row"><div>${esc(p.beschreibung||'Text fehlt')}<small>${summarize(p.label,(p.menge||0)+' × CHF '+chf(p.preis),Number(p.rabatt)?p.rabatt+' % Rabatt':'')}</small></div>
+    const renderRows=items.rows.map(p=>`<div class="ahs-row"><div>${esc(p.beschreibung||'Text fehlt')}<small>${summarize(p.label,p.artNr,p.lieferant,(p.menge||0)+' × CHF '+chf(p.preis),Number(p.rabatt)?p.rabatt+' % Rabatt':'')}</small></div>
       ${p.missing?'<b class="ahs-alert">Prüfen</b>':'<b>'+chf(p.cents/100)+'</b>'}</div>`).join('');
     const list=[...(a.checkliste||[]).map(c=>(c.erledigt?'✓ ':'□ ')+c.text),...(a.maengel||[]).map(m=>'Mangel · '+m.text)].join('\n');
     const photos=(a.mechFotos||[]).filter(v=>typeof v==='string'&&/^data:image\/(jpeg|png|webp);base64,/i.test(v));
@@ -14059,7 +14204,7 @@ const ahSheet=(()=>{
           ${mechIstPausiert(a)?'<small class="ahs-alert">'+esc(mechPauseText(a))+'</small>':''}`)}
         ${note('Notizen',a.notizen)}
       </div><div>
-        ${card('Positionen · CHF exkl. MwSt',renderRows||'<p>Noch keine Positionen erfasst.</p>')}
+        ${card('Positionen · CHF exkl. MwSt',(renderRows||'<p>Noch keine Positionen erfasst.</p>')+(ahParts.allowed(a)?'<button type="button" class="btn btn-secondary ahs-share" data-sheet="parts">Teileimport und Bestellliste</button>':''))}
         ${r?card('Rechnung',esc(rechnungNr(r))+' · CHF '+chf(r.total)+' inkl. MwSt · '+esc(r.status)):''}
         ${a.kundeId&&a.auftragstyp!=='intern'&&a.status!=='storniert'?card('Kundenkontakt',btn('message','WhatsApp oder E-Mail')+ahBooking.sheet(a)):''}
         ${ahApproval.sheet(a)}${ahCost.sheet(a)}
@@ -14079,6 +14224,7 @@ const ahSheet=(()=>{
     d.onclose=()=>{if(!d.open)close();};
     d.onclick=e=>{
       const action=e.target.closest('[data-sheet]')?.dataset.sheet;if(!action)return;
+      if(action==='parts'){ahParts.open(a.id);return;}
       if(action==='book'){void ahBooking.open(a.id);return;}
       if(action==='message'){void ahMessage.open(a.id);return;}
       if(action==='cost'){ahCost.open(a.id);return;}
