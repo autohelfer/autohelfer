@@ -49,7 +49,7 @@ const server=http.createServer(async(request,response)=>{
       try {
         const data=await database.rpc(name,args,user);
         response.writeHead(200,{'content-type':'application/json'});response.end(JSON.stringify({data,error:null}));
-        if(!['ah_workshop_snapshot','ah_workshop_command_status','ah_invoice_state','ah_approval_manage','ah_approval_customer','ah_cost_sheet','ah_callbacks','ah_garage_archive','ah_book_manage'].includes(name))for(const target of events)target.write('data: {}\n\n');
+        if(!['ah_workshop_snapshot','ah_workshop_command_status','ah_invoice_state','ah_approval_manage','ah_approval_customer','ah_cost_sheet','ah_callbacks','ah_subscriptions','ah_garage_archive','ah_book_manage'].includes(name))for(const target of events)target.write('data: {}\n\n');
       } catch(error) {response.writeHead(200,{'content-type':'application/json'});response.end(JSON.stringify({data:null,error:{message:error.message,code:error.code}}));}
       return;
     }
