@@ -5595,8 +5595,9 @@
     </button>
 
     <button type="button" id="ah-pilot-login" onclick="ahPilot.signup()">Pilotzugang einrichten</button>
+    <a id="ah-offer" href="./pilot.html" style="display:block;padding:11px 0;text-align:center;color:#f0b429;font-size:14px;text-underline-offset:3px">Pilotphase und Angebot ansehen</a>
     <!-- Version -->
-    <div style="text-align:center;margin-top:28px;font-size:10px;color:#333;letter-spacing:1px">
+    <div style="text-align:center;margin-top:12px;font-size:10px;color:#888;letter-spacing:1px">
       AUTOHELFER.CH &mdash; GARAGE SOFTWARE
     </div>
   </div>
@@ -30282,7 +30283,13 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   }
 
-  // Session prüfen: ist noch jemand eingeloggt?
+  // Im Einladungslink stehen keine persönlichen Angaben und kein Code.
+  const entry=new URL(location.href);
+  const invited=entry.searchParams.get('pilot')==='1';
+  if(invited){
+    entry.searchParams.delete('pilot');
+    history.replaceState(history.state,'',entry);
+  }
   _sb.auth.getSession().then(function(result) {
     if (result.data && result.data.session) {
       CURRENT_USER = result.data.session.user;
@@ -30290,6 +30297,8 @@ document.addEventListener('DOMContentLoaded', function() {
       loadUserProfile().catch(function() {
         document.getElementById('login-screen').style.display = 'flex';
       });
+    }else if(invited&&!result.error&&!CURRENT_USER&&!document.querySelector('dialog[open]')){
+      ahPilot.signup();
     }
   });
 });

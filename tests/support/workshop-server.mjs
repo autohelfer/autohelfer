@@ -60,6 +60,7 @@ const server=http.createServer(async(request,response)=>{
       } catch(error) {response.writeHead(200,{'content-type':'application/json'});response.end(JSON.stringify({data:null,error:{message:error.message,code:error.code}}));}
       return;
     }
+    if(url.pathname==='/pilot.html') {response.writeHead(200,{'content-type':'text/html'});response.end(await readFile(new URL('../../pilot.html',import.meta.url)));return;}
     if(url.pathname==='/termin.html') {response.writeHead(200,{'content-type':'text/html'});response.end(await readFile(new URL('../../termin.html',import.meta.url)));return;}
     if(url.pathname==='/freigabe.html') {response.writeHead(200,{'content-type':'text/html'});response.end(await readFile(new URL('../../freigabe.html',import.meta.url)));return;}
     if(url.pathname==='/'||url.pathname==='/index.html') {response.writeHead(200,{'content-type':'text/html'});response.end(await readFile(new URL('../../index.html',import.meta.url)));return;}
