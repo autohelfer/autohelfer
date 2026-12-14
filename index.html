@@ -9664,6 +9664,7 @@ const ahSales = (() => {
         ${select('gear','Getriebe',gear,p.gear)}${field('by','Kauf geplant bis',p.by,'type="date"')}
         ${field('trade','Eintauschfahrzeug',p.trade,'maxlength="120" placeholder="Optional"')}
         ${select('tone','Ansprache',{'sie':'Sie','du':'Du'},p.tone)}
+        ${select('messageLang','Sprache für Auftragsnachrichten',{de:'Deutsch',fr:'Français',it:'Italiano'},p.messageLang||'de')}
       </div>
       ${f.id?`<details><summary>Reparaturen prüfen</summary><div class="vs-fields">
         ${manual('major','Grosse Reparatur offen',f.next>=1500)}${manual('repeated','Wiederholte Reparaturen',f.count>=2)}</div>
@@ -9686,7 +9687,7 @@ const ahSales = (() => {
   }
   async function storeProfile(form) {
     const {r,rev}=editing, q=Object.fromEntries(new FormData(form));
-    const p={...r.p,recallAfter:q.recallAfter||'',model:q.model.trim(),budget:q.budget,by:q.by,gear:q.gear,trade:q.trade.trim(),tone:q.tone,wish:!!q.wish};
+    const p={...r.p,recallAfter:q.recallAfter||'',model:q.model.trim(),budget:q.budget,by:q.by,gear:q.gear,trade:q.trade.trim(),tone:q.tone,messageLang:q.messageLang,wish:!!q.wish};
     const at=new Date().toISOString();
     for(const ch of channels) {
       const state=q[ch], prev=p[ch];
@@ -13922,6 +13923,7 @@ const ahMessage=(()=>{
     el('ahx-body').innerHTML=(previous.length?'<details><summary>Bestätigter Versand · '+previous.length+'</summary>'+previous.slice(0,10).map(e=>'<small>'+esc(formatDateDE(e.at.slice(0,10))+' · '+(e.ch==='wa'?'WhatsApp':'E-Mail')+' · '+e.topic)+'</small>').join('')+'</details>':'')+
       `<label>Empfänger und Kanal<select id="ahx-ch">${channels.map(ch=>'<option value="'+ch+'">'+(ch==='wa'?'WhatsApp · +':'E-Mail · ')+esc(src.dest[ch])+'</option>').join('')}</select></label>
       <label>Vorlage<select id="ahx-mode">${options.map(key=>'<option value="'+key+'">'+modes[key]+'</option>').join('')}</select></label>
+      <label>Sprache der Nachricht<select id="ahx-lang"><option value="de">Deutsch</option><option value="fr">Français</option><option value="it">Italiano</option></select></label>
       <label id="ahx-title">Betreff<input id="ahx-subject" maxlength="130"></label>
       <label>Entwurf<textarea id="ahx-text" rows="7" maxlength="1500"></textarea></label>
       ${bill?'<p class="ahx-note">Kein automatischer Anhang. Bitte die Rechnung als PDF aus der Druckansicht sichern und in der App selbst anhängen.</p>':''}
@@ -13938,21 +13940,68 @@ const ahMessage=(()=>{
       el('ahx-title').style.display=ch.value==='mail'?'grid':'none';
       go.textContent=ch.value==='mail'?'E-Mail-Entwurf öffnen':'WhatsApp-Entwurf öffnen';
     }
+    const language=el('ahx-lang'),drafts=new Map();
+    language.value=['fr','it'].includes(profile.messageLang)?profile.messageLang:'de';
+    const remember=()=>{
+      drafts.set(language.value+':'+mode.value,{text:body.value,title:subject.value});
+      reset();
+    };
     function write(){
-      const when=[src.a?.datum?formatDateDE(src.a.datum):'',src.a?.ankunft?'um '+src.a.ankunft+' Uhr':''].filter(Boolean).join(' ');
-      const messages={
-        booking:'Für '+(du?'deinen ':'Ihren ')+src.car+' haben wir freie Werkstatttermine. Bitte '+(du?'wähle':'wählen Sie')+' über den persönlichen Link den passenden Abgabetermin aus.\n\n'+share,
-        appointment:'Gerne bestätigen wir '+(du?'dir':'Ihnen')+' den Werkstatttermin für '+(du?'deinen ':'Ihren ')+src.car+' am '+when+'.',
-        ready:(du?'Dein ':'Ihr ')+src.car+' ist abholbereit. Vielen Dank für '+(du?'deinen':'Ihren')+' Auftrag.',
-        question:'Wir haben eine Rückfrage zum Auftrag für '+(du?'deinen ':'Ihren ')+src.car+'. Wann erreichen wir '+(du?'dich':'Sie')+' am besten?',
-        approval:'Bitte '+(du?'prüfe':'prüfen Sie')+' unser Angebot für '+(du?'deinen ':'Ihren ')+src.car+'. Über diesen persönlichen Link '+(du?'kannst du':'können Sie')+' die Arbeiten freigeben oder ablehnen.\n\n'+share,
-        invoice:'Im Anhang '+(du?'findest du':'finden Sie')+' die Rechnung '+src.ref+' über CHF '+chf(src.r?.total??src.r?.betrag)+'. Vielen Dank für '+(du?'deinen':'Ihren')+' Auftrag.'
-      };
-      subject.value=modes[mode.value]+' · '+src.ref+' · '+garage;
-      body.value=intro+'\n\n'+messages[mode.value]+'\n\nFreundliche Grüsse\n'+garage;
+      const lang=language.value,key=mode.value;
+      const draft=drafts.get(lang+':'+key);
+      subject.lang=body.lang=lang+'-CH';
+      if(draft){subject.value=draft.title;body.value=draft.text;reset();return;}
+      const date=src.a?.datum?formatDateDE(src.a.datum):'',time=src.a?.ankunft||'';
+      const amount='CHF '+chf(src.r?.total??src.r?.betrag);
+      const link=share?new URL(share):null;
+      if(link)link.searchParams.set('lang',lang);
+      const url=link?link.href:'';
+      let hello=intro,bye='Freundliche Grüsse',titles=modes,messages;
+      if(lang==='fr'){
+        const car='véhicule'+(src.car==='Fahrzeug'?'':' ('+src.car+')');
+        const vehicle=(du?'ton ':'votre ')+car;
+        hello=du?'Bonjour '+src.k.vorname:src.k.firma?'Bonjour':'Bonjour '+src.name;
+        bye='Meilleures salutations';
+        titles={booking:'Choisir un rendez-vous',appointment:'Confirmation du rendez-vous',ready:'Véhicule prêt',question:'Question sur les travaux',approval:'Devis à vérifier',invoice:'Facture'};
+        messages={
+          booking:'Nous avons des créneaux disponibles pour '+vehicle+'. '+(du?'Choisis':'Choisissez')+' la date de dépôt qui convient à l’aide de ce lien personnel.\n\n'+url,
+          appointment:'Nous '+(du?'te':'vous')+' confirmons le rendez-vous à l’atelier pour '+vehicle+' le '+date+(time?' à '+time:'')+'.',
+          ready:(du?'Ton ':'Votre ')+car+' est prêt. Merci de '+(du?'ta':'votre')+' confiance.',
+          question:'Nous avons une question concernant les travaux sur '+vehicle+'. Quand pouvons-nous '+(du?'te':'vous')+' joindre ?',
+          approval:(du?'Tu peux':'Vous pouvez')+' consulter le devis pour '+vehicle+' et accepter ou refuser les travaux via ce lien personnel.\n\n'+url,
+          invoice:(du?'Tu trouveras':'Vous trouverez')+' en pièce jointe la facture '+src.ref+' d’un montant de '+amount+'. Merci de '+(du?'ta':'votre')+' confiance.'
+        };
+      }else if(lang==='it'){
+        const car=src.car==='Fahrzeug'?'veicolo':src.car;
+        const vehicle=(du?'il tuo veicolo':'il suo veicolo')+(car==='veicolo'?'':' ('+car+')');
+        hello=du?'Ciao '+src.k.vorname:src.k.firma?'Buongiorno':'Buongiorno '+src.name;
+        bye='Cordiali saluti';
+        titles={booking:'Scelta dell’appuntamento',appointment:'Conferma dell’appuntamento',ready:'Veicolo pronto per il ritiro',question:'Domanda sui lavori',approval:'Preventivo da verificare',invoice:'Fattura'};
+        messages={
+          booking:'Abbiamo disponibilità in officina per '+vehicle+'. '+(du?'Scegli':'Scelga')+' con questo link personale quando portare il veicolo.\n\n'+url,
+          appointment:(du?'Ti':'Le')+' confermiamo l’appuntamento in officina per '+vehicle+' in data '+date+(time?' alle '+time:'')+'.',
+          ready:(du?'Il tuo':'Il suo')+' veicolo'+(car==='veicolo'?'':' ('+car+')')+' è pronto per il ritiro. Grazie per la fiducia.',
+          question:'Abbiamo una domanda sui lavori per '+vehicle+'. Quando possiamo '+(du?'chiamarti':'chiamarla')+'?',
+          approval:(du?'Puoi':'Può')+' consultare il preventivo per '+vehicle+' e autorizzare o rifiutare i lavori tramite questo link personale.\n\n'+url,
+          invoice:'In allegato '+(du?'trovi':'trova')+' la fattura '+src.ref+' di '+amount+'. Grazie per la fiducia.'
+        };
+      }else{
+        const when=[date,time?'um '+time+' Uhr':''].filter(Boolean).join(' ');
+        const vehicle=(du?'dein ':'Ihr ')+'Fahrzeug'+(src.car==='Fahrzeug'?'':' ('+src.car+')');
+        messages={
+          booking:'Für '+vehicle+' haben wir freie Werkstatttermine. Bitte '+(du?'wähle':'wählen Sie')+' über den persönlichen Link den passenden Abgabetermin aus.\n\n'+url,
+          appointment:'Gerne bestätigen wir '+(du?'dir':'Ihnen')+' den Werkstatttermin für '+vehicle+' am '+when+'.',
+          ready:vehicle[0].toUpperCase()+vehicle.slice(1)+' ist abholbereit. Vielen Dank für '+(du?'deinen':'Ihren')+' Auftrag.',
+          question:'Wir haben eine Rückfrage zum Auftrag für '+vehicle+'. Wann erreichen wir '+(du?'dich':'Sie')+' am besten?',
+          approval:'Bitte '+(du?'prüfe':'prüfen Sie')+' unser Angebot für '+vehicle+'. Über diesen persönlichen Link '+(du?'kannst du':'können Sie')+' die Arbeiten freigeben oder ablehnen.\n\n'+url,
+          invoice:'Im Anhang '+(du?'findest du':'finden Sie')+' die Rechnung '+src.ref+' über '+amount+'. Vielen Dank für '+(du?'deinen':'Ihren')+' Auftrag.'
+        };
+      }
+      subject.value=titles[key]+' · '+src.ref+' · '+garage;
+      body.value=hello+'\n\n'+messages[key]+'\n\n'+bye+'\n'+garage;
       reset();
     }
-    mode.onchange=write;ch.onchange=reset;body.oninput=reset;subject.oninput=reset;
+    mode.onchange=language.onchange=write;ch.onchange=reset;body.oninput=subject.oninput=remember;
     check.onchange=()=>{go.disabled=!check.checked||!ch.value||!body.value.trim()||ch.value==='mail'&&!subject.value.trim();if(!check.checked){done.hidden=true;handed=null;}};
     write();
     go.onclick=async()=>{

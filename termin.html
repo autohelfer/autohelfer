@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow,noarchive">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-cenxRAfGUzH4TD9A8/Lbw31vZF9TPoIDWJ+2JFc05SU='; style-src 'unsafe-inline'; connect-src https://nkbwylhfmiasikczpmbm.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-St7DCint5wFzzaLWRAFDmvEagrI9FvXg1mLvXBkIY6s='; style-src 'unsafe-inline'; connect-src https://nkbwylhfmiasikczpmbm.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>Werkstatttermin · Autohelfer</title>
 <style>
 *{box-sizing:border-box} body{margin:0;color:#222;background:#f4f4f2;font:16px/1.48 system-ui,sans-serif}
 main{max-width:620px;margin:24px auto;padding:24px;background:#fff;border-radius:16px;overflow-wrap:anywhere}
-header{font-weight:700;display:flex;align-items:center;gap:10px}header span{background:#f5ac21;width:10px;height:24px;border-radius:3px;flex:none}
+header{font-weight:700;display:flex;align-items:center;gap:10px}#brand{min-width:0;flex:1}#language{font:inherit;font-weight:500;min-height:44px;padding:6px;border-radius:7px;background:#fff;color:#222;border:1px solid #bbb}header span{background:#f5ac21;width:10px;height:24px;border-radius:3px;flex:none}
 h1{font-size:26px;line-height:1.2;margin:24px 0 8px}p{margin:10px 0}small{display:block;color:#525252;font-size:14px}
 .row{display:flex;gap:12px;justify-content:space-between;align-items:baseline;padding:12px 0;border-bottom:1px solid #e8e8e8}
 .row div{min-width:0}b{font-variant-numeric:tabular-nums} .sum{font-size:19px;font-weight:650;border:0}
@@ -23,7 +23,10 @@ footer{font-size:13px;color:#555;margin:24px 0 0}
 </head>
 <body>
 <main>
-<header><span></span><div id="brand">Autohelfer</div></header>
+<header><span></span><div id="brand">Autohelfer</div>
+<select id="language" aria-label="Sprache / Langue / Lingua">
+<option lang="de" value="de">Deutsch</option><option lang="fr" value="fr">Français</option><option lang="it" value="it">Italiano</option>
+</select></header>
 <h1 id="title">Termine laden …</h1>
 <div id="offer"></div>
 <div id="actions" aria-live="polite"></div>
@@ -33,8 +36,48 @@ footer{font-size:13px;color:#555;margin:24px 0 0}
 'use strict';
 const el=id=>document.getElementById(id);
 const token=location.hash.slice(1);
-const fmt=n=>Number(n).toLocaleString('de-CH',{minimumFractionDigits:2,maximumFractionDigits:2});
-const date=v=>new Date(v).toLocaleString('de-CH',{timeZone:'Europe/Zurich',dateStyle:'medium',timeStyle:'short'});
+const labels={"private":["Bitte behandle diesen Link vertraulich. Bei Fragen wende dich direkt an die Garage.", "Garde ce lien confidentiel. Si tu as des questions, contacte directement le garage.", "Mantieni riservato questo link. Per qualsiasi domanda, contatta direttamente il garage."],
+  "bad":["Der Link ist ungültig, abgelaufen oder der Auftrag wurde geändert. Bitte frage bei der Garage nach.", "Le lien est invalide, a expiré ou les travaux ont été modifiés. Contacte le garage.", "Il link non è valido, è scaduto oppure i lavori sono stati modificati. Contatta l’officina."],
+  "back":["Zurück", "Retour", "Indietro"],
+  "unknown":["Stand unbekannt", "Statut inconnu", "Stato sconosciuto"],
+  "failed":["Keine Bestätigung erhalten. Bitte prüfe zuerst den aktuellen Stand.", "Aucune confirmation reçue. Vérifie d’abord le statut actuel.", "Nessuna conferma ricevuta. Controlla prima lo stato attuale."],
+  "refresh":["Stand prüfen", "Vérifier le statut", "Controlla lo stato"],
+  "valid":["Gültig bis {date} Uhr (Schweizer Zeit).", "Valable jusqu’au {date} (heure suisse).", "Valido fino al {date} (ora svizzera)."],
+  "page":["Werkstatttermin", "Rendez-vous à l’atelier", "Appuntamento in officina"],
+  "invalid":["Terminauswahl nicht verfügbar", "Choix de rendez-vous indisponible", "Selezione degli appuntamenti non disponibile"],
+  "loading":["Kalender wird geladen …", "Chargement du calendrier…", "Caricamento del calendario…"],
+  "sending":["Verfügbarkeit wird geprüft …", "Vérification de la disponibilité…", "Verifica della disponibilità…"],
+  "done":["Termin bestätigt", "Rendez-vous confirmé", "Appuntamento confermato"],
+  "notice":["Die Garage hat die Buchung erhalten. Für Änderungen wende dich bitte direkt an die Garage.", "Le garage a reçu ta réservation. Pour toute modification, contacte-le directement.", "L’officina ha ricevuto la prenotazione. Per eventuali modifiche, contatta direttamente l’officina."],
+  "choose":["Termin auswählen", "Choisir un rendez-vous", "Scegli un appuntamento"],
+  "taken":["Dieser Termin ist inzwischen vergeben. Bitte erneut auswählen.", "Ce créneau n’est plus disponible. Choisis-en un autre.", "Questo orario non è più disponibile. Scegline un altro."],
+  "drop":["Abgabe des Fahrzeugs in der Garage · Schweizer Zeit", "Dépôt du véhicule au garage · Heure suisse", "Consegna del veicolo in officina · Ora svizzera"],
+  "empty":["Aktuell ist keiner der vorgeschlagenen Termine frei. Bitte melde dich bei der Garage.", "Aucun des créneaux proposés n’est disponible. Contacte le garage.", "Al momento nessuno degli orari proposti è disponibile. Contatta l’officina."],
+  "next":["Wähle einen Termin und bestätige ihn im nächsten Schritt.", "Choisis un rendez-vous, puis confirme-le à l’étape suivante.", "Scegli un appuntamento e confermalo nel passaggio successivo."],
+  "check":["Termin prüfen", "Vérifier le rendez-vous", "Verifica l’appuntamento"],
+  "warning":["Mit der Bestätigung wird dieser Abgabetermin im Kalender der Garage eingetragen. Ein bisher vereinbarter Termin für diesen Auftrag wird ersetzt.", "En confirmant, tu réserves ce créneau dans le calendrier du garage pour déposer ton véhicule. Il remplace tout rendez-vous déjà convenu pour ces travaux.", "Con la conferma, l’appuntamento per la consegna del veicolo viene inserito nel calendario dell’officina e sostituisce l’eventuale appuntamento già concordato per questi lavori."],
+  "yes":["Verbindlich buchen", "Confirmer définitivement la réservation", "Conferma definitivamente la prenotazione"]};
+const language=el('language');
+const supported=['de','fr','it'];
+const requested=new URLSearchParams(location.search).get('lang');
+let lang=[requested,...(navigator.languages||[navigator.language]).map(l=>l.slice(0,2).toLowerCase())].find(l=>supported.includes(l))||'de';
+let repaint=()=>{};
+function t(key,value){
+  const text=labels[key][supported.indexOf(lang)];
+  return value===undefined?text:text.replace(/\{(date|total)\}/,()=>value);
+}
+function localize(){
+  language.value=lang;
+  document.documentElement.lang=lang+'-CH';
+  document.title=t('page')+' · Autohelfer';
+  document.querySelector('footer').textContent='Autohelfer · '+t('private');
+  repaint();
+}
+language.onchange=()=>{if(supported.includes(language.value)){lang=language.value;localize();}};
+localize();
+
+const fmt=n=>Number(n).toLocaleString(lang+'-CH',{minimumFractionDigits:2,maximumFractionDigits:2});
+const date=v=>new Date(v).toLocaleString(lang+'-CH',{timeZone:'Europe/Zurich',dateStyle:'medium',timeStyle:'short'});
 const area=el('actions');
 function add(parent,tag,text,style=''){
   const node=document.createElement(tag);
@@ -44,47 +87,53 @@ function button(text,fn,primary=false){
   const node=add(area,'button',text,primary?'positive':'');node.onclick=fn;return node;
 }
 function invalid(){
-  el('brand').textContent='Autohelfer';el('title').textContent='Terminauswahl nicht verfügbar';
-  el('offer').replaceChildren();area.textContent='Der Link ist ungültig, abgelaufen oder der Auftrag wurde geändert. Bitte frage bei der Garage nach.';
+  repaint=invalid;
+  el('brand').textContent='Autohelfer';el('title').textContent=t('invalid');
+  el('offer').replaceChildren();area.textContent=t('bad');
 }
 function localDate(at){
   const [day,time]=at.split(' ');
-  return new Date(day+'T12:00:00').toLocaleDateString('de-CH',{weekday:'long',day:'2-digit',month:'long',year:'numeric'})+' · '+time+' Uhr';
+  return new Date(day+'T12:00:00').toLocaleDateString(lang+'-CH',{weekday:'long',day:'2-digit',month:'long',year:'numeric'})+' · '+time+(lang==='de'?' Uhr':'');
 }
-function draw(data,attempt){
+function draw(data,attempt,selected=null){
+  repaint=()=>draw(data,attempt,selected);
   el('brand').textContent=data.company;
   el('offer').replaceChildren();
   area.replaceChildren();
   if(data.chosen){
-    el('title').textContent='Termin bestätigt';
+    el('title').textContent=t('done');
     add(el('offer'),'b',localDate(data.chosen));
-    area.textContent='Die Garage hat die Buchung erhalten. Für Änderungen wende dich bitte direkt an die Garage.';
+    area.textContent=t('notice');
     return;
   }
+  add(el('offer'),'small',t('drop'));
   function show(){
+    repaint=()=>draw(data,attempt);
     area.replaceChildren();
-    el('title').textContent='Termin auswählen';
-    if(attempt)add(area,'p','Dieser Termin ist inzwischen vergeben. Bitte erneut auswählen.');
-    add(el('offer'),'small','Abgabe des Fahrzeugs in der Garage · Schweizer Zeit');
+    el('title').textContent=t('choose');
+    if(attempt)add(area,'p',t('taken'));
     if(!data.slots.length){
-      area.textContent='Aktuell ist keiner der vorgeschlagenen Termine frei. Bitte melde dich bei der Garage.';
+      area.textContent=t('empty');
       return;
     }
     for(const at of data.slots)button(localDate(at),()=>confirmTime(at));
-    add(area,'p','Wähle einen Termin und bestätige ihn im nächsten Schritt.');
-    add(area,'small','Link gültig bis '+date(data.expires)+' Uhr.');
+    add(area,'p',t('next'));
+    add(area,'small',t('valid',date(data.expires)));
   }
   function confirmTime(at){
-    el('title').textContent='Termin prüfen';
-    area.replaceChildren();add(area,'p',localDate(at));add(area,'small','Mit der Bestätigung wird dieser Abgabetermin im Kalender der Garage eingetragen. Ein bisher vereinbarter Termin für diesen Auftrag wird ersetzt.');
-    button('Verbindlich buchen',()=>request(at),true).focus();
-    button('Zurück',()=>{el('offer').replaceChildren();show();});
+    repaint=()=>draw(data,attempt,at);
+    el('title').textContent=t('check');
+    area.replaceChildren();add(area,'p',localDate(at));add(area,'small',t('warning'));
+    const submit=button(t('yes'),()=>request(at),true);
+    if(document.activeElement!==language)submit.focus();
+    button(t('back'),show);
   }
-  show();
+  if(selected)confirmTime(selected);else show();
 }
 async function request(choice=null){
   if(window.top!==window.self||!/^[a-f0-9]{64}$/.test(token)){invalid();return;}
-  area.textContent=choice===null?'Kalender wird geladen …':'Verfügbarkeit wird geprüft …';
+  repaint=()=>{el('title').textContent=t('page');el('offer').replaceChildren();area.textContent=choice===null?t('loading'):t('sending');};
+  repaint();
   try{
     const r=await fetch('https://nkbwylhfmiasikczpmbm.supabase.co/rest/v1/rpc/ah_book_customer',{
       method:'POST',credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',
@@ -94,8 +143,9 @@ async function request(choice=null){
     if(!r.ok)throw Error('network');
     const data=await r.json();if(!data)return invalid();draw(data,choice);
   }catch{
-    el('title').textContent='Stand unbekannt';area.textContent='Keine Bestätigung erhalten. Bitte prüfe zuerst den aktuellen Stand.';
-    button('Stand prüfen',()=>request());
+    repaint=()=>{el('title').textContent=t('unknown');area.textContent=t('failed');
+    button(t('refresh'),()=>request());};
+    repaint();
   }
 }
 window.addEventListener('hashchange',()=>location.reload());
