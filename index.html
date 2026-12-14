@@ -5431,6 +5431,7 @@
 
 
       <!-- HEUTE SECTION -->
+      <div id="dash-freigabe-wrap"></div>
       <div id="dash-heute-wrap"></div>
 
       <!-- Aufträge ohne Termin -->
@@ -9897,6 +9898,7 @@ function prepAuftragModalMech(editId, mechMode, preselectedDatum) {
   // Status-Listener
   const statusSel = banner.querySelector('#mech-status-select');
   if (statusSel && auftrag) {
+    statusSel.disabled=!mechIstArbeitsauftrag(auftrag);
     statusSel.addEventListener('change', function() {
       if(!mechIstArbeitsauftrag(auftrag))return;
       auftrag.status = this.value;
@@ -16063,90 +16065,9 @@ async function aiCall(promptText, options) {
 // ============================================================
 
 function renderDashHeute() {
-  var wrap = el('dash-heute-wrap');
-  if (!wrap) return;
-  var heute  = isoDate(0);
-  var morgen = isoDate(1);
-  var heuteAuf = db.auftraege
-    .filter(function(a){ return !a.geloescht && a.datum===heute && !['fertig','freigegeben','erledigt','fakturiert','storniert'].includes(a.status); })
-    .sort(function(a,b){ return (a.ankunft||'').localeCompare(b.ankunft||''); });
-  var morgenAuf = db.auftraege
-    .filter(function(a){ return !a.geloescht && a.datum===morgen && !['fertig','freigegeben','erledigt','fakturiert','storniert'].includes(a.status); })
-    .sort(function(a,b){ return (a.ankunft||'').localeCompare(b.ankunft||''); });
-  var kritMaengel = 0;
-  db.fahrzeuge.filter(function(f){return f.status!=='inaktiv';}).forEach(function(fz){
-    kritMaengel += loadFzPunkte(fz.id).filter(function(p){return !p.erledigt&&p.prio==='dringend';}).length;
-  });
-  var v14 = isoDate(-14);
-  var uebRe = db.rechnungen.filter(function(r){
-    return ['ausstehend','mahnung'].includes(r.status) && r.datum && r.datum < v14;
-  }).length;
-
-  var h = '';
-  h += '<div style="margin-top:20px">';
-  h += '<div style="font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--text-muted);font-weight:700;margin-bottom:10px">Heute · '+formatDateDE(heute)+'</div>';
-  if (heuteAuf.length) {
-    heuteAuf.forEach(function(a) {
-      var k  = db.kunden.find(function(x){return x.id===a.kundeId;});
-      var fz = db.fahrzeuge.find(function(x){return x.id===a.fahrzeugId;});
-      var name = k ? (k.firma||k.vorname+' '+k.nachname) : '—';
-      var fzTxt = fz ? kz(fz.kennzeichen)+' · '+fz.marke : '';
-      var statusInfo = A_STATUS && A_STATUS[a.status] ? A_STATUS[a.status] : ['badge-gray', a.status];
-      const arbeitPos = (a.positionen||[]).filter(function(p){ return p.beschreibung && p.beschreibung.trim(); });
-      const zeilenHtml = arbeitPos.length
-        ? arbeitPos.map(function(p){ return '<div class="tag-auftrag-zeile">· '+esc(p.beschreibung.trim())+'</div>'; }).join('')
-        : (a.beschreibung ? '<div class="tag-auftrag-zeile" style="color:var(--text-muted)">' + esc(a.beschreibung) + '</div>' : '');
-
-      const chips = [];
-      if (a.wartekunde) chips.push('<span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;background:rgba(231,76,60,.2);color:#e74c3c;border:1px solid rgba(231,76,60,.4)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:10px;height:10px;flex-shrink:0"><path d="M5 22h14M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/></svg> Wartekunde</span>');
-      if (a.ersatzwagen) chips.push('<span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;background:rgba(41,128,185,.2);color:#2980b9;border:1px solid rgba(41,128,185,.4)">\ud83d\ude97 Ersatzwagen</span>');
-
-      h += '<div class="tag-card' + (a.wartekunde?' row-warte':'') + '" data-id="'+a.id+'" style="cursor:pointer">'
-        + '<div class="tag-col tag-col-zeit">'
-          + (a.wartekunde
-            ? '<span class="tag-zeit-warte">'+(a.ankunft?esc(a.ankunft):'—')+'</span><span style="font-size:9px;color:#e74c3c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:10px;height:10px;flex-shrink:0"><path d="M5 22h14M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/></svg> wartet</span>'
-            : '<span class="tag-zeit-kom">'+(a.ankunft?esc(a.ankunft):'–')+'</span><span style="color:var(--text-subtle)">'+(a.abholung?esc(a.abholung):'–')+'</span>')
-        + '</div>'
-        + '<div class="tag-col tag-col-info">'
-          + '<div style="font-weight:600;font-size:13px">'+esc(name)+'</div>'
-          + (fzTxt ? '<div style="font-size:11px;color:var(--text-muted)">'+esc(fzTxt)+'</div>' : '')
-          + '<div class="tag-auftrag-zeilen">'+zeilenHtml+'</div>'
-          + (chips.length ? '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">'+chips.join('')+'</div>' : '')
-        + '</div>'
-        + '<div class="tag-col tag-col-mech">'
-          + (a.mechanikerName ? '<span style="font-weight:500">'+esc(a.mechanikerName.split(' ')[0])+'</span>' : '<span style="color:var(--text-subtle)">–</span>')
-          + (a.geplantH ? '<span style="color:var(--text-subtle)">'+a.geplantH+'h geplant</span>' : '')
-        + '</div>'
-        + '<div class="tag-col" style="align-items:center">'
-          + '<span class="badge '+statusInfo[0]+'" style="font-size:9px">'+statusInfo[1]+'</span>'
-          + (a.status==='fertig' ? '<span style="font-size:9px;color:#e67e22;font-weight:700">\u23f3 Wartet</span>' : '')
-          + '<span style="font-size:9px;'+(a.kundeInformiert?'color:#27ae60':'color:#e74c3c')+'">'+(a.kundeInformiert?'\u2713':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px;flex-shrink:0;display:inline-block;vertical-align:middle"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>')+'</span>'
-        + '</div>'
-        + '</div>';
-    });
-  } else {
-    h += '<div style="padding:14px;text-align:center;color:var(--text-muted);font-size:13px;background:var(--surface2);border-radius:8px">Keine Termine heute ✓</div>';
-  }
-  h += '</div>';
-
-  if (morgenAuf.length) {
-    h += '<div style="margin-top:16px">';
-    h += '<div style="font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--text-muted);font-weight:700;margin-bottom:10px">Morgen · '+formatDateDE(morgen)+'</div>';
-    morgenAuf.forEach(function(a) {
-      var k  = db.kunden.find(function(x){return x.id===a.kundeId;});
-      var fz = db.fahrzeuge.find(function(x){return x.id===a.fahrzeugId;});
-      var name = k ? (k.firma||k.vorname+' '+k.nachname) : '—';
-      var fzTxt = fz ? kz(fz.kennzeichen)+' · '+fz.marke : '';
-      h += '<div class="dash-heute-row" data-aufid="'+a.id+'" style="opacity:0.75">'
-        + '<div class="dash-heute-zeit">'+(a.ankunft||'–')+'</div>'
-        + '<div class="dash-heute-info">'
-          + '<div class="dash-heute-name">'+esc(name)+'</div>'
-          + '<div class="dash-heute-fz">'+esc(fzTxt)+'</div>'
-        + '</div></div>';
-    });
-    h += '</div>';
-  }
-
+  const wrap=el('dash-freigabe-wrap');
+  if(!wrap)return;
+  let h='';
   // Bereit zur Abnahme (status = fertig)
   var bereitAbnahme = window.CURRENT_PROFILE?.rolle!=='admin' ? [] : db.auftraege.filter(function(a){ return !a.geloescht && a.status === 'fertig'; });
   if (bereitAbnahme.length > 0) {
@@ -16168,25 +16089,7 @@ function renderDashHeute() {
     h += '</div>';
   }
 
-  if (kritMaengel > 0 || uebRe > 0) {
-    h += '<div style="margin-top:16px;background:rgba(231,76,60,0.05);border:1px solid rgba(231,76,60,0.2);border-radius:8px;padding:12px 14px">';
-    h += '<div style="font-size:9px;letter-spacing:2px;text-transform:uppercase;color:#e74c3c;font-weight:700;margin-bottom:8px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px;flex-shrink:0;display:inline-block;vertical-align:middle"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Dringend</div>';
-    var nichtInformiert = db.auftraege.filter(function(a){
-      return !a.geloescht && a.datum === today() && a.status !== 'erledigt' && !a.kundeInformiert;
-    }).length;
-    if (nichtInformiert > 0) h += '<div class="dash-dringend-row" style="cursor:default"><span style="color:#e67e22;font-weight:700">!</span><span>'+nichtInformiert+' Kunde'+(nichtInformiert>1?'n':'')+' noch nicht informiert</span></div>';
-    if (kritMaengel>0) h += '<div class="dash-dringend-row" onclick="dashGoMaengel()"><span style="color:#e74c3c"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#e74c3c;flex-shrink:0;vertical-align:middle"></span></span><span>'+kritMaengel+' kritische Mängel</span><span style="color:var(--text-muted);font-size:11px">→</span></div>';
-    if (uebRe>0) h += '<div class="dash-dringend-row" onclick="dashGoDebitoren()"><span style="color:#e74c3c;display:inline-flex;align-items:center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px;flex-shrink:0"><circle cx="12" cy="12" r="10"/><path d="M9 9h6M9 12h6M9 15h4"/></svg></span><span>'+uebRe+' Rechnungen überfällig (&gt;14 Tage)</span><span style="color:var(--text-muted);font-size:11px">→</span></div>';
-    h += '</div>';
-  }
-
-  wrap.innerHTML = h;
-  wrap.querySelectorAll('.tag-card[data-id]').forEach(function(row){
-    row.addEventListener('click', function(e){
-      if (e.target.closest('button')) return;
-      mechOpenDrawer(parseInt(row.dataset.id));
-    });
-  });
+  wrap.innerHTML=h;
   wrap.querySelectorAll('.btn-dash-freigeben').forEach(function(btn){
     btn.addEventListener('click', function(e){
       e.stopPropagation();
@@ -27449,7 +27352,7 @@ function ahSyncApply(snapshot) {
   AH_SYNC.saved=ahSyncCapture(db,merged.mitarbeiter||[]);
   renderDashboardWerkstatt();
   const active=document.querySelector('.page.active');
-  if (active && active.id==='page-dashboard') renderDashHeute();
+  if (active && active.id==='page-dashboard'){ renderDashHeute(); renderDashboardHeute(); }
   if (active && active.id==='page-mechaniker') renderMechanik();
   if (active && active.id==='page-auftraege') renderAuftraege();
   if (active && active.id==='page-verkauf') ahSales.sync();
