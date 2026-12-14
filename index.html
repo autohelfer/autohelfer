@@ -6832,6 +6832,8 @@
   </div>
   <div id="aa-messages" role="log" aria-live="polite"></div>
   <div id="aa-quick" style="padding:8px 12px;border-top:1px solid var(--border);display:flex;gap:6px;flex-wrap:wrap">
+    <button class="aa-quick-btn" onclick="ahDesk.shortcut('Was steht im Büro an?')">Büro heute</button>
+    <button class="aa-quick-btn" onclick="ahDesk.shortcut('Was ist noch nicht verrechnet?')">Zu verrechnen</button>
     <button class="aa-quick-btn" onclick="ahDesk.shortcut('Offene Rechnungen')">Offene Rechnungen</button>
     <button class="aa-quick-btn" onclick="ahDesk.shortcut('Aufträge prüfen')">Kontrolle</button>
     <button class="aa-quick-btn" onclick="ahDesk.shortcut('Wann sind 5 Stunden frei?')">5 h frei?</button>
@@ -17215,7 +17217,8 @@ const ahDesk=(()=>{
     }).sort((a,b)=>b.remaining-a.remaining);
   }
   function openings(t) {
-    const n=t.match(/(\d+(?:[.,]\d+)?)\s*(?:h\b|std|stund)/)?.[1]||(/\bfunf\b/.test(t)?'5':'');
+    const named=t.match(/\b(eine?|zwei|drei|vier|funf|sechs|sieben|acht|neun|zehn)\s+stund/);
+    const n=t.match(/(\d+(?:[.,]\d+)?)\s*(?:h\b|std|stund)/)?.[1]||(named?String(['','eine','zwei','drei','vier','funf','sechs','sieben','acht','neun','zehn'].indexOf(named[1]==='ein'?'eine':named[1])):'');
     const hours=Number(n.replace(',','.'));
     if(!hours) return say('Wie viele Stunden werden benötigt? Zum Beispiel «Wann sind 5 Stunden frei?»');
     const choices=[];
@@ -17329,20 +17332,138 @@ const ahDesk=(()=>{
       finally {b.disabled=false;}
     },false);
   }
+  function jobAction(box,a,label=auftragNr(a)){
+    const key=a.id;
+    action(box,label,()=>{
+      const current=db.auftraege.find(x=>x.id===key&&!x.geloescht);
+      if(!current)return say('Dieser Auftrag ist nicht mehr verfügbar.');
+      aaToggle();ahSheet.open(key);
+    });
+  }
+  function verbalGroup(key){
+    const group=ahFinanceData(db)[key];
+    const note=group.missing?' · '+group.missing+' mit unvollständigen Preisen':'';
+    const status=ahBills.pending()?'\nLokale Belege oder Abgleich prüfen.':'';
+    const text=group.label+' · '+group.rows.length+(group.missing&&group.cents===0?'':' · CHF '+fmt(group.cents/100)+' exkl. MwSt')+note;
+    const box=say(text+status,text);
+    for(const row of group.rows.slice(0,5))jobAction(box,row,row.ref+' · '+row.name+(row.missing?' · Preise prüfen':' · CHF '+fmt(row.cents/100)));
+    if(group.rows.length>5)action(box,'Alle anzeigen',()=>{
+      aaToggle();showPage('dashboard');ahMoneySelection=key;ahMoneyHidden=false;ahRenderMoney();el('ah-money').scrollIntoView();
+    });
+  }
+  function office(){
+    const g=ahFinanceData(db),titles=['check','unbilled','late'];
+    const first=titles.map(key=>g[key].rows.length+' '+({check:'zur Chefabnahme',unbilled:'zu verrechnen',late:'überfällig'})[key]).join(' · ');
+    const box=say('Büroübersicht\n'+first+'\nVerrechenbar CHF '+fmt(g.unbilled.cents/100)+' exkl. MwSt. Überfällig CHF '+fmt(g.late.cents/100)+' inkl. MwSt.'+
+      (g.unbilled.missing?' Einzelne Preise fehlen.':'')+(ahBills.pending()?' Abgleich prüfen.':''),first);
+    for(const key of titles)if(g[key].rows.length)action(box,g[key].label,()=>key==='late'?invoices(true):verbalGroup(key));
+    action(box,'Kundenfreigaben',()=>void decisions(''));
+  }
+  async function decisions(query){
+    const token=session;
+    try{
+      const rows=await ahSyncRpc('ah_approval_manage',{p_action:'overview',p_job:0});
+      if(token!==session||!manager())return;
+      const label={approved:'Zugesagt',open:'Offen',declined:'Abgelehnt',expired:'Abgelaufen',changed:'Geändert'};
+      const target=/abgelehn|abgesagt/.test(query)?'declined':/offen|warte|aussteh/.test(query)?'open':/zugesagt|freigegeben|bestatigt/.test(query)?'approved':'';
+      const filtered=rows.filter(r=>!target||r.state===target);
+      const box=say('Digitale Kundenfreigaben · '+filtered.length+(target?' · '+label[target]:'')+'\nNur laufende Aufträge und Offerten.');
+      for(const r of filtered.slice(0,10)){
+        const a=db.auftraege.find(a=>a.id===r.job&&!a.geloescht);
+        if(a)jobAction(box,a,auftragNr(a)+' · '+label[r.state]+' · CHF '+fmt(r.total));
+      }
+      if(filtered.length>10)action(box,'Alle anzeigen',()=>{aaToggle();showPage('dashboard');el('aha-inbox').scrollIntoView();});
+    }catch{if(session===token&&manager())say('Die Freigaben konnten nicht geladen werden.');}
+  }
+  function period(t){
+    const now=isoDate(0),m=months.findIndex(s=>t.includes(plain(s))),year=t.match(/\b20\d\d\b/)?.[0];
+    if(/gestern/.test(t))return isoDate(-1);
+    if(/heute/.test(t))return now;
+    if(m>=0)return (year||+now.slice(0,4)-(m+1>+now.slice(5,7)?1:0))+'-'+two(m+1);
+    if(/letzt\w* monat/.test(t))return isoDate(-Number(now.slice(8))).slice(0,7);
+    if(year||/jahr/.test(t))return String(year||+now.slice(0,4)-(/letzt/.test(t)?1:0));
+    return now.slice(0,7);
+  }
+  async function trading(t){
+    const token=session,p=period(t);
+    const stamp=p.length===7?months[+p.slice(5)-1]+' '+p.slice(0,4):display(p);
+    try{
+      const data=await ahSyncRpc('ah_cost_sheet');
+      if(token!==session||!manager())return;
+      const costs=new Map(data.map(v=>[v.job,v])),jobs=new Map(db.auftraege.filter(x=>!x.geloescht).map(a=>[a.id,a]));
+      const rows=db.rechnungen.filter(r=>r.status!=='storniert'&&!r.geloescht&&r.datum?.startsWith(p));
+      const amounts=rows.filter(r=>Number.isFinite(Number(r.subtotal))&&r.subtotal!=null);
+      const sum=amounts.reduce((n,r)=>n+Math.round(Number(r.subtotal)*100),0);
+      const ready=amounts.map(r=>ahCost.calc(jobs.get(r.auftragId),costs.get(r.auftragId),r)).filter(n=>n?.margin!=null);
+      const dbSum=ready.reduce((n,x)=>n+x.margin,0),net=ready.reduce((n,x)=>n+x.net,0);
+      const headline=stamp+' · '+rows.length+' Rechnungen · '+(rows.length&&!amounts.length?'Nettobeträge fehlen':(rows.length>amounts.length?'bekannter Teil ':'')+'CHF '+fmt(sum/100)+' netto');
+      const msg=ready.length?'Deckungsbeitrag CHF '+fmt(dbSum/100)+' · '+fmt(dbSum/net*100)+' % für '+ready.length+' von '+rows.length+' Rechnungen.':'Keine vollständige Nachkalkulation in diesem Zeitraum.';
+      const box=say(headline+'\n'+msg+'\nNach Rechnungsdatum, ohne Storno. Der Deckungsbeitrag enthält keine übrigen Gemeinkosten.'+
+        (rows.length>amounts.length?' Bei '+(rows.length-amounts.length)+' Belegen fehlt der Nettobetrag.':'')+(ahBills.pending()?' Lokale Belege oder Abgleich prüfen.':''),headline+'. '+msg);
+      lines(box,'Rechnungen',rows.map(r=>rechnungNr(r)+' · '+(r.subtotal==null?'Netto fehlt':'CHF '+fmt(Number(r.subtotal)))));
+      last={kind:'figures'};
+    }catch{if(token===session&&manager())say('Die Monatszahlen konnten nicht geprüft werden.');}
+  }
+  function findJob(raw){
+    const match=raw.match(/(?:auftrag(?:snummer)?|auftrags?\s*(?:nr\.?|nummer))\s*(?:nr\.?|nummer|#)?\s*([ao]\s*[- ]?\s*\d+|\d+)/i);
+    if(!match)return false;
+    const ref=compact(match[1]);
+    const jobs=db.auftraege.filter(a=>!a.geloescht&&(String(a.id)===ref||compact(auftragNr(a))===ref||compact(auftragNr(a)).slice(1)===ref));
+    if(jobs.length!==1){say('Auftrag nicht eindeutig gefunden. Bitte die vollständige Auftragsnummer nennen.');return true;}
+    const a=jobs[0],f=db.fahrzeuge.find(x=>x.id===a.fahrzeugId);
+    const title=[auftragNr(a),f?.kennzeichen,f?.marke,f?.modell].filter(Boolean).join(' · ');
+    if(/notiz|notier|vermerk/i.test(raw)){
+      const note=raw.slice(match.index+match[0].length).replace(/^[\s.,:–-]*(?:(?:notiz|vermerk)\s*[:,-]?\s*)?/i,'').trim();
+      if(!note||note.length>1500){say('Nenne den Text nach der Nummer. Beispiel «Notiz zu Auftrag 12, Kunde holt um 16 Uhr ab».');return true;}
+      if(['storniert','fakturiert'].includes(a.status)){say('Dieser Auftrag ist abgeschlossen.');return true;}
+      const before=JSON.stringify([a.kundeId,a.fahrzeugId,a.notizen,a.status]);
+      const box=say(title+'\nInterne Notiz ergänzen?\n'+note,'Bitte die Notiz prüfen und bestätigen.');
+      const token=session;
+      action(box,'Notiz speichern',async b=>{
+        b.disabled=true;
+        const current=db.auftraege.find(x=>x.id===a.id&&!x.geloescht);
+        if(!current||AH_SYNC.conflict||before!==JSON.stringify([current.kundeId,current.fahrzeugId,current.notizen,current.status]))
+          return say('Der Auftrag hat sich geändert. Bitte neu prüfen.');
+        current.notizen=[current.notizen,note].filter(Boolean).join('\n');current.updatedAt=new Date().toISOString();saveDb();
+        try{
+          await ahSyncFlush();if(session!==token||!manager())return;
+          if(AH_SYNC.conflict||AH_SYNC.outbox.length)throw Error();
+          jobAction(say('Notiz zu '+auftragNr(current)+' gespeichert.'),current,'Auftrag öffnen');
+        }catch{if(session===token)say('Speicherung nicht bestätigt. Bitte den Abgleich prüfen.');}
+      });
+    }else{
+      const box=say(title+'\n'+(a.beschreibung||'Ohne Beschreibung')+'\n'+(A_STATUS[a.status]?.[1]||a.status)+' · '+mechFormatMs(mechCalcGesamtzeit(a))+' erfasst');
+      jobAction(box,a,'Auftrag öffnen');
+    }
+    return true;
+  }
   function answer(raw) {
     const text=raw.replace(/^\s*(?:(?:hey|hallo|hoi)\s+)?auto\s*helfer\b[\s,.:!–-]*/i,'').trim();
-    const t=plain(text);
+    const t=plain(text).replace(/\b(?:uftrag|uftragli)\b/g,'auftrag').replace(/\b(?:rechnig|rachnig)(?:e|a)?\b/g,'rechnung')
+      .replace(/\b(?:offeni|offene)\b/g,'offene').replace(/\b(?:nid|nod)\b/g,'nicht').replace(/\b(?:verrechnet|verrachnet)\b/g,'verrechnet')
+      .replace(/\b(?:stund|stunde)\b/g,'stunden');
     const prior=last;
     last=null;
     if(!t||/^(hilfe|was kannst du)\??$/.test(t)){
-      say('Frag mich nach offenen Rechnungen, Services im September, Produktivität oder freien Stunden. Für Texte sag «Rechnungstext» und nenne die Arbeiten.');return true;
+      say('Frag mich «Was steht im Büro an?», «Was ist noch nicht verrechnet?», «Wer hat freigegeben?» oder «Deckungsbeitrag im September». Ich finde Aufträge, prüfe Rechnungen und suche freie Stunden. Beispiel für ein Diktat «Notiz zu Auftrag 12, Kunde holt um 16 Uhr ab».');return true;
     }
     if(/rechnungstext|text (?:fur |fuer )?(?:die )?rechnung|text verbessern|verbessere?|formuliere (um|besser)|schreibe? schoner/.test(t)) {wording(text);return true;}
     if(/whatsapp|nachricht schreiben|\bschreib(e)?\b/.test(t)){
       wording(text.replace(/^(?:bitte\s+)?(?:schreibe?\s+)?(?:mir\s+)?(?:(?:eine\s+)?whatsapp|nachricht schreiben|eine nachricht)?\s*[:,]?\s*/i,''));return true;
     }
-    if(!manager()&&/rechnung|service|produktiv|termin|debitor|stunden|kunde|kalender|kontroll|vorschlag|kapazitat|felp|auftrag/.test(t)) {
+    if(!manager()&&/umsatz|marge|deckungsbeitrag|freigabe|freigegeben|notiz|buro|abnahme|verrechn|fakturier|rechnung|service|produktiv|termin|debitor|stunden|kunde|kalender|kontroll|vorschlag|kapazitat|felp|auftrag/.test(t)) {
       say('Diese Abfrage ist nur mit dem Zugang der Geschäftsleitung verfügbar.');return true;
+    }
+    if(manager()){
+      if(/^(?:mein |das )?buro$|im buro|morgenbericht|tagesubersicht|was (?:steht|liegt).*an|was (?:ist|gibt es).*zu tun/.test(t)){office();return true;}
+      if(/unverrechnet|(?:nicht|noch|offen|n[oö]d|nid).*?(?:verrechn|fakturier)|(?:zu |muss .*?)(?:verrechnen|fakturieren)|(?:ohne rechnung|rechnung fehlt)/.test(t)&&!/umsatz|marge|deckungsbeitrag/.test(t)){
+        verbalGroup('unbilled');return true;
+      }
+      if(/chefabnahme|zur abnahme|(?:muss|soll) ich .*freigeben/.test(t)){verbalGroup('check');return true;}
+      if(/kundenfreigab|freigaben|(?:kunde|wer).*(?:freigegeben|zugesagt|abgelehnt)|wer hat .*bestatigt/.test(t)){void decisions(t);return true;}
+      if(/umsatz|nettoerlos|marge|deckungsbeitrag|nachkalkulation|rentabilitat|wie ?viel .*verrechnet/.test(t)||
+         prior?.kind==='figures'&&(/monat|heute|gestern|jahr/.test(t)||months.some(m=>t.includes(plain(m))))){void trading(t);return true;}
+      if(/auftrag/.test(t)&&findJob(text.replace(/\buftrag\b/gi,'Auftrag')))return true;
     }
     if(prior?.kind==='hours'&&/^\s*(?:es waren |es sind )?\d{1,4}([,.]\d+)?\s*(?:h|stunden)?[.!]?\s*$/.test(t)){
       productivity(plain(prior.name)+' '+prior.year+' '+t.match(/\d+(?:[.,]\d+)?/)[0]+' anwesenheit');return true;
