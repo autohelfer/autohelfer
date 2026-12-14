@@ -4917,6 +4917,31 @@
     #aa-mic.listening { background: rgba(231,76,60,0.15); border-color: #e74c3c; }
     #aa-send { background: var(--accent); color:#fff; }
     /* Werkstatt jetzt: nur das Dashboard und die neuen Arbeitsaktionen. */
+    #modal-rechnung #ah-preflight {color:var(--text); border:1px solid var(--border-light); border-radius:8px; padding:14px; margin:12px 0 2px; font-size:14px; line-height:1.45; overflow-wrap:anywhere}
+    #ah-preflight[data-attention="yes"] {background:var(--accent-dim); border-left:3px solid var(--accent) !important}
+    #ah-preflight h3 {font-size:14px; font-weight:600}
+    #ah-preflight ul {margin:6px 0 2px; padding-left:20px}
+    #ah-preflight li {margin-bottom:4px; color:var(--text)}
+    #ah-preflight strong {color:var(--accent)}
+    #ah-preflight label {cursor:pointer; text-transform:none; display:flex; align-items:center; gap:12px; font-size:14px; font-weight:600; margin-top:10px; padding:6px 0; color:var(--text)}
+    #ah-preflight input {width:22px; height:22px; flex:none; accent-color:var(--accent)}
+    @media(max-width:650px) {
+      #modal-rechnung .form-row {display:grid; grid-template-columns:minmax(0,1fr); gap:10px}
+      #modal-rechnung .pos-table, #modal-rechnung .pos-table tbody {display:block; width:100%}
+      #modal-rechnung .pos-table thead {display:none}
+      #modal-rechnung .pos-table tr[data-pid] {display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) 40px; gap:6px; padding:10px 0; border-bottom:1px solid var(--border-light)}
+      #modal-rechnung .pos-table td {display:block; min-width:0; padding:0; border:none}
+      #modal-rechnung .pos-table td:nth-child(1) {grid-column:1/3}
+      #modal-rechnung .pos-table td:nth-child(2) {grid-column:1/-1}
+      #modal-rechnung .pos-table td:nth-child(3)::before {content:'Menge'; color:#ccc}
+      #modal-rechnung .pos-table td:nth-child(4) {grid-column:2/-1; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 6px}
+      #modal-rechnung .pos-table td:nth-child(4)::before {content:'Preis · CHF';color:#ccc}
+      #modal-rechnung .pos-table td:nth-child(4)::after {content:'Rabatt · %';grid-row:1;grid-column:2;color:#ccc}
+      #modal-rechnung .pos-table .pos-total {grid-column:1/-1; width:100%}
+      #modal-rechnung .pos-table td:nth-child(6) {grid-column:3; grid-row:1}
+      #modal-rechnung .pos-table :is(input,select,button) {width:100%; max-width:100%; min-width:0; height:44px; margin:0; font-size:16px}
+    }
+
     #ah-sheet { width:min(920px,100%); margin:auto; max-width:100%; max-height:94dvh; color:var(--text); background:var(--bg); padding:0; border:1px solid var(--border-light); border-radius:14px; overscroll-behavior:contain; overflow:hidden; font-size:14px; }
     #ah-sheet[open] { display:flex; flex-direction:column }
     #ah-sheet::backdrop {background:#000b}
@@ -6701,6 +6726,7 @@
         <span id="t-total">CHF 0.00</span>
       </div>
     </div>
+    <section hidden id="ah-preflight" tabindex="-1" aria-label="Rechnungskontrolle"></section>
     </div>
     <div class="modal-actions">
       <button class="btn btn-secondary" id="btn-close-rechnung">Abbrechen</button>
@@ -10460,17 +10486,14 @@ function openRechnungFromAuftrag(auftragId) {
     if (clear)  clear.style.display = 'block';
     ahInvoiceSource=ahInvoiceKey(a);
     // Alle Positionen importieren
-    const allePos = [
-      ...(a.positionen||[]),
-      ...(a.material||[]),
-      ...(a.diverses||[]),
-    ].filter(p => p.beschreibung && p.beschreibung.trim());
+    const allePos=ahDraftLines(a);
     if (allePos.length) {
       _positionen = []; _posCounter = 0;
       allePos.forEach(p => addPosition(p));
       const hint = el('pos-import-hint');
       if (hint) hint.style.display = 'block';
     }
+    ahCheckDraft();
     // Info-Box befüllen
     const fz = db.fahrzeuge.find(x => x.id === a.fahrzeugId);
     const infoBox = el('r-auftrag-info');
@@ -11432,6 +11455,7 @@ function rAuftragComboboxInit() {
     _rAuftragVal = aufId;
     input.value = displayText;
     hidden.value = aufId || '';
+    if(!aufId){ahInvoiceSource=null;ahCheckDraft();}
     if (clear) clear.style.display = aufId ? 'block' : 'none';
     input.style.borderColor = '';
     closeDD();
@@ -11439,16 +11463,12 @@ function rAuftragComboboxInit() {
     if (aufId) {
       const auftrag = db.auftraege.find(a => a.id === aufId);
       if (auftrag) {
-        const allePos = [
-          ...(auftrag.positionen||[]),
-          ...(auftrag.material||[]),
-          ...(auftrag.diverses||[]),
-        ].filter(p => p.beschreibung && p.beschreibung.trim());
+        const allePos=ahDraftLines(auftrag);
         _positionen=[]; _posCounter=0;
         if (allePos.length) allePos.forEach(addPosition);
         else addPosition();
         el('pos-import-hint').style.display = allePos.length?'block':'none';
-        ahInvoiceSource=ahInvoiceKey(auftrag);
+        ahInvoiceSource=ahInvoiceKey(auftrag);ahCheckDraft();
         // Kunde und Fahrzeug Info anzeigen
         const k = db.kunden.find(x => x.id === auftrag.kundeId);
         const fz = db.fahrzeuge.find(x => x.id === auftrag.fahrzeugId);
@@ -11477,7 +11497,7 @@ function rAuftragComboboxInit() {
 
   input.addEventListener('focus', () => openDD());
   input.addEventListener('input', () => {
-    _rAuftragVal = null; hidden.value = '';
+    _rAuftragVal = null; hidden.value = '';ahCheckDraft();
     if (clear) clear.style.display = input.value ? 'block' : 'none';
     renderDD(input.value); dd.classList.add('open');
   });
@@ -13268,6 +13288,9 @@ function restoreAuftrag(id){
 }
 
 // Gemeinsame Grundlage für Auftragsansicht, Finanzübersicht und Prüfung.
+function ahDraftLines(a){
+  return ahJobLines(a).rows.filter(p=>p.beschreibung?.trim()).map(p=>({...p,typ:p.typ||(p.key==='positionen'?'arbeit':p.key)}));
+}
 function ahJobLines(a){
   const rows=[];
   for(const [key,label] of [['positionen','Arbeit'],['material','Material'],['diverses','Diverses']]){
@@ -13276,7 +13299,7 @@ function ahJobLines(a){
       const missing=!String(p.beschreibung||'').trim()||!(Number(p.menge)>0)||!(Number(p.preis)>0)||
         !Number.isFinite(Number(p.rabatt||0))||Number(p.rabatt||0)<0||Number(p.rabatt||0)>100;
       const cents=missing?0:Math.round(posZwischensumme(p.menge,p.preis,p.rabatt||0)*100);
-      rows.push({...p,key,label,missing,cents});
+      rows.push({...p,key,label:({arbeit:'Arbeit',material:'Material',diverses:'Diverses'})[p.typ]||label,missing,cents});
     }
   }
   return {rows,missing:!rows.length||rows.some(p=>p.missing),cents:rows.reduce((v,p)=>v+p.cents,0)};
@@ -13487,6 +13510,88 @@ function ahBillSnapshot(a){
     fahrzeug:f?{...pick(f,'kennzeichen marke modell typ vin erstzulassung'),km:a.kmAusgang||a.kmEingang||a.km||f.km||''}:null,
     firma,garage};
 }
+// Hinweise greifen nie selbst in den Preis oder die verrechnete Zeit ein.
+function ahAuditInvoice(a,lines,snapshot){
+  const stop=[],review=[],info=[];
+  if(!ahCanInvoice(a)||ahInvoiceSource!==ahInvoiceKey(a))stop.push('Auftrag geändert oder nicht mehr zur Verrechnung freigegeben. Bitte neu auswählen.');
+  if(mechHatLaufendeSession(a))stop.push('Die Zeiterfassung läuft noch.');
+  const check=firmaCheckIban(snapshot.firma.qr_iban);
+  if(!check.valid||!check.isQr)stop.push('Unter Einstellungen → Firmendaten eine gültige QR-IBAN eintragen.');
+  if(!['name','strasse','plz','ort'].every(key=>String(snapshot.firma[key]).trim()))stop.push('Name oder Anschrift der Garage fehlt.');
+  const k=snapshot.kunde;
+  if(!(k.firma||k.nachname))stop.push('Der Kundenname fehlt.');
+  if(!k.strasse||!k.plz||!k.ort)info.push('Kundenadresse unvollständig. Bitte vor dem Versand prüfen.');
+  if(!snapshot.fahrzeug)review.push('Dem Auftrag fehlt das Fahrzeug.');
+  else if(!a.kmAusgang&&!a.kmEingang&&!a.km)review.push(snapshot.fahrzeug.km?'Der Kilometerstand stammt aus der Fahrzeugkartei. Ist er aktuell?':'Kein Kilometerstand erfasst.');
+  const norm=v=>String(v||'').toLocaleLowerCase('de-CH').trim().replace(/\s+/g,' ');
+  const keys=[],seen=new Set(),totals=new Map();
+  let hours=0,cents=0;
+  if(!lines.length)stop.push('Noch keine Rechnungspositionen.');
+  lines.forEach((p,i)=>{
+    const key=norm(p.beschreibung),n='Position '+(i+1);
+    if(!key)stop.push(n+' braucht eine Beschreibung.');
+    if(!(p.menge>0&&p.preis>=0&&p.rabatt>=0&&p.rabatt<=100)||![p.menge,p.preis,p.rabatt].every(Number.isFinite))
+      stop.push(n+' hat eine ungültige Menge, einen ungültigen Preis oder Rabatt.');
+    const sum=Math.round(posZwischensumme(p.menge,p.preis,p.rabatt)*100);
+    const sig=JSON.stringify([p.typ,key,p.menge,p.preis,p.rabatt]);
+    if(key&&seen.has(sig))review.push(n+' ist doppelt vorhanden · '+p.beschreibung);
+    if(key&&sum===0)review.push(n+' ist gratis · '+p.beschreibung);
+    if(p.typ==='arbeit')hours+=p.menge;
+    seen.add(sig);keys.push(key);cents+=sum;totals.set(key,(totals.get(key)||0)+sum);
+  });
+  if(lines.length&&!(cents>0))stop.push('Die Rechnung muss einen positiven Gesamtbetrag haben.');
+  const job=ahJobLines(a),original=new Map();
+  for(const p of job.rows){
+    const key=norm(p.beschreibung);
+    if(!key){review.push('Im Auftrag gibt es eine Position ohne Text. Sie wurde nicht übernommen.');continue;}
+    original.set(key,(original.get(key)||0)+p.cents);
+  }
+  const changed=[];
+  for(const [key,expected] of original){
+    if(!totals.has(key))review.push('Fehlt oder wurde umbenannt · '+key);
+    else if(expected!==totals.get(key))changed.push(key);
+  }
+  if(changed.length)review.push('Betrag weicht vom Auftrag ab · '+changed.join(', '));
+  if(job.rows.length&&cents!==job.cents)review.push('Differenz zum Auftrag exkl. MwSt · '+(cents>job.cents?'+':'−')+'CHF '+chf(Math.abs(cents-job.cents)/100));
+  const time=mechCalcGesamtzeit(a)/3600000;
+  if(time-hours>=0.25-1e-7)review.push('Erfasst '+time.toFixed(2)+' h, Arbeitspositionen '+hours.toFixed(2)+' h. Pauschalen und Zeit prüfen.');
+  const text=keys.join(' ');
+  if(a.ersatzwagen&&!/(ersatz(wagen|fahrzeug|auto)|mietwagen|mobilität|leihwagen)/.test(text))review.push('Ersatzwagen vorgesehen. War er im Preis enthalten?');
+  if(a.reifenhotel&&!/(lager|hotel|aufbewahrung)/.test(text))review.push('Reifenhotel vorgesehen. Ist die Einlagerung bereits gedeckt?');
+  if(/(pneu|reifen)(montage|ersatz)|montage.*(pneu|reifen)/.test(text)&&!/(entsorg|recycl|altreifen|altpneu)/.test(text))review.push('Reifenmontage erfasst. Wurden Altreifen entsorgt?');
+  const notes=norm(a.mechNotizen);
+  if(/(verschleiss(sensor|anzeig)|warnkontakt)/.test(notes)&&!/(verschleiss|warnkontakt)/.test(text))review.push('Im Werkstattbericht steht ein Verschleisssensor. Ist er enthalten?');
+  return {stop,review,info};
+}
+function ahCheckDraft(submit=false){
+  const root=el('ah-preflight');if(!root)return false;
+  const a=db.auftraege.find(x=>x.id===Number(val('r-auftrag')));
+  if(!a||!val('r-auftrag')){root.hidden=true;root.replaceChildren();root.ahKey=null;return false;}
+  const snapshot=ahBillSnapshot(a);
+  const {stop,review,info}=ahAuditInvoice(a,_positionen,snapshot);
+  const missing=_positionen.find(p=>el('ppreis-'+p._id)?.value==='');
+  if(missing)stop.push('Ein Preisfeld ist leer. Bei einer kostenlosen Leistung ausdrücklich 0 eingeben.');
+  if(!val('r-datum'))stop.push('Das Rechnungsdatum fehlt.');
+  if(!['8.1','2.6','0'].includes(val('r-mwst')))stop.push('MwSt-Satz prüfen.');
+  const key=JSON.stringify([_positionen,stop,review,info,a.id,val('r-datum'),val('r-status'),val('r-mwst'),snapshot.kunde,snapshot.fahrzeug]);
+  root.hidden=false;
+  if(root.ahKey!==key){
+    root.ahKey=key;
+    const list=rows=>rows.length?'<ul>'+rows.map(msg=>'<li>'+esc(msg)+'</li>').join('')+'</ul>':'';
+    root.dataset.attention=stop.length||review.length?'yes':'no';
+    root.innerHTML='<h3>Rechnungskontrolle</h3>'+
+      (stop.length?'<strong>Vor dem Speichern korrigieren</strong>'+list(stop):'')+
+      (review.length?'<strong>Bitte prüfen</strong>'+list(review):'')+list(info)+
+      (stop.length?'':review.length?'<label><input type="checkbox" id="ah-checked">Hinweise geprüft. Die Rechnung stimmt so.</label>':!info.length?'Keine Auffälligkeiten bei den geprüften Punkten.':'');
+  }
+  const valid=!stop.length&&(!review.length||el('ah-checked')?.checked);
+  if(submit&&!valid){
+    root.scrollIntoView({block:'center'});
+    (el('ah-checked')||root).focus({preventScroll:true});
+  }
+  return !!valid;
+}
+
 function ahValidateBill(draft){
   const fail=msg=>{showToast(msg,'warning');return false;};
   const {firma,kunde}=draft.snapshot;
@@ -13675,7 +13780,7 @@ function renderPositionen(){
         <option value="diverses" ${p.typ==='diverses'?'selected':''}>Diverses</option>
       </select></td>
       <td><input class="pos-input" id="pdesc-${p._id}" placeholder="Beschreibung..." value="${esc(p.beschreibung)}"
-        oninput="syncPos(${p._id})"
+        oninput="syncPos(${p._id});ahCheckDraft()"
         onkeydown="if(event.key==='Enter'){event.preventDefault();el('pmenge-${p._id}')?.focus();}" /></td>
       <td><input class="pos-input narrow" id="pmenge-${p._id}" type="number" min="0.01" step="0.5" value="${p.menge}"
         oninput="syncPos(${p._id});recalcTotals()"
@@ -13702,6 +13807,7 @@ function recalcTotals(){
   el('t-mwst-label').textContent ='MwSt '+mwstPct+'%';
   el('t-mwst-betrag').textContent='CHF '+chf(mwstBetrag);
   el('t-total').textContent      ='CHF '+chf(total);
+  ahCheckDraft();
 }
 
 // Hilfsfunktion: gibt true zurueck wenn eine "echte" Position vorhanden
@@ -13715,6 +13821,7 @@ function hatEchtePositionen(){
 let _rMwstListener=null;
 let _rAuftragListener=null;
 
+for(const key of ['r-datum','r-status'])el(key)?.addEventListener('change',()=>ahCheckDraft());
 function prepRechnungModal(){
   ahInvoiceSource=null;
   const auftragSel=el('r-auftrag');
@@ -13816,7 +13923,8 @@ async function saveRechnung(){
     mwst,mwstBetrag,total,datum:val('r-datum'),status:val('r-status'),sent_log:[],
     snapshot:ahBillSnapshot(auftrag)
   };
-  if (!ahValidateBill(draft)) return;
+  if (!ahCheckDraft(true)||!ahValidateBill(draft)) return;
+  if(el('ah-checked')?.checked)draft.pruefung={hinweise:ahAuditInvoice(auftrag,_positionen,draft.snapshot).review,bestaetigtAm:now};
   if(await ahBills.issue(draft,auftrag)) {
     closeModal('rechnung'); renderRechnungen(); renderAuftraege(); renderDashboard();
   }
@@ -27614,6 +27722,7 @@ function ahSyncApply(snapshot) {
   if (active && active.id==='page-dashboard'){ ahRenderMoney(); renderDashHeute(); renderDashboardHeute(); }
   if (active && active.id==='page-mechaniker') renderMechanik();
   ahSheet.render();
+  if(el('modal-rechnung')?.classList.contains('open'))ahCheckDraft();
   if (active && active.id==='page-auftraege') renderAuftraege();
   if (active && active.id==='page-verkauf') ahSales.sync();
   if (active && active.id==='page-kunden') renderKunden();
@@ -27839,6 +27948,7 @@ async function ahSyncConnect() {
 }
 function ahSyncDisconnect(clearData=false) {
   ahSheet.close();
+  const flight=el('ah-preflight');if(flight){flight.hidden=true;flight.ahKey=null;flight.replaceChildren();}
   ahMoneySelection='';ahMoneyHidden=false;
   ahBills.reset();ahStorage.garage=null;ahStorage.legacy=false;
   GARAGE=loadGarage();FIRMA=loadFirma();
