@@ -5021,6 +5021,21 @@
     #ah-book input[type=checkbox] {width:22px;height:22px;flex:none;accent-color:var(--accent)}
     #ah-book [role=status] {color:var(--accent)}
 
+    #ah-call,#ah-call-form {background:var(--surface);border:1px solid var(--border-light);border-radius:10px;color:var(--text);padding:14px;font-size:14px;line-height:1.45}
+    #ah-call {margin-bottom:14px;overflow-wrap:anywhere}
+    #ah-call header,#ah-call article,#ah-call-form header,#ah-call .ahcl-actions {display:flex;justify-content:space-between;align-items:center;gap:9px;flex-wrap:wrap}
+    #ah-call header strong,#ah-call summary {color:var(--accent)}
+    #ah-call article {border-top:1px solid var(--border-light);padding:12px 0;margin-top:8px}
+    #ah-call article>div:first-child {flex:1 1 250px;min-width:0}
+    #ah-call small,#ah-call-form small {display:block;color:#bbb}
+    #ah-call summary {cursor:pointer;padding-top:8px}
+    #ah-call-form {margin:auto;width:min(470px,95vw);max-height:90dvh;overflow:auto}
+    #ah-call-form::backdrop {background:#050709ba}
+    #ah-call-form fieldset {border:0;padding:0;min-width:0}
+    #ah-call-form label,#ah-call-form p {display:block;margin:12px 0 5px}
+    #ah-call-form input:not([type=checkbox]),#ah-call-form select,#ah-call-form textarea {display:block;width:100%;padding:9px;background:#121416;border:1px solid #54575b;border-radius:6px;color:#fff;font-size:16px}
+    #ah-call-form .ahcl-ok {display:flex;align-items:center;gap:10px;min-height:42px}
+    #ah-call-form [role=status],#ah-call [role=status] {color:var(--accent)}
     #ah-parts {width:min(620px,100%);max-width:100%;max-height:94dvh;overflow:auto;overscroll-behavior:contain;margin:auto;padding:18px;background:var(--surface);color:var(--text);border-radius:12px;border:1px solid var(--border-light);line-height:1.45;font-size:14px}
     #ah-parts :is(button,a) {min-height:44px;white-space:normal;justify-content:center}
     #ah-parts .btn-secondary {color:var(--text)}
@@ -5601,6 +5616,7 @@
       </div>
       <!-- WERKSTATT JETZT: Details oeffnen ohne Stempelwechsel -->
       <div id="ah-sync-status" hidden role="status" aria-live="polite"></div>
+      <section id="ah-call" aria-label="Rückrufe" hidden></section>
       <section id="aha-inbox" aria-label="Digitale Freigaben" hidden></section>
       <section id="ah-money" aria-label="Finanzübersicht" hidden></section>
       <section id="ah-profit" aria-label="Deckungsbeitrag" hidden></section>
@@ -6417,6 +6433,7 @@
 <dialog id="ah-cost" aria-label="Interne Kosten"></dialog>
 <dialog id="ah-message" aria-label="Kundennachricht"></dialog>
 <dialog id="ah-book" aria-label="Terminauswahl"></dialog>
+<dialog id="ah-call-form" aria-label="Rückruf erfassen"></dialog>
 <dialog id="ah-parts" aria-label="Ersatzteile importieren"></dialog>
 <dialog id="ah-sheet" aria-labelledby="ahs-title"></dialog>
 <div class="modal-overlay" id="modal-auftrag">
@@ -9175,7 +9192,7 @@ const ahSales = (() => {
     return /^[a-z0-9._+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(v)?v:'';
   }
   function contact(c) {return {wa:mobile(c.mobile),mail:email(c.email)};}
-  const canSell = () => CURRENT_PROFILE?.rolle==='admin' && AH_SYNC.phase==='ready' &&
+  const canSell = () => window.CURRENT_PROFILE?.rolle==='admin' && AH_SYNC.phase==='ready' &&
     AH_SYNC.garage===String(CURRENT_PROFILE.garage_id) && AH_SYNC.actor===CURRENT_USER?.id;
   let data={}, rows=[], visible=[], selection=new Set(), segment='all', page=0, seq=0;
   let campaign=null, importing=null, editing=null, loaded=false;
@@ -14034,6 +14051,127 @@ const ahBooking=(()=>{
 })();
 
 // Es wird keine Bestellung ausgelöst. Einkaufskonditionen gehören nicht in den Kundenauftrag.
+// Freigegebene Rückrufnotizen, ohne automatische Gesprächsaufzeichnung.
+const ahCalls=(()=>{
+  let rows=[],generation=0,writing=false;
+  const board=()=>el('ah-call'),dialog=()=>el('ah-call-form');
+  const topics=['Rückruf','Termin','Offerte','Auftrag','Rechnung','Panne'];
+  function phone(s){
+    const n=String(s||'').trim().replace(/[\s.()/-]/g,'').replace(/^00/,'+').replace(/^0([1-9]\d{8})$/,'+41$1');
+    return (n.startsWith('+41')?/^\+41[1-9]\d{8}$/:/^\+[1-9]\d{6,14}$/).test(n)?n:'';
+  }
+  function propose(raw){
+    const note=raw.replace(/^(?:telefonnotiz|rückruf|rueckruf|rückruef|rüggruef|anruf|aaruef)\s*[,.:–-]?\s*/i,'');
+    const text=note.toLowerCase();
+    const topic=/panne|abgschleppt|abgeschleppt|liege.?bl|springt (nöd|nid|nicht)/.test(text)?'Panne':
+      /rechn(ung|ig)|mahn(ung|ig)|bezahlt|zahlt/.test(text)?'Rechnung':
+      /offert|pris|preis|choste|kostet|koscht|kostenvoranschlag/.test(text)?'Offerte':
+      /termin|service|servis|radwechsel|räder|rädli|pneu|mfk/.test(text)?'Termin':
+      /auftrag|uftrag|abhol|abhole|fertig|parat/.test(text)?'Auftrag':'Rückruf';
+    const candidates=(note.match(/(?:\+|00|0)\d(?:[(). /-]*\d){6,14}\b/g)||[]).map(phone).filter(Boolean);
+    return {note,topic,number:candidates.length===1?candidates[0]:''};
+  }
+  function reset(){
+    generation++;rows=[];writing=false;
+    board().replaceChildren();board().hidden=true;
+    if(dialog().open)dialog().close();dialog().replaceChildren();
+  }
+  function draw(error=''){
+    const box=board();
+    if(!ahSales.allowed()){reset();return;}
+    const open=rows.filter(r=>!r.completed),closed=rows.filter(r=>r.completed);
+    const was=box.querySelector('details')?.open;
+    const time=x=>new Date(x).toLocaleString('de-CH',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Zurich'});
+    const row=r=>`<article>
+      <div><strong>${esc(r.topic)} · ${esc(r.caller||r.phone)}</strong>
+       <small>${r.completed?'Erledigt '+time(r.completed):'Offen seit '+time(r.created)}</small>
+       <div>${esc(r.note)}</div></div>
+      <div class="ahcl-actions">${!r.completed?'<a class="btn btn-secondary" href="tel:'+esc(r.phone)+'">'+esc(r.phone)+'</a>':''}
+      <button class="btn btn-secondary" data-call="${esc(r.id)}">${r.completed?'Wieder öffnen':'Erledigt'}</button></div></article>`;
+    box.hidden=false;
+    box.innerHTML=`<header><strong>Rückrufe · ${error?'Stand prüfen':open.length+' offen'}</strong>
+      <button class="btn btn-secondary" data-new-call>+ Telefonnotiz</button></header>
+      <span role="status">${esc(error)}</span>${open.map(row).join('')}
+      ${closed.length?'<details '+(was?'open':'')+'><summary>Erledigt in den letzten 7 Tagen · '+closed.length+'</summary>'+closed.map(row).join('')+'</details>':''}`;
+    box.querySelector('[data-new-call]').onclick=()=>start('');
+    box.querySelectorAll('[data-call]').forEach(btn=>btn.onclick=()=>{
+      const r=rows.find(x=>x.id===btn.dataset.call);
+      if(r)void change({p_action:r.completed?'reopen':'done',p_id:r.id,p_rev:r.revision});
+    });
+  }
+  async function refresh(){
+    if(!ahSales.allowed()||writing)return;
+    const token=++generation;
+    try{
+      const result=await ahSyncRpc('ah_callbacks');
+      if(token!==generation||!ahSales.allowed())return;
+      const identical=JSON.stringify(result)===JSON.stringify(rows);
+      rows=result;
+      if(!identical||board().hidden||board().querySelector('[role=status]')?.textContent)draw();
+    }catch{if(token===generation)draw('Stand der Rückrufe nicht bestätigt.');}
+  }
+  async function change(args,form=null){
+    if(writing||!ahSales.allowed())return;
+    const token=++generation;
+    writing=true;
+    if(form)form.querySelector('fieldset').disabled=true;
+    try{
+      const result=await ahSyncRpc('ah_callbacks',args);
+      if(token!==generation||!ahSales.allowed())return;
+      rows=result;draw();
+      if(form&&form.isConnected){dialog().close();dialog().replaceChildren();showToast('Rückruf gespeichert.','success');}
+    }catch{
+      if(token!==generation)return;
+      const msg='Änderung nicht bestätigt. Bitte aktuellen Stand prüfen.';
+      if(form)form.querySelector('[role=status]').textContent=msg;
+      else draw(msg);
+    }finally{
+      if(token===generation){writing=false;if(form)form.querySelector('fieldset').disabled=false;}
+    }
+  }
+  function start(raw){
+    if(!ahSales.allowed()||writing)return;
+    const d=dialog(),{topic,number,note}=propose(raw);
+    d.innerHTML=`<form><fieldset>
+      <header><h2>Rückruf erfassen</h2><button type="button" class="btn btn-secondary">Schliessen</button></header>
+      <p>Nummer und Anliegen vor dem Speichern prüfen. Es wird kein Anruf ausgelöst.</p>
+      <label>Rufnummer<input id="ahcl-phone" type="tel" autocomplete="off" placeholder="0xx xxx xx xx" maxlength="30" required></label>
+      <small id="ahcl-match"></small>
+      <label>Name (optional)<input id="ahcl-name" maxlength="100" autocomplete="off"></label>
+      <label>Anliegen<select id="ahcl-topic">${topics.map(x=>'<option>'+x+'</option>').join('')}</select></label>
+      <label>Notiz<textarea id="ahcl-note" maxlength="700" rows="4" required></textarea></label>
+      <label class="ahcl-ok"><input id="ahcl-confirm" type="checkbox" required> Rufnummer und Notiz geprüft</label>
+      <p role="status"></p><button type="submit" class="btn btn-primary">Rückruf speichern</button>
+    </fieldset></form>`;
+    const form=d.querySelector('form'),input=el('ahcl-phone'),message=form.querySelector('[role=status]'),ok=el('ahcl-confirm');
+    let request=crypto.randomUUID();
+    function match(){
+      const n=phone(input.value),people=n?db.kunden.filter(k=>!k.geloescht&&[k.telefon,k.mobile].some(v=>phone(v)===n)):[];
+      const text=people.length===1?'Möglicher Kontakt · '+(people[0].firma||[people[0].vorname,people[0].nachname].filter(Boolean).join(' ')):
+        people.length>1?'Mehrere Kontakte mit dieser Nummer.':'';
+      el('ahcl-match').textContent=[text,n&&rows.some(r=>r.phone===n&&!r.completed)?'Es gibt bereits einen offenen Rückruf für diese Nummer.':''].filter(Boolean).join(' · ');
+    }
+    input.value=number;el('ahcl-topic').value=topic;el('ahcl-note').value=note;match();
+    form.oninput=e=>{
+      if(e.target!==ok){ok.checked=false;request=crypto.randomUUID();message.textContent='';}
+      if(e.target===input)match();
+    };
+    form.onsubmit=e=>{
+      e.preventDefault();
+      const data={phone:phone(input.value),caller:el('ahcl-name').value.trim(),topic:el('ahcl-topic').value,note:el('ahcl-note').value.trim()};
+      if(!data.phone||!ok.checked||!data.note||data.note.length>700){
+        message.textContent='Bitte Rufnummer mit Vorwahl und 1 bis 700 Zeichen Notiz prüfen.';return;
+      }
+      void change({p_action:'create',p_id:request,p_data:data},form);
+    };
+    form.querySelector('button').onclick=()=>d.close();
+    d.oncancel=e=>{if(writing)e.preventDefault();};
+    d.onclose=()=>{if(!d.open)d.replaceChildren();};
+    d.showModal();
+  }
+  return {start,refresh,reset};
+})();
+
 const ahParts=(()=>{
   const dialog=()=>el('ah-parts');
   const norm=s=>String(s??'').toLowerCase().replace(/[^a-z0-9]/g,'');
@@ -16852,7 +16990,7 @@ function ahRenderMoney(){
 }
 
 function renderDashboard(){
-  void ahApproval.overview();void ahCost.refresh();
+  void ahApproval.overview();void ahCost.refresh();void ahCalls.refresh();
   ahRenderMoney();
   renderDashboardWerkstatt();
   renderKalender();
@@ -17846,7 +17984,17 @@ const ahDesk=(()=>{
     const prior=last;
     last=null;
     if(!t||/^(hilfe|was kannst du)\??$/.test(t)){
-      say('Frag mich «Was steht im Büro an?», «Was ist noch nicht verrechnet?», «Wer hat freigegeben?» oder «Deckungsbeitrag im September». Ich finde Aufträge, prüfe Rechnungen und suche freie Stunden. Beispiel für ein Diktat «Notiz zu Auftrag 12, Kunde holt um 16 Uhr ab».');return true;
+      say('Mit «Rückruf» gefolgt von Nummer und Anliegen kannst du eine Telefonnotiz vorbereiten. Frag mich «Was steht im Büro an?», «Was ist noch nicht verrechnet?», «Wer hat freigegeben?» oder «Deckungsbeitrag im September». Ich finde Aufträge, prüfe Rechnungen und suche freie Stunden. Beispiel für ein Diktat «Notiz zu Auftrag 12, Kunde holt um 16 Uhr ab».');return true;
+    }
+    if(/^(?:telefonnotiz|ruckruf|rueckruf|ruckruef|ruggruef|anruf|aaruef)\b/.test(t)||/ruckrufe|rueckrufe/.test(t)){
+      if(!manager())return say('Rückrufe sind nur für die Geschäftsleitung verfügbar.'),true;
+      if(/ruckrufe|rueckrufe/.test(t)){
+        action(say('Die Rückrufliste ist im Dashboard.'),'Liste anzeigen',()=>{aaToggle();showPage('dashboard');void ahCalls.refresh().then(()=>el('ah-call').scrollIntoView());});
+      }else{
+        const box=say('Bitte prüfe die Telefonnotiz. Es wurde noch nichts gespeichert.');
+        action(box,'Rückruf prüfen',()=>ahCalls.start(text));
+      }
+      return true;
     }
     if(/rechnungstext|text (?:fur |fuer )?(?:die )?rechnung|text verbessern|verbessere?|formuliere (um|besser)|schreibe? schoner/.test(t)) {wording(text);return true;}
     if(/whatsapp|nachricht schreiben|\bschreib(e)?\b/.test(t)){
@@ -21123,6 +21271,7 @@ const ahArchive=(()=>{
       ['Zeitbuchungen',all.sessions,'id order_id mechanic_name started_at stopped_at stop_reason voided_at'],
       ['Kosten',all.costs,'job rate hours material external_cost changed'],
       ['Terminanfragen',all.bookings||[],'job mechanic hours created expires chosen booked revoked'],
+      ['Rueckrufe',all.callbacks||[],'id created phone caller topic note completed'],
       ['Freigaben',all.approvals,'job created expires decision answered revoked']
     ])await add('Tabellen/'+label+'.csv',csv(rows,fields.split(' ')));
     const progressTotal=w.auftraege.length+bills.length+all.approvals.length+all.device.invoices.length+all.device.conflicts.length;
@@ -29108,7 +29257,7 @@ async function ahSyncFinishConnection(snapshot,keepLegacy=false) {
   AH_SYNC.channel=_sb.channel('workshop:'+AH_SYNC.garage+':'+ahSyncTabId())
     .on('postgres_changes',{event:'UPDATE',schema:'public',table:'ah_workshop_revisions',filter:'garage_id=eq.'+AH_SYNC.garage},()=>{void ahSyncRefresh();})
     .subscribe(status=>{if(epoch===AH_SYNC.epoch && status==='SUBSCRIBED')void ahSyncRefresh();});
-  AH_SYNC.poll=setInterval(()=>{if(!document.hidden){void ahApproval.refresh();void ahCost.refresh();if(el('page-dashboard')?.classList.contains('active'))void ahApproval.overview();void ahSyncRefresh();void ahSyncFlush().catch(()=>{});}},10000);
+  AH_SYNC.poll=setInterval(()=>{if(!document.hidden){void ahApproval.refresh();void ahCost.refresh();if(el('page-dashboard')?.classList.contains('active')){void ahApproval.overview();void ahCalls.refresh();}void ahSyncRefresh();void ahSyncFlush().catch(()=>{});}},10000);
   void ahSyncFlush().catch(()=>{});
   renderDashboard();
   ahSales.fromLink();
@@ -29158,7 +29307,7 @@ function ahSyncDisconnect(clearData=false) {
   GARAGE=loadGarage();FIRMA=loadFirma();
   AH_SYNC.legacyApp=null;AH_SYNC.importData=null;
   db=ahSyncCopy(EMPTY_DB);
-  ahDesk.reset();
+  ahCalls.reset();ahDesk.reset();
   ahSales.reset();
   AH_SYNC.epoch++;
   if (AH_SYNC.channel && typeof _sb!=='undefined') void _sb.removeChannel(AH_SYNC.channel);
