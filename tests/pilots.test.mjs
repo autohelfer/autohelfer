@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {randomUUID} from 'node:crypto';
+import {createHash,randomUUID} from 'node:crypto';
 import {workshopDatabase,seedWorkshop,users,garages} from './support/workshop-db.mjs';
 test('Neue Garage nur mit passender Einladung, eigener bestätigter Adresse und leerem Profil',async t=>{
   const {rpc,db,close,authenticated}=await workshopDatabase();
@@ -17,18 +17,31 @@ test('Neue Garage nur mit passender Einladung, eigener bestätigter Adresse und 
   await assert.rejects(manage({},users.other),/AH_ADMIN_REQUIRED/);
   const move=user=>authenticated(user,tx=>tx.query('update public.profile set garage_id=$2 where id=$1',[user,garages.other]));
   await assert.rejects(move(id),/AH_PROFILE_ADMIN_REQUIRED/);
+  const proof=(code,address=email)=>createHash('sha256').update(code+':'+address).digest('hex');
+  const check=hash=>db.transaction(async tx=>{
+    await tx.exec('set local role anon');
+    return (await tx.query('select public.ah_pilot_check($1) as ok',[hash])).rows[0].ok;
+  });
   const real=await issue();
+  for(const bad of [null,'',real.code,'f'.repeat(64),proof(real.code,'other@example.test')])assert.equal(await check(bad),false);
+  assert.equal(await check(proof(real.code)),true);
+  await assert.rejects(accept(proof(real.code)),/AH_INVITE_INVALID/);
   await assert.rejects(accept(real.code),/AH_INVITE_INVALID/);
   await db.query('update auth.users set email_confirmed_at=now() where id=$1',[id]);
   await assert.rejects(accept((await issue('other@example.test')).code),/AH_INVITE_INVALID/);
   const cancelled=await issue();
   await manage({p_action:'revoke',p_data:{id:cancelled.items[0].id}});
+  assert.equal(await check(proof(cancelled.code)),false);
   await assert.rejects(accept(cancelled.code),/AH_INVITE_INVALID/);
   const expired=await issue();
   await db.query("update ah_billing.pilots set expires=now()-interval '1 hour' where id=$1",[expired.items[0].id]);
+  assert.equal(await check(proof(expired.code)),false);
   await assert.rejects(accept(expired.code),/AH_INVITE_INVALID/);
   assert.equal((await db.query('select count(*) as n from public.garagen')).rows[0].n,0);
+  assert.equal(await check(proof(real.code)),true);
+  await assert.rejects(accept(proof(real.code)),/AH_INVITE_INVALID/);
   const result=await accept(real.code);
+  assert.equal(await check(proof(real.code)),false);
   assert.notEqual(result.garage,garages.own);
   assert.deepEqual((await rpc('ah_workshop_snapshot',{},id)).data.kunden,[]);
   assert.equal((await rpc('ah_invoice_state',{p_revision:-2},id)).legacy,false);
