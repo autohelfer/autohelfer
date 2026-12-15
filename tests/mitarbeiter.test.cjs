@@ -65,6 +65,32 @@ test('Geburtstagshinweis nur am richtigen Tag und bei laufender Anstellung',()=>
   assert.equal(app.maHatGeburtstag({},'2026-03-01'),false);
   assert.equal(app.maHatGeburtstag({geburtsdatum:'2030-01-01'},'2026-01-01'),false);
 });
+test('Tagesabsenzen zeigen nur Ferien und Krankheit während einer Anstellung',()=>{
+  const von='2026-01-04',bis='2026-01-07';
+  const fehlt=(typ)=>({typ,von,bis});
+  const personal=[
+    {...old,abwesenheiten:[fehlt('krank')]},
+    {...person,abwesenheiten:[fehlt('militaer'),fehlt('ferien')]},
+    {id:8,abwesenheiten:[fehlt('sonstiges'),fehlt('unfall')]},
+    {id:9,eintritt:'2026-01-06',abwesenheiten:[fehlt('krank')]},
+    {id:10,aktiv:false,abwesenheiten:[fehlt('ferien')]},
+    {id:11}
+  ];
+  const vorher=structuredClone(personal);
+  const ids=tag=>Array.from(app.maAbsenzenAm(personal,tag),x=>x.ma.id);
+  assert.deepEqual(ids(von),[]); // Lücke vor dem Wiedereintritt
+  assert.deepEqual(ids(last.eintritt),[7]);
+  assert.deepEqual(ids(bis),[7,9]);
+  assert.deepEqual(ids('2026-01-08'),[]);
+  assert.deepEqual(personal,vorher);
+});
+test('Teilabsenzen zählen pro Person nur einmal und behalten beide Gründe',()=>{
+  const tag='2026-01-05';
+  const ma={...person,abwesenheiten:['unfall','ferien','krank'].map(typ=>({typ,von:tag,bis:tag,stunden:2}))};
+  const liste=app.maAbsenzenAm([ma],tag);
+  assert.equal(liste.length,1);
+  assert.deepEqual(liste[0].eintraege.map(a=>a.typ),['ferien','krank']);
+});
 test('Synchronisation erhält ID, frühere Perioden und parallele Änderungen',()=>{
   const ops=app.ahSyncDiff({mitarbeiter:[old]},{mitarbeiter:[person]});
   assert.equal(ops.length,1);

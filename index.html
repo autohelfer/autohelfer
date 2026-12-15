@@ -6727,8 +6727,10 @@ body.cal-pick-mode #page-dashboard .cal-pick-selected {outline:2px solid var(--a
 #modal-tag-ansicht .cd-footer button {flex:1;justify-content:center;min-height:48px}
 #modal-tag-ansicht .cd-empty {padding:18px 0;text-align:center}
 #modal-anwesenheit-tag {z-index:230}
-#modal-anwesenheit-tag .anw-label {font-size:17px}
-#modal-anwesenheit-tag .anw-grund {font-size:15px;line-height:1.4;overflow-wrap:anywhere}
+#modal-anwesenheit-tag #anw-title {font:700 20px/1.3 var(--at-font);letter-spacing:normal}
+#modal-anwesenheit-tag .anw-label {font-size:17px;overflow-wrap:anywhere}
+#modal-anwesenheit-tag .anw-grund {font-size:16px;line-height:1.4;overflow-wrap:anywhere}
+#modal-anwesenheit-tag .anw-empty {font-size:16px;line-height:1.45;color:var(--text-muted)}
 @media(max-width:740px){
   #modal-tag-ansicht .cd-card {grid-template-columns:minmax(0,1fr);gap:7px;padding:13px}
   #modal-tag-ansicht .cd-clock {display:flex;align-items:center;flex-wrap:wrap;gap:5px 10px}
@@ -27006,7 +27008,7 @@ function renderKalender() {
       </button>
       <div class="cw-actions">
         ${cars?`<span title="${available} von ${cars} Ersatzwagen frei" aria-label="${available} von ${cars} Ersatzwagen frei" class="cw-cars">${icn('ersatzwagen')} ${available}/${cars}</span>`:''}
-        <button type="button" class="cw-people" title="Anwesenheit" aria-label="Anwesenheit am ${label}" data-anw-date="${day}">${icn('mitarbeiter')}</button>
+        <button type="button" class="cw-people" title="Ferien und Krankheit" aria-label="Absenzen am ${label}" data-anw-date="${day}">${icn('mitarbeiter')}</button>
         ${admin?`<button type="button" class="cw-quick" title="Schnelltermin" aria-label="Schnelltermin am ${label}">+</button>`:''}
       </div>
     </div>`;
@@ -27112,6 +27114,17 @@ function maKuchen() {
 function maGeburtstagHeute(tag) {
   const namen = loadMitarbeiter().filter(m=>maHatGeburtstag(m,tag)).map(m=>esc([m.vorname,m.nachname].filter(Boolean).join(' ')));
   return namen.length ? `<button class="at-birthday" data-at-birthday>${maKuchen()}<span>Heute Geburtstag im Team · ${namen.join(', ')}</span><span aria-hidden="true" style="flex:none">›</span></button>` : '';
+}
+// Eine Person pro Tag, auch wenn mehrere Teilabsenzen zusammenfallen.
+function maAbsenzenAm(personal,tag) {
+  const liste=[];
+  for(const ma of personal){
+    if(!maAktivAm(ma,tag) || !Array.isArray(ma.abwesenheiten))continue;
+    const eintraege=ma.abwesenheiten.filter(a=>
+      (a?.typ==='ferien'||a?.typ==='krank') && a.von && a.von<=tag && tag<=a.bis);
+    if(eintraege.length)liste.push({ma,eintraege});
+  }
+  return liste;
 }
 function maZeile(p,i,letzte) {
   const id = letzte ? 'ma-' : 'ma-alt-'+i+'-';
@@ -27649,7 +27662,9 @@ function openTagAnsicht(dateStr) {
   const missing=jobs.filter(a=>a.datum===dateStr && mechIstArbeitsauftrag(a)&&!(parseFloat(a.geplantH)>0)).length;
   const info=free<0?hours(-free)+' überbucht':missing?missing+' ohne Dauer':verfuegbar?hours(free)+' frei':'';
   const capacity=loadMechKap();
-  const team=loadMitarbeiter().filter(m=>maAktivAm(m,dateStr)).map(m=>{
+  const personal=loadMitarbeiter();
+  const absenzZahl=maAbsenzenAm(personal,dateStr).length;
+  const team=personal.filter(m=>maAktivAm(m,dateStr)).map(m=>{
     const name=[m.vorname,m.nachname].filter(Boolean).join(' ');
     const absent=(m.abwesenheiten||[]).some(x=>x.von<=dateStr&&x.bis>=dateStr);
     const cfg=capacity[name]||mechKapDefault();
@@ -27718,7 +27733,7 @@ function openTagAnsicht(dateStr) {
     </header>
     <div class="cd-body">
       <div class="cd-toolbar">
-        <button data-cd="team" class="btn btn-secondary">${icn('mitarbeiter')} Anwesenheit</button>
+        <button data-cd="team" class="btn btn-secondary">${icn('mitarbeiter')} Absenzen (${absenzZahl})</button>
         ${jobs.length>1?`<select id="cd-sort" aria-label="Sortieren nach">
           <option value="time">Uhrzeit ↑</option><option value="-time">Uhrzeit ↓</option>
           <option value="name">Kunde A–Z</option><option value="-name">Kunde Z–A</option>
@@ -27787,44 +27802,21 @@ function openTagAnsicht(dateStr) {
 }
 
 function openAnwesenheitTag(dateStr) {
-  const malist = loadMitarbeiter();
   const datumDE = formatDateDE(dateStr);
   const d = new Date(dateStr + 'T12:00:00');
   const wochentag = ['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'][d.getDay()];
-  const wt = d.getDay(); // 1=Mo..6=Sa
-
-  const kap = loadMechKap();
-
-  const items = malist.map(ma => {
-    const name = ma.vorname + ' ' + ma.nachname;
-    const ini  = ((ma.vorname||'')[0]+(ma.nachname||'')[0]).toUpperCase();
-    const cfg  = kap[name] || mechKapDefault();
-    const abw  = (ma.abwesenheiten||[]).find(a => dateStr >= a.von && dateStr <= a.bis);
-    const stundenTag = cfg.tage[wt] || 0;
-    const aktiv = maAktivAm(ma,dateStr);
-    const istAnwesend = aktiv && !abw && stundenTag > 0;
-    const abwLabel = abw ? ({ferien:'Ferien', krank:'Krank', militaer:'Militär', unfall:'Unfall', sonstiges:'Abwesend'}[abw.typ]||abw.typ) + (abw.bemerkung ? ' – '+abw.bemerkung : '') + (abw.stunden ? ' ('+abw.stunden+'h)' : '') : '';
-    let status = '', grund = '', avClass = 'anw-weg';
-    if (!aktiv) {
-      const zeiten = maAnstellungen(ma);
-      const ende = zeiten.filter(p=>p.austritt && p.austritt < dateStr).at(-1)?.austritt;
-      const start = zeiten.find(p=>p.eintritt > dateStr)?.eintritt;
-      status = ende ? 'Ausgetreten' : start ? 'Noch nicht eingetreten' : 'Inaktiv';
-      grund = esc([ende && 'Austritt '+formatDateDE(ende), start && (ende?'Wiedereintritt ':'Eintritt ')+formatDateDE(start)].filter(Boolean).join(' · '));
-    }
-    else if (abw)        { status = esc(abwLabel);        grund = formatDateDE(abw.von)+' – '+formatDateDE(abw.bis); }
-    else if (stundenTag === 0) { status = 'Nicht eingeplant'; grund = 'Kein Arbeitstag'; }
-    else                 { status = 'Anwesend'; grund = stundenTag+'h &middot; '+cfg.produktivitaet+'% Produktivität'; avClass = 'anw-da'; }
-
-    return `<div class="anw-item">
-      <div class="anw-avatar ${avClass}">${esc(ini)}</div>
-      <div style="flex:1">
-        <div class="anw-label">${esc(name)}</div>
-        <div class="anw-grund">${status}${grund?' &middot; '+grund:''}</div>
-      </div>
-      ${istAnwesend ? '<span style="font-size:16px"><svg class="icon-svg" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span>' : '<span style="font-size:16px">&#10060;</span>'}
-    </div>`;
-  }).join('') || '<div style="color:var(--text-muted);font-size:12px;padding:8px 0">Keine Mitarbeiter erfasst.</div>';
+  const items=maAbsenzenAm(loadMitarbeiter(),dateStr).map(({ma,eintraege})=>{
+    const name=[ma.vorname,ma.nachname].filter(Boolean).join(' ');
+    const gruende=eintraege.map(a=>{
+      const typ=a.typ==='ferien'?'Ferien':'Krankheit';
+      const stunden=a.stunden?' · '+a.stunden+' h':'';
+      const zeitraum=a.von===a.bis?'':' · '+formatDateDE(a.von)+' – '+formatDateDE(a.bis);
+      return '<div class="anw-grund">'+esc(typ+stunden+zeitraum)+'</div>';
+    }).join('');
+    return `<div class="anw-item"><div style="min-width:0">
+      <div class="anw-label">${esc(name)}</div>${gruende}
+    </div></div>`;
+  }).join('') || '<p class="anw-empty">Keine Absenzen wegen Ferien oder Krankheit.</p>';
 
   let overlay = el('modal-anwesenheit-tag');
   if (!overlay) {
@@ -27836,13 +27828,13 @@ function openAnwesenheitTag(dateStr) {
   }
 
   overlay.innerHTML = `
-    <div class="modal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="anw-title">
       <div class="modal-header" style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px">
         <div>
-          <h2>Anwesenheit</h2>
-          <div style="font-size:12px;color:var(--text-muted)">${wochentag}, ${datumDE}</div>
+          <h2 id="anw-title">Absenzen</h2>
+          <div style="font-size:16px;color:var(--text-muted)">${wochentag}, ${esc(datumDE)}</div>
         </div>
-        <button class="btn btn-secondary" onclick="this.closest('.modal-overlay').classList.remove('open')" style="font-size:11px;flex-shrink:0">&#10005;</button>
+        <button aria-label="Schliessen" class="btn btn-secondary" onclick="this.closest('.modal-overlay').classList.remove('open')" style="flex-shrink:0">&#10005;</button>
       </div>
       <div class="modal-body">${items}</div>
       <div class="modal-actions">
