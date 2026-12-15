@@ -15062,9 +15062,13 @@ async function deleteRechnung(id){
 
 // Tage seit Rechnungsdatum berechnen
 function tageSeit(datumStr) {
-  if (!datumStr) return null;
-  const diff = new Date() - new Date(datumStr + 'T12:00:00');
-  return Math.floor(diff / 86400000);
+  // Nur Kalendertage zählen. Uhrzeit und Sommerzeit dürfen das Alter nicht verschieben.
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(datumStr)) return null;
+  const start = Date.parse(datumStr+'T00:00:00Z');
+  if (!Number.isFinite(start) || new Date(start).toISOString().slice(0,10)!==datumStr) return null;
+  const heute = new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Zurich',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  const diff = Date.parse(heute+'T00:00:00Z') - start;
+  return diff < 0 ? null : diff / 86400000;
 }
 
 // Zahlungserinnerungs-Text generieren
@@ -15303,6 +15307,9 @@ function rechnungenFilter(typ) {
   renderRechnungen();
 }
 
+function ahOhneVersand(r){
+  return !r.geloescht && !['bezahlt','storniert'].includes(r.status) && !r.sent_log?.length;
+}
 function renderRechnungen(){
   const q = (el('search-rechnungen').value || '').toLowerCase().trim();
   const tbody = el('rechnungen-tbody');
@@ -15328,7 +15335,7 @@ function renderRechnungen(){
   } else if (_reFilter === 'mahnung') {
     list = list.filter(r => { const mi = rMahnInfo(r); return mi.offen && mi.stufe >= 1; });
   } else if (_reFilter === 'nicht-verschickt') {
-    list = list.filter(r => !['bezahlt','storniert'].includes(r.status) && (!r.sent_log || !r.sent_log.length));
+    list = list.filter(ahOhneVersand);
   }
 
   // Suche
@@ -15491,6 +15498,7 @@ function renderRechnungen(){
 }
 
 function updateRechnungenKPIs() {
+  if(el('kpi-nicht-verschickt')) el('kpi-nicht-verschickt').textContent = db.rechnungen.filter(ahOhneVersand).length;
   const thisMonth = new Date().toISOString().slice(0,7);
   const offene = db.rechnungen.filter(r => ['ausstehend','mahnung'].includes(r.status));
   const ueberfaellig = offene.filter(r => rMahnInfo(r).ueberfaellig).length;
@@ -15744,7 +15752,12 @@ function stRender() {
     // Suche
     const inp = document.getElementById('st-suche');
     if (inp) {
-      inp.addEventListener('input', stFilterKunden);
+      inp.addEventListener('input', ()=>{
+        _st.kundeId=null;_st.kundeName='';_st.fahrzeugId=null;_st.fzLabel='';
+        const next=el('st-next-0');
+        if(next){next.disabled=true;next.style.opacity='.4';}
+        stFilterKunden();
+      });
       inp.focus();
     }
     stFilterKunden();
@@ -15903,11 +15916,18 @@ function stFilterKunden() {
     return;
   }
 
-  let kunden = db.kunden.filter(k => {
+  const normalisiere=value=>String(value||'').toLowerCase().replace(/[\s.\-·]/g,'');
+  const schild=normalisiere(q);
+  const treffer=new Set(),exakt=new Set();
+  if(schild) for(const f of db.fahrzeuge){
+    const nummer=normalisiere(f.kennzeichen);
+    if(nummer.includes(schild))treffer.add(f.kundeId);
+    if(nummer===schild)exakt.add(f.kundeId);
+  }
+  const kunden = db.kunden.filter(k => {
     const name = (k.vorname+' '+k.nachname+' '+(k.firma||'')).toLowerCase();
-    const fz   = db.fahrzeuge.filter(f => f.kundeId===k.id).some(f => (f.kennzeichen||'').toLowerCase().includes(q));
-    return name.includes(q) || fz;
-  });
+    return name.includes(q) || treffer.has(k.id);
+  }).sort((a,b)=>Number(exakt.has(b.id))-Number(exakt.has(a.id)));
 
   if (!kunden.length) {
     list.innerHTML = '<div style="padding:14px;font-size:12px;color:var(--text-muted);text-align:center">Kein Kunde gefunden</div>';
@@ -15936,11 +15956,13 @@ function stFilterKunden() {
       if (!k) return;
       _st.kundeId   = kid;
       _st.kundeName = k.firma || k.vorname + ' ' + k.nachname;
-      // Auto-select Fahrzeug wenn nur eines
+      // Ein Wechselschild darf keine willkürliche Fahrzeugwahl auslösen.
       const fzList = db.fahrzeuge.filter(f => f.kundeId === kid);
-      if (fzList.length === 1) {
-        _st.fahrzeugId = fzList[0].id;
-        _st.fzLabel    = kz(fzList[0].kennzeichen) + ' ' + fzList[0].marke;
+      const match = schild ? fzList.filter(f=>normalisiere(f.kennzeichen)===schild) : [];
+      const fz = fzList.length===1 ? fzList[0] : match.length===1 ? match[0] : null;
+      if (fz && fz.status!=='inaktiv' && !fz.geloescht) {
+        _st.fahrzeugId = fz.id;
+        _st.fzLabel    = kz(fz.kennzeichen) + ' ' + fz.marke;
       } else {
         _st.fahrzeugId = null;
         _st.fzLabel    = '';
@@ -17270,6 +17292,7 @@ function renderDashboard(){
   const ueberfaellig = db.rechnungen.filter(r=>rMahnInfo(r).ueberfaellig).length;
   if(el('kpi-laufend'))      el('kpi-laufend').textContent = laufend;
   if(el('kpi-heute'))        el('kpi-heute').textContent   = heuteAnz;
+  if(el('kpi-nicht-verschickt')) el('kpi-nicht-verschickt').textContent = db.rechnungen.filter(ahOhneVersand).length;
   if(el('kpi-ueberfaellig')){
     el('kpi-ueberfaellig').textContent = ueberfaellig;
     const card = el('kpi-ueberfaellig').closest('.dash-kpi-card');
@@ -28686,12 +28709,10 @@ rAuftragComboboxInit();
 // Nur Desktop sichtbar im Sidebar. Mobile: abrufbar bei Auftrag.
 // ============================================================
 
-// Demo-Vorlagen beim ersten Start einfügen falls keine vorhanden
-(function(){
-  if (!db.vorlagen) db.vorlagen = [];
+// Erst nach der Auswahl der Garage initialisieren. Eine bewusst geleerte Liste bleibt leer.
+function ahInitVorlagen(){
   if (!db._counters) db._counters = {};
-  if (!db._counters.vorlagen) db._counters.vorlagen = 0;
-  if (!db.vorlagen.length) {
+  if (!Array.isArray(db.vorlagen)) {
     db.vorlagen = [
       {
         id: 1,
@@ -28715,15 +28736,15 @@ rAuftragComboboxInit();
         updatedAt: new Date().toISOString()
       }
     ];
-    db._counters.vorlagen = 1;
-    saveDb();
   }
-})();
+  db._counters.vorlagen=db.vorlagen.reduce((n,v)=>Math.max(n,Number(v.id)||0),Number(db._counters.vorlagen)||0);
+}
 
 let _editVorlageId = null;
 let _vlPunkte = [];
 
 function renderVorlagen() {
+  ahInitVorlagen();
   const wrap = el('vorlagen-content');
   if (!wrap) return;
 
@@ -29497,6 +29518,7 @@ async function ahSyncFinishConnection(snapshot,keepLegacy=false) {
   const cached=await ahSyncRead(ahSyncCacheKey());
   if(connection!==AH_SYNC.epoch)return;
   db=keepLegacy?ahSyncCopy(AH_SYNC.legacyApp):cached?.app||ahSyncCopy(EMPTY_DB);
+  ahInitVorlagen();
   db.rechnungen=CURRENT_PROFILE.rolle==='admin'?(db.rechnungen||[]):[];
   if(CURRENT_PROFILE.rolle==='admin' && ahStorage.legacy && !keepLegacy && !cached?.app?.ahBillsChecked){
     const legacy=AH_SYNC.legacyApp;
