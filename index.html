@@ -5862,6 +5862,23 @@ button {touch-action:manipulation}
 .at-workshop-role .at-week {padding-top:6px}
 .at-workshop-role .at-overview:not(:has(#at-today[hidden])) {display:block}
 #at-today .at-load {font-variant-numeric:tabular-nums}
+#at-today .at-birthday {width:100%;gap:10px;text-align:left;overflow-wrap:anywhere;border:1px solid var(--accent);background:var(--surface);padding:12px 14px;margin:0 0 12px;border-radius:14px;font-size:14px;font-weight:650}
+#at-today .at-birthday svg {color:var(--accent-ink)}
+#at-today .at-birthday span {flex:1;min-width:0}
+#page-mitarbeiter .ma-person {min-width:0;flex:1;overflow-wrap:anywhere}
+#page-mitarbeiter .ma-geburt {display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;margin:9px 0;font-variant-numeric:tabular-nums}
+#page-mitarbeiter .ma-geburt svg {color:var(--accent-ink)}
+#page-mitarbeiter .ma-geburtstag-heute {background:var(--accent);color:#192534;font-weight:700;border-radius:6px;padding:3px 7px}
+#page-mitarbeiter .ma-historie,#modal-mitarbeiter #ma-historie {font-size:13px;line-height:1.5;margin:10px 0 4px}
+#page-mitarbeiter .ma-historie summary,#modal-mitarbeiter #ma-historie summary {cursor:pointer;font-weight:600;color:var(--accent-ink);padding:5px 0}
+#page-mitarbeiter .ma-historie ol {margin:4px 0;padding-left:20px;font-variant-numeric:tabular-nums}
+#page-mitarbeiter .btn-ma-rehire {margin-top:8px;min-height:38px}
+#modal-mitarbeiter .form-row {grid-template-columns:repeat(2,minmax(0,1fr))}
+#modal-mitarbeiter .form-group,#modal-mitarbeiter .form-input,#modal-mitarbeiter .form-select {min-width:0;max-width:100%}
+#modal-mitarbeiter .ma-frueher {border-left:2px solid var(--border);padding:0 0 0 10px;margin-top:8px}
+#modal-mitarbeiter .ma-hilfe {color:var(--text-muted);font-size:12px;line-height:1.45;margin-bottom:10px}
+#modal-mitarbeiter #ma-fehler {font-size:13px;color:var(--danger);font-weight:600}
+@media(max-width:540px){#modal-mitarbeiter .form-row {grid-template-columns:minmax(0,1fr);gap:0}}
 #page-dashboard .cal-cap-info {font-weight:600}
 #page-dashboard .cal-day.cal-today .cal-cap-info {color:var(--text)}
 #page-dashboard .cal-day-name {color:var(--text-muted)}
@@ -14551,7 +14568,7 @@ const ahBooking=(()=>{
     const needed=Math.ceil(hours*60);
     for(let i=1;i<=90&&result.length<6;i++){
       const day=isoDate(i);
-      if(day<start)continue;
+      if(day<start||!maAktivAm(worker,day))continue;
       const dow=new Date(day+'T12:00:00').getDay();
       if(dow===0||dow===6||getSchweizFeiertage(+day.slice(0,4))[day]||(worker.abwesenheiten||[]).some(x=>x.von<=day&&day<=x.bis))continue;
       const net=Math.min(8.5,Math.round(Number(cap.tage?.[dow])*Number(cap.produktivitaet))/100);
@@ -14601,7 +14618,8 @@ const ahBooking=(()=>{
       const a=db.auftraege.find(x=>x.id===id);
       if(!eligible(a)||AH_SYNC.error||AH_SYNC.conflict||AH_SYNC.outbox.length)throw Error();
       const revision=AH_SYNC.revision;
-      const workers=loadMitarbeiter().filter(m=>m.aktiv!==false&&m.vorname);
+      const from=isoDate(1),to=isoDate(90);
+      const workers=loadMitarbeiter().filter(m=>m.vorname&&maAngestellt(m,from,to));
       const name=m=>[m.vorname,m.nachname].filter(Boolean).join(' ');
       const history=await rpc('read');if(!alive())return;
       form.innerHTML=`${history?.valid?'Ein Link ist noch offen.<button id="ahb-revoke" class="btn btn-secondary">Link widerrufen</button>':''}
@@ -17925,6 +17943,7 @@ const ahToday=(()=>{
     const pending=AH_SYNC.storageError||AH_SYNC.outbox.length||AH_SYNC.conflict||AH_SYNC.error;
     const stats=ring(ready,pickups.length,pending?'Abgleich offen':'abholbereit');
     const content=`<div class="at-day"><div><h1>Heute</h1><p>${esc(dayLabel(day))}</p></div>${stats}</div>
+      ${maGeburtstagHeute(day)}
       ${workload(day)}
       ${feature(first,day)}
       <div class="at-tools"><button data-at-new>${icon('quick',21)} Schnelltermin</button><button data-at-call>${icon('call',19)} Telefonnotiz</button></div>
@@ -17958,6 +17977,7 @@ const ahToday=(()=>{
   el('at-side-calendar').onclick=calendar;
   host.onclick=e=>{
     const b=e.target.closest('button');if(!b||!admin())return;
+    if(b.hasAttribute('data-at-birthday'))return showPage('mitarbeiter');
     if(b.dataset.atDay)return openTagAnsicht(b.dataset.atDay);
     if(b.hasAttribute('data-at-new'))return stOpen();
     if(b.hasAttribute('data-at-call'))return ahCalls.start('');
@@ -18159,9 +18179,10 @@ function renderDashboardWerkstatt() {
     if (!g) { g = {person,auftraege:[]}; gruppen.push(g); }
     return g;
   };
-  const mitarbeiter = loadMitarbeiter().filter(m => (!m.eintritt || m.eintritt <= heute) && (!m.austritt || m.austritt >= heute));
+  const personal = loadMitarbeiter();
+  const mitarbeiter = personal.filter(m => maAktivAm(m,heute));
   mitarbeiter.forEach(m => gruppe({mechanikerId:m.id,mechanikerName:(m.vorname+' '+m.nachname).trim()}));
-  if (!mitarbeiter.length) loadMechanikerListe().filter(n => n && n !== 'Mechaniker').forEach(n => gruppe(mechIdentitaet(n)));
+  if (!personal.length) loadMechanikerListe().filter(n => n && n !== 'Mechaniker').forEach(n => gruppe(mechIdentitaet(n)));
   db.auftraege.filter(mechIstArbeitsauftrag).forEach(a => {
     const laufend = (a.zeiterfassung || []).find(s => s.start && !s.stop);
     if (!laufend && !mechIstPausiert(a) && a.datum && a.datum > heute) return;
@@ -19082,7 +19103,7 @@ const ahDesk=(()=>{
   function capacity(iso) {
     if(closed(iso)) return [];
     const jobs=planned(iso), dow=new Date(iso+'T12:00:00').getDay();
-    const people=loadMitarbeiter().filter(m=>m.aktiv!==false);
+    const people=loadMitarbeiter().filter(m=>maAktivAm(m,iso));
     const caps=loadMechKap();
     // Kein Aufteilen langer Arbeiten auf mehrere Personen. Unverteilte Stunden vorsichtig abziehen.
     return people.flatMap(m=>{
@@ -20526,7 +20547,7 @@ function mechCardHTML(auftrag,first=false) {
     : '';
 
   // Weitergabe-Dropdown (Mechaniker-Namen aus Session laden)
-  const mechListe = loadMechanikerListe();
+  const mechListe = loadMechanikerListe(isoDate(MECHANIC_SESSION.activeTab==='morgen'?1:MECHANIC_SESSION.dayOffset||0));
   const weitergabeItems = mechListe
     .filter(m => m !== MECHANIC_SESSION.mechaniker.name)
     .map(m => `<button class="mech-weitergabe-item" data-weitergabe-an="${esc(m)}" data-auftrag-id="${auftrag.id}">${esc(m)}</button>`)
@@ -20686,7 +20707,7 @@ function renderMechanik() {
       var kap = loadMechKap();
       const person=MECHANIC_SESSION.mechFilter==='meine'?mech.name:MECHANIC_SESSION.mechFilter;
       var ma = mitarbeiter.find(function(m){ return m.vorname + ' ' + m.nachname === person; });
-      if (ma) {
+      if (ma && maAktivAm(ma,navDatum) && !(ma.abwesenheiten||[]).some(a=>a.von<=navDatum && navDatum<=a.bis)) {
         var wochentag = new Date(navDatum + 'T12:00:00').getDay();
         var cfg = kap[person] || mechKapDefault();
         kapazitaet = (cfg.tage[wochentag]||0) * (cfg.produktivitaet/100);
@@ -20842,11 +20863,12 @@ function renderMechanik() {
 // ---- Mechaniker-Liste laden ----
 // Gibt alle bekannten Mechaniker-Namen zurueck.
 // API-ready: spaeter durch fetch('/api/mechaniker') ersetzen.
-function loadMechanikerListe() {
+function loadMechanikerListe(stichtag = null) {
   // Primär: offizielle Mitarbeiter-Liste
   const mitarbeiter = loadMitarbeiter();
   if (mitarbeiter && mitarbeiter.length > 0) {
-    return mitarbeiter.map(function(m){ return (m.vorname + ' ' + m.nachname).trim(); }).filter(Boolean);
+    return mitarbeiter.filter(m => !stichtag || maAktivAm(m,stichtag))
+      .map(m => (m.vorname + ' ' + m.nachname).trim()).filter(Boolean);
   }
   // Fallback: aus Aufträgen + gespeicherter Liste
   const namen = new Set();
@@ -20867,7 +20889,8 @@ function mechRenderFilterDropdown() {
 
   const f    = MECHANIC_SESSION.mechFilter;
   const mech = MECHANIC_SESSION.mechaniker;
-  const namen = loadMechanikerListe();
+  const namen = loadMechanikerListe(MECHANIC_SESSION.activeTab==='offen' ? null :
+    isoDate(MECHANIC_SESSION.activeTab==='morgen'?1:MECHANIC_SESSION.dayOffset||0));
 
   // Label setzen
   const label = el('mech-filter-label');
@@ -22616,7 +22639,7 @@ function mechCheckName() {
   const saved = ahStorage.getItem('ah_mechaniker');
   if (saved) return; // Bereits gesetzt
   // Ersten Mechaniker aus der Liste nehmen
-  const liste = loadMechanikerListe();
+  const liste = loadMechanikerListe(isoDate(0));
   if (liste.length > 0) {
     const name = liste[0];
     const kuerzel = name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 3);
@@ -24288,8 +24311,8 @@ const ahShared=(()=>{
   function reset(){
     data={};seen={};healthy=false;pending=new Set();reading=null;again=false;imports={};last=0;
     document.querySelectorAll('.ah-shared').forEach(x=>x.remove());
-    for(const id of ['team-msg-list','ersatzwagen-content','reifenlager-content','lieferanten-content','mitarbeiter-content'])el(id)?.replaceChildren();
-    for(const id of ['modal-lief-detail','modal-lief-edit','modal-ew-fz-konfig','modal-ew-ausgabe','modal-ew-rueckgabe','modal-reifenlager','modal-team-msg','ah-new-loaner'])el(id)?.remove();
+    for(const id of ['team-msg-list','ersatzwagen-content','reifenlager-content','lieferanten-content','mitarbeiter-list'])el(id)?.replaceChildren();
+    for(const id of ['modal-lief-detail','modal-lief-edit','modal-ew-fz-konfig','modal-ew-ausgabe','modal-ew-rueckgabe','modal-reifenlager','modal-team-msg','ah-new-loaner','modal-mitarbeiter','modal-abwesenheit','modal-anwesenheit-tag'])el(id)?.remove();
   }
   function legacy(k){
     if(!allowed(k)||CURRENT_PROFILE.rolle!=='admin')return;
@@ -26273,8 +26296,8 @@ function loadMitarbeiter() {
 }
 function saveMitarbeiter(list) {
   if (typeof ahSyncUsesCloud==='function' && ahSyncUsesCloud()) return ahSyncSaveLocal(list);
-  try { ahStorage.setItem(MA_KEY, JSON.stringify(list)); }
-  catch(_e) {}
+  try { ahStorage.setItem(MA_KEY, JSON.stringify(list)); return true; }
+  catch(_e) { showToast('Mitarbeiter konnten nicht gespeichert werden.','warning'); return false; }
 }
 function nextMaId() {
   if (typeof ahSyncUsesCloud==='function' && ahSyncUsesCloud()) return ahSyncNextId('m');
@@ -26282,9 +26305,64 @@ function nextMaId() {
   return list.length ? Math.max(...list.map(m => m.id)) + 1 : 1;
 }
 
+// Geschlossene Anstellungen bleiben beim Wiedereintritt unter derselben Personal-ID.
+// Alte Profile ohne Historie werden erst beim Bearbeiten ins neue Format übernommen.
+function maAnstellungen(ma) {
+  const zeiten = Array.isArray(ma?.anstellungen) && ma.anstellungen.length ? ma.anstellungen : [ma];
+  return zeiten.map(p=>({eintritt:p?.eintritt||'',austritt:p?.austritt||''}));
+}
+function maAngestellt(ma,von,bis) {
+  return ma.aktiv!==false && maAnstellungen(ma).some(p=>
+    (!p.eintritt || p.eintritt<=bis) && (!p.austritt || p.austritt>=von));
+}
+function maAktivAm(ma,tag) { return maAngestellt(ma,tag,tag); }
+function maDatumGueltig(tag) {
+  if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(tag) || tag.startsWith('0000')) return false;
+  const d = new Date(tag+'T00:00:00Z');
+  return Number.isFinite(d.getTime()) && d.toISOString().slice(0,10)===tag;
+}
+function maZeitenPruefen(zeiten) {
+  for (const [i,p] of zeiten.entries()) {
+    if (i && !p.eintritt) return 'Bitte das Datum des Wiedereintritts eintragen.';
+    if (i<zeiten.length-1 && !p.austritt) return 'Bei früheren Anstellungen ist ein Austrittsdatum erforderlich.';
+    if ([p.eintritt,p.austritt].some(t=>t && !maDatumGueltig(t))) return 'Bitte ein gültiges Datum eintragen.';
+    if (p.austritt && p.austritt<p.eintritt) return 'Der Austritt darf nicht vor dem Eintritt liegen.';
+    if (i && p.eintritt<=zeiten[i-1].austritt) return 'Der Wiedereintritt muss nach dem letzten Austritt am '+formatDateDE(zeiten[i-1].austritt)+' liegen.';
+  }
+  return '';
+}
+function maZeitraum(p,tag) {
+  const von=p.eintritt ? formatDateDE(p.eintritt) : 'Eintritt unbekannt';
+  return von+' – '+(p.austritt ? formatDateDE(p.austritt) : p.eintritt>tag ? 'geplant' : 'heute');
+}
+function maHatGeburtstag(ma,tag) {
+  return maAktivAm(ma,tag) && maDatumGueltig(ma.geburtsdatum) && ma.geburtsdatum<=tag && ma.geburtsdatum.slice(5)===tag.slice(5);
+}
+function maKuchen() {
+  return '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M4 21v-9a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9M4 15q2 3 4 0t4 0t4 0t4 0M8 10V7m4 3V7m4 3V7M8 4V3m4 1V2m4 2V3"/></svg>';
+}
+function maGeburtstagHeute(tag) {
+  const namen = loadMitarbeiter().filter(m=>maHatGeburtstag(m,tag)).map(m=>esc([m.vorname,m.nachname].filter(Boolean).join(' ')));
+  return namen.length ? `<button class="at-birthday" data-at-birthday>${maKuchen()}<span>Heute Geburtstag im Team · ${namen.join(', ')}</span><span aria-hidden="true" style="flex:none">›</span></button>` : '';
+}
+function maZeile(p,i,letzte) {
+  const id = letzte ? 'ma-' : 'ma-alt-'+i+'-';
+  return `<div class="form-row ma-zeit">
+    <div class="form-group"><label for="${id}eintritt">${i?'Wiedereintritt *':'Eintrittsdatum'}</label>
+      <input class="form-input" id="${id}eintritt" type="date" value="${esc(p.eintritt)}" ${i?'required':''}></div>
+    <div class="form-group"><label for="${id}austritt">Austrittsdatum${letzte?'':' *'}</label>
+      <input class="form-input" id="${id}austritt" type="date" value="${esc(p.austritt)}" ${letzte?'':'required'}></div>
+  </div>`;
+}
+
+function maVerwaltungErlaubt() {
+  return typeof ahSyncUsesCloud!=='function' || !ahSyncUsesCloud() || ahSales.allowed();
+}
 function renderMitarbeiter() {
   const panel = el('mitarbeiter-list');
   if (!panel) return;
+  const verwaltung = maVerwaltungErlaubt();
+  if (el('btn-new-mitarbeiter')) el('btn-new-mitarbeiter').hidden=!verwaltung;
   const list = loadMitarbeiter();
   const kap  = loadMechKap();
   const TAGE = ['Mo','Di','Mi','Do','Fr','Sa'];
@@ -26295,8 +26373,12 @@ function renderMitarbeiter() {
   }
 
   const heute = isoDate(0);
-  const aktive    = list.filter(ma => !ma.austritt || ma.austritt >= heute);
-  const archiv    = list.filter(ma => ma.austritt  && ma.austritt <  heute);
+  const aktive = [], geplant = [], archiv = [];
+  for (const ma of list) {
+    if (maAktivAm(ma,heute)) aktive.push(ma);
+    else if (ma.aktiv!==false && maAnstellungen(ma).some(p=>p.eintritt>heute)) geplant.push(ma);
+    else archiv.push(ma);
+  }
 
   const maKarte = (ma, istArchiv) => {
     const name = ma.vorname + ' ' + ma.nachname;
@@ -26315,10 +26397,13 @@ function renderMitarbeiter() {
       return `<span style="font-size:10px;color:${farbe};background:var(--surface2);border:1px solid var(--border);border-radius:4px;padding:2px 6px">${label}: ${formatDateDE(a.von)}–${formatDateDE(a.bis)}</span>`;
     }).join('');
 
-    const opacity = istArchiv ? 'opacity:.5;' : '';
-    return `<div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:10px;${opacity}">
+    const zeiten = maAnstellungen(ma);
+    const aktuell = zeiten.find(p=>(!p.eintritt||p.eintritt<=heute)&&(!p.austritt||p.austritt>=heute)) || zeiten.at(-1);
+    const eintritt = zeiten.indexOf(aktuell)>0 ? 'Wiedereintritt' : 'Eintritt';
+    const geburt = maDatumGueltig(ma.geburtsdatum) ? formatDateDE(ma.geburtsdatum) : 'nicht erfasst';
+    return `<div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:10px">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
-        <div style="flex:1">
+        <div class="ma-person">
           <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
             <div style="width:38px;height:38px;border-radius:50%;background:${istArchiv?'var(--surface3)':'var(--accent)'};color:${istArchiv?'var(--text-muted)':'#000'};display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0">
               ${esc(((ma.vorname||'')[0]+(ma.nachname||'')[0]).toUpperCase())}
@@ -26326,22 +26411,33 @@ function renderMitarbeiter() {
             <div>
               <div style="font-weight:700;font-size:15px">${esc(name)}${istArchiv?` <span style="font-size:10px;background:var(--surface3);color:var(--text-subtle);border-radius:4px;padding:2px 6px;vertical-align:middle">Archiv</span>`:''}
               </div>
-              <div style="font-size:11px;color:var(--text-muted)">${esc(ma.rolle||'')}${ma.eintritt?' · Eintritt: '+formatDateDE(ma.eintritt):''}${ma.austritt?' · Austritt: '+formatDateDE(ma.austritt):''}</div>
+              <div style="font-size:12px;color:var(--text-muted)">${esc([ma.rolle,aktuell.eintritt && eintritt+' '+formatDateDE(aktuell.eintritt),aktuell.austritt && 'Austritt '+formatDateDE(aktuell.austritt)].filter(Boolean).join(' · '))}</div>
             </div>
           </div>
+          ${verwaltung ? `<div class="ma-geburt">${maKuchen()} Geburtsdatum ${geburt}
+            ${maHatGeburtstag(ma,heute)?'<span class="ma-geburtstag-heute">Heute Geburtstag</span>':''}</div>` : ''}
           ${!istArchiv ? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px">${tagBadges}</div>
           <div style="font-size:11px;color:var(--text-muted);margin-bottom:4px">Produktivität: <strong style="color:var(--accent-ink)">${cfg.produktivitaet}%</strong></div>` : ''}
           ${abwHtml ? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px">${abwHtml}</div>` : ''}
+          ${verwaltung ? `<details class="ma-historie">
+            <summary>Ein- und Austritte (${zeiten.length})</summary>
+            <ol>${zeiten.map(p=>'<li>'+esc(maZeitraum(p,heute))+'</li>').join('')}</ol>
+          </details>` : ''}
+          ${verwaltung && zeiten.at(-1).austritt ? `<button class="btn btn-secondary btn-ma-rehire" data-id="${Number(ma.id)}">Wiedereintritt</button>` : ''}
         </div>
-        <div style="display:flex;flex-direction:column;gap:6px;flex-shrink:0">
-          <button class="btn-icon btn-icon-edit btn-ma-edit" data-id="${ma.id}" title="Bearbeiten"><svg class="icon-svg" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
-          ${!istArchiv ? `<button class="btn-icon btn-icon-edit btn-ma-abw" data-id="${ma.id}" title="Abwesenheit erfassen" style="font-size:10px">${icn('calendar')}</button>` : ''}
-        </div>
+        ${verwaltung ? `<div style="display:flex;flex-direction:column;gap:6px;flex-shrink:0">
+          <button class="btn-icon btn-icon-edit btn-ma-edit" data-id="${Number(ma.id)}" title="Bearbeiten"><svg class="icon-svg" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+          ${!istArchiv ? `<button class="btn-icon btn-icon-edit btn-ma-abw" data-id="${Number(ma.id)}" title="Abwesenheit erfassen" style="font-size:10px">${icn('calendar')}</button>` : ''}
+        </div>` : ''}
       </div>
     </div>`;
   };
 
   let html = aktive.map(ma => maKarte(ma, false)).join('');
+  if (geplant.length) {
+    html += '<h3 style="font-size:14px;margin:18px 0 8px">Geplante Ein- und Wiedereintritte</h3>';
+    html += geplant.map(ma => maKarte(ma, false)).join('');
+  }
   if (archiv.length) {
     html += `<div style="font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--text-subtle);margin:20px 0 8px;padding-top:12px;border-top:1px solid var(--border)">Archiv (ausgetreten)</div>`;
     html += archiv.map(ma => maKarte(ma, true)).join('');
@@ -26349,16 +26445,26 @@ function renderMitarbeiter() {
   panel.innerHTML = html;
 
   panel.querySelectorAll('.btn-ma-edit').forEach(b => b.addEventListener('click', () => openMitarbeiterModal(parseInt(b.dataset.id))));
+  panel.querySelectorAll('.btn-ma-rehire').forEach(b => b.addEventListener('click', () => openMitarbeiterModal(Number(b.dataset.id),true)));
   panel.querySelectorAll('.btn-ma-abw').forEach(b => b.addEventListener('click', () => openAbwesenheitModal(parseInt(b.dataset.id))));
 }
 
 // Mitarbeiter werden nicht gelöscht, nur via Austrittsdatum archiviert
 
 // ---- Mitarbeiter Modal ----
-function openMitarbeiterModal(editId = null) {
+function openMitarbeiterModal(editId = null, wiedereintritt = false) {
+  if (!maVerwaltungErlaubt()) return;
   const sharedVer=ahShared.rev('capacity');
   const list = loadMitarbeiter();
-  const ma = editId ? list.find(m => m.id === editId) : null;
+  const ma = editId!=null ? list.find(m => m.id === editId) : null;
+  if (editId!=null && !ma) { showToast('Mitarbeiter nicht gefunden. Bitte die Liste neu öffnen.','warning'); return; }
+  const zeiten = maAnstellungen(ma);
+  if (wiedereintritt) {
+    if (!ma || !zeiten.at(-1).austritt) { showToast('Bitte zuerst den Austritt erfassen.','warning'); return; }
+    zeiten.push({eintritt:'',austritt:''});
+  }
+  const letzte = zeiten.at(-1);
+  const frueher = zeiten.slice(0,-1);
   const kap = loadMechKap();
   const cfg = ma ? (kap[ma.vorname+' '+ma.nachname] || mechKapDefault()) : mechKapDefault();
   const TAGE_LABEL = ['Mo','Di','Mi','Do','Fr','Sa'];
@@ -26374,7 +26480,7 @@ function openMitarbeiterModal(editId = null) {
 
   overlay.innerHTML = `
     <div class="modal modal-wide">
-      <div class="modal-header" style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h2>${ma ? 'Mitarbeiter bearbeiten' : 'Neuer Mitarbeiter'}</h2><button class="btn btn-secondary" onclick="this.closest('.modal-overlay').classList.remove('open')" style="font-size:11px;flex-shrink:0">&#10005;</button></div>
+      <div class="modal-header" style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h2>${wiedereintritt ? 'Wiedereintritt' : ma ? 'Mitarbeiter bearbeiten' : 'Neuer Mitarbeiter'}</h2><button class="btn btn-secondary" onclick="this.closest('.modal-overlay').classList.remove('open')" style="font-size:11px;flex-shrink:0">&#10005;</button></div>
       <div class="modal-body">
         <div class="form-section-label">Personalien</div>
         <div class="form-row">
@@ -26410,12 +26516,18 @@ function openMitarbeiterModal(editId = null) {
               style="margin-top:6px;${ma?.rolle && !['Automobil-Mechatroniker/in EFZ (Personenwagen)','Automobil-Mechatroniker/in EFZ (Nutzfahrzeuge)','Automobil-Fachmann/-frau EFZ (Personenwagen)','Automobil-Fachmann/-frau EFZ (Nutzfahrzeuge)','Carrosseriespengler/in EFZ','Carrosserielackierer/in EFZ','Automobil-Assistent/in EBA','Reifenpraktiker/in EBA','Lackierassistent/in EBA','Automobildiagnostiker/in mit eidg. Fachausweis'].includes(ma?.rolle)?'display:block':'display:none'}"
               oninput="" />
           </div>
-          <div class="form-group"><label>Geburtsdatum</label><input class="form-input" id="ma-geburt" type="date" value="${ma?.geburtsdatum||''}" /></div>
+          <div class="form-group"><label for="ma-geburt">Geburtsdatum</label><input class="form-input" id="ma-geburt" type="date" max="${isoDate(0)}" value="${esc(ma?.geburtsdatum||'')}" /></div>
         </div>
-        <div class="form-row">
-          <div class="form-group"><label>Eintrittsdatum</label><input class="form-input" id="ma-eintritt" type="date" value="${ma?.eintritt||''}" /></div>
-          <div class="form-group"><label>Austrittsdatum <span style="font-weight:400;color:var(--text-muted);text-transform:none;letter-spacing:0">(leer = aktiv)</span></label><input class="form-input" id="ma-austritt" type="date" value="${ma?.austritt||''}" /></div>
-        </div>
+        <div class="form-section-label">Ein- und Austritte</div>
+        ${frueher.length ? `<details id="ma-historie">
+          <summary>Frühere Anstellungen (${frueher.length}) · letzter Austritt ${esc(formatDateDE(frueher.at(-1).austritt))}</summary>
+          ${frueher.map((p,i)=>`<div class="ma-frueher">${maZeile(p,i,false)}</div>`).join('')}
+        </details>` : ''}
+        <div class="ma-hilfe">${wiedereintritt?'Die bisherigen Anstellungen bleiben erhalten. Ab dem Wiedereintritt wird die Person wieder eingeplant.':
+          letzte.austritt?'Für eine neue Anstellung im Mitarbeiterverzeichnis «Wiedereintritt» wählen. Hier kannst du das bestehende Datum korrigieren.':
+          'Der Austritt zählt als letzter Arbeitstag. Für eine unbefristete Anstellung das Austrittsdatum leer lassen.'}</div>
+        ${maZeile(letzte,frueher.length,true)}
+        <div id="ma-fehler" role="alert"></div>
         <div class="form-section-label">Kapazität</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
           ${[1,2,3,4,5,6].map((t,i) => `
@@ -26443,6 +26555,7 @@ function openMitarbeiterModal(editId = null) {
     </div>`;
 
   overlay.classList.add('open');
+  if (wiedereintritt) el('ma-eintritt').focus();
   // Sync: Dropdown-Wert setzen basierend auf gespeicherter Rolle
   (function(){
     const ROLLEN = ['Automobil-Mechatroniker/in EFZ (Personenwagen)','Automobil-Mechatroniker/in EFZ (Nutzfahrzeuge)','Automobil-Fachmann/-frau EFZ (Personenwagen)','Automobil-Fachmann/-frau EFZ (Nutzfahrzeuge)','Carrosseriespengler/in EFZ','Carrosserielackierer/in EFZ','Automobil-Assistent/in EBA','Reifenpraktiker/in EBA','Lackierassistent/in EBA','Automobildiagnostiker/in mit eidg. Fachausweis'];
@@ -26460,47 +26573,97 @@ function openMitarbeiterModal(editId = null) {
     });
   })();
   el('btn-ma-close')?.addEventListener('click', () => overlay.classList.remove('open'));
-  el('btn-ma-save')?.addEventListener('click', async () => {
+  const saveBtn = el('btn-ma-save');
+  const fehler = (text,feld=el('ma-eintritt')) => {
+    const details=feld.closest('details');
+    if (details) details.open=true;
+    el('ma-fehler').textContent=text;
+    feld.focus();
+    el('ma-fehler').scrollIntoView({block:'nearest'});
+  };
+  const unveraendert = () => !ma || ahSyncEqual(ma,loadMitarbeiter().find(m=>m.id===ma.id));
+  const konflikt = () => fehler('Das Profil hat sich geändert. Bitte schliessen und erneut öffnen.');
+  saveBtn.addEventListener('click', async () => {
+    if (saveBtn.disabled || !maVerwaltungErlaubt()) return;
+    if (ahSyncUsesCloud() && (!ahShared.ready || AH_SYNC.conflict || AH_SYNC.storageError))
+      return fehler('Der gemeinsame Stand ist noch offen. Bitte zuerst aktualisieren.');
+    if (!unveraendert()) return konflikt();
     const vn = el('ma-vorname').value.trim();
     const nn = el('ma-nachname').value.trim();
     if (!vn || !nn) { showToast('Vor- und Nachname erforderlich.','warning'); return; }
+    const geburt=el('ma-geburt');
+    if (!geburt.validity.valid || (geburt.value && (!maDatumGueltig(geburt.value) || geburt.value>isoDate(0))))
+      return fehler('Bitte ein gültiges Geburtsdatum eintragen.',geburt);
+    const rows = [...overlay.querySelectorAll('.ma-zeit')];
+    const unvollstaendig = rows.flatMap(row=>[...row.querySelectorAll('input')]).find(f=>f.validity.badInput);
+    if (unvollstaendig) return fehler('Bitte das Datum vollständig eintragen.',unvollstaendig);
+    const anstellungen = rows.map(row=>{
+      const [von,bis] = row.querySelectorAll('input');
+      return {eintritt:von.value,austritt:bis.value};
+    });
+    const problem = maZeitenPruefen(anstellungen);
+    if (problem) {
+      if (frueher.length) el('ma-historie').open=true;
+      return fehler(problem);
+    }
+    const neu = anstellungen.at(-1);
+    if (!wiedereintritt && letzte.austritt && !neu.austritt &&
+        !confirm('Austritt vom '+formatDateDE(letzte.austritt)+' als Fehleintrag entfernen? Bei einer Rückkehr bitte abbrechen und «Wiedereintritt» wählen.')) return;
     const name = vn + ' ' + nn;
-    const neuMa = { id: ma ? ma.id : nextMaId(), vorname:vn, nachname:nn,
-      rolle: el('ma-rolle').value.trim(),
-      geburtsdatum: el('ma-geburt').value,
-      eintritt: el('ma-eintritt').value,
-      austritt: el('ma-austritt').value,
-      abwesenheiten: ma ? (ma.abwesenheiten||[]) : []
+    const neuMa = { ...ma, id: ma ? ma.id : nextMaId(), vorname:vn, nachname:nn,
+      rolle: el('ma-rolle').value.trim(), geburtsdatum:geburt.value,
+      anstellungen, eintritt:neu.eintritt, austritt:neu.austritt,
+      abwesenheiten: ma?.abwesenheiten||[]
     };
+    if (wiedereintritt && ma.aktiv===false) neuMa.aktiv=true;
     // Kapazität speichern
     const kapNeu = loadMechKap();
     // Alten Namen entfernen falls umbenannt
     if (ma && ma.vorname+' '+ma.nachname !== name) delete kapNeu[ma.vorname+' '+ma.nachname];
-    kapNeu[name] = {
-      produktivitaet: parseFloat(el('ma-prod').value)||80,
+    kapNeu[name] = { ...cfg,
+      produktivitaet: el('ma-prod').value==='' ? 80 : Number(el('ma-prod').value),
       tage: Object.fromEntries([1,2,3,4,5,6].map(t => [t, parseFloat(el('ma-tag-'+t).value)||0]))
     };
-    if(!await saveMechKap(kapNeu,sharedVer))return;
-    // Mechaniker-Liste synchronisieren
-    const maNamen = [...loadMitarbeiter().filter(m => m.id !== neuMa.id).map(m => m.vorname+' '+m.nachname), name];
-    ahStorage.setItem('ah_mech_liste', JSON.stringify(maNamen));
-    // Mitarbeiter speichern
-    const updated = loadMitarbeiter().filter(m => m.id !== neuMa.id);
-    updated.push(neuMa);
-    updated.sort((a,b) => a.nachname.localeCompare(b.nachname));
-    saveMitarbeiter(updated);
-    overlay.classList.remove('open');
-    renderMitarbeiter();
-    renderKalender();
+    saveBtn.disabled=true;
+    try {
+      if (!ahSyncEqual(kapNeu,kap) && !await saveMechKap(kapNeu,sharedVer)) return;
+      if (!saveBtn.isConnected || !overlay.classList.contains('open')) return;
+      if (!unveraendert()) return konflikt();
+      const updated = loadMitarbeiter().filter(m => m.id !== neuMa.id);
+      updated.push(neuMa);
+      updated.sort((a,b) => a.nachname.localeCompare(b.nachname));
+      if (!saveMitarbeiter(updated)) return;
+      try { ahStorage.setItem('ah_mech_liste', JSON.stringify(updated.map(m=>m.vorname+' '+m.nachname))); }
+      catch(_e) { /* Die Namensliste ist nur ein lokaler Fallback. */ }
+      overlay.classList.remove('open');
+      renderMitarbeiter();
+      renderKalender();
+    } finally { saveBtn.disabled=false; }
   });
 }
 
 // ---- Abwesenheits-Modal ----
 function openAbwesenheitModal(maId) {
+  if (!maVerwaltungErlaubt()) return;
   const list = loadMitarbeiter();
   const ma = list.find(m => m.id === maId);
   if (!ma) return;
   if (!ma.abwesenheiten) ma.abwesenheiten = [];
+  let stand=JSON.stringify(ma.abwesenheiten);
+  function speichereAbwesenheiten() {
+    const aktuell = loadMitarbeiter();
+    const profil = aktuell.find(m=>m.id===maId);
+    if (!profil || !ahSyncEqual(profil.abwesenheiten||[],JSON.parse(stand))) {
+      showToast('Abwesenheiten wurden geändert. Bitte die aktuelle Liste erneut öffnen.','warning');
+      overlay.classList.remove('open');
+      renderMitarbeiter();
+      return false;
+    }
+    profil.abwesenheiten=ma.abwesenheiten;
+    if (!saveMitarbeiter(aktuell)) { ma.abwesenheiten=JSON.parse(stand); return false; }
+    stand=JSON.stringify(ma.abwesenheiten);
+    return true;
+  }
 
   let overlay = el('modal-abwesenheit');
   if (!overlay) {
@@ -26610,7 +26773,7 @@ function openAbwesenheitModal(maId) {
       e.stopPropagation();
       ma.abwesenheiten.splice(parseInt(b.dataset.idx), 1);
       _abwEditIdx = null;
-      saveMitarbeiter(list);
+      if (!speichereAbwesenheiten()) return;
       renderKalender();
       refresh();
     }));
@@ -26635,7 +26798,7 @@ function openAbwesenheitModal(maId) {
         bemerkung: el('abw-edit-bem').value.trim()
       };
       _abwEditIdx = null;
-      saveMitarbeiter(list);
+      if (!speichereAbwesenheiten()) return;
       renderKalender();
       refresh();
     }));
@@ -26654,7 +26817,7 @@ function openAbwesenheitModal(maId) {
     const stunden = parseFloat(el('abw-stunden').value) || null;
     const bemerkung = el('abw-bemerkung').value.trim();
     ma.abwesenheiten.push({ typ: el('abw-typ').value, von, bis, stunden, bemerkung });
-    saveMitarbeiter(list);
+    if (!speichereAbwesenheiten()) return;
     renderKalender();
     // Felder zurücksetzen
     el('abw-stunden').value = '';
@@ -26674,6 +26837,7 @@ function calKapazitaetFuerDatum(isoDateStr) {
   let verfuegbar = 0;
   if (malist.length) {
     malist.forEach(ma => {
+      if (!maAktivAm(ma,isoDateStr)) return;
       // Abwesenheit prüfen
       const abwesend = (ma.abwesenheiten||[]).some(a => isoDateStr >= a.von && isoDateStr <= a.bis);
       if (abwesend) return;
@@ -26903,12 +27067,7 @@ function openTagAnsicht(dateStr) {
   const malist = loadMitarbeiter();
   const kap    = loadMechKap();
   const wt     = d.getDay();
-  const mechBars = malist.filter(ma => {
-    // Nur aktive Mitarbeiter (kein Austritt vor heute oder Eintritt nach heute)
-    if (ma.austritt && ma.austritt < dateStr) return false;
-    if (ma.eintritt && ma.eintritt > dateStr) return false;
-    return true;
-  }).map(ma => {
+  const mechBars = malist.filter(ma => maAktivAm(ma,dateStr)).map(ma => {
     const name = ma.vorname + ' ' + ma.nachname;
     const vorname = ma.vorname;
     const abwesend = (ma.abwesenheiten||[]).some(a => dateStr >= a.von && dateStr <= a.bis);
@@ -27039,16 +27198,18 @@ function openAnwesenheitTag(dateStr) {
     const cfg  = kap[name] || mechKapDefault();
     const abw  = (ma.abwesenheiten||[]).find(a => dateStr >= a.von && dateStr <= a.bis);
     const stundenTag = cfg.tage[wt] || 0;
-    const istAnwesend = !abw && stundenTag > 0;
+    const aktiv = maAktivAm(ma,dateStr);
+    const istAnwesend = aktiv && !abw && stundenTag > 0;
     const abwLabel = abw ? ({ferien:'Ferien', krank:'Krank', militaer:'Militär', unfall:'Unfall', sonstiges:'Abwesend'}[abw.typ]||abw.typ) + (abw.bemerkung ? ' – '+abw.bemerkung : '') + (abw.stunden ? ' ('+abw.stunden+'h)' : '') : '';
-    // Austrittsdatum prüfen
-    const nochAktiv = !ma.austritt || ma.austritt >= dateStr;
-    const nochNicht = ma.eintritt && ma.eintritt > dateStr;
-
     let status = '', grund = '', avClass = 'anw-weg';
-    if (!nochAktiv)      { status = 'Ausgetreten';  grund = 'Austritt: '+formatDateDE(ma.austritt); }
-    else if (nochNicht)  { status = 'Noch nicht';   grund = 'Eintritt: '+formatDateDE(ma.eintritt); }
-    else if (abw)        { status = abwLabel;        grund = formatDateDE(abw.von)+' – '+formatDateDE(abw.bis); }
+    if (!aktiv) {
+      const zeiten = maAnstellungen(ma);
+      const ende = zeiten.filter(p=>p.austritt && p.austritt < dateStr).at(-1)?.austritt;
+      const start = zeiten.find(p=>p.eintritt > dateStr)?.eintritt;
+      status = ende ? 'Ausgetreten' : start ? 'Noch nicht eingetreten' : 'Inaktiv';
+      grund = esc([ende && 'Austritt '+formatDateDE(ende), start && (ende?'Wiedereintritt ':'Eintritt ')+formatDateDE(start)].filter(Boolean).join(' · '));
+    }
+    else if (abw)        { status = esc(abwLabel);        grund = formatDateDE(abw.von)+' – '+formatDateDE(abw.bis); }
     else if (stundenTag === 0) { status = 'Nicht eingeplant'; grund = 'Kein Arbeitstag'; }
     else                 { status = 'Anwesend'; grund = stundenTag+'h &middot; '+cfg.produktivitaet+'% Produktivität'; avClass = 'anw-da'; }
 
@@ -30911,12 +31072,14 @@ function ahSyncApply(snapshot) {
   const previousTime=_mfsAuftragId==null?'':JSON.stringify(db.auftraege.find(a=>a.id===_mfsAuftragId));
   for (const kind of ['kunden','fahrzeuge','auftraege']) db[kind]=ahSyncReplaceRows(db[kind]||[],merged[kind]||[]);
   db._c=Object.assign(db._c||{},merged._c||{});
+  const personalGeaendert=el('page-mitarbeiter')?.classList.contains('active') && !ahSyncEqual(AH_SYNC.people,merged.mitarbeiter||[]);
   AH_SYNC.people=ahSyncCopy(merged.mitarbeiter||[]);
   void ahSyncCacheApp();
   AH_SYNC.saved=ahSyncCapture(db,merged.mitarbeiter||[]);
   renderDashboardWerkstatt();
   const active=document.querySelector('.page.active');
   if (active && active.id==='page-dashboard'){ ahRenderMoney(); renderDashHeute(); renderDashboardHeute(); renderKalender(); }
+  if (active && active.id==='page-mitarbeiter' && personalGeaendert) renderMitarbeiter();
   if (active && active.id==='page-mechaniker') renderMechanik();
   ahSheet.render();
   if(el('modal-rechnung')?.classList.contains('open'))ahCheckDraft();
