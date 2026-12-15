@@ -5513,7 +5513,10 @@
 #aa-panel.ah-desk .aa-user {color:var(--bg)}
 #aa-panel.ah-desk .aa-bot {border-color:var(--border-light);background:var(--surface2)}
 #aa-panel.ah-desk #aa-quick {overflow:auto;flex-wrap:nowrap!important;flex-shrink:0}
-#aa-panel.ah-desk .aa-quick-btn {font-size:12px;padding:8px 13px;min-height:38px}
+#aa-panel.ah-desk .aa-quick-btn {font-size:12px;padding:8px 12px;min-height:42px;white-space:nowrap}
+#aa-panel.ah-desk .aa-quick-btn:first-child {background:var(--accent);color:#181818;border-color:var(--accent)}
+#aa-panel.ah-desk .ah-act {overflow-wrap:anywhere;min-height:42px;white-space:normal}
+#aa-panel.ah-desk #aa-input {font-size:16px}
 #aa-panel.ah-desk :is(#aa-send,#aa-mic,#aa-close) {height:44px;width:44px}
 #aa-panel.ah-desk #aa-send {font-size:21px;color:var(--bg)}
 #aa-panel.ah-desk #aa-mic.listening {color:var(--accent);border-color:var(--accent);background:var(--accent-dim)}
@@ -6967,6 +6970,10 @@
   </div>
   <div id="aa-messages" role="log" aria-live="polite"></div>
   <div id="aa-quick" style="padding:8px 12px;border-top:1px solid var(--border);display:flex;gap:6px;flex-wrap:wrap">
+    <button class="aa-quick-btn" onclick="ahDesk.shortcut('Tagesplan')">Tagesplan</button>
+    <button class="aa-quick-btn" onclick="ahDesk.shortcut('Rechnungskontrolle')">Rechnungskontrolle</button>
+    <button class="aa-quick-btn" onclick="ahDesk.shortcut('Ersatzwagen heute frei')">Ersatzwagen</button>
+    <button class="aa-quick-btn" onclick="ahDesk.shortcut('Teamübergabe')">Übergabe</button>
     <button class="aa-quick-btn" onclick="ahDesk.shortcut('Was steht im Büro an?')">Büro heute</button>
     <button class="aa-quick-btn" onclick="ahDesk.shortcut('Was ist noch nicht verrechnet?')">Zu verrechnen</button>
     <button class="aa-quick-btn" onclick="ahDesk.shortcut('Offene Rechnungen')">Offene Rechnungen</button>
@@ -14293,7 +14300,7 @@ const ahCalls=(()=>{
     d.onclose=()=>{if(!d.open)d.replaceChildren();};
     d.showModal();
   }
-  return {start,refresh,reset};
+  return {start,refresh,reset,openCount:()=>!ahSales.allowed()||board().hidden||board().querySelector('[role=status]')?.textContent?null:rows.filter(r=>!r.completed).length};
 })();
 
 const ahParts=(()=>{
@@ -18118,7 +18125,8 @@ const ahDesk=(()=>{
   }
   function appointment(raw) {
     // Nur eindeutige Kunden und ihre eigenen aktiven Fahrzeuge vorausfüllen.
-    const source=raw.replace(/(\d{1,2})\s+Uhr\s+(\d{2})\b/gi,'$1:$2').replace(/(\d{1,2})\.?\s*([A-Za-zäöüÄÖÜ]+)\s+(\d{4})/g,(s,d,m,y)=>{
+    const relative=raw.replace(/\b(?:am\s+)?(heute|morgen|morn)\b/i,(_,word)=>'am '+display(isoDate(plain(word)==='heute'?0:1)));
+    const source=relative.replace(/(\d{1,2})\s+Uhr\s+(\d{2})\b/gi,'$1:$2').replace(/(\d{1,2})\.?\s*([A-Za-zäöüÄÖÜ]+)\s+(\d{4})/g,(s,d,m,y)=>{
       const i=months.findIndex(x=>plain(x)===plain(m));
       return i<0?s:d+'.'+(i+1)+'.'+y;
     });
@@ -18160,7 +18168,7 @@ const ahDesk=(()=>{
         !db.fahrzeuge.some(x=>x.id===f.id&&!x.geloescht&&x.kundeId===k.id&&x.status!=='inaktiv'&&[x.marke,x.modell,x.kennzeichen].filter(Boolean).join(' ')===car))
         return say('Der Kalender oder die Zuordnung hat sich geändert. Bitte nochmals prüfen.');
       aaToggle();stOpen(day);
-      Object.assign(_st,{step:1,kundeId:k.id,kundeName:label,fahrzeugId:f.id,fzLabel:car,ankunft:clock(arrival),beschreibung:work});
+      Object.assign(_st,{step:1,kundeId:k.id,kundeName:label,fahrzeugId:f.id,fzLabel:car,ankunft:clock(arrival),beschreibung:work,ersatzwagen:/\bmit (?:einem )?(?:ersatzwagen|ersatzauto|leihwagen)\b/i.test(work)});
       stRender();
     });
   }
@@ -18235,6 +18243,188 @@ const ahDesk=(()=>{
       aaToggle();showPage('dashboard');ahMoneySelection=key;ahMoneyHidden=false;ahRenderMoney();el('ah-money').scrollIntoView();
     });
   }
+  function shortList(box,rows,draw,start=0){
+    const part=rows.slice(start,start+5);
+    part.forEach(row=>draw(box,row));
+    const n=start+part.length;
+    if(n<rows.length)action(box,'Weitere anzeigen · '+(rows.length-n),b=>{b.remove();shortList(box,rows,draw,n);});
+  }
+  function reviewDesk(){
+    if(ahBills.revision<0)return say('Rechnungen noch nicht geladen. Bitte zuerst den Abgleich prüfen.');
+    const entries=ahInvoiceReview(db);
+    const box=say('Rechnungskontrolle · '+entries.length+(entries.length===1?' Hinweis':' Hinweise')+
+      (entries.length?'\nVor der Verrechnung lokale und externe Belege abgleichen.':'')+
+      (ahBills.pending()?'\nDer Belegabgleich ist unvollständig.':''));
+    shortList(box,entries,(box,r)=>{
+      if(r.bill)action(box,r.ref+' · '+r.label,()=>{aaToggle();showRechnungDetail(r.id);});
+      else jobAction(box,r,r.ref+' · '+r.label);
+    });
+  }
+  function dispatchList(){
+    const day=isoDate(0),jobs=db.auftraege.filter(customerJob);
+    const work=jobs.filter(a=>!completed(a));
+    const active=work.filter(a=>a.datum<=day&&(a.abholDatum||a.datum)>=day);
+    const past=work.filter(a=>a.datum&&(a.abholDatum||a.datum)<day);
+    const allocations=active.filter(a=>!a.mechanikerName||!(Number(a.geplantH)>0));
+    const finance=ahFinanceData(db),review=ahInvoiceReview(db);
+    const cars=loadErsatzwagen(),available=ahShared.ready&&!ahShared.unreviewed;
+    const handovers=available?active.filter(a=>a.ersatzwagen&&!cars.ausgaben.some(r=>r.auftragId===a.id&&!r.zurueck&&r.von<=day&&(!r.bis||r.bis>=day))):[];
+    const late=available?cars.ausgaben.filter(r=>!r.zurueck&&r.bis&&r.bis<day):[];
+    const drafts=db.rechnungen.filter(ahOhneVersand);
+    const alerts=[];
+    const page=(key)=>()=>{aaToggle();showPage(key);};
+    const rows=(label,items)=>{
+      if(!items.length)return;
+      alerts.push([label+' · '+items.length,()=>{
+        const box=say(label+' · '+items.length);
+        shortList(box,items,(box,a)=>{
+          const f=db.fahrzeuge.find(x=>x.id===a.fahrzeugId);
+          jobAction(box,a,[auftragNr(a),f?.kennzeichen,a.beschreibung||'Auftrag öffnen'].filter(Boolean).join(' · '));
+        });
+      }]);
+    };
+    if(!available)alerts.push(['Ersatzwagen zuerst abgleichen',page('ersatzwagen')]);
+    if(late.length)alerts.push(['Rückgabe prüfen · '+late.length,page('ersatzwagen')]);
+    const callbacks=ahCalls.openCount();
+    if(callbacks!==0)alerts.push([callbacks===null?'Rückrufe prüfen':'Offene Rückrufe · '+callbacks,()=>{
+      aaToggle();showPage('dashboard');void ahCalls.refresh().then(()=>el('ah-call').scrollIntoView({block:'start'}));
+    }]);
+    rows('Heute kein Wagen zugeteilt',handovers);
+    rows('Heute Zeit oder Mechaniker ergänzen',allocations);
+    if(finance.check.rows.length)alerts.push(['Chefabnahme · '+finance.check.rows.length,()=>verbalGroup('check')]);
+    if(ahBills.pending()||ahBills.revision<0)alerts.push(['Rechnungen abgleichen',page('rechnungen')]);
+    if(review.length)alerts.push(['Rechnungskontrolle · '+review.length,reviewDesk]);
+    if(drafts.length)alerts.push(['Versand prüfen · '+drafts.length,unsent]);
+    if(finance.late.rows.length)alerts.push(['Überfällige Rechnungen · '+finance.late.rows.length,()=>invoices(true)]);
+    rows('Frühere Termine noch offen',past);
+    const arrivals=[...active].sort((a,b)=>String(a.ankunft||'99').localeCompare(String(b.ankunft||'99')));
+    const msg='Tagesplan · '+display(day)+'\n'+active.length+' laufende oder geplante Kundenaufträge heute.'+
+      (alerts.length?'\nZuerst '+alerts[0][0]+'.':'\nKeine zusätzlichen Hinweise.')+
+      (alerts.length>1?' Hinweise können denselben Auftrag betreffen.':'')+
+      (AH_SYNC.error||AH_SYNC.conflict||AH_SYNC.outbox.length?'\nDatenabgleich ausstehend.':'');
+    const box=say(msg);
+    if(arrivals.length){
+      const details=document.createElement('details'),heading=document.createElement('summary');
+      heading.textContent='Heutige Aufträge öffnen';details.append(heading);box.append(details);
+      for(const a of arrivals){
+        const f=db.fahrzeuge.find(x=>x.id===a.fahrzeugId);
+        jobAction(details,a,[a.datum===day?(a.ankunft||'Ohne Uhrzeit'):'Seit '+display(a.datum),f?.kennzeichen||auftragNr(a),a.beschreibung||'Auftrag'].join(' · '));
+      }
+    }
+    alerts.forEach(([label,fn])=>action(box,label,fn));
+    action(box,'Teamübergabe vorbereiten',handover);
+    action(box,'Kalender heute',()=>{aaToggle();showPage('dashboard');calJumpToDate(day);});
+    box.scrollIntoView({block:'start'});
+  }
+  function unsent(){
+    if(ahBills.revision<0)return say('Der Rechnungsstand fehlt. Bitte den Abgleich prüfen.');
+    const items=db.rechnungen.filter(ahOhneVersand).sort((a,b)=>String(a.datum).localeCompare(String(b.datum)));
+    const box=say('Ohne Versandvermerk · '+items.length+'\nExternen Versand prüfen.'+(ahBills.pending()?' Abgleich ausstehend.':''));
+    shortList(box,items,(box,r)=>{
+      const title=rechnungNr(r)+' · '+(r.datum?display(r.datum)+' · ':'')+'CHF '+fmt(rSaldo(r))+' offen';
+      action(box,title,()=>{
+        const b=db.rechnungen.find(x=>x.id===r.id&&ahOhneVersand(x));
+        if(!b)return say('Stand geändert. Bitte die Liste nochmals abrufen.');
+        aaToggle();showRechnungDetail(b.id);
+      });
+    });
+  }
+  function calendarDay(t){
+    const parts=[...t.matchAll(/\b(\d{1,2})\s*[./]\s*(\d{1,2})\s*[./]\s*(\d{4}|\d\d)\b/g)];
+    const dates=parts.map(m=>padDate(m[1],m[2],m[3].length===2?'20'+m[3]:m[3]));
+    if(/\b(bis|vom|zwischen)\b/.test(t)&&dates.length<2)return null;
+    if(!dates.length){
+      if(/\d+[./]\d+|\b(montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|vergangen|gestern|wochenende|nachste|kommende)\b/.test(t))return null;
+      if(/ubermorgen|uebermorgen/.test(t))dates.push(isoDate(2));
+      else if(/morgen|morn/.test(t))dates.push(isoDate(1));
+      else if(/heute|hut|jetzt/.test(t)||!/[0-9]|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|woche|monat|bis|am\b/.test(t))dates.push(isoDate(0));
+    }
+    if(!dates.length||dates.length>2||dates.some(d=>isNaN(Date.parse(d))||new Date(d).toISOString().slice(0,10)!==d)||dates[1]<dates[0])return null;
+    return [dates[0],dates.at(-1)];
+  }
+  async function loaners(t){
+    const dates=calendarDay(t);
+    if(!dates)return say('Bitte einen eindeutigen Zeitraum nennen, zum Beispiel «Ersatzwagen frei vom 07.01.2027 bis 09.01.2027».');
+    if(dates[0]<isoDate(0))return say('Für frühere Reservationen bitte das Wagenbuch öffnen.');
+    const token=session;
+    await ahShared.refresh();
+    if(token!==session||!manager())return;
+    if(!ahShared.ready||ahShared.unreviewed)return action(say('Bitte zuerst die Ersatzwagen abgleichen.'),'Ersatzwagen öffnen',()=>{aaToggle();showPage('ersatzwagen');});
+    const [from,to]=dates,all=loadErsatzwagen();
+    const free=all.fahrzeuge.filter(f=>!ewVergeben(f.id,from,to));
+    const when=display(from)+(from!==to?' bis '+display(to):'');
+    const box=say(when+' · '+free.length+' von '+all.fahrzeuge.length+' Ersatzwagen laut Wagenbuch frei.\nDie Reservation wird beim Speichern nochmals geprüft.');
+    for(const f of free){
+      const label=[f.bezeichnung,f.kennzeichen].filter(Boolean).join(' · ');
+      action(box,'Termin mit '+label,async b=>{
+        b.disabled=true;await ahShared.refresh();b.disabled=false;
+        if(!manager()||token!==session)return;
+        if(!ahShared.ready||ahShared.unreviewed||!loadErsatzwagen().fahrzeuge.some(v=>v.id===f.id&&v.kennzeichen===f.kennzeichen)||ewVergeben(f.id,from,to))
+          return say('Wagen nicht mehr bestätigt. Bitte erneut prüfen.');
+        aaToggle();stOpen(from);Object.assign(_st,{ersatzwagen:true,ersatzwagenFzId:f.id,abholDatum:to});
+      });
+    }
+    action(box,'Wagenbuch öffnen',()=>{aaToggle();showPage('ersatzwagen');});
+  }
+  async function wheelSearch(t){
+    const plate=t.match(/\b(ag|ai|ar|be|bl|bs|fr|ge|gl|gr|ju|lu|ne|nw|ow|sg|sh|so|sz|tg|ti|ur|vd|vs|zg|zh|fl)[\s.-]*(\d(?:[\s.-]*\d){0,5})(?![\s.-]*\d)/i);
+    if(!plate)return say('Nenne das Kontrollschild, zum Beispiel «Wo sind die Räder von BL 123456?»');
+    const token=session;await ahShared.refresh();
+    if(token!==session||!manager())return;
+    if(!ahShared.ready||ahShared.checkLocal('tires'))return action(say('Reifenlager bitte zuerst abgleichen.'),'Reifenlager öffnen',()=>{aaToggle();showPage('reifenlager');});
+    const id=compact(plate[1]+plate[2]),cars=db.fahrzeuge.filter(f=>!f.geloescht&&compact(f.kennzeichen)===id);
+    const sets=loadReifenlager().filter(r=>r.status!=='ausgegeben'&&cars.some(f=>f.id===r.fahrzeugId&&f.kundeId===r.kundeId));
+    const items=sets.map(r=>{
+      const f=cars.find(v=>v.id===r.fahrzeugId);
+      return [f.marke,f.modell,r.saison,'Nr. '+r.einlagerungsNr,r.regal||'Lagerplatz fehlt'].filter(Boolean).join(' · ');
+    });
+    const box=say(id.toUpperCase()+' · '+(cars.length>1?'Mehrere Fahrzeuge. Zuordnung prüfen.\n':'')+(items.join('\n')||'Kein eingelagertes Set eindeutig zugeordnet.'),'Ich habe '+items.length+' zugeordnete Radsätze gefunden.');
+    action(box,'Reifenlager öffnen',()=>{aaToggle();showPage('reifenlager');});
+  }
+
+  function shiftNote(){
+    const day=isoDate(0),list=db.auftraege.filter(a=>customerJob(a)&&!completed(a)&&a.datum<=day&&(a.abholDatum||a.datum)>=day);
+    const waiting=list.filter(a=>!a.mechanikerName||!(Number(a.geplantH)>0)).length;
+    const signoff=ahFinanceData(db).check.rows.length;
+    const fleet=loadErsatzwagen(),available=ahShared.ready&&!ahShared.unreviewed;
+    const gap=list.filter(a=>a.ersatzwagen&&!fleet.ausgaben.some(r=>!r.zurueck&&a.id===r.auftragId&&r.von<=day&&(!r.bis||r.bis>=day))).length;
+    return ['Werkstattübergabe vom '+display(day),
+      'Heute sind noch '+list.length+' Kundenaufträge geplant oder in Arbeit.',
+      waiting?'Bei '+waiting+' davon bitte Zeit oder Mechaniker ergänzen.':'',
+      signoff?'Für die Chefabnahme sind insgesamt '+signoff+' Aufträge bereit.':'',
+      !available?'Bitte Ersatzwagen abgleichen.':gap?'Bei '+gap+' heutigen Aufträgen bitte die Ersatzwagenzuteilung prüfen.':''
+    ].filter(Boolean).join('\n');
+  }
+  function handover(){
+    if(AH_SYNC.error||AH_SYNC.conflict||AH_SYNC.outbox.length)return say('Bitte zuerst den Datenabgleich abschliessen.');
+    const draft=shiftNote(),token=session;
+    const show=(txt,generated=false)=>{
+      const box=say((generated?'KI-Vorschlag · Zahlen prüfen':'Entwurf · nicht geteilt')+'\n'+txt,'Die Übergabe ist als Entwurf bereit.');
+      action(box,'Im Teamformular prüfen',()=>{
+        if(AH_SYNC.error||AH_SYNC.conflict||AH_SYNC.outbox.length||shiftNote()!==draft)return say('Der Stand hat sich geändert. Bitte die Übergabe neu erstellen.');
+        aaToggle();showPage('team');openTeamMsgModal();
+        el('tmsg-text').value=txt;
+        el('tmsg-autor').value=fullName(CURRENT_PROFILE);
+        el('tmsg-text').focus();
+      });
+      return box;
+    };
+    const box=show(draft);
+    if(!getApiKey())return;
+    action(box,'Mit Text-KI kürzen',async b=>{
+      if(!confirm('Diesen Übergabeentwurf mit Datum und Anzahlen zur Überarbeitung an Anthropic senden? Die Nutzung kann über deinen API-Zugang Kosten verursachen.'))return;
+      b.disabled=true;
+      try{
+        const txt=await aiCall(draft,{model:'claude-sonnet-5-5',maxTokens:480,system:'Kürze diese Werkstattübergabe in Schweizer Rechtschreibung. Gib nur den Text aus. Bewahre alle Zahlen als Ziffern, Datum und Bezug unverändert. Keine neuen Tatsachen oder Empfehlungen.'});
+        if(session!==token||!manager())return;
+        const numbers=t=>JSON.stringify((t.match(/\d+/g)||[]).sort());
+        if(!txt||numbers(txt)!==numbers(draft)||draft!==shiftNote()||txt.length>1000)return say('Die Angaben passen nicht mehr zum Entwurf. Bitte die Originalzahlen prüfen.');
+        show(txt,true);
+      }catch{if(session===token)say('Text-KI nicht erreichbar. Der lokale Entwurf bleibt verfügbar.');}
+      finally{b.disabled=false;}
+    });
+  }
+
   function office(){
     const g=ahFinanceData(db),titles=['check','unbilled','late'];
     const first=titles.map(key=>g[key].rows.length+' '+({check:'zur Chefabnahme',unbilled:'zu verrechnen',late:'überfällig'})[key]).join(' · ');
@@ -18242,6 +18432,7 @@ const ahDesk=(()=>{
       (g.unbilled.missing?' Einzelne Preise fehlen.':'')+(ahBills.pending()?' Abgleich prüfen.':''),first);
     for(const key of titles)if(g[key].rows.length)action(box,g[key].label,()=>key==='late'?invoices(true):verbalGroup(key));
     action(box,'Kundenfreigaben',()=>void decisions(''));
+    action(box,'Was zuerst?',dispatchList);
   }
   async function decisions(query){
     const token=session;
@@ -18329,7 +18520,23 @@ const ahDesk=(()=>{
     const prior=last;
     last=null;
     if(!t||/^(hilfe|was kannst du)\??$/.test(t)){
-      say('Mit «Rückruf» gefolgt von Nummer und Anliegen kannst du eine Telefonnotiz vorbereiten. Frag mich «Was steht im Büro an?», «Was ist noch nicht verrechnet?», «Wer hat freigegeben?» oder «Deckungsbeitrag im September». Ich finde Aufträge, prüfe Rechnungen und suche freie Stunden. Beispiel für ein Diktat «Notiz zu Auftrag 12, Kunde holt um 16 Uhr ab».');return true;
+      say('Probiere «Tagesplan», «Teamübergabe», «Wo liegen die Räder von BL 123456?» oder «Welche Rechnungen sind noch nicht verschickt?». Mit «Rückruf» gefolgt von Nummer und Anliegen kannst du eine Telefonnotiz vorbereiten. Frag mich «Was steht im Büro an?», «Was ist noch nicht verrechnet?», «Wer hat freigegeben?» oder «Deckungsbeitrag im September». Ich finde Aufträge, prüfe Rechnungen und suche freie Stunden. Beispiel für ein Diktat «Notiz zu Auftrag 12, Kunde holt um 16 Uhr ab».');return true;
+    }
+    const plan=/als nachstes|tagesplan|tagesstart|was (?:zuerst|hat prioritat|ist (?:heute )?wichtig)|was (?:muss|soll) ich (?:zuerst|heute)|wo (?:soll ich )?anfangen|morgenbriefing/.test(t);
+    const hand=/teamubergabe|schichtubergabe|werkstattubergabe|ubergabe (?:ans|fur (?:das )?|an das)\s*team/.test(t);
+    const billing=/rechnungskontrolle|belege? (?:prufen|fehlen|fehlt)|rechnungen prufen|fakturiert.*ohne|fehlende (?:rechnung|beleg)/.test(t);
+    const shipping=/(?:versand|verschickt|versendet|gesendet)/.test(t)&&/rechn|fehlt|offen|ohne|nicht/.test(t);
+    const cars=/(?:ersatz|miet|leih)(?:wagen|fahrzeug|auto)|ersatzwage/.test(t)&&!/(?:termin fur|termin fuer|rechnungstext|notiz zu|ruf |ruckruf|telefonnotiz|anruf|whatsapp|text verbessern)/.test(t);
+    const tires=/rader|raderhotel|reifen|pneu|radli/.test(t)&&/lager|platz|regal|wo (?:sind|liegen|stehen|finde|hani|habe|isch)/.test(t)&&!/termin|ruf |ruckruf|telefonnotiz|anruf|whatsapp|text verbessern|rechnungstext/.test(t);
+    if((plan||hand||billing||shipping||cars||tires)&&!/^(?:ruckruf|telefonnotiz|notiz zu|rechnungstext|whatsapp|text verbessern|schreibe? )/.test(t)){
+      if(!manager())say('Diese Abfrage ist nur mit dem Zugang der Geschäftsleitung verfügbar.');
+      else if(hand)handover();
+      else if(plan)dispatchList();
+      else if(billing)reviewDesk();
+      else if(shipping)unsent();
+      else if(cars)void loaners(t);
+      else void wheelSearch(t);
+      return true;
     }
     if(/^(?:telefonnotiz|ruckruf|rueckruf|ruckruef|ruggruef|anruf|aaruef)\b/.test(t)||/ruckrufe|rueckrufe/.test(t)){
       if(!manager())return say('Rückrufe sind nur für die Geschäftsleitung verfügbar.'),true;
@@ -18415,7 +18622,7 @@ function aaToggle() {
   panel.classList.toggle('aa-visible', AA.isOpen);
   if (!AA.isOpen) ahDesk.stopVoice();
   if (AA.isOpen && !el('aa-messages').childElementCount) {
-    aaAddMsg('bot','Grüezi '+(CURRENT_PROFILE?.vorname||'')+'\nWas kann ich für dich tun? Frag mich zum Beispiel «Wie viele Services hatten wir im September?»');
+    aaAddMsg('bot','Grüezi '+(CURRENT_PROFILE?.vorname||'')+'\nWas steht an? Tippe auf «Tagesplan» oder frag mich «Welcher Ersatzwagen ist morgen frei?»');
     setTimeout(function(){ var i=el('aa-input'); if(i) i.focus(); }, 100);
   }
 }
@@ -23213,7 +23420,7 @@ const ahShared=(()=>{
     for(const k of areas)obj[spec[k][1]]=get(k);
     return {areas:obj,versions:{...seen},checked:healthy};
   }
-  return {start,refresh,put,rev,get,view,reset,addCar,archive,get ready(){return healthy;},get unreviewed(){return 'cars' in imports;}};
+  return {start,refresh,put,rev,get,view,reset,addCar,archive,get ready(){return healthy;},checkLocal:k=>k in imports,get unreviewed(){return 'cars' in imports;}};
 })();
 
 const TEAM_STORAGE = 'ah_team_msgs';
