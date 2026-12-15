@@ -4921,6 +4921,10 @@
     #ah-preflight[data-attention="yes"] {background:var(--accent-dim); border-left:3px solid var(--accent) !important}
     #ah-preflight h3 {font-size:14px; font-weight:600}
     #ah-preflight ul {margin:6px 0 2px; padding-left:20px}
+    .ah-shared{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--text-muted);margin:0 0 12px}
+    .ah-shared button{font-size:12px;padding:6px 10px}
+    .ah-attention{color:var(--accent)}
+    #ah-new-loaner label{display:block;margin-bottom:14px}
     #ah-preflight li {margin-bottom:4px; color:var(--text)}
     #ah-preflight strong {color:var(--accent)}
     #ah-preflight label {cursor:pointer; text-transform:none; display:flex; align-items:center; gap:12px; font-size:14px; font-weight:600; margin-top:10px; padding:6px 0; color:var(--text)}
@@ -10077,6 +10081,7 @@ function showPage(key){
   Object.entries(map).forEach(([id,fn])=>{ const b=document.getElementById(id); if(b)b.addEventListener('click',fn); });
 
   if(RENDER_FNS[key])RENDER_FNS[key]();
+  ahShared.view(key);
   // Mobile Card-Layout: Labels nach Render setzen
   setTimeout(setMobileTableLabels, 0);
 }
@@ -14625,6 +14630,8 @@ function ahAuditInvoice(a,lines,snapshot){
   const stop=[],review=[],info=[];
   if(!ahCanInvoice(a)||ahInvoiceSource!==ahInvoiceKey(a))stop.push('Auftrag geändert oder nicht mehr zur Verrechnung freigegeben. Bitte neu auswählen.');
   if(mechHatLaufendeSession(a))stop.push('Die Zeiterfassung läuft noch.');
+  if(db.rechnungen.some(r=>r.auftragId===a.id&&r.status!=='storniert'&&!r.geloescht))stop.push('Zu diesem Auftrag besteht bereits eine Rechnung.');
+  if(a.datum&&tageSeit(a.datum)>30)review.push('Auftrag älter als 30 Tage. Vor dem Verrechnen lokale und externe Belege prüfen.');
   const check=firmaCheckIban(snapshot.firma.qr_iban);
   if(!check.valid||!check.isQr)stop.push('Unter Einstellungen → Firmendaten eine gültige QR-IBAN eintragen.');
   if(!['name','strasse','plz','ort'].every(key=>String(snapshot.firma[key]).trim()))stop.push('Name oder Anschrift der Garage fehlt.');
@@ -14666,7 +14673,7 @@ function ahAuditInvoice(a,lines,snapshot){
   const time=mechCalcGesamtzeit(a)/3600000;
   if(time-hours>=0.25-1e-7)review.push('Erfasst '+time.toFixed(2)+' h, Arbeitspositionen '+hours.toFixed(2)+' h. Pauschalen und Zeit prüfen.');
   const text=keys.join(' ');
-  if(a.ersatzwagen&&!/(ersatz(wagen|fahrzeug|auto)|mietwagen|mobilität|leihwagen)/.test(text))review.push('Ersatzwagen vorgesehen. War er im Preis enthalten?');
+  if((a.ersatzwagen||loadErsatzwagen().ausgaben.some(x=>x.auftragId===a.id))&&!/(ersatz(wagen|fahrzeug|auto)|mietwagen|mobilität|leihwagen)/.test(text))review.push('Ersatzwagen vorgesehen. War er im Preis enthalten?');
   if(a.reifenhotel&&!/(lager|hotel|aufbewahrung)/.test(text))review.push('Reifenhotel vorgesehen. Ist die Einlagerung bereits gedeckt?');
   if(/(pneu|reifen)(montage|ersatz)|montage.*(pneu|reifen)/.test(text)&&!/(entsorg|recycl|altreifen|altpneu)/.test(text))review.push('Reifenmontage erfasst. Wurden Altreifen entsorgt?');
   const notes=norm(a.mechNotizen);
@@ -15825,7 +15832,10 @@ function stRender() {
     if (_st.ersatzwagen) {
       // frei ueber die GANZE Spanne Ankunft-Abholung (Mehrtages-Termine)
       var ewVon = _st.datum || isoDate(0), ewBis = _st.abholDatum || ewVon;
-      var ewFrei = loadErsatzwagen().fahrzeuge.filter(function(fz){ return !ewVergeben(fz.id, ewVon, ewBis); });
+      if(ahSyncUsesCloud()&&(!ahShared.ready||ahShared.unreviewed))h+='<div class="ah-attention">Bitte zuerst unter Ersatzwagen den Geräteabgleich prüfen.</div>';
+      var ewFrei = ahSyncUsesCloud()&&(!ahShared.ready||ahShared.unreviewed)?[]:loadErsatzwagen().fahrzeuge.filter(function(fz){ return !ewVergeben(fz.id, ewVon, ewBis); });
+      if(!ewFrei.some(v=>v.id===_st.ersatzwagenFzId))_st.ersatzwagenFzId=null;
+      _st.ewVersion=ahShared.rev('cars');
       var ewZeitraum = ewBis !== ewVon
         ? ' — frei ' + formatDateDE(ewVon) + ' bis ' + formatDateDE(ewBis)
         : (_st.datum ? ' — frei am ' + formatDateDE(ewVon) : '');
@@ -16190,7 +16200,8 @@ function stStep(to) {
   stRender();
 }
 
-function stSave() {
+async function stSave() {
+  if(_st.saving)return;
   if (!_st.kundeId || !_st.datum) return;
   const now = new Date().toISOString();
   // nextId statt Math.max: haelt den zentralen ID-Zaehler synchron —
@@ -16220,22 +16231,27 @@ function stSave() {
     updatedAt:    now,
   };
 
-  db.auftraege.push(auftrag);
-  saveDb();
-
-  // Ersatzwagen-Reservation: blockiert den gewaehlten Wagen am Termintag;
-  // die vollstaendige Uebergabe (km, Fotos, Fuehrerschein) erfolgt
-  // spaeter in der Ersatzwagen-Verwaltung.
-  var ewResBis = _st.abholDatum || _st.datum;
-  if (_st.ersatzwagen && _st.ersatzwagenFzId && !ewVergeben(_st.ersatzwagenFzId, _st.datum, ewResBis)) {
-    var ewd = loadErsatzwagen();
-    ewd._c = (ewd._c || 0) + 1;
-    ewd.ausgaben.push({ id: ewd._c, fahrzeugId: _st.ersatzwagenFzId, kundeId: _st.kundeId,
-      von: _st.datum, bis: ewResBis, auftragId: id,
-      notiz: 'Reservation aus Schnelltermin', zurueck: false });
-    saveErsatzwagen(ewd);
+  const needsCar=_st.ersatzwagen&&_st.ersatzwagenFzId;
+  if(needsCar){
+    const ewd=loadErsatzwagen(),until=_st.abholDatum||_st.datum;
+    if((ahSyncUsesCloud()&&(!ahShared.ready||ahShared.unreviewed))||!ewd.fahrzeuge.some(f=>f.id===needsCar)||ewVergeben(needsCar,_st.datum,until)){
+      showToast('Ersatzwagen nicht bestätigt. Bitte den Stand prüfen und neu auswählen.','warning');
+      stRender();return;
+    }
+    ewd._c=1+Math.max(ewd._c||0,...ewd.ausgaben.map(a=>a.id));
+    ewd.ausgaben.push({id:ewd._c,fahrzeugId:needsCar,kundeId:_st.kundeId,von:_st.datum,bis:until,auftragId:id,notiz:'Reservation aus Schnelltermin',zurueck:false});
+    if(typeof ahSyncUsesCloud==='function'&&ahSyncUsesCloud()){
+      const state=_st,epoch=AH_SYNC.epoch;
+      state.saving=true;
+      const ok=await ahShared.put('cars',ewd,auftrag,state.ewVersion);
+      state.saving=false;
+      if(epoch!==AH_SYNC.epoch||state!==_st)return;
+      if(!ok){stRender();return;}
+    }else saveErsatzwagen(ewd);
   }
-
+  if(!needsCar||!ahSyncUsesCloud()){
+    db.auftraege.push(auftrag);saveDb();
+  }
   stClose();
 
   // Dashboard (Kalender) öffnen und zur richtigen Woche springen
@@ -17174,6 +17190,55 @@ function dashMahnGo(filter) {
 }
 
 // Kundenaufträge und Forderungen werden getrennt gezählt. Beträge in Rappen summieren.
+// Source links only. A warning never changes a status or issues a second bill.
+function ahInvoiceReview(source){
+  const rows=[],jobs=new Map(source.auftraege.map(a=>[a.id,a])),byJob=new Map();
+  const push=(kind,label,item,bill=false)=>rows.push({kind,label,id:item.id,bill,ref:bill?rechnungNr(item):auftragNr(item),date:item.datum||''});
+  for(const b of source.rechnungen){
+    if(b.geloescht||b.status==='storniert')continue;
+    const a=jobs.get(b.auftragId);
+    if(!a||a.geloescht)push('link','Auftrag zur Rechnung fehlt',b,true);
+    else {
+      const bills=byJob.get(a.id)||[];bills.push(b);byJob.set(a.id,bills);
+      if(b.kundeId!==a.kundeId)push('link','Kundenzuordnung prüfen',b,true);
+      else if(a.status==='storniert')push('link','Rechnung zu storniertem Auftrag',b,true);
+    }
+  }
+  for(const a of jobs.values()){
+    if(a.geloescht||a.auftragstyp==='intern'||a.typ==='intern'||a.status==='storniert')continue;
+    const active=byJob.get(a.id)||[];
+    if(active.length>1)push('duplicate','Mehrere aktive Rechnungen',a);
+    else if(a.status==='fakturiert'&&!active.length)push('missing','Fakturiert · Beleg fehlt im CRM',a);
+    else if(!active.length&&['erledigt','freigegeben'].includes(a.status))push('done','Abgeschlossen · Verrechnung prüfen',a);
+  }
+  return rows.sort((a,b)=>Number(a.kind==='done')-Number(b.kind==='done')||a.date.localeCompare(b.date));
+}
+function ahReviewRender(root,hidden){
+  if(hidden||ahBills.revision<0)return;
+  const rows=ahInvoiceReview(db);
+  if(!rows.length)return;
+  const wrap=document.createElement('details');
+  wrap.id='ah-review';wrap.className='ahm-note';wrap.open=ahReviewOpen;
+  wrap.ontoggle=()=>{if(wrap.isConnected)ahReviewOpen=wrap.open;};
+  const title=document.createElement('summary');
+  title.style.cssText='cursor:pointer;font-weight:700;padding:5px 0';
+  title.textContent='Rechnungskontrolle · '+rows.length+(rows.length===1?' Hinweis':' Hinweise');
+  wrap.append(title);
+  const tip=document.createElement('p');
+  tip.textContent='Lokale und externe Belege vergleichen. «Abgeschlossen» ist bereits in «Zu verrechnen» enthalten. Keine automatische Nachverrechnung.';
+  wrap.append(tip);
+  const list=document.createElement('div');list.style.cssText='max-height:270px;overflow:auto';
+  for(const r of rows){
+    const b=document.createElement('button');b.type='button';b.className='btn btn-secondary';
+    b.style.cssText='display:block;text-align:left;white-space:normal;margin:6px 0;width:100%;font-size:12px';
+    b.textContent=[r.ref,r.date&&formatDateDE(r.date),r.label].filter(Boolean).join(' · ');
+    b.onclick=()=>r.bill?showRechnungDetail(r.id):ahSheet.open(r.id);
+    list.append(b);
+  }
+  wrap.append(list);root.append(wrap);
+}
+let ahReviewOpen=false;
+
 function ahFinanceData(source){
   const group=(key,label,caption)=>({key,label,caption,rows:[],cents:0,missing:0});
   const groups={
@@ -17248,6 +17313,7 @@ function ahRenderMoney(){
     (ahMoneyHidden?'':`<div class="ahm-grid">${tiles}</div>
       ${pending?'<div class="ahm-note">Rechnungsstand prüfen · Einzelne Belege sind noch lokal oder der Abgleich steht aus.</div>':''}
       <div id="ahm-list" class="ahm-list" ${selected?'':'hidden'}>${selected?detail(selected):''}</div>`);
+  ahReviewRender(root,ahMoneyHidden);
   const list=root.querySelector('.ahm-rows');if(list)list.scrollTop=previous;
   root.onclick=event=>{
     const button=event.target.closest('button');if(!button||!root.contains(button))return;
@@ -21603,7 +21669,7 @@ const ahArchive=(()=>{
       if(AH_SYNC.outbox.length||AH_SYNC.conflict)throw Error('AH_CONFLICT');
       const all=await ahSyncRpc('ah_garage_archive');verify();
       if(!all?.workshop?.data||all.garage!==AH_SYNC.garage||!Array.isArray(all.billing?.rows))throw Error('AH_EXPORT_INCOMPLETE');
-      const content=clean({...all,device:device()});
+      const content=clean({...all,shared:ahShared.archive(),device:device()});
       const blob=await build(content,msg=>{verify();status.textContent=msg;});verify();
       url=URL.createObjectURL(blob);link.href=url;link.download='Autohelfer-'+isoDate(0)+'.zip';
       link.hidden=false;link.style.display='inline-block';
@@ -22943,15 +23009,225 @@ function saveFzDetail(fzId, data) {
 // TEAM-INFO
 // ============================================================
 
+// Independent garage resources. The database accepts only the version the editor saw.
+function ahResourceImage(src){
+  return typeof src==='string'&&/^data:image\/(jpeg|jpg|png|gif|webp);base64,[a-z0-9+/=]+$/i.test(src)?src:'';
+}
+const ahShared=(()=>{
+  const spec={
+    cars:['ersatzwagen','ah_ersatzwagen',{fahrzeuge:[],ausgaben:[],_c:0}],
+    tires:['reifenlager','ah_reifenlager',{rows:[],max:50,next:1001}],
+    vendors:['lieferanten','ah_lieferanten',[]],
+    capacity:['mitarbeiter','ah_mech_kapazitaet',{}],
+    team:['team','ah_team_msgs',[]]
+  };
+  const areas=Object.keys(spec),copy=x=>JSON.parse(JSON.stringify(x));
+  let data={},seen={},healthy=false,pending=new Set(),reading=null,again=false,imports={},last=0;
+  const allowed=k=>AH_SYNC.phase==='ready'&&(CURRENT_PROFILE?.rolle==='admin'||k==='team');
+  const rev=k=>seen[k]||0;
+  const get=k=>copy((allowed(k)&&data[k])||spec[k][2]);
+  function preview(k,v){
+    const labels=k==='cars'?[...v.fahrzeuge.map(f=>[f.kennzeichen,f.bezeichnung].filter(Boolean).join(' ')),...v.ausgaben.map(x=>'Nr. '+x.id+' · '+x.von+' bis '+(x.bis||'offen'))]:
+      k==='capacity'?Object.keys(v):
+      k==='tires'?v.rows.map(r=>'Nr. '+r.einlagerungsNr+' · '+(r.regal||'ohne Platz')):
+      v.map(x=>x.name||String(x.text||x.id).slice(0,60));
+    return labels;
+  }
+  function reset(){
+    data={};seen={};healthy=false;pending=new Set();reading=null;again=false;imports={};last=0;
+    document.querySelectorAll('.ah-shared').forEach(x=>x.remove());
+    for(const id of ['team-msg-list','ersatzwagen-content','reifenlager-content','lieferanten-content','mitarbeiter-content'])el(id)?.replaceChildren();
+    for(const id of ['modal-lief-detail','modal-lief-edit','modal-ew-fz-konfig','modal-ew-ausgabe','modal-ew-rueckgabe','modal-reifenlager','modal-team-msg','ah-new-loaner'])el(id)?.remove();
+  }
+  function legacy(k){
+    if(!allowed(k)||CURRENT_PROFILE.rolle!=='admin')return;
+    const key=spec[k][1],raw=ahStorage.getItem(key);
+    if(!raw)return;
+    const v=JSON.parse(raw);
+    if(!v||!(k==='cars'?v.fahrzeuge?.length||v.ausgaben?.length:Object.keys(v).length))return;
+    if(k==='tires')return {rows:v,next:Number(ahStorage.getItem('ah_reifenlager_counter'))||1001,max:Number(ahStorage.getItem('ah_rl_max'))||50};
+    return v;
+  }
+  function compare(k,old){
+    const out=get(k);let count=0,conflicts=0;
+    function add(dest,src,skip=()=>false){
+      for(const item of src){
+        const row=dest.find(e=>e.id===item.id);
+        if(row&&ahSyncEqual(row,item))continue;
+        if(row||skip(item))conflicts++;
+        else{dest.push(item);count++;}
+      }
+    }
+    if(k==='cars'){
+      const plate=f=>String(f.kennzeichen||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+      add(out.fahrzeuge,old.fahrzeuge,f=>plate(f)&&out.fahrzeuge.some(x=>plate(f)===plate(x)));
+      add(out.ausgaben,old.ausgaben,r=>!out.fahrzeuge.some(f=>f.id===r.fahrzeugId&&ahSyncEqual(f,old.fahrzeuge.find(o=>o.id===f.id))));
+      out._c=Math.max(out._c||0,old._c||0,...out.ausgaben.map(r=>r.id));
+    }else if(k==='tires'){
+      add(out.rows,old.rows,r=>out.rows.some(x=>x.einlagerungsNr===r.einlagerungsNr));
+      if(!rev(k))out.max=old.max;
+      out.next=Math.max(out.next||1001,old.next);
+    }else if(k==='capacity'){
+      for(const [name,cfg] of Object.entries(old)){
+        if(name in out){if(!ahSyncEqual(cfg,out[name]))conflicts++;}
+        else{out[name]=cfg;count++;}
+      }
+    }else add(out,old);
+    return {out,count,conflicts};
+  }
+  function scan(){
+    for(const k of areas){
+      try{
+        const v=legacy(k);
+        if(v&&!ahStorage.getItem('shared_checked_'+k))imports[k]=v;
+      }catch{imports[k]=false;}
+    }
+  }
+  async function migrate(k){
+    const old=imports[k],version=rev(k);
+    if(!old)return;
+    const {out,count,conflicts}=compare(k,old);
+    const msg='Gerätedaten für '+(CURRENT_GARAGE?.name||'diese Garage')+' prüfen. '+count+' neue Einträge, '+conflicts+' abweichende Einträge bleiben separat auf diesem Gerät. Bestehende Einträge werden nicht überschrieben. Auch Anhänge werden für Berechtigte der Garage sichtbar. Gehören diese Daten zu deiner Garage?';
+    if(!confirm(msg))return;
+    if(count&&!await put(k,out,null,version))return;
+    if(!conflicts){
+      ahStorage.setItem('shared_checked_'+k,'1');
+      delete imports[k];
+    }
+    render(k,true);
+    showToast(conflicts?'Abweichende Einträge bitte einzeln abgleichen.':'Gerätedaten geprüft.');
+  }
+  function render(k,changed=false){
+    const page=spec[k][0],root=el('page-'+page);
+    if(!root?.classList.contains('active')||!allowed(k))return;
+    if(changed&&!(root.contains(document.activeElement)&&document.activeElement.matches('input,textarea,select')))RENDER_FNS[page]?.();
+    let note=root.querySelector('.ah-shared');
+    if(!note){note=document.createElement('div');note.className='ah-shared';root.prepend(note);}
+    const expanded=note.querySelector('details')?.open,offset=note.querySelector('details')?.scrollTop;
+    note.replaceChildren();
+    const label=document.createElement('span');
+    label.textContent=pending.has(k)?'Speichern …':!healthy?'Abgleich ausstehend · Speichern gesperrt':('Gemeinsamer Stand · '+new Date(last).toLocaleTimeString('de-CH',{hour:'2-digit',minute:'2-digit'}));
+    if(!healthy)label.className='ah-attention';
+    note.append(label);
+    const btn=(name,fn)=>{const b=document.createElement('button');b.type='button';b.className='btn btn-secondary';b.textContent=name;b.onclick=fn;note.append(b);};
+    btn('Aktualisieren',()=>void refresh(true));
+    if(k in imports){
+      const hint=document.createElement('strong');hint.className='ah-attention';
+      hint.textContent=imports[k]?'Ältere Gerätedaten separat':'Gerätedaten nicht lesbar';
+      note.append(hint);
+      if(imports[k]){
+        const details=document.createElement('details'),head=document.createElement('summary');
+        head.textContent='Gerätedaten anzeigen';details.append(head);
+        for(const text of preview(k,imports[k])){const r=document.createElement('div');r.textContent=text;details.append(r);}
+        details.style.cssText='width:100%;max-height:180px;overflow:auto;cursor:pointer;overflow-wrap:anywhere';
+        note.append(details);details.open=!!expanded;details.scrollTop=offset||0;
+        btn('Übernahme prüfen',()=>void migrate(k));
+        btn('Nur gemeinsamen Stand nutzen',()=>{
+          if(!confirm('Sind alle nötigen Einträge im gemeinsamen Stand? Die bisherigen Gerätedaten bleiben lokal erhalten und werden nicht übernommen.'))return;
+          ahStorage.setItem('shared_checked_'+k,'1');delete imports[k];render(k,true);
+        });
+      }
+    }
+  }
+  function view(page){
+    const k=areas.find(k=>spec[k][0]===page);
+    if(k&&allowed(k)){render(k);void refresh();}
+  }
+  function apply(res,force=false){
+    if(res.garage!==AH_SYNC.garage)throw Error('AH_SESSION_CHANGED');
+    const changed=[];
+    for(const [k,row] of Object.entries(res.areas)){
+      if(!allowed(k)||row.rev<=rev(k))continue;
+      data[k]=row.value;seen[k]=row.rev;changed.push(k);
+    }
+    if(res.snapshot)ahSyncApply(res.snapshot);
+    if(!res.snapshot&&changed.some(k=>k==='capacity'||k==='cars')&&el('page-dashboard')?.classList.contains('active'))renderKalender();
+    for(const k of areas)render(k,force||changed.includes(k));
+  }
+  async function refresh(force=false){
+    if(AH_SYNC.phase!=='ready')return;
+    if(reading){again=true;return reading;}
+    const epoch=AH_SYNC.epoch;
+    reading=(async()=>{
+      do{
+        again=false;
+        const res=await ahSyncRpc('ah_shared',{p_seen:{...seen}});
+        if(epoch!==AH_SYNC.epoch)return;
+        last=Date.now();healthy=true;apply(res,force);
+      }while(again&&epoch===AH_SYNC.epoch);
+    })().catch(()=>{if(epoch===AH_SYNC.epoch){healthy=false;areas.forEach(k=>render(k));}})
+    .finally(()=>{if(epoch===AH_SYNC.epoch)reading=null;});
+    return reading;
+  }
+  function message(e){
+    const codes={CHANGED:'Auf einem anderen Gerät geändert. Bitte aktualisieren und erneut öffnen.',
+      BUSY:'Dieser Ersatzwagen ist im gewählten Zeitraum bereits reserviert.',
+      DATE:'Fahrzeug und Zeitraum prüfen. Die Rückgabe darf nicht vor der Ausgabe liegen.',
+      PLATE:'Dieses Kontrollschild gehört bereits zu einem Ersatzwagen.',
+      SLOT:'Dieser Lagerplatz ist belegt. Bitte einen anderen wählen.',
+      NUMBER:'Einlagerungsnummer fehlt oder ist bereits vergeben.',
+      SIZE:'Zu viele Daten im Bereich. Bitte Anhänge prüfen.',
+      INVALID:'Einträge unvollständig oder doppelt. Bitte Angaben prüfen.'};
+    return codes[e.message?.match(/AH_SHARED_([A-Z]+)/)?.[1]]||'Speicherung nicht bestätigt. Vor erneutem Speichern den gemeinsamen Stand prüfen.';
+  }
+  async function put(k,value,job=null,version=rev(k)){
+    if(!allowed(k)||!healthy){showToast('Kein aktueller Datenabgleich. Bitte zuerst aktualisieren.','warning');void refresh();return false;}
+    if(pending.has(k)){showToast('Speicherung läuft bereits.','warning');return false;}
+    if(version!==rev(k)){showToast(message(Error('AH_SHARED_CHANGED')),'warning');return false;}
+    const epoch=AH_SYNC.epoch;pending.add(k);render(k);
+    try{
+      const arg={p_area:k,p_rev:version,p_value:copy(value)};
+      if(job){
+        await ahSyncFlush();
+        if(AH_SYNC.epoch!==epoch||AH_SYNC.outbox.length||AH_SYNC.conflict)throw Error('AH_SYNC');
+        arg.p_job=copy(job);arg.p_request=ahSyncUuid();
+      }
+      const res=await ahSyncRpc('ah_shared',arg);
+      if(epoch!==AH_SYNC.epoch)return false;
+      if(res.areas?.[k]?.rev!==version+1)throw Error('AH_SYNC');
+      last=Date.now();apply(res);
+      return true;
+    }catch(e){
+      if(epoch===AH_SYNC.epoch){showToast(message(e),'warning');await refresh();}
+      return false;
+    }finally{if(epoch===AH_SYNC.epoch){pending.delete(k);render(k);}}
+  }
+  function start(){scan();return refresh();}
+  function addCar(){
+    const version=rev('cars'),box=document.createElement('div');
+    el('ah-new-loaner')?.remove();
+    box.id='ah-new-loaner';box.className='modal-overlay open';
+    box.innerHTML='<form class="modal"><div class="modal-header"><h2>Ersatzwagen hinzufügen</h2></div><div class="modal-body"><label>Fahrzeug<input class="form-input" name="car" required maxlength="90" placeholder="Marke und Modell"></label><label>Kontrollschild<input class="form-input" name="plate" maxlength="24" required placeholder="BL 12345"></label><label>Tagespreis in CHF<input class="form-input" name="rate" type="number" min="0" step="0.05" required></label></div><div class="modal-actions"><button class="btn btn-secondary" type="button">Abbrechen</button><button class="btn btn-primary">Speichern</button></div></form>';
+    box.querySelector('button').onclick=()=>box.remove();
+    box.querySelector('form').onsubmit=async e=>{
+      e.preventDefault();
+      const f=e.target.elements,v=get('cars');
+      if(!f.car.value.trim()||!/[A-Z0-9]/i.test(f.plate.value))return showToast('Fahrzeug und Kontrollschild eingeben.','warning');
+      v.fahrzeuge.push({id:1+Math.max(0,...v.fahrzeuge.map(x=>x.id)),bezeichnung:f.car.value.trim(),kennzeichen:f.plate.value.trim().toUpperCase(),preis:Number(f.rate.value),getriebe:''});
+      if(await put('cars',v,null,version))box.remove();
+    };
+    document.body.append(box);box.querySelector('input').focus();
+  }
+  function archive(){
+    const obj={};
+    for(const k of areas)obj[spec[k][1]]=get(k);
+    return {areas:obj,versions:{...seen},checked:healthy};
+  }
+  return {start,refresh,put,rev,get,view,reset,addCar,archive,get ready(){return healthy;},get unreviewed(){return 'cars' in imports;}};
+})();
+
 const TEAM_STORAGE = 'ah_team_msgs';
 
 function loadTeamMsgs() {
+  if(typeof ahSyncUsesCloud==='function'&&ahSyncUsesCloud())return ahShared.get('team');
   try { return JSON.parse(ahStorage.getItem(TEAM_STORAGE) || '[]'); }
   catch(_e) { return []; }
 }
-function saveTeamMsgs(msgs) {
+function saveTeamMsgs(msgs,version) {
+  if(typeof ahSyncUsesCloud==='function'&&ahSyncUsesCloud())return ahShared.put('team',msgs,null,version);
   try { ahStorage.setItem(TEAM_STORAGE, JSON.stringify(msgs)); }
   catch(_e) { showToast('Speicherfehler beim Speichern.','error'); }
+  return true;
 }
 
 function tmsgCardHTML(m, archiviert) {
@@ -22964,7 +23240,7 @@ function tmsgCardHTML(m, archiviert) {
 
   const fotosHTML = (m.fotos && m.fotos.length)
     ? '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">' +
-        m.fotos.map(src =>
+        m.fotos.filter(src=>/^data:image\/(jpeg|png|gif|webp);base64,[a-z0-9+/=]+$/i.test(String(src))).map(src =>
           `<a href="${src}" target="_blank"><img src="${src}" style="width:72px;height:72px;object-fit:cover;border-radius:5px;border:1px solid var(--border)" /></a>`
         ).join('') +
       '</div>'
@@ -23010,7 +23286,7 @@ function tmsgCardHTML(m, archiviert) {
   </div>`;
 }
 
-function tmsgGelesen(id) {
+async function tmsgGelesen(id) {
   const msgs = loadTeamMsgs();
   const m = msgs.find(x => Number(x.id) === Number(id));
   if (!m) return;
@@ -23037,7 +23313,7 @@ function tmsgGelesen(id) {
   if (m.gelesen.some(g => g.name === name)) return;
 
   m.gelesen.push({ name, datum: isoDate(0) });
-  saveTeamMsgs(msgs);
+  if(!await saveTeamMsgs(msgs))return;
   renderTeam();
 }
 
@@ -23083,7 +23359,7 @@ function tmsgZeigeNameAuswahl(id, liste) {
 }
 
 
-function tmsgGelesenMitName(id, name) {
+async function tmsgGelesenMitName(id, name) {
   const msgs = loadTeamMsgs();
   const m = msgs.find(x => Number(x.id) === Number(id));
   if (!m) return;
@@ -23095,27 +23371,27 @@ function tmsgGelesenMitName(id, name) {
     MECHANIC_SESSION.mechaniker = { name, kuerzel: name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,3) };
     ahStorage.setItem('ah_mechaniker', JSON.stringify(MECHANIC_SESSION.mechaniker));
   }
-  saveTeamMsgs(msgs);
+  if(!await saveTeamMsgs(msgs))return;
   renderTeam();
 }
 
-function tmsgArchivieren(id) {
+async function tmsgArchivieren(id) {
   const msgs = loadTeamMsgs();
   const m = msgs.find(x => Number(x.id) === Number(id));
   if (!m) return;
   m.archiviert = true;
   m.archiviertAm = isoDate(0);
-  saveTeamMsgs(msgs);
+  if(!await saveTeamMsgs(msgs))return;
   renderTeam();
 }
 
-function tmsgWiederherstellen(id) {
+async function tmsgWiederherstellen(id) {
   const msgs = loadTeamMsgs();
   const m = msgs.find(x => Number(x.id) === Number(id));
   if (!m) return;
   m.archiviert = false;
   delete m.archiviertAm;
-  saveTeamMsgs(msgs);
+  if(!await saveTeamMsgs(msgs))return;
   renderTeam();
 }
 
@@ -23235,7 +23511,7 @@ function openTeamMsgModal() {
     document.body.appendChild(overlay);
     overlay.addEventListener('click', e => { if (e.target === overlay) overlay.classList.remove('open'); });
     el('btn-close-team-msg')?.addEventListener('click', () => overlay.classList.remove('open'));
-    el('btn-save-team-msg')?.addEventListener('click', () => {
+    el('btn-save-team-msg')?.addEventListener('click', async () => {
       const text = el('tmsg-text').value.trim();
       if (!text) { showToast('Bitte Text eingeben.','warning'); return; }
       const msgs = loadTeamMsgs();
@@ -23246,7 +23522,7 @@ function openTeamMsgModal() {
         datum: isoDate(0),
         fotos: _tmsgFotos.slice()
       });
-      saveTeamMsgs(msgs);
+      if(!await saveTeamMsgs(msgs))return;
       _tmsgFotos = [];
       overlay.classList.remove('open');
       renderTeam();
@@ -24320,12 +24596,15 @@ function getSchweizFeiertage(year) {
 const CAP_KEY = 'ah_mech_kapazitaet';
 
 function loadMechKap() {
+  if(typeof ahSyncUsesCloud==='function'&&ahSyncUsesCloud())return ahShared.get('capacity');
   try { return JSON.parse(ahStorage.getItem(CAP_KEY) || '{}'); }
   catch(_e) { return {}; }
 }
-function saveMechKap(data) {
+function saveMechKap(data,version) {
+  if(typeof ahSyncUsesCloud==='function'&&ahSyncUsesCloud())return ahShared.put('capacity',data,null,version);
   try { ahStorage.setItem(CAP_KEY, JSON.stringify(data)); }
   catch(_e) {}
+  return true;
 }
 
 // Standard-Kapazität falls kein Eintrag
@@ -24345,6 +24624,7 @@ function mechKapNettoH(name, wochentag) {
 
 // Kapazitäts-Modal öffnen
 function openKapazitaetModal() {
+  const sharedVer=ahShared.rev('capacity');
   // Nur Mitarbeiter aus der Mitarbeiter-Verwaltung anzeigen
   const malist = loadMitarbeiter();
   const namen = malist.length
@@ -24415,7 +24695,7 @@ function openKapazitaetModal() {
   overlay.classList.add('open');
 
   el('btn-kap-close')?.addEventListener('click', () => overlay.classList.remove('open'));
-  el('btn-kap-save')?.addEventListener('click', () => {
+  el('btn-kap-save')?.addEventListener('click', async () => {
     const neu = {};
     overlay.querySelectorAll('.kap-tag-input').forEach(inp => {
       const name = inp.dataset.mech;
@@ -24428,7 +24708,7 @@ function openKapazitaetModal() {
       if (!neu[name]) neu[name] = { ...mechKapDefault(), tage: {...mechKapDefault().tage} };
       neu[name].produktivitaet = parseFloat(inp.value) || 80;
     });
-    saveMechKap(neu);
+    if(!await saveMechKap(neu,sharedVer))return;
     overlay.classList.remove('open');
     renderKalender();
   });
@@ -24821,6 +25101,7 @@ function renderMitarbeiter() {
 
 // ---- Mitarbeiter Modal ----
 function openMitarbeiterModal(editId = null) {
+  const sharedVer=ahShared.rev('capacity');
   const list = loadMitarbeiter();
   const ma = editId ? list.find(m => m.id === editId) : null;
   const kap = loadMechKap();
@@ -24924,7 +25205,7 @@ function openMitarbeiterModal(editId = null) {
     });
   })();
   el('btn-ma-close')?.addEventListener('click', () => overlay.classList.remove('open'));
-  el('btn-ma-save')?.addEventListener('click', () => {
+  el('btn-ma-save')?.addEventListener('click', async () => {
     const vn = el('ma-vorname').value.trim();
     const nn = el('ma-nachname').value.trim();
     if (!vn || !nn) { showToast('Vor- und Nachname erforderlich.','warning'); return; }
@@ -24944,7 +25225,7 @@ function openMitarbeiterModal(editId = null) {
       produktivitaet: parseFloat(el('ma-prod').value)||80,
       tage: Object.fromEntries([1,2,3,4,5,6].map(t => [t, parseFloat(el('ma-tag-'+t).value)||0]))
     };
-    saveMechKap(kapNeu);
+    if(!await saveMechKap(kapNeu,sharedVer))return;
     // Mechaniker-Liste synchronisieren
     const maNamen = [...loadMitarbeiter().filter(m => m.id !== neuMa.id).map(m => m.vorname+' '+m.nachname), name];
     ahStorage.setItem('ah_mech_liste', JSON.stringify(maNamen));
@@ -25558,16 +25839,23 @@ function openAnwesenheitTag(dateStr) {
 const RL_KEY = 'ah_reifenlager';
 
 function loadReifenlager() {
+  if(typeof ahSyncUsesCloud==='function'&&ahSyncUsesCloud())return ahShared.get('tires').rows;
   try { return JSON.parse(ahStorage.getItem(RL_KEY) || '[]'); }
   catch(_e) { return []; }
 }
-function saveReifenlager(data) {
+function saveReifenlager(data,version) {
+  if(typeof ahSyncUsesCloud==='function'&&ahSyncUsesCloud())return ahShared.put('tires',{...ahShared.get('tires'),rows:data,next:Math.max(loadRlCounter(),...data.map(x=>(parseInt(x.einlagerungsNr)||0)+1))},null,version);
   try { ahStorage.setItem(RL_KEY, JSON.stringify(data)); }
   catch(_e) {}
+  return true;
 }
 
 const RL_CNT_KEY = 'ah_reifenlager_counter';
 function loadRlCounter() {
+  if(typeof ahSyncUsesCloud==='function'&&ahSyncUsesCloud()){
+    const v=ahShared.get('tires');
+    return Math.max(v.next||1001,...v.rows.map(x=>(parseInt(x.einlagerungsNr)||0)+1));
+  }
   const stored = parseInt(ahStorage.getItem(RL_CNT_KEY));
   if (!isNaN(stored)) return stored;
   const list = loadReifenlager();
@@ -25593,6 +25881,7 @@ function nextRlId() {
 
 // Gesamtplätze (konfigurierbar)
 function rlMaxPlaetze() {
+  if(typeof ahSyncUsesCloud==='function'&&ahSyncUsesCloud())return ahShared.get('tires').max||50;
   return parseInt(ahStorage.getItem('ah_rl_max') || '50');
 }
 
@@ -25753,10 +26042,13 @@ function renderReifenlager() {
   if (btnNeu) btnNeu.addEventListener('click', () => openRlModal());
 
   const btnMax = el('btn-rl-max');
-  if (btnMax) btnMax.addEventListener('click', () => {
+  if (btnMax) btnMax.addEventListener('click', async () => {
     const neu = prompt('Maximale Anzahl Lagerplätze:', rlMaxPlaetze());
     if (neu && !isNaN(parseInt(neu))) {
-      ahStorage.setItem('ah_rl_max', parseInt(neu));
+      if(parseInt(neu)<1)return showToast('Bitte mindestens einen Platz eingeben.','warning');
+      if(typeof ahSyncUsesCloud==='function'&&ahSyncUsesCloud()){
+        if(!await ahShared.put('tires',{...ahShared.get('tires'),max:parseInt(neu)}))return;
+      }else ahStorage.setItem('ah_rl_max', parseInt(neu));
       renderReifenlager();
     }
   });
@@ -25925,7 +26217,7 @@ function renderReifenlager() {
 
   panel.querySelectorAll('.btn-rl-edit').forEach(b => b.addEventListener('click', () => openRlModal(parseInt(b.dataset.id))));
   panel.querySelectorAll('.btn-rl-schein').forEach(b => b.addEventListener('click', () => printEinlagerungsschein(parseInt(b.dataset.id))));
-  panel.querySelectorAll('.btn-rl-aus').forEach(b => b.addEventListener('click', () => {
+  panel.querySelectorAll('.btn-rl-aus').forEach(b => b.addEventListener('click', async () => {
     const list2 = loadReifenlager();
     const r = list2.find(x => x.id === parseInt(b.dataset.id));
     if (!r) return;
@@ -25934,7 +26226,7 @@ function renderReifenlager() {
     r.status = 'ausgegeben';
     r.datumAus = isoDate(0);
     r.abgeholtDurch = name.trim();
-    saveReifenlager(list2);
+    if(!await saveReifenlager(list2))return;
     renderReifenlager();
     updateFzReifenBadge();
   }));
@@ -26201,6 +26493,7 @@ function printEinlagerungsschein(id) {
 }
 
 function openRlModal(editId = null) {
+  const sharedVer=ahShared.rev('tires');
   const list = loadReifenlager();
   const r = editId ? list.find(x => x.id === editId) : null;
 
@@ -26436,7 +26729,7 @@ function openRlModal(editId = null) {
           </div>
           <div id="rl-foto-wrap">
             ${r?.foto ? `<div style="position:relative;display:inline-block;margin-bottom:8px">
-              <img src="${r.foto}" style="max-width:160px;max-height:100px;border-radius:4px;border:1px solid var(--border);display:block" />
+              <img src="${ahResourceImage(r.foto)}" style="max-width:160px;max-height:100px;border-radius:4px;border:1px solid var(--border);display:block" />
               <button id="rl-foto-del" style="position:absolute;top:3px;right:3px;background:var(--danger);border:none;color:#fff;border-radius:3px;padding:2px 6px;font-size:11px;cursor:pointer">&#215;</button>
             </div>` : ''}
             <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:11px;color:var(--text-muted);background:var(--surface2);border:1px dashed var(--border);border-radius:4px;padding:7px 12px" id="rl-foto-lbl">
@@ -26584,13 +26877,13 @@ function openRlModal(editId = null) {
 
   el('btn-rl-close')?.addEventListener('click', ()=>overlay.classList.remove('open'));
 
-  el('btn-rl-save')?.addEventListener('click', ()=>{
+  el('btn-rl-save')?.addEventListener('click', async ()=>{
     const kundeId = parseInt(el('rl-kunde').value)||0;
     if(!kundeId){ showToast('Bitte Kunde wählen.','warning'); return; }
     const einlNrVal = el('rl-einl-nr').value.trim();
     if(!einlNrVal){ showToast('Bitte Einlagerungs-Nr. eingeben.','warning'); return; }
     // Counter hochzählen falls neue Einlagerung
-    if (!r) consumeRlEinlNr(einlNrVal);
+    if (!r&&!ahSyncUsesCloud()) consumeRlEinlNr(einlNrVal);
 
     const sync = el('rl-groesse-sync')?.checked !== false;
     const neu = {
@@ -26637,7 +26930,7 @@ function openRlModal(editId = null) {
     };
     const updated = loadReifenlager().filter(x=>x.id!==neu.id);
     updated.unshift(neu);
-    saveReifenlager(updated);
+    if(!await saveReifenlager(updated,sharedVer))return;
     overlay.classList.remove('open');
     renderReifenlager();
     updateFzReifenBadge();
@@ -26657,6 +26950,7 @@ function updateFzReifenBadge() {
 const LIEF_KEY = 'ah_lieferanten';
 
 function loadLieferanten() {
+  if(typeof ahSyncUsesCloud==='function'&&ahSyncUsesCloud())return ahShared.get('vendors');
   try {
     const saved = JSON.parse(ahStorage.getItem(LIEF_KEY) || 'null');
     if (saved) return saved;
@@ -26666,8 +26960,10 @@ function loadLieferanten() {
     return demo;
   } catch(_e) { return []; }
 }
-function saveLieferanten(list) {
+function saveLieferanten(list,version) {
+  if(typeof ahSyncUsesCloud==='function'&&ahSyncUsesCloud())return ahShared.put('vendors',list,null,version);
   try { ahStorage.setItem(LIEF_KEY, JSON.stringify(list)); } catch(_e) {}
+  return true;
 }
 function nextLiefId() {
   const list = loadLieferanten();
@@ -26754,6 +27050,7 @@ function renderLieferanten() {
 
 // ---- Detail-Modal ----
 function openLieferantDetail(id) {
+  const sharedVer=ahShared.rev('vendors');
   const list = loadLieferanten();
   const l = list.find(x => x.id === id);
   if (!l) return;
@@ -26794,7 +27091,7 @@ function openLieferantDetail(id) {
           ${l.telefon?`<a href="tel:${esc(l.telefon.replace(/\s/g,''))}" class="cbtn cbtn-call">Tel: ${esc(l.telefon)}</a>`:''}
           ${waNum?`<a href="https://wa.me/${esc(waNum)}" target="_blank" class="cbtn cbtn-wa"><svg class="icon-svg" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg> WhatsApp</a>`:''}
           ${l.aspEmail?`<a href="mailto:${esc(l.aspEmail)}" class="cbtn cbtn-mail">&#9993; ${esc(l.aspEmail)}</a>`:''}
-          ${l.web?`<a href="${esc(l.web)}" target="_blank" class="cbtn cbtn-maps">&#127760; Website</a>`:''}
+          ${/^https?:\/\//i.test(l.web||'')?`<a rel="noopener noreferrer" href="${esc(l.web)}" target="_blank" class="cbtn cbtn-maps">&#127760; Website</a>`:''}
         </div>
         <!-- Ansprechperson -->
         ${l.aspName||l.aspTel||l.aspEmail?`
@@ -26824,29 +27121,26 @@ function openLieferantDetail(id) {
   overlay.classList.add('open');
 
   // Datei hochladen (als Base64 speichern)
-  el('lief-file-input')?.addEventListener('change', function() {
-    Array.from(this.files).forEach(file => {
-      const reader = new FileReader();
-      reader.onload = e => {
-        if (!l.docs) l.docs = [];
-        l.docs.push({ name: file.name, data: e.target.result, type: file.type });
-        saveLieferanten(list);
-        openLieferantDetail(id); // neu rendern
-      };
-      fotoKomprimieren(file).then(dataUrl => { if (dataUrl) reader.onload({ target: { result: dataUrl } }); });
-    });
+  el('lief-file-input')?.addEventListener('change', async function() {
+    const uploads=await Promise.all(Array.from(this.files).map(async file=>({name:file.name,data:await fotoKomprimieren(file),type:file.type})));
+    const next=JSON.parse(JSON.stringify(list));
+    const supplier=next.find(v=>v.id===id);
+    supplier.docs=[...(supplier.docs||[]),...uploads.filter(v=>v.data)];
+    if(await saveLieferanten(next,sharedVer))openLieferantDetail(id);
   });
 
   // Dokument löschen
-  overlay.querySelectorAll('.btn-lief-doc-del').forEach(b => b.addEventListener('click', () => {
-    l.docs.splice(parseInt(b.dataset.idx), 1);
-    saveLieferanten(list);
+  overlay.querySelectorAll('.btn-lief-doc-del').forEach(b => b.addEventListener('click', async () => {
+    const next=JSON.parse(JSON.stringify(list));
+    next.find(v=>v.id===id).docs.splice(parseInt(b.dataset.idx),1);
+    if(!await saveLieferanten(next,sharedVer))return;
     openLieferantDetail(id);
   }));
 }
 
 // ---- Edit-Modal ----
 function openLieferantModal(editId = null) {
+  const sharedVer=ahShared.rev('vendors');
   const list = loadLieferanten();
   const l = editId ? list.find(x => x.id === editId) : null;
 
@@ -26915,11 +27209,11 @@ function openLieferantModal(editId = null) {
   if (l) el('btn-lief-del')?.addEventListener('click', async () => {
     const ok = await appConfirm('Lieferant löschen', l.name+' wirklich löschen?', 'Löschen', true);
     if (!ok) return;
-    saveLieferanten(list.filter(x => x.id !== l.id));
+    if(!await saveLieferanten(list.filter(x => x.id !== l.id),sharedVer))return;
     overlay.classList.remove('open');
     renderLieferanten();
   });
-  el('btn-lief-save')?.addEventListener('click', () => {
+  el('btn-lief-save')?.addEventListener('click', async () => {
     const name = el('lief-name').value.trim();
     if (!name) { showToast('Firmenname erforderlich.','warning'); return; }
     const neu = {
@@ -26938,7 +27232,7 @@ function openLieferantModal(editId = null) {
     const updated = list.filter(x => x.id !== neu.id);
     updated.push(neu);
     updated.sort((a,b) => a.name.localeCompare(b.name));
-    saveLieferanten(updated);
+    if(!await saveLieferanten(updated,sharedVer))return;
     overlay.classList.remove('open');
     renderLieferanten();
   });
@@ -26960,7 +27254,7 @@ document.querySelectorAll('.mobile-bottombar-item[data-page]').forEach(btn => {
 
 const DEMO_DATA = {"kunden":[{"id":1,"vorname":"Marco","nachname":"Keller","firma":"","strasse":"Hauptstrasse 14","plz":"4132","ort":"Muttenz","telefon":"+41 61 461 12 34","mobile":"+41 79 234 56 78","email":"marco.keller@gmail.com","bemerkungen":"Stammkunde seit 2019","createdAt":"2024-01-10T08:00:00Z","updatedAt":"2024-01-10T08:00:00Z"},{"id":2,"vorname":"Sandra","nachname":"Meier","firma":"","strasse":"Birkenweg 7","plz":"4133","ort":"Pratteln","telefon":"+41 61 821 44 55","mobile":"+41 76 345 67 89","email":"sandra.meier@bluewin.ch","bemerkungen":"Bevorzugt Abholung nach 17:00","createdAt":"2024-02-15T09:00:00Z","updatedAt":"2024-02-15T09:00:00Z"},{"id":3,"vorname":"Thomas","nachname":"Frei","firma":"Frei Transporte GmbH","strasse":"Industriestrasse 33","plz":"4127","ort":"Birsfelden","telefon":"+41 61 312 77 00","mobile":"+41 79 456 78 90","email":"t.frei@frei-transporte.ch","bemerkungen":"Flottenvertrag 3 Fahrzeuge","createdAt":"2024-03-01T10:00:00Z","updatedAt":"2024-03-01T10:00:00Z"},{"id":4,"vorname":"Daniela","nachname":"Brunner","firma":"","strasse":"Gartenstrasse 22","plz":"4054","ort":"Basel","telefon":"+41 61 302 88 99","mobile":"+41 76 567 89 01","email":"d.brunner@hispeed.ch","bemerkungen":"","createdAt":"2024-03-15T08:00:00Z","updatedAt":"2024-03-15T08:00:00Z"},{"id":5,"vorname":"Roberto","nachname":"Conti","firma":"Conti Bau AG","strasse":"Bauernweg 5","plz":"4144","ort":"Arlesheim","telefon":"+41 61 701 33 44","mobile":"+41 79 678 90 12","email":"r.conti@contibau.ch","bemerkungen":"Bezahlt nur per Rechnung (30 Tage netto)","createdAt":"2024-04-01T09:00:00Z","updatedAt":"2024-04-01T09:00:00Z"},{"id":6,"vorname":"Monika","nachname":"Steinmann","firma":"","strasse":"Rebgasse 18","plz":"4102","ort":"Binningen","telefon":"+41 61 421 55 66","mobile":"+41 76 789 01 23","email":"monika.steinmann@gmail.com","bemerkungen":"MFK faellig","createdAt":"2024-04-10T08:00:00Z","updatedAt":"2024-04-10T08:00:00Z"},{"id":7,"vorname":"Patrick","nachname":"Zahner","firma":"","strasse":"Austrasse 9","plz":"4153","ort":"Reinach BL","telefon":"+41 61 711 22 33","mobile":"+41 79 890 12 34","email":"p.zahner@yahoo.com","bemerkungen":"","createdAt":"2024-05-01T08:00:00Z","updatedAt":"2024-05-01T08:00:00Z"},{"id":8,"vorname":"Ursula","nachname":"Widmer","firma":"Widmer Catering AG","strasse":"Rheinstrasse 44","plz":"4310","ort":"Rheinfelden","telefon":"+41 61 836 11 22","mobile":"+41 76 901 23 45","email":"info@widmer-catering.ch","bemerkungen":"2 Lieferwagen im Reifenhotel","createdAt":"2024-05-20T09:00:00Z","updatedAt":"2024-05-20T09:00:00Z"},{"id":9,"vorname":"Kevin","nachname":"Bärtschi","firma":"","strasse":"Feldweg 3","plz":"4107","ort":"Ettingen","telefon":"+41 61 721 66 77","mobile":"+41 79 012 34 56","email":"k.baertschi@gmx.ch","bemerkungen":"Jung, zahlt bar","createdAt":"2024-06-01T08:00:00Z","updatedAt":"2024-06-01T08:00:00Z"},{"id":10,"vorname":"Nadia","nachname":"Rossetti","firma":"Rossetti Immobilien GmbH","strasse":"Lindenallee 12","plz":"4125","ort":"Riehen","telefon":"+41 61 641 88 00","mobile":"+41 76 123 45 67","email":"n.rossetti@rossetti-immo.ch","bemerkungen":"Firmenwagen, Rechnung auf Firma","createdAt":"2024-06-15T09:00:00Z","updatedAt":"2024-06-15T09:00:00Z"}],"fahrzeuge":[{"id":1,"kennzeichen":"BL123456","vin":"WVWZZZ1JZYW123456","typengenehmigung":"1AJ2 65","stammnummer":"123.456.789","marke":"VW","modell":"Golf 7","typ":"Comfortline","farbe":"Silber","erstzulassung":"2019-03-15","treibstoff":"benzin","getriebe":"manuell","km":"87500","kmDatum":"2026-04-29","motor":"1.4 TSI 125 PS","bemerkungen":"","kundeId":1,"createdAt":"2024-01-10T08:00:00Z","updatedAt":"2024-01-10T08:00:00Z"},{"id":2,"kennzeichen":"BL234567","vin":"WAUZZZ8K9AA234567","typengenehmigung":"1BK4 22","stammnummer":"234.567.890","marke":"Audi","modell":"A4 Avant","typ":"S-Line","farbe":"Schwarz","erstzulassung":"2017-06-08","treibstoff":"diesel","getriebe":"automat","km":"124000","kmDatum":"2026-04-29","motor":"2.0 TDI 150 PS","bemerkungen":"Zahnriemen gewechselt 2023","kundeId":1,"createdAt":"2024-01-10T08:10:00Z","updatedAt":"2024-01-10T08:10:00Z"},{"id":3,"kennzeichen":"BL345678","vin":"WBAFG61000L345678","typengenehmigung":"1CG8 53","stammnummer":"345.678.901","marke":"BMW","modell":"X5","typ":"xDrive20d","farbe":"Weiss","erstzulassung":"2020-09-22","treibstoff":"diesel","getriebe":"automat","km":"63200","kmDatum":"2026-04-29","motor":"2.0d 190 PS","bemerkungen":"Ersatzwagen bei Service","kundeId":2,"createdAt":"2024-02-15T09:00:00Z","updatedAt":"2024-02-15T09:00:00Z"},{"id":4,"kennzeichen":"BL456789","vin":"VF3YCTMFC12947331","typengenehmigung":"2AH3 11","stammnummer":"456.789.012","marke":"Peugeot","modell":"Boxer","typ":"335-130FL Nr. 1","farbe":"Weiss","erstzulassung":"2015-02-10","treibstoff":"diesel","getriebe":"manuell","km":"196072","kmDatum":"2026-04-29","motor":"2.2 HDI 130 PS","bemerkungen":"Hauptfahrzeug Frei Transporte","kundeId":3,"createdAt":"2024-03-01T10:00:00Z","updatedAt":"2024-03-01T10:00:00Z"},{"id":5,"kennzeichen":"BL567890","vin":"VF3YCTMFC12847220","typengenehmigung":"2AH3 11","stammnummer":"456.789.013","marke":"Peugeot","modell":"Boxer","typ":"335-130FL Nr. 2","farbe":"Weiss","erstzulassung":"2016-04-05","treibstoff":"diesel","getriebe":"manuell","km":"178400","kmDatum":"2026-04-29","motor":"2.2 HDI 130 PS","bemerkungen":"","kundeId":3,"createdAt":"2024-03-01T10:05:00Z","updatedAt":"2024-03-01T10:05:00Z"},{"id":6,"kennzeichen":"BL678901","vin":"TMBZZZ3VZ12678901","typengenehmigung":"1MJ2 65","stammnummer":"567.890.123","marke":"Skoda","modell":"Octavia","typ":"Ambition","farbe":"Graphit","erstzulassung":"2018-11-20","treibstoff":"benzin","getriebe":"manuell","km":"98300","kmDatum":"2026-04-29","motor":"1.5 TSI 150 PS","bemerkungen":"","kundeId":4,"createdAt":"2024-03-15T08:00:00Z","updatedAt":"2024-03-15T08:00:00Z"},{"id":7,"kennzeichen":"BL789012","vin":"WDB9066321S789012","typengenehmigung":"1CF8 68","stammnummer":"678.901.234","marke":"Mercedes","modell":"Sprinter","typ":"316 CDI","farbe":"Weiss","erstzulassung":"2021-01-14","treibstoff":"diesel","getriebe":"automat","km":"54700","kmDatum":"2026-04-29","motor":"2.1 CDI 163 PS","bemerkungen":"Reifenhotel Winter","kundeId":5,"createdAt":"2024-04-01T09:00:00Z","updatedAt":"2024-04-01T09:00:00Z"},{"id":8,"kennzeichen":"BL890123","vin":"JTDKN3DU0D3890123","typengenehmigung":"3AB5 44","stammnummer":"789.012.345","marke":"Toyota","modell":"Yaris","typ":"Sol","farbe":"Rot","erstzulassung":"2013-07-03","treibstoff":"hybrid","getriebe":"automat","km":"141200","kmDatum":"2026-04-29","motor":"1.5 Hybrid 100 PS","bemerkungen":"MFK Aug 2026","kundeId":6,"createdAt":"2024-04-10T08:00:00Z","updatedAt":"2024-04-10T08:00:00Z"},{"id":9,"kennzeichen":"BL901234","vin":"WAUZZZ4G0GN901234","typengenehmigung":"1BF6 29","stammnummer":"890.123.456","marke":"Audi","modell":"A3","typ":"Sport","farbe":"Blau","erstzulassung":"2016-09-18","treibstoff":"benzin","getriebe":"manuell","km":"112600","kmDatum":"2026-04-29","motor":"2.0 TFSI 190 PS","bemerkungen":"","kundeId":7,"createdAt":"2024-05-01T08:00:00Z","updatedAt":"2024-05-01T08:00:00Z"},{"id":10,"kennzeichen":"BL012345","vin":"WDF90700312012345","typengenehmigung":"1CH7 14","stammnummer":"901.234.567","marke":"Mercedes","modell":"Vito","typ":"116 CDI","farbe":"Silber","erstzulassung":"2019-05-27","treibstoff":"diesel","getriebe":"automat","km":"88900","kmDatum":"2026-04-29","motor":"2.1 CDI 163 PS","bemerkungen":"Reifenhotel belegt","kundeId":8,"createdAt":"2024-05-20T09:00:00Z","updatedAt":"2024-05-20T09:00:00Z"},{"id":11,"kennzeichen":"BL111222","vin":"WDF90700312011111","typengenehmigung":"1CH7 14","stammnummer":"901.234.568","marke":"Mercedes","modell":"Vito","typ":"114 CDI","farbe":"Silber","erstzulassung":"2019-08-12","treibstoff":"diesel","getriebe":"automat","km":"76300","kmDatum":"2026-04-29","motor":"2.1 CDI 136 PS","bemerkungen":"Reifenhotel belegt","kundeId":8,"createdAt":"2024-05-20T09:05:00Z","updatedAt":"2024-05-20T09:05:00Z"},{"id":12,"kennzeichen":"BL333444","vin":"WVWZZZ6RZHY333444","typengenehmigung":"1AK1 95","stammnummer":"012.345.678","marke":"VW","modell":"Polo","typ":"Highline","farbe":"Orange","erstzulassung":"2017-04-30","treibstoff":"benzin","getriebe":"manuell","km":"67800","kmDatum":"2026-04-29","motor":"1.0 TSI 95 PS","bemerkungen":"","kundeId":9,"createdAt":"2024-06-01T08:00:00Z","updatedAt":"2024-06-01T08:00:00Z"},{"id":13,"kennzeichen":"BL555666","vin":"W1KZF6BB2MA555666","typengenehmigung":"1CL9 77","stammnummer":"135.791.357","marke":"Mercedes","modell":"GLC 220d","typ":"AMG Line","farbe":"Schwarz","erstzulassung":"2021-03-08","treibstoff":"diesel","getriebe":"automat","km":"41300","kmDatum":"2026-04-29","motor":"2.0 CDI 194 PS","bemerkungen":"Firmenwagen","kundeId":10,"createdAt":"2024-06-15T09:00:00Z","updatedAt":"2024-06-15T09:00:00Z"}],"auftraege":[{"id":1,"kundeId":1,"fahrzeugId":1,"beschreibung":"Grosser Service inkl. Räder montieren","notizen":"Winterräder auf Sommerräder, Ölfilter, Luftfilter, Innenraumfilter wechseln","datum":"2026-04-10","status":"in_arbeit","geplantH":2.5,"ankunft":"08:15","abholung":"13:00","mfkZeit":"","mechanikerName":"Pascal Runser","ersatzwagen":false,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Grosser Service","menge":2,"preis":175,"zwischensumme":350}],"kosten":440,"zeiterfassung":[{"start":"2026-04-10T08:20:00.000Z","stop":"2026-04-10T10:45:00.000Z"},{"start":"2026-04-10T11:15:00.000Z"}],"checkliste":[{"id":1001,"text":"Ölstand prüfen","erledigt":true},{"id":1002,"text":"Reifendruck prüfen","erledigt":true},{"id":1003,"text":"Bremsen visuell prüfen","erledigt":false}],"mechFotos":[],"mechNotizen":"Bremsbeläge vorne ca. 40% — Kunde informiert","createdAt":"2026-04-10T07:00:00Z","updatedAt":"2026-04-10T11:15:00Z","material":[{"typ":"material","beschreibung":"Motoröl 5W-30 5L","menge":1,"preis":48,"zwischensumme":48},{"typ":"material","beschreibung":"Ölfilter VW","menge":1,"preis":18,"zwischensumme":18},{"typ":"material","beschreibung":"Luftfilter","menge":1,"preis":24,"zwischensumme":24}]},{"id":2,"kundeId":2,"fahrzeugId":3,"beschreibung":"MFK Bereitstellung inkl. Vorführung","notizen":"MFK 13:40 Uhr, Ersatzwagen BMW 320d ausgegeben","datum":"2026-04-10","status":"fakturiert","geplantH":3.0,"ankunft":"09:00","abholung":"15:00","mfkZeit":"13:40","mechanikerName":"Pascal Runser","ersatzwagen":true,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"MFK Bereitstellung / Vorführung","menge":1.5,"preis":175,"zwischensumme":262.5}],"kosten":307.5,"zeiterfassung":[{"start":"2026-04-10T09:05:00.000Z","stop":"2026-04-10T11:20:00.000Z"},{"start":"2026-04-10T12:00:00.000Z","stop":"2026-04-10T13:35:00.000Z"}],"checkliste":[{"id":2001,"text":"Lichttest komplett","erledigt":true},{"id":2002,"text":"Bremsen testen","erledigt":true},{"id":2003,"text":"Abgasmessung","erledigt":true},{"id":2004,"text":"Scheibenwaschanlage auffüllen","erledigt":true}],"mechFotos":[],"mechNotizen":"Alles bestanden, MFK bis 2027","createdAt":"2026-04-10T07:00:00Z","updatedAt":"2026-04-10T14:30:00Z","material":[{"typ":"material","beschreibung":"Abgastest / Gebühren","menge":1,"preis":45,"zwischensumme":45}]},{"id":3,"kundeId":3,"fahrzeugId":4,"beschreibung":"Reifen montieren (Sommerreifen)","notizen":"Kunde wartet vor Ort","datum":"2026-04-10","status":"offen","geplantH":1.0,"ankunft":"10:05","abholung":"","mfkZeit":"","mechanikerName":"Ruben Da Costa Ventura","ersatzwagen":false,"reifenhotel":true,"wartekunde":true,"positionen":[{"typ":"arbeit","beschreibung":"Räder montieren + auswuchten (4×)","menge":1,"preis":80,"zwischensumme":80}],"kosten":80,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-10T07:30:00Z","updatedAt":"2026-04-10T10:00:00Z","material":[]},{"id":4,"kundeId":3,"fahrzeugId":5,"beschreibung":"Schloss Hecktüre instandgestellt","notizen":"Schloss klemmt seit Wochen","datum":"2026-04-10","status":"erledigt","geplantH":1.5,"ankunft":"07:30","abholung":"11:00","mfkZeit":"","mechanikerName":"Ruben Da Costa Ventura","ersatzwagen":false,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Schloss Hecktüre instandgestellt","menge":2.5,"preis":175,"zwischensumme":437.5}],"kosten":452.5,"zeiterfassung":[{"start":"2026-04-10T07:35:00.000Z","stop":"2026-04-10T10:25:00.000Z"}],"checkliste":[{"id":4001,"text":"Funktion Schloss testen","erledigt":true},{"id":4002,"text":"Zentralverriegelung prüfen","erledigt":true}],"mechFotos":[],"mechNotizen":"Mechanismus war stark korrodiert, Austausch nötig — länger als geplant","createdAt":"2026-04-10T07:00:00Z","updatedAt":"2026-04-10T10:30:00Z","material":[{"typ":"material","beschreibung":"Klein- und Verbrauchsmaterial","menge":1,"preis":15,"zwischensumme":15}],"geloescht":true,"geloeschtAm":"2026-04-11T09:15:00Z","geloeschtVon":"Benutzer"},{"id":5,"kundeId":4,"fahrzeugId":6,"beschreibung":"Kleiner Service + Klimaservice","notizen":"","datum":"2026-04-10","status":"geplant","geplantH":2.0,"ankunft":"13:30","abholung":"17:00","mfkZeit":"","mechanikerName":"Cristian Conidi","ersatzwagen":false,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Kleiner Service","menge":1,"preis":175,"zwischensumme":175},{"typ":"arbeit","beschreibung":"Klimaservice (Kältemittel befüllen)","menge":0.5,"preis":175,"zwischensumme":87.5}],"kosten":330.5,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-10T07:00:00Z","updatedAt":"2026-04-10T07:00:00Z","material":[{"typ":"material","beschreibung":"Kältemittel R134a","menge":1,"preis":68,"zwischensumme":68}]},{"id":6,"kundeId":5,"fahrzeugId":7,"beschreibung":"Räder montieren (Sommerreifen) + Reifenhotel einlagern","notizen":"Winterräder ins Regal B-12","datum":"2026-04-10","status":"in_arbeit","geplantH":1.5,"ankunft":"11:00","abholung":"12:30","mfkZeit":"","mechanikerName":"Cristian Conidi","ersatzwagen":false,"reifenhotel":true,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Räder montieren + auswuchten (4×)","menge":1,"preis":80,"zwischensumme":80},{"typ":"arbeit","beschreibung":"Reifenhotel Einlagerung","menge":0.25,"preis":40,"zwischensumme":10}],"kosten":108,"zeiterfassung":[{"start":"2026-04-10T11:05:00.000Z"}],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-10T07:00:00Z","updatedAt":"2026-04-10T11:05:00Z","material":[{"typ":"material","beschreibung":"Ventile ersetzen","menge":4,"preis":4.5,"zwischensumme":18}]},{"id":7,"kundeId":6,"fahrzeugId":8,"beschreibung":"Bremsbeläge vorne + hinten ersetzen","notizen":"MFK in 4 Monaten — Zustand kritisch","datum":"2026-04-10","status":"offen","geplantH":2.5,"ankunft":"14:00","abholung":"17:00","mfkZeit":"","mechanikerName":"Pascal Runser","ersatzwagen":false,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Bremsbeläge vorne ersetzen","menge":1,"preis":175,"zwischensumme":175},{"typ":"arbeit","beschreibung":"Bremsbeläge hinten ersetzen","menge":0.75,"preis":175,"zwischensumme":131.25}],"kosten":463.25,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-10T07:00:00Z","updatedAt":"2026-04-10T07:00:00Z","material":[{"typ":"material","beschreibung":"Bremsbeläge vorne (Satz)","menge":1,"preis":85,"zwischensumme":85},{"typ":"material","beschreibung":"Bremsbeläge hinten (Satz)","menge":1,"preis":72,"zwischensumme":72}]},{"id":8,"kundeId":7,"fahrzeugId":9,"beschreibung":"Diagnose Motorleuchte / Fehlerspeicher auslesen","notizen":"Leuchte seit gestern an","datum":"2026-04-10","status":"erledigt","geplantH":1.0,"ankunft":"08:30","abholung":"10:00","mfkZeit":"","mechanikerName":"Ruben Da Costa Ventura","ersatzwagen":false,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Diagnose / Fehlerspeicher auslesen","menge":0.5,"preis":175,"zwischensumme":87.5}],"kosten":87.5,"zeiterfassung":[{"start":"2026-04-10T08:35:00.000Z","stop":"2026-04-10T09:20:00.000Z"}],"checkliste":[{"id":8001,"text":"Fehlercodes notieren","erledigt":true},{"id":8002,"text":"Kostenvoranschlag erstellen","erledigt":false}],"mechFotos":[],"mechNotizen":"Code P0420 — Katalysator Effizienz. Offerte für Austausch erstellen.","createdAt":"2026-04-10T07:00:00Z","updatedAt":"2026-04-10T09:25:00Z","material":[]},{"id":9,"kundeId":8,"fahrzeugId":10,"beschreibung":"Kleiner Service + Räder montieren","notizen":"Sommerreifen aus Reifenhotel Regal C-04","datum":"2026-04-10","status":"erledigt","geplantH":2.0,"ankunft":"07:00","abholung":"09:30","mfkZeit":"","mechanikerName":"Cristian Conidi","ersatzwagen":false,"reifenhotel":true,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Kleiner Service","menge":1,"preis":175,"zwischensumme":175},{"typ":"arbeit","beschreibung":"Räder montieren (4×)","menge":0.75,"preis":80,"zwischensumme":60}],"kosten":290,"zeiterfassung":[{"start":"2026-04-10T07:05:00.000Z","stop":"2026-04-10T09:10:00.000Z"}],"checkliste":[{"id":9001,"text":"Ölstand OK","erledigt":true},{"id":9002,"text":"Reifendruck gesetzt","erledigt":true}],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-10T07:00:00Z","updatedAt":"2026-04-10T09:15:00Z","material":[{"typ":"material","beschreibung":"Motoröl 5W-30 6L","menge":1,"preis":55,"zwischensumme":55}]},{"id":10,"kundeId":9,"fahrzeugId":12,"beschreibung":"Beleuchtung vorne rechts ersetzen","notizen":"Abblendlicht und Tagfahrlicht defekt","datum":"2026-04-10","status":"erledigt","geplantH":0.5,"ankunft":"09:30","abholung":"10:30","mfkZeit":"","mechanikerName":"Pascal Runser","ersatzwagen":false,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Beleuchtung vorne rechts — Abblendlicht ersetzt","menge":0.25,"preis":175,"zwischensumme":43.75}],"kosten":61.75,"zeiterfassung":[{"start":"2026-04-10T09:35:00.000Z","stop":"2026-04-10T09:55:00.000Z"}],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-10T07:00:00Z","updatedAt":"2026-04-10T10:00:00Z","material":[{"typ":"material","beschreibung":"Scheinwerferlampe H7","menge":1,"preis":18,"zwischensumme":18}],"geloescht":true,"geloeschtAm":"2026-04-10T18:05:00Z","geloeschtVon":"Benutzer"},{"id":11,"kundeId":10,"fahrzeugId":13,"beschreibung":"Grosser Service inkl. Inspektion","notizen":"Ersatzwagen GLA 200 ausgegeben","datum":"2026-04-10","status":"geplant","geplantH":3.5,"ankunft":"08:00","abholung":"16:30","mfkZeit":"","mechanikerName":"Ruben Da Costa Ventura","ersatzwagen":true,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Grosser Service / Inspektion","menge":2.5,"preis":175,"zwischensumme":437.5}],"kosten":593.5,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-10T07:00:00Z","updatedAt":"2026-04-10T07:00:00Z","material":[{"typ":"material","beschreibung":"Motoröl 5W-40 Longlife 6L","menge":1,"preis":72,"zwischensumme":72},{"typ":"material","beschreibung":"Ölfilter MB","menge":1,"preis":28,"zwischensumme":28},{"typ":"material","beschreibung":"Luftfilter MB","menge":1,"preis":34,"zwischensumme":34},{"typ":"material","beschreibung":"Pollenfilter MB","menge":1,"preis":22,"zwischensumme":22}]},{"id":12,"kundeId":null,"fahrzeugId":null,"beschreibung":"TO-DO: Abfallcontainer auf Strasse stellen (Entsorgung morgen früh)","notizen":"Vorabend bis 20:00","datum":"2026-04-10","status":"offen","geplantH":0.17,"ankunft":"Ganztags","abholung":"","mfkZeit":"","mechanikerName":"Cristian Conidi","ersatzwagen":false,"reifenhotel":false,"wartekunde":false,"positionen":[],"kosten":0,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-10T07:00:00Z","updatedAt":"2026-04-10T07:00:00Z","material":[],"geloescht":true,"geloeschtAm":"2026-04-10T19:45:00Z","geloeschtVon":"Benutzer"},{"id":13,"kundeId":7,"fahrzeugId":9,"beschreibung":"Sommerreifen montieren","notizen":"Reifen im Reifenhotel, Regal A-03","datum":"","status":"offen","geplantH":1.0,"ankunft":"","abholung":"","mfkZeit":"","mechanikerName":"","ersatzwagen":false,"reifenhotel":true,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Räder montieren + auswuchten (4×)","menge":1,"preis":80,"zwischensumme":80}],"material":[],"kosten":80,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-08T14:30:00Z","updatedAt":"2026-04-08T14:30:00Z"},{"id":14,"kundeId":9,"fahrzeugId":12,"beschreibung":"Offerte Zahnriemenwechsel","notizen":"Kunde meldet sich für Terminvereinbarung","datum":"","status":"offerte","geplantH":3.0,"ankunft":"","abholung":"","mfkZeit":"","mechanikerName":"","ersatzwagen":false,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Zahnriemen + Wasserpumpe wechseln","menge":3,"preis":175,"zwischensumme":525}],"material":[{"typ":"material","beschreibung":"Zahnriemensatz VW","menge":1,"preis":145,"zwischensumme":145},{"typ":"material","beschreibung":"Wasserpumpe","menge":1,"preis":88,"zwischensumme":88}],"kosten":758,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-05T09:15:00Z","updatedAt":"2026-04-05T09:15:00Z"},{"id":15,"kundeId":6,"fahrzeugId":8,"beschreibung":"Winterreifen einlagern","notizen":"","datum":"","status":"offen","geplantH":0.5,"ankunft":"","abholung":"","mfkZeit":"","mechanikerName":"","ersatzwagen":false,"reifenhotel":true,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Reifenhotel Einlagerung","menge":1,"preis":40,"zwischensumme":40}],"material":[],"kosten":40,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-10T10:00:00Z","updatedAt":"2026-04-10T10:00:00Z"},{"id":16,"kundeId":1,"fahrzeugId":2,"beschreibung":"Zahnriemen + Wasserpumpe wechseln","notizen":"","datum":"2026-04-14","status":"geplant","geplantH":6.0,"ankunft":"07:00","abholung":"12:00","mechanikerName":"Pascal Runser","ersatzwagen":false,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Zahnriemen + Wasserpumpe","menge":4,"preis":175,"zwischensumme":700}],"material":[{"typ":"material","beschreibung":"Zahnriemensatz Audi","menge":1,"preis":165,"zwischensumme":165},{"typ":"material","beschreibung":"Wasserpumpe","menge":1,"preis":92,"zwischensumme":92}],"diverses":[],"kosten":957,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-13T08:00:00Z","updatedAt":"2026-04-13T08:00:00Z"},{"id":17,"kundeId":3,"fahrzeugId":4,"beschreibung":"Grosser Service Boxer","notizen":"Flottenvertrag","datum":"2026-04-14","status":"geplant","geplantH":3.5,"ankunft":"07:30","abholung":"13:00","mechanikerName":"Ruben Da Costa Ventura","ersatzwagen":false,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Grosser Service","menge":3.5,"preis":175,"zwischensumme":612.5}],"material":[{"typ":"material","beschreibung":"Motoröl 5W-30 7L","menge":1,"preis":62,"zwischensumme":62},{"typ":"material","beschreibung":"Ölfilter Peugeot","menge":1,"preis":22,"zwischensumme":22}],"diverses":[],"kosten":696.5,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-13T08:00:00Z","updatedAt":"2026-04-13T08:00:00Z"},{"id":18,"kundeId":5,"fahrzeugId":7,"beschreibung":"Bremsen vorne + hinten erneuern","notizen":"Sprinter Flottenfahrzeug","datum":"2026-04-14","status":"geplant","geplantH":5.0,"ankunft":"07:00","abholung":"13:30","mechanikerName":"Ammar Demir","ersatzwagen":false,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Bremsen vorne + hinten","menge":3.5,"preis":175,"zwischensumme":612.5}],"material":[{"typ":"material","beschreibung":"Bremsbeläge vorne","menge":1,"preis":95,"zwischensumme":95},{"typ":"material","beschreibung":"Bremsbeläge hinten","menge":1,"preis":85,"zwischensumme":85},{"typ":"material","beschreibung":"Bremsscheiben vorne","menge":2,"preis":78,"zwischensumme":156}],"diverses":[],"kosten":948.5,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-13T08:00:00Z","updatedAt":"2026-04-13T08:00:00Z"},{"id":19,"kundeId":8,"fahrzeugId":11,"beschreibung":"Service + Räder montieren Vito 2","notizen":"Reifenhotel Regal C-05","datum":"2026-04-14","status":"geplant","geplantH":2.5,"ankunft":"08:00","abholung":"11:30","mechanikerName":"Cristian Conidi","ersatzwagen":false,"reifenhotel":true,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Kleiner Service","menge":1,"preis":175,"zwischensumme":175},{"typ":"arbeit","beschreibung":"Räder montieren (4×)","menge":1,"preis":80,"zwischensumme":80}],"material":[{"typ":"material","beschreibung":"Motoröl 5W-30 6L","menge":1,"preis":55,"zwischensumme":55}],"diverses":[],"kosten":310,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-13T08:00:00Z","updatedAt":"2026-04-13T08:00:00Z"},{"id":20,"kundeId":6,"fahrzeugId":8,"beschreibung":"Stossdämpfer hinten ersetzen","notizen":"","datum":"2026-04-14","status":"geplant","geplantH":4.0,"ankunft":"13:00","abholung":"17:00","mechanikerName":"Pascal Runser","ersatzwagen":false,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Stossdämpfer hinten (2×)","menge":3,"preis":175,"zwischensumme":525}],"material":[{"typ":"material","beschreibung":"Stossdämpfer hinten (Paar)","menge":1,"preis":185,"zwischensumme":185}],"diverses":[],"kosten":710,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-13T08:00:00Z","updatedAt":"2026-04-13T08:00:00Z"},{"id":21,"kundeId":4,"fahrzeugId":6,"beschreibung":"Klimaanlage Service + Nachfüllen","notizen":"","datum":"2026-04-14","status":"geplant","geplantH":2.0,"ankunft":"13:30","abholung":"16:00","mechanikerName":"Ruben Da Costa Ventura","ersatzwagen":false,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Klimaservice","menge":1.5,"preis":175,"zwischensumme":262.5}],"material":[{"typ":"material","beschreibung":"Kältemittel R134a","menge":1,"preis":68,"zwischensumme":68}],"diverses":[],"kosten":330.5,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-13T08:00:00Z","updatedAt":"2026-04-13T08:00:00Z"},{"id":22,"kundeId":7,"fahrzeugId":9,"beschreibung":"Sommerreifen montieren","notizen":"Reifen aus Reifenhotel A-03","datum":"2026-04-14","status":"geplant","geplantH":1.0,"ankunft":"14:00","abholung":"15:30","mechanikerName":"Ammar Demir","ersatzwagen":false,"reifenhotel":true,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Räder montieren + auswuchten","menge":1,"preis":80,"zwischensumme":80}],"material":[],"diverses":[],"kosten":80,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-13T08:00:00Z","updatedAt":"2026-04-13T08:00:00Z"},{"id":23,"kundeId":2,"fahrzeugId":3,"beschreibung":"Inspektion + Ölwechsel BMW X5","notizen":"Wartekunde","datum":"2026-04-14","status":"geplant","geplantH":2.5,"ankunft":"09:00","abholung":"12:00","mechanikerName":"Cristian Conidi","ersatzwagen":false,"reifenhotel":false,"wartekunde":true,"positionen":[{"typ":"arbeit","beschreibung":"Inspektion + Ölwechsel","menge":2.5,"preis":175,"zwischensumme":437.5}],"material":[{"typ":"material","beschreibung":"Motoröl 5W-30 7L","menge":1,"preis":62,"zwischensumme":62}],"diverses":[],"kosten":499.5,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-13T08:00:00Z","updatedAt":"2026-04-13T08:00:00Z"},{"id":24,"kundeId":9,"fahrzeugId":12,"beschreibung":"Zahnriemenwechsel VW Polo","notizen":"Offerte genehmigt","datum":"2026-04-16","status":"geplant","geplantH":5.0,"ankunft":"07:00","abholung":"13:00","mechanikerName":"Pascal Runser","ersatzwagen":false,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Zahnriemen + Wasserpumpe","menge":4,"preis":175,"zwischensumme":700}],"material":[{"typ":"material","beschreibung":"Zahnriemensatz VW","menge":1,"preis":145,"zwischensumme":145},{"typ":"material","beschreibung":"Wasserpumpe","menge":1,"preis":88,"zwischensumme":88}],"diverses":[],"kosten":933,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-14T09:00:00Z","updatedAt":"2026-04-14T09:00:00Z"},{"id":25,"kundeId":10,"fahrzeugId":13,"beschreibung":"Räder montieren Sommerreifen GLC","notizen":"","datum":"2026-04-16","status":"geplant","geplantH":1.5,"ankunft":"08:00","abholung":"10:00","mechanikerName":"Ruben Da Costa Ventura","ersatzwagen":false,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Räder montieren (4×)","menge":1,"preis":80,"zwischensumme":80}],"material":[],"diverses":[],"kosten":80,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-14T09:00:00Z","updatedAt":"2026-04-14T09:00:00Z"},{"id":26,"kundeId":1,"fahrzeugId":1,"beschreibung":"Abgastest + kleine Inspektion Golf","notizen":"Wartekunde","datum":"2026-04-16","status":"geplant","geplantH":3.0,"ankunft":"10:00","abholung":"13:00","mechanikerName":"Ammar Demir","ersatzwagen":false,"reifenhotel":false,"wartekunde":true,"positionen":[{"typ":"arbeit","beschreibung":"Kleine Inspektion","menge":2,"preis":175,"zwischensumme":350}],"material":[{"typ":"material","beschreibung":"Luftfilter VW","menge":1,"preis":24,"zwischensumme":24}],"diverses":[],"kosten":374,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-14T09:00:00Z","updatedAt":"2026-04-14T09:00:00Z"},{"id":27,"kundeId":3,"fahrzeugId":5,"beschreibung":"Stossdämpfer vorne Boxer 2","notizen":"","datum":"2026-04-16","status":"geplant","geplantH":3.5,"ankunft":"13:00","abholung":"16:30","mechanikerName":"Ruben Da Costa Ventura","ersatzwagen":false,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Stossdämpfer vorne (2×)","menge":2.5,"preis":175,"zwischensumme":437.5}],"material":[{"typ":"material","beschreibung":"Stossdämpfer vorne (Paar)","menge":1,"preis":175,"zwischensumme":175}],"diverses":[],"kosten":612.5,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-14T09:00:00Z","updatedAt":"2026-04-14T09:00:00Z"},{"id":28,"kundeId":4,"fahrzeugId":6,"beschreibung":"Bremsflüssigkeit wechseln Octavia","notizen":"","datum":"2026-04-16","status":"geplant","geplantH":1.0,"ankunft":"14:00","abholung":"15:30","mechanikerName":"Cristian Conidi","ersatzwagen":false,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Bremsflüssigkeit wechseln","menge":1,"preis":85,"zwischensumme":85}],"material":[{"typ":"material","beschreibung":"Bremsflüssigkeit DOT 4 1L","menge":1,"preis":25,"zwischensumme":25}],"diverses":[],"kosten":110,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-14T09:00:00Z","updatedAt":"2026-04-14T09:00:00Z"}],"rechnungen":[],"_c":{"k":10,"f":13,"a":28,"r":0}};
 function loadDemoData() {
-  if(ahSyncUsesCloud()){showToast('Demodaten sind im gemeinsamen Bestand deaktiviert.','warning');return;}
+  if(typeof ahSyncUsesCloud==='function'&&ahSyncUsesCloud()){showToast('Demodaten sind im gemeinsamen Bestand deaktiviert.','warning');return;}
   if (typeof ahSyncUsesCloud==='function' && ahSyncUsesCloud()) {showToast('Demo-Daten können im gemeinsamen Bestand nicht geladen werden.','warning');return;}
   try {
     db.kunden = DEMO_DATA.kunden.concat([
@@ -27201,14 +27495,17 @@ function loadDemoData() {
 const EW_KEY = 'ah_ersatzwagen';
 
 function loadErsatzwagen() {
+  if(typeof ahSyncUsesCloud==='function'&&ahSyncUsesCloud())return ahShared.get('cars');
   try {
     const s = ahStorage.getItem(EW_KEY);
     if (s) return JSON.parse(s);
   } catch(_e) {}
   return { fahrzeuge: [], ausgaben: [], _c: 0 };
 }
-function saveErsatzwagen(data) {
+function saveErsatzwagen(data,version) {
+  if(typeof ahSyncUsesCloud==='function'&&ahSyncUsesCloud())return ahShared.put('cars',data,null,version);
   try { ahStorage.setItem(EW_KEY, JSON.stringify(data)); } catch(_e) {}
+  return true;
 }
 
 // Ist ein Fahrzeug an einem Datum vergeben?
@@ -27252,6 +27549,7 @@ function renderErsatzwagen() {
         <h2 style="font-family:'Bebas Neue',cursive;font-size:20px;letter-spacing:2px;margin:0">Ersatzwagen</h2>
         ${statusBadge}
       </div>
+      <button class="btn btn-secondary" type="button" onclick="ahShared.addCar()">+ Fahrzeug</button>
       <button class="btn btn-primary" id="btn-ew-neue-ausgabe">+ Ausgabe erfassen</button>
     </div>
 
@@ -27351,6 +27649,7 @@ function renderErsatzwagen() {
 
 
 function openEwFahrzeugModal(fzId) {
+  const sharedVer=ahShared.rev('cars');
   var data = loadErsatzwagen();
   var fz   = data.fahrzeuge.find(function(x){ return x.id === fzId; });
   if (!fz) return;
@@ -27410,7 +27709,7 @@ function openEwFahrzeugModal(fzId) {
 
   el('btn-ewfk-close').addEventListener('click', function(){ overlay.classList.remove('open'); });
   el('btn-ewfk-cancel').addEventListener('click', function(){ overlay.classList.remove('open'); });
-  el('btn-ewfk-save').addEventListener('click', function() {
+  el('btn-ewfk-save').addEventListener('click', async function() {
     var d2 = loadErsatzwagen();
     var fz2 = d2.fahrzeuge.find(function(x){ return x.id === fzId; });
     if (!fz2) return;
@@ -27419,7 +27718,7 @@ function openEwFahrzeugModal(fzId) {
     fz2.preis               = parseFloat(el('ewfk-preis').value) || 0;
     fz2.getriebe            = el('ewfk-getriebe').value;
     fz2.bemerkung           = el('ewfk-bemerkung').value.trim();
-    saveErsatzwagen(d2);
+    if(!await saveErsatzwagen(d2,sharedVer))return;
     overlay.classList.remove('open');
     renderErsatzwagen();
   });
@@ -27436,6 +27735,7 @@ function closeEwRueckgabeModal() {
 }
 
 function openEwRueckgabeModal(ausgabeId) {
+  const sharedVer=ahShared.rev('cars');
   const data = loadErsatzwagen();
   const a    = data.ausgaben.find(x => x.id === ausgabeId);
   if (!a) return;
@@ -27482,7 +27782,7 @@ function openEwRueckgabeModal(ausgabeId) {
       '<div class="form-group"><label>Fotos bei Rückgabe</label>' +
         '<div id="ewr-fotos-preview" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px">' +
           _fotosRueck.map((src, i) =>
-            '<div style="position:relative"><img src="' + src + '" style="width:70px;height:70px;object-fit:cover;border-radius:4px;border:1px solid var(--border)">' +
+            '<div style="position:relative"><img src="' + ahResourceImage(src) + '" style="width:70px;height:70px;object-fit:cover;border-radius:4px;border:1px solid var(--border)">' +
             '<button data-fi="' + i + '" class="btn-ewr-del-foto" style="position:absolute;top:-5px;right:-5px;background:#e74c3c;border:none;border-radius:50%;width:18px;height:18px;color:#fff;font-size:10px;cursor:pointer;padding:0;line-height:1">×</button></div>'
           ).join('') +
         '</div>' +
@@ -27525,7 +27825,7 @@ function openEwRueckgabeModal(ausgabeId) {
 
   document.getElementById('btn-ewr-close')?.addEventListener('click', () => overlay.classList.remove('open'));
 
-  document.getElementById('btn-ewr-save')?.addEventListener('click', () => {
+  document.getElementById('btn-ewr-save')?.addEventListener('click', async () => {
     const kmR    = parseInt(document.getElementById('ewr-km').value) || null;
     const tankR  = document.getElementById('ewr-tank').value;
     const datum  = document.getElementById('ewr-datum').value || today();
@@ -27541,7 +27841,7 @@ function openEwRueckgabeModal(ausgabeId) {
       a2.fotosRueckgabe     = _fotosRueck;
       a2.datumRueckgabe     = datum;
     }
-    saveErsatzwagen(d2);
+    if(!await saveErsatzwagen(d2,sharedVer))return;
     overlay.classList.remove('open');
     renderErsatzwagen();
   });
@@ -27621,6 +27921,7 @@ function renderWagenbuch(weekOffset) {
 }
 
 function openEwAusgabeModal(editId) {
+  const sharedVer=ahShared.rev('cars');
   const data = loadErsatzwagen();
   const a = editId ? data.ausgaben.find(x=>x.id===editId) : null;
 
@@ -27690,7 +27991,7 @@ function openEwAusgabeModal(editId) {
       <div class="form-group">
         <label>Fotos bei Ausgabe</label>
         <div id="ew-fotos-aus-preview" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px">
-          ${(a?.fotosAusgabe||[]).map((src,i)=>`<div style="position:relative"><img src="${src}" style="width:70px;height:70px;object-fit:cover;border-radius:4px;border:1px solid var(--border)"><button data-fi="${i}" class="btn-ew-del-foto-aus" style="position:absolute;top:-5px;right:-5px;background:#e74c3c;border:none;border-radius:50%;width:18px;height:18px;color:#fff;font-size:10px;cursor:pointer;padding:0;line-height:1">×</button></div>`).join('')}
+          ${(a?.fotosAusgabe||[]).map((src,i)=>`<div style="position:relative"><img src="${ahResourceImage(src)}" style="width:70px;height:70px;object-fit:cover;border-radius:4px;border:1px solid var(--border)"><button data-fi="${i}" class="btn-ew-del-foto-aus" style="position:absolute;top:-5px;right:-5px;background:#e74c3c;border:none;border-radius:50%;width:18px;height:18px;color:#fff;font-size:10px;cursor:pointer;padding:0;line-height:1">×</button></div>`).join('')}
         </div>
         <label style="cursor:pointer;display:inline-block;background:var(--surface2);border:1px solid var(--border);border-radius:4px;padding:5px 10px;font-size:11px">
           <svg style="width:13px;height:13px;display:inline-block;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg> Foto hinzufügen
@@ -27703,7 +28004,7 @@ function openEwAusgabeModal(editId) {
         <label>Führerschein-Foto</label>
         ${a?.fuehrerscheinFoto
           ? `<div style="margin-bottom:6px;position:relative;display:inline-block">
-               <img src="${a.fuehrerscheinFoto}" style="width:100%;max-height:140px;object-fit:cover;border-radius:6px;border:1px solid var(--border)">
+               <img src="${ahResourceImage(a.fuehrerscheinFoto)}" style="width:100%;max-height:140px;object-fit:cover;border-radius:6px;border:1px solid var(--border)">
                <button id="btn-ew-del-fsch" style="position:absolute;top:4px;right:4px;background:#e74c3c;border:none;border-radius:4px;padding:2px 8px;color:#fff;font-size:11px;cursor:pointer">Löschen</button>
              </div>`
           : `<div id="ew-fsch-preview" style="margin-bottom:6px"></div>`}
@@ -27718,7 +28019,7 @@ function openEwAusgabeModal(editId) {
         <label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px;flex-shrink:0;display:inline-block;vertical-align:middle"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Vorschäden</label>
         <textarea class="form-textarea" id="ew-vorschaeden" rows="2" placeholder="z.B. Kratzer Stossstange vorne, Delle Türe hinten rechts...">${esc(a?.vorschaeden||'')}</textarea>
         <div id="ew-vorschaeden-fotos-preview" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">
-          ${(a?.vorschaedenFotos||[]).map((src,i)=>`<div style="position:relative"><img src="${src}" style="width:70px;height:70px;object-fit:cover;border-radius:4px;border:1px solid var(--border)"><button data-vfi="${i}" class="btn-ew-del-vfoto" style="position:absolute;top:-5px;right:-5px;background:#e74c3c;border:none;border-radius:50%;width:18px;height:18px;color:#fff;font-size:10px;cursor:pointer;padding:0;line-height:1">×</button></div>`).join('')}
+          ${(a?.vorschaedenFotos||[]).map((src,i)=>`<div style="position:relative"><img src="${ahResourceImage(src)}" style="width:70px;height:70px;object-fit:cover;border-radius:4px;border:1px solid var(--border)"><button data-vfi="${i}" class="btn-ew-del-vfoto" style="position:absolute;top:-5px;right:-5px;background:#e74c3c;border:none;border-radius:50%;width:18px;height:18px;color:#fff;font-size:10px;cursor:pointer;padding:0;line-height:1">×</button></div>`).join('')}
         </div>
         <label style="cursor:pointer;display:inline-block;background:var(--surface2);border:1px solid var(--border);border-radius:4px;padding:5px 10px;font-size:11px;margin-top:6px">
           <svg style="width:13px;height:13px;display:inline-block;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg> Schaden fotografieren
@@ -27736,9 +28037,9 @@ function openEwAusgabeModal(editId) {
 
   el('btn-ew-close')?.addEventListener('click', ()=>overlay.classList.remove('open'));
   el('btn-ew-pdf')?.addEventListener('click', ()=>{ overlay.classList.remove('open'); generateMietvertragPDF(editId); });
-  el('btn-ew-del')?.addEventListener('click', ()=>{
+  el('btn-ew-del')?.addEventListener('click', async ()=>{
     const d2=loadErsatzwagen(); d2.ausgaben=d2.ausgaben.filter(x=>x.id!==editId);
-    saveErsatzwagen(d2); overlay.classList.remove('open'); renderErsatzwagen();
+    if(!await saveErsatzwagen(d2,sharedVer))return; overlay.classList.remove('open'); renderErsatzwagen();
   });
   // Foto-Input für Ausgabe
   const fotoInputAus = el('ew-foto-input-aus');
@@ -27822,7 +28123,7 @@ function openEwAusgabeModal(editId) {
     b.addEventListener('click', () => { _ewVFotos.splice(parseInt(b.dataset.vfi), 1); openEwAusgabeModal(editId); });
   });
 
-  el('btn-ew-save')?.addEventListener('click', ()=>{
+  el('btn-ew-save')?.addEventListener('click', async ()=>{
     const fzId=parseInt(el('ew-fz').value);
     const kId=parseInt(el('ew-kunde').value);
     const von=el('ew-von').value;
@@ -27832,10 +28133,10 @@ function openEwAusgabeModal(editId) {
       const idx=d2.ausgaben.findIndex(x=>x.id===editId);
       const _ewKmAus=parseInt(el('ew-km-aus')?.value)||null; const _ewTankAus=el('ew-tank-aus')?.value||'Voll'; if(idx>=0) d2.ausgaben[idx]={...d2.ausgaben[idx],fahrzeugId:fzId,kundeId:kId,von,bis:el('ew-bis').value||null,auftragId:parseInt(el('ew-auftrag').value)||null,notiz:el('ew-notiz').value,kmAusgabe:_ewKmAus,tankAusgabe:_ewTankAus,fotosAusgabe:_ewFotosAus,fuehrerscheinFoto:_ewFschFoto,vorschaeden:el('ew-vorschaeden')?.value||'',vorschaedenFotos:_ewVFotos,versicherung:el('ew-versicherung')?.value||'Vollkasko',selbstbehalt:parseInt(el('ew-selbstbehalt')?.value)||1000};
     } else {
-      d2._c=(d2._c||0)+1;
+      d2._c=1+Math.max(d2._c||0,...d2.ausgaben.map(r=>r.id));
       d2.ausgaben.push({id:d2._c,fahrzeugId:fzId,kundeId:kId,von,bis:el('ew-bis').value||null,auftragId:parseInt(el('ew-auftrag').value)||null,notiz:el('ew-notiz').value,zurueck:false,kmAusgabe:parseInt(el('ew-km-aus')?.value)||null,tankAusgabe:el('ew-tank-aus')?.value||'Voll',fotosAusgabe:_ewFotosAus,fuehrerscheinFoto:_ewFschFoto,vorschaeden:el('ew-vorschaeden')?.value||'',vorschaedenFotos:_ewVFotos,versicherung:el('ew-versicherung')?.value||'Vollkasko',selbstbehalt:parseInt(el('ew-selbstbehalt')?.value)||1000,zurueck:false});
     }
-    saveErsatzwagen(d2); overlay.classList.remove('open'); renderErsatzwagen();
+    if(!await saveErsatzwagen(d2,sharedVer))return; overlay.classList.remove('open'); renderErsatzwagen();
   });
   overlay.classList.add('open');
 }
@@ -27859,10 +28160,10 @@ function generateMietvertragPDF(ausgabeId) {
 
   var adresse = [k.strasse, k.plz + ' ' + k.ort].filter(Boolean).join(', ');
   var sigImg  = a.fuehrerscheinFoto
-    ? '<tr><td colspan="2" style="padding:10px 0"><div style="font-size:10px;color:#666;margin-bottom:4px">Führerschein-Foto:</div><img src="' + a.fuehrerscheinFoto + '" style="max-width:220px;max-height:140px;object-fit:contain;border:1px solid #ccc;border-radius:4px"></td></tr>' : '';
+    ? '<tr><td colspan="2" style="padding:10px 0"><div style="font-size:10px;color:#666;margin-bottom:4px">Führerschein-Foto:</div><img src="' + ahResourceImage(a.fuehrerscheinFoto) + '" style="max-width:220px;max-height:140px;object-fit:contain;border:1px solid #ccc;border-radius:4px"></td></tr>' : '';
   var vorschadenText = a.vorschaeden ? a.vorschaeden : '–';
   var vorschadenFotos = (a.vorschaedenFotos||[]).map(function(src) {
-    return '<img src="' + src + '" style="width:80px;height:60px;object-fit:cover;border:1px solid #ccc;border-radius:3px;margin:2px">';
+    return '<img src="' + ahResourceImage(src) + '" style="width:80px;height:60px;object-fit:cover;border:1px solid #ccc;border-radius:3px;margin:2px">';
   }).join('');
 
   var html = '<!DOCTYPE html><html><head><meta charset="UTF-8">' +
@@ -29464,7 +29765,7 @@ async function ahSyncRefresh() {
       const snapshot=await ahSyncRpc('ah_workshop_snapshot');
       if (epoch!==AH_SYNC.epoch) return;
       if (snapshot) { if(!AH_SYNC.conflict)AH_SYNC.error=''; ahSyncApply(snapshot); }
-      await ahBills.refresh();
+      await Promise.all([ahBills.refresh(),ahShared.refresh()]);
     } while(epoch===AH_SYNC.epoch && AH_SYNC.refreshAgain && AH_SYNC.phase==='ready');
   })().catch(error=>{if(epoch===AH_SYNC.epoch){AH_SYNC.error=ahSyncMessage(error);ahSyncRenderStatus();}})
     .finally(()=>{if(epoch===AH_SYNC.epoch)AH_SYNC.fetching=null;});
@@ -29532,7 +29833,7 @@ async function ahSyncFinishConnection(snapshot,keepLegacy=false) {
   }
   db.ahBillsChecked=true;
   AH_SYNC.phase='ready';AH_SYNC.error='';
-  await ahBills.start(db.rechnungen);
+  await Promise.all([ahBills.start(db.rechnungen),ahShared.start()]);
   if(connection!==AH_SYNC.epoch)return;
   ahSales.nav();
   ahSyncApply(snapshot);
@@ -29596,7 +29897,7 @@ function ahSyncDisconnect(clearData=false) {
   ahSheet.close();ahApproval.reset();ahCost.reset();ahArchive.reset();
   const flight=el('ah-preflight');if(flight){flight.hidden=true;flight.ahKey=null;flight.replaceChildren();}
   ahMoneySelection='';ahMoneyHidden=false;
-  ahBills.reset();ahStorage.garage=null;ahStorage.legacy=false;
+  ahReviewOpen=false;ahShared.reset();ahBills.reset();ahStorage.garage=null;ahStorage.legacy=false;
   GARAGE=loadGarage();FIRMA=loadFirma();
   AH_SYNC.legacyApp=null;AH_SYNC.importData=null;
   db=ahSyncCopy(EMPTY_DB);

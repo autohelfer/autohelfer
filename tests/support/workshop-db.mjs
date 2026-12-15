@@ -9,6 +9,7 @@ export const users = {
 };
 export const garages = { own:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', other:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' };
 const signatures = {
+  ah_shared:{p_seen:"jsonb",p_area:"text",p_rev:"bigint",p_value:"jsonb",p_job:"jsonb",p_request:"uuid"},
   ah_subscriptions:{p_action:"text",p_id:"uuid",p_rev:"int",p_data:"jsonb"},
   ah_fleet_import:{p_rows:"jsonb",p_request:"uuid"},
   ah_pilot_manage:{p_action:"text",p_data:"jsonb"},ah_pilot_accept:{p_code:"text",p_data:"jsonb"},
