@@ -4,6 +4,84 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>autohelfer.ch</title>
+<style id="crm-kundenprofil">
+/* Das Profil nutzt die bestehende Kopfzeile für Navigation und Bearbeitung. */
+.main:has(#page-kunden-detail.active) #btn-topbar-home {display:none!important}
+.main:has(#page-kunden-detail.active) :is(#back-to-kunden,#btn-edit-this-kunde),
+#page-kunden-detail :is(#kd-show-info,#kd-tabs button,#btn-neues-fz-fuer-kunde,.kd-more,.btn-kd-fz-detail) {
+  display:inline-flex;align-items:center;gap:6px;min-height:44px;background:none;border:none;
+  font:600 16px/1.3 var(--at-font);color:var(--text);cursor:pointer;padding:0;letter-spacing:normal
+}
+.main:has(#page-kunden-detail.active) :is(#back-to-kunden,#btn-edit-this-kunde) .icon-svg,
+#page-kunden-detail .icon-svg {width:20px;height:20px;flex:none;stroke-width:1.75}
+.main:has(#page-kunden-detail.active) #btn-edit-this-kunde,#page-kunden-detail #kd-show-info {color:var(--text-muted)}
+#page-kunden-detail {max-width:1020px;margin-inline:auto}
+#page-kunden-detail #kunde-detail-header,#page-kunden-detail .kd-car {
+  display:block;padding:16px;background:var(--surface);border:1px solid var(--border);border-radius:16px
+}
+#page-kunden-detail .kd-identity,#page-kunden-detail .kd-car-top,#page-kunden-detail .kd-fleet-nav {
+  display:flex;justify-content:space-between;gap:10px;align-items:flex-start
+}
+#page-kunden-detail .kd-identity>div {min-width:0}
+#page-kunden-detail #kd-name {font:750 24px/1.18 var(--at-font);letter-spacing:-.6px;color:var(--text);margin:0}
+#page-kunden-detail .kd-identity p {font-size:16px;color:var(--text-muted);margin:3px 0 0}
+#page-kunden-detail .kd-discount {font-size:15px;color:var(--accent-ink)}
+#page-kunden-detail #kd-show-info {flex:none;gap:4px;font-size:15px;margin-top:-6px}
+#page-kunden-detail #kd-show-info::after {content:"";height:7px;width:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin:-4px 3px 0 4px}
+#page-kunden-detail #kd-show-info[aria-expanded=true]::after {transform:rotate(225deg);margin-top:5px}
+#page-kunden-detail #kd-info {color:var(--text-muted);padding:12px 0 4px;border-top:1px solid var(--border);margin-top:12px}
+#page-kunden-detail #kd-info a {color:var(--blue);overflow-wrap:anywhere}
+#page-kunden-detail #kd-info>strong {display:block;margin-top:6px}
+#page-kunden-detail .kd-contacts {display:flex;gap:0;padding:10px 0 0;margin-top:12px;border-top:1px solid var(--border)}
+#page-kunden-detail #kd-info:not([hidden])+.kd-contacts {display:none}
+#page-kunden-detail #kunde-detail-header .kd-contacts a {
+  flex:1;min-width:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;
+  min-height:48px;color:var(--text);font:600 15px/1.25 var(--at-font)!important;text-decoration:none;padding:3px 0;border-radius:8px
+}
+#page-kunden-detail .kd-contacts a .icon-svg {width:22px;height:22px;color:var(--blue)}
+#page-kunden-detail .kd-contacts a[title="WhatsApp"] .icon-svg {color:var(--ok)}
+#page-kunden-detail :is(.kd-create,.kd-car-actions,.kd-manage:not([hidden])) {display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+#page-kunden-detail :is(.kd-create,.kd-car-actions,.kd-manage) button {flex:1 1 auto;min-height:44px;justify-content:center;white-space:normal;padding:8px;max-width:100%;min-width:0}
+#page-kunden-detail .kd-create button {flex:1;min-height:48px;font-size:16px!important}
+#page-kunden-detail .kd-fleet-nav {align-items:center;flex-wrap:wrap;margin:12px 0 10px;gap:4px 8px;border-bottom:1px solid var(--border)}
+#page-kunden-detail #kd-tabs {display:flex;gap:16px}
+#page-kunden-detail #kd-tabs button {border-radius:0;font-size:16px!important;border-bottom:3px solid transparent;color:var(--text-muted);min-height:48px}
+#page-kunden-detail #kd-tabs button[aria-selected=true] {border-color:var(--accent);color:var(--text);font-weight:750}
+#page-kunden-detail #btn-neues-fz-fuer-kunde {color:var(--blue);font-size:15px}
+#page-kunden-detail #kunden-detail-fahrzeuge {display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));align-items:start}
+#page-kunden-detail .kd-car {min-width:0;padding:12px 14px}
+#page-kunden-detail .kd-car-top {align-items:center}
+#page-kunden-detail #kd-panel-fahrzeuge .kd-car-top .btn-kd-fz-detail {min-width:0;flex:1;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px}
+#page-kunden-detail .kd-car-name {display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;max-width:100%}
+#page-kunden-detail .kd-car-name strong {font-weight:700;min-width:0}
+#page-kunden-detail .kd-plate {max-width:100%;border:1px solid var(--border-light);border-radius:6px;padding:3px 7px;font:700 16px/1.2 var(--at-font);font-variant-numeric:tabular-nums}
+#page-kunden-detail .kd-specs,#page-kunden-detail .kd-driver {font:500 15px/1.4 var(--at-font);color:var(--text-muted)}
+#page-kunden-detail .kd-more {width:44px;justify-content:center;flex:none;border-radius:10px;color:var(--text-muted);background:var(--surface2)}
+#page-kunden-detail .kd-driver {margin-top:6px}
+#page-kunden-detail .kd-driver svg {vertical-align:middle}
+#page-kunden-detail .kd-car-actions button {flex:1!important;color:var(--text);background:var(--surface2);border:1px solid var(--border);border-radius:10px;font:600 15px/1.25 var(--at-font)!important;box-shadow:none;cursor:pointer}
+#page-kunden-detail .kd-manage .btn-dfz {color:var(--danger)}
+#page-kunden-detail .kd-no-cars {padding:12px 0;color:var(--text-muted)}
+#page-kunden-detail #kd-last-visit:not(:empty) {margin-top:18px;line-height:1.5}
+#page-kunden-detail #kd-last-visit>div {display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap;color:var(--text-muted);font-size:15px}
+#page-kunden-detail #kd-last-visit p {margin-top:3px}
+#page-kunden-detail :is(.kd-contacts a,.kd-more,.btn-kd-fz-detail,#btn-neues-fz-fuer-kunde):hover {color:var(--accent-ink)}
+@media(min-width:760px){
+  #page-kunden-detail #kunde-detail-header {display:grid;grid-template-columns:minmax(0,1fr) minmax(276px,40%);column-gap:26px;align-items:center}
+  #page-kunden-detail .kd-identity {grid-area:1/1}
+  #page-kunden-detail .kd-create {grid-area:1/2;margin:0}
+  #page-kunden-detail #kd-info {grid-column:1/-1}
+  #page-kunden-detail .kd-contacts {grid-column:1/-1}
+  #page-kunden-detail #kunde-detail-header .kd-contacts a {flex-direction:row;gap:9px;min-height:44px}
+}
+@media(max-width:360px){
+  #page-kunden-detail #kunde-detail-header,#page-kunden-detail .kd-car {padding:12px}
+  #page-kunden-detail #kunde-detail-header .kd-contacts a {font-size:14px!important}
+  #page-kunden-detail #kd-tabs {gap:10px}
+  #page-kunden-detail #kd-tabs button,#page-kunden-detail #btn-neues-fz-fuer-kunde {font-size:15px!important}
+  #page-kunden-detail .kd-car-top {gap:4px}
+}
+</style>
 
   <!-- Supabase -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -6997,31 +7075,21 @@ body.cal-pick-mode #page-dashboard .cal-pick-selected {outline:2px solid var(--a
 
     <!-- KUNDEN DETAIL -->
     <div class="page" id="page-kunden-detail">
-      <button class="back-btn" id="back-to-kunden"><svg class="icon-svg" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg> Zur&#252;ck zu Kunden</button>
-      <div class="kunde-detail-header" id="kunde-detail-header"></div>
-
-      <!-- Tabs: Fahrzeuge / Fahrzeughistorie -->
-      <div class="mech-tabs" id="kd-tabs" role="tablist" style="margin-bottom:16px">
-        <button class="mech-tab active" data-kdtab="fahrzeuge" role="tab">Fahrzeuge</button>
-        <button class="mech-tab" data-kdtab="fzhistorie" role="tab">Fahrzeughistorie</button>
+      <section id="kunde-detail-header" aria-labelledby="kd-name"></section>
+      <div class="kd-fleet-nav">
+        <div id="kd-tabs" role="tablist" aria-label="Fahrzeuge des Kunden">
+          <button type="button" data-kdtab="fahrzeuge" role="tab" aria-controls="kd-panel-fahrzeuge">Fahrzeuge</button>
+          <button type="button" data-kdtab="fzhistorie" role="tab" aria-controls="kd-panel-fzhistorie">Historie</button>
+        </div>
+        <button type="button" id="btn-neues-fz-fuer-kunde" aria-label="Fahrzeug hinzufügen">+ Fahrzeug</button>
       </div>
-
-      <!-- Panel: Aktuelle Fahrzeuge -->
-      <div id="kd-panel-fahrzeuge">
-        <div class="section-header">
-          <div class="section-title">Fahrzeuge</div>
-          <div style="display:flex;gap:8px">
-            <button class="btn btn-secondary" id="btn-neuer-auftrag-fuer-kunde">+ Neuer Auftrag</button>
-            <button class="btn btn-primary" id="btn-neues-fz-fuer-kunde">+ Fahrzeug</button>
-          </div>
-        </div>
-        <div class="table-wrap">
-          <table><thead><tr><th>Kontrollschild</th><th>Marke / Modell</th><th>Erstzulassung</th><th>km-Stand</th><th>Fahrer</th><th>Aktionen</th></tr></thead><tbody id="kunden-detail-fahrzeuge"></tbody></table>
-        </div>
+      <div id="kd-panel-fahrzeuge" role="tabpanel" aria-label="Fahrzeuge">
+        <div id="kunden-detail-fahrzeuge"></div>
+        <div id="kd-last-visit"></div>
       </div>
 
       <!-- Panel: Fahrzeughistorie (alle je besessenen) -->
-      <div id="kd-panel-fzhistorie" style="display:none">
+      <div id="kd-panel-fzhistorie" role="tabpanel" aria-label="Fahrzeughistorie" style="display:none">
         <div id="kd-fzhistorie-content"></div>
       </div>
     </div>
@@ -7668,8 +7736,8 @@ body.cal-pick-mode #page-dashboard .cal-pick-selected {outline:2px solid var(--a
         <button class="kunde-search-clear" id="f-kunde-clear" tabindex="-1"><svg class="icon-svg" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
         <div class="kunde-search-dropdown" id="f-kunde-dropdown" role="listbox"></div>
       </div>
-      <!-- Verstecktes Select fuer saveFahrzeug() -->
-      <select id="f-kunde" style="display:none"></select>
+      <!-- Die Kundensuche setzt diese ID direkt. -->
+      <input type="hidden" id="f-kunde">
     </div>
     <!-- Fahrer (nur bei Firmenkunden sichtbar) -->
     <div id="f-fahrer-section" style="display:none">
@@ -12426,7 +12494,7 @@ async function saveKunde(){
   if(_editId.kunde!=null){ const k=db.kunden.find(x=>x.id===_editId.kunde); if(k)Object.assign(k,fields,{updatedAt:now}); }
   else db.kunden.push({id:nextId('k'),createdAt:now,updatedAt:now,...fields});
   saveDb(); closeModal('kunde'); renderKunden(); renderDashboard();
-  if(_currentKundeId!=null)renderKundeDetailHeader();
+  if(_currentKundeId!=null){renderKundeDetailHeader();renderKundeDetailFahrzeuge();}
 
   // ── Nach OCR-Scan: Fahrzeug-Modal automatisch öffnen ──
   // Uebernahme der Scan-Daten macht prepFahrzeugModal (liest
@@ -12618,71 +12686,110 @@ el('search-kunden')?.addEventListener('input',renderKunden);
 // ============================================================
 
 let _currentKundeId=null;
-el('back-to-kunden')?.addEventListener('click',()=>showPage('kunden'));
 el('btn-neues-fz-fuer-kunde')?.addEventListener('click',()=>openModal('fahrzeug',null,_currentKundeId));
-el('btn-neuer-auftrag-fuer-kunde')?.addEventListener('click',()=>openAuftragFuerKunde(_currentKundeId, null));
+function kdTab(tab) {
+  el('kd-tabs').querySelectorAll('[data-kdtab]').forEach(b=>{
+    const selected=b.dataset.kdtab===tab;
+    b.setAttribute('aria-selected',String(selected));
+    b.tabIndex=selected?0:-1;
+    el(b.getAttribute('aria-controls')).style.display=selected?'':'none';
+  });
+  if(tab==='fzhistorie')renderKdFzHistorie(_currentKundeId);
+}
+el('kd-tabs').onclick=e=>{
+  const tab=e.target.closest('[data-kdtab]');
+  if(tab)kdTab(tab.dataset.kdtab);
+};
+el('kd-tabs').onkeydown=e=>{
+  if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+  e.preventDefault();
+  kdTab(e.key==='Home'?'fahrzeuge':e.key==='End'?'fzhistorie':e.target.dataset.kdtab==='fahrzeuge'?'fzhistorie':'fahrzeuge');
+  el('kd-tabs').querySelector('[aria-selected=true]').focus();
+};
+function kdNeuerAuftrag(fahrzeugId) {
+  const kundeId=_currentKundeId;
+  const kunde=db.kunden.find(k=>k.id===kundeId);
+  if(!kunde)return;
+  const cars=db.fahrzeuge.filter(f=>f.kundeId===kundeId&&!f.geloescht&&f.status!=='inaktiv');
+  if(fahrzeugId&&!cars.some(f=>f.id===fahrzeugId))return showToast('Fahrzeugzuordnung prüfen.','warning');
+  const auto=fahrzeugId||(cars.length===1?cars[0].id:null);
+  openModal('auftrag',null,false,isoDate(0));
+  aKundeComboboxSet(kundeId);
+  el('a-kunde-search').value=[kunde.vorname,kunde.nachname,kunde.firma].filter(Boolean).join(' ')||kundeNr(kunde);
+  onAKundeSelected(kundeId,auto);
+  setVal('a-status','geplant');
+}
 
 function showKundeDetail(kundeId){
-  _currentKundeId=kundeId;
   const k=db.kunden.find(x=>x.id===kundeId); if(!k)return;
+  _currentKundeId=kundeId;
   document.querySelector('.main > .content')?.scrollTo(0,0);
   window.scrollTo(0,0);
-  el('topbar-title').textContent=[k.vorname,k.nachname].filter(Boolean).join(' ')||k.firma||kundeNr(k);
-  el('topbar-actions').innerHTML='';
+  el('topbar-title').innerHTML=`<button type="button" id="back-to-kunden">${icn('back')} Kunden</button>`;
+  el('topbar-actions').innerHTML=`<button type="button" id="btn-edit-this-kunde">${icn('edit')} Bearbeiten</button>`;
+  el('back-to-kunden').onclick=()=>showPage('kunden');
+  el('btn-edit-this-kunde').onclick=()=>openModal('kunde',kundeId);
   renderKundeDetailHeader(); renderKundeDetailFahrzeuge();
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
   el('page-kunden-detail').classList.add('active');
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
   document.querySelectorAll('.nav-item[data-page="kunden"]').forEach(n=>n.classList.add('active'));
-  // Kunden-Detail Tabs verdrahten + zurücksetzen
-  document.querySelectorAll('[data-kdtab]').forEach(btn => {
-    // Listener klonen um Doppel-Listener zu vermeiden
-    const clone = btn.cloneNode(true);
-    btn.parentNode.replaceChild(clone, btn);
-  });
-  document.querySelectorAll('[data-kdtab]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('[data-kdtab]').forEach(b => b.classList.toggle('active', b === btn));
-      const tab = btn.dataset.kdtab;
-      el('kd-panel-fahrzeuge').style.display  = tab === 'fahrzeuge'  ? '' : 'none';
-      el('kd-panel-fzhistorie').style.display = tab === 'fzhistorie' ? '' : 'none';
-      if (tab === 'fzhistorie') renderKdFzHistorie(_currentKundeId);
-    });
-  });
-  document.querySelectorAll('[data-kdtab]').forEach(b => b.classList.toggle('active', b.dataset.kdtab === 'fahrzeuge'));
-  el('kd-panel-fahrzeuge').style.display  = '';
-  el('kd-panel-fzhistorie').style.display = 'none';
+  document.querySelectorAll('.mobile-bottombar-item').forEach(b=>b.classList.toggle('active',b.id==='btn-mehr'));
+  kdTab('fahrzeuge');
 }
 
 function renderKundeDetailHeader(){
   const k=db.kunden.find(x=>x.id===_currentKundeId); if(!k)return;
-  const ini=((k.vorname?.[0]||'')+(k.nachname?.[0]||'')||k.firma?.[0]||'').toUpperCase();
-
-  // Letzter Werkstattbesuch berechnen
-  const letzterAuftrag = db.auftraege
-    .filter(a => !a.geloescht && a.kundeId === k.id && a.datum)
-    .sort((a,b) => b.datum.localeCompare(a.datum))[0];
-  const letzterBesuch = letzterAuftrag
-    ? `<div style="font-size:11px;color:var(--text-muted);margin-top:4px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px;flex-shrink:0;display:inline-block;vertical-align:middle"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg> Letzter Besuch: <strong style="color:var(--text)">${formatDateDE(letzterAuftrag.datum)}</strong> &middot; ${esc(letzterAuftrag.beschreibung||'Auftrag')}</div>`
-    : `<div style="font-size:11px;color:var(--text-subtle);margin-top:4px">Noch kein Werkstattbesuch</div>`;
-
-  el('kunde-detail-header').innerHTML=`
-    <div class="kunde-avatar">${esc(ini)}</div>
-    <div class="kunde-detail-info">
-      <h2>${esc([k.vorname,k.nachname].filter(Boolean).join(' ')||k.firma||kundeNr(k))}${k.rabatt>0?` <span style="font-size:11px;background:rgba(232,160,32,.15);color:var(--accent-ink);border:1px solid rgba(232,160,32,.3);border-radius:10px;padding:1px 8px;vertical-align:middle">${k.rabatt}% Rabatt</span>`:''}</h2>
-      <div style="font-size:10px;font-family:'IBM Plex Mono',monospace;color:var(--text-muted);margin-bottom:4px">${kundeNr(k)}</div>
-      ${k.firma&&(k.vorname||k.nachname)?`<p>${esc(k.firma)}</p>`:''}
-
-      ${k.kundenArt==='firma' && k.aspName ? `<div style="font-size:12px;color:var(--text-muted);margin-bottom:2px">${icn('kunden')} ${esc(k.aspName)}</div>` : ''}
-      <div style="font-size:12px;color:var(--text-muted);margin-bottom:4px">
-        ${k.aspTel && k.mobile && k.aspTel!==k.mobile && k.aspTel!==k.telefon?`<a href="tel:${esc(k.aspTel)}">${esc(k.aspTel)}</a>`:''}
-        ${k.emailRechnung?'<br><span style="font-size:10px"><svg class="icon-svg" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg> Rechnung: '+esc(k.emailRechnung)+'</span>':''}
+  const name=[k.vorname,k.nachname].filter(Boolean).join(' ');
+  const title=name||k.firma||kundeNr(k);
+  const mobile=k.mobile||k.aspTel||'';
+  const phone=mobile||k.telefon||'';
+  const email=k.email||k.aspEmail||'';
+  const wa=normalizeForWa(mobile);
+  const tel=nummer=>esc(String(nummer).replace(/\s/g,''));
+  const contacts=[
+    phone?`<a href="tel:${tel(phone)}" aria-label="Anrufen ${esc(phone)}">${icn('telefon')}Anrufen</a>`:'',
+    wa?`<a href="https://wa.me/${esc(wa)}" title="WhatsApp" target="_blank" rel="noopener">${icn('whatsapp')}WhatsApp</a>`:'',
+    email?`<a href="mailto:${esc(email)}" aria-label="E-Mail an ${esc(email)}">${icn('mail')}E-Mail</a>`:''
+  ].join('');
+  const info=kontaktButtons({telefon:k.telefon,mobile,email,strasse:k.strasse,plz:k.plz,ort:k.ort});
+  const aspName=k.kundenArt==='firma'&&k.aspName&&k.aspName!==title?k.aspName:'';
+  const header=el('kunde-detail-header');
+  header.innerHTML=`
+    <div class="kd-identity">
+      <div>
+        <h1 id="kd-name">${esc(title)}</h1>
+        ${k.firma&&k.firma!==title?`<p>${esc(k.firma)}</p>`:''}
+        ${k.rabatt>0?`<strong class="kd-discount">${esc(k.rabatt)} % Rabatt</strong>`:''}
       </div>
-      ${kontaktButtons({telefon:k.telefon, mobile:k.mobile||k.aspTel, email:k.email||k.aspEmail, strasse:k.strasse, plz:k.plz, ort:k.ort})}
-      ${letzterBesuch}
+      <button type="button" aria-expanded="false" aria-controls="kd-info" id="kd-show-info">Kontakt</button>
     </div>
-    <div class="kf-options">${ahKfTermin(k)}<button class="btn btn-secondary" id="btn-edit-this-kunde"><svg class="icon-svg" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> Bearbeiten</button></div>`;
-  el('btn-edit-this-kunde')?.addEventListener('click',()=>openModal('kunde',_currentKundeId));
+    <div id="kd-info" hidden>
+      ${title!==kundeNr(k)?`<div>${esc(kundeNr(k))}</div>`:''}
+      ${aspName?`<strong>${esc(aspName)}</strong>`:''}
+      ${k.aspTel&&k.aspTel!==mobile&&k.aspTel!==k.telefon?`<a href="tel:${tel(k.aspTel)}">${esc(k.aspTel)}</a>`:''}
+      ${info}
+      ${k.aspEmail&&k.aspEmail!==email?`<a href="mailto:${esc(k.aspEmail)}">${esc(k.aspEmail)}</a>`:''}
+      ${k.emailRechnung?`<div>Rechnungen · <a href="mailto:${esc(k.emailRechnung)}">${esc(k.emailRechnung)}</a></div>`:''}
+      ${!info&&!k.emailRechnung&&!aspName?'<p>Keine Kontaktdaten erfasst.</p>':''}
+    </div>
+    ${contacts?`<div class="kd-contacts">${contacts}</div>`:''}
+    <div class="kd-create">
+      ${ahKfTermin(k)}
+      <button type="button" class="btn btn-secondary" id="btn-neuer-auftrag-fuer-kunde">+ Auftrag</button>
+    </div>`;
+  el('kd-show-info').onclick=e=>{
+    const info=el('kd-info');
+    info.hidden=!info.hidden;
+    e.currentTarget.setAttribute('aria-expanded',String(!info.hidden));
+  };
+  el('btn-neuer-auftrag-fuer-kunde').onclick=()=>kdNeuerAuftrag(null);
+
+  const today=isoDate(0);
+  const last=db.auftraege.filter(a=>!a.geloescht&&a.kundeId===k.id&&a.datum&&a.datum<=today)
+    .sort((a,b)=>b.datum.localeCompare(a.datum))[0];
+  el('kd-last-visit').innerHTML=last?`<div>Letzter Besuch <strong>${esc(formatDateDE(last.datum))}</strong></div>
+    <p>${esc(last.beschreibung||'Auftrag')}</p>`:'';
 }
 
 
@@ -12755,29 +12862,49 @@ function renderKdFzHistorieRow(f, kundeId, istAktuell) {
 function renderKundeDetailFahrzeuge(){
   const tbody=el('kunden-detail-fahrzeuge');
   const k=db.kunden.find(x=>x.id===_currentKundeId);
-  const list=db.fahrzeuge.filter(f=>f.kundeId===_currentKundeId);
-  if(!list.length){ tbody.innerHTML=`<tr><td colspan="6"><div class="empty-state"><div class="empty-icon"><svg class="icon-svg" viewBox="0 0 24 24"><rect x="1" y="3" width="15" height="13" rx="2"/><path d="M16 8h4l3 5v4h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></div>Noch keine Fahrzeuge f&#252;r diesen Kunden.</div></td></tr>`; return; }
+  const list=db.fahrzeuge.filter(f=>f.kundeId===_currentKundeId&&!f.geloescht)
+    .sort((a,b)=>Number(a.status==='inaktiv')-Number(b.status==='inaktiv'));
+  const active=list.filter(f=>f.status!=='inaktiv');
+  const termin=el('kunde-detail-header').querySelector('.kf-termin');
+  if(termin)termin.dataset.kfAuto=active.length===1?String(active[0].id):'';
+  if(!list.length){tbody.innerHTML='<p class="kd-no-cars">Noch kein Fahrzeug erfasst.</p>';return;}
   tbody.innerHTML=list.map(f=>{
-    const inaktiv = f.status === 'inaktiv';
-    return `<tr class="${inaktiv ? 'fz-inaktiv' : ''}">
-      <td class="mono"><strong><button class="link-btn btn-kd-fz-detail" data-id="${f.id}">${esc(kz(f.kennzeichen))}</button></strong>
-        ${inaktiv ? ' <span class="badge-inaktiv">Inaktiv</span>' : ''}
-      </td>
-      <td>${esc(f.marke+' '+(f.modell||''))}</td>
-      <td>${esc(String(f.erstzulassung||'').replace(/^(\d{4})-(\d{2})-(\d{2})$/,'$3.$2.$1'))}</td>
-      
-      <td class="mono">${f.km?esc(Number(f.km).toLocaleString('de-CH'))+' km':''}</td>
-      ${f.fahrerName ? `<td style="font-size:11px;color:var(--text-muted)">${icn('kunden')} ${esc(f.fahrerName)}${f.fahrerMobile?' &middot; <a href="tel:'+esc(f.fahrerMobile)+'" style="color:var(--accent-ink)">'+esc(f.fahrerMobile)+'</a>':''}</td>` : '<td></td>'}
-      <td><div class="actions">
-        ${ahKfTermin(k,f)}
-        ${!inaktiv ? `<button class="btn-icon btn-auf-fz" data-id="${f.id}" data-kid="${f.kundeId}" title="Neuer Auftrag f&#252;r dieses Fahrzeug" style="color:var(--accent-ink);background:var(--accent-dim);border:1px solid rgba(232,160,32,0.3);font-size:10px;font-weight:600;min-width:60px;padding:0 6px;letter-spacing:0">+ Auftrag</button>` : ''}
-        <button class="btn-icon btn-icon-edit btn-efz" data-id="${f.id}" title="Bearbeiten"><svg class="icon-svg" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
-        <button class="btn-icon btn-icon-del btn-dfz" data-id="${f.id}" title="${inaktiv ? 'Endgültig löschen' : 'Inaktiv setzen'}">
-          ${inaktiv ? '<svg class="icon-svg" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>' : icn('close')}
+    const inaktiv=f.status==='inaktiv';
+    const model=[f.marke,f.modell].filter(Boolean).join(' ');
+    const plate=kz(f.kennzeichen);
+    const km=f.km!=null&&f.km!==''&&Number.isFinite(Number(f.km))?Number(f.km).toLocaleString('de-CH')+' km':'';
+    const ez=String(f.erstzulassung||'').replace(/^(\d{4})-(\d{2})-(\d{2})$/,'$3.$2.$1');
+    const details=[km,ez?'Erstzulassung '+ez:''].filter(Boolean).join(' · ');
+    const more=inaktiv?'Endgültig löschen':'Inaktiv setzen';
+    return `<article class="kd-car">
+      <div class="kd-car-top">
+        <button type="button" class="btn-kd-fz-detail" data-id="${Number(f.id)}">
+          <span class="kd-car-name">
+            ${plate?`<span class="kd-plate">${esc(plate)}</span>`:''}
+            <strong>${esc(model||(!plate?'Fahrzeug':''))}</strong>
+            ${inaktiv?'<span class="badge-inaktiv">Inaktiv</span>':''}
+          </span>
+          ${details?`<span class="kd-specs">${esc(details)}</span>`:''}
         </button>
-      </div></td>
-    </tr>`;
+        <button type="button" class="kd-more" title="Fahrzeug verwalten" aria-label="${esc(plate||model)} verwalten"
+          aria-expanded="false" aria-controls="kd-manage-${Number(f.id)}">${icn('mehr')}</button>
+      </div>
+      <div class="kd-manage" id="kd-manage-${Number(f.id)}" hidden>
+        <button type="button" class="btn btn-secondary btn-efz" data-id="${Number(f.id)}">Bearbeiten</button>
+        <button type="button" class="btn btn-secondary btn-dfz" data-id="${Number(f.id)}">${more}</button>
+      </div>
+      ${f.fahrerName?`<div class="kd-driver">${icn('kunden')} ${esc(f.fahrerName)}${f.fahrerMobile?` · <a href="tel:${esc(f.fahrerMobile)}">${esc(f.fahrerMobile)}</a>`:''}</div>`:''}
+      ${!inaktiv&&active.length>1?`<div class="kd-car-actions">
+        ${ahKfTermin(k,f)}
+        <button type="button" class="btn-auf-fz" data-id="${Number(f.id)}" aria-label="Auftrag für ${esc(plate||model)}">+ Auftrag</button>
+      </div>`:''}
+    </article>`;
   }).join('');
+  tbody.querySelectorAll('.kd-more').forEach(b=>b.onclick=()=>{
+    const options=el(b.getAttribute('aria-controls'));
+    options.hidden=!options.hidden;
+    b.setAttribute('aria-expanded',String(!options.hidden));
+  });
   tbody.querySelectorAll('.btn-efz').forEach(b=>b.addEventListener('click',()=>openModal('fahrzeug',parseInt(b.dataset.id))));
   tbody.querySelectorAll('.btn-kd-fz-detail').forEach(b=>b.addEventListener('click',()=>showFahrzeugDetail(parseInt(b.dataset.id))));
   tbody.querySelectorAll('.btn-dfz').forEach(b => b.addEventListener('click', async () => {
@@ -12795,7 +12922,7 @@ function renderKundeDetailFahrzeuge(){
     }
     renderKundeDetailFahrzeuge(); renderKunden(); renderDashboard();
   }));
-  tbody.querySelectorAll('.btn-auf-fz').forEach(b=>b.addEventListener('click',()=>openAuftragFuerKunde(parseInt(b.dataset.kid), parseInt(b.dataset.id))));
+  tbody.querySelectorAll('.btn-auf-fz').forEach(b=>b.onclick=()=>kdNeuerAuftrag(Number(b.dataset.id)));
 }
 
 
@@ -13201,19 +13328,12 @@ function kundeComboboxSet(kundeId) {
   const input = el('f-kunde-search');
   const hidden = el('f-kunde');
   const clear = el('f-kunde-clear');
-  if (!input) return;
-  if (kundeId) {
-    const k = db.kunden.find(x => x.id === kundeId);
-    if (k) {
-      input.value = k.vorname + ' ' + k.nachname + (k.firma ? ' (' + k.firma + ')' : '');
-      hidden.value = kundeId;
-      if (clear) clear.style.display = 'block';
-    }
-  } else {
-    input.value = '';
-    hidden.value = '';
-    if (clear) clear.style.display = 'none';
-  }
+  if (!input || !hidden) return;
+  const k = kundeId && db.kunden.find(x=>x.id===kundeId);
+  hidden.value = kundeId || '';
+  input.value = k ? [k.vorname,k.nachname,k.firma].filter(Boolean).join(' ') || kundeNr(k)
+    : kundeId ? kundeNr({id:kundeId}) : '';
+  if (clear) clear.style.display=kundeId?'block':'none';
 }
 // ============================================================
 // SECTION: FAHRZEUGE
@@ -13310,7 +13430,7 @@ async function saveFahrzeug(){
   if(!validateFields([{id:'f-kennzeichen',check:v=>v.length>0,msg:'Kontrollschild erforderlich'},{id:'f-marke',check:v=>v.length>0,msg:'Marke erforderlich'}]))return;
 
   // Kennzeichen-Duplikat prüfen
-  const editFzId = parseInt(val('f-id')||'0');
+  const editFzId = Number(_editId.fahrzeug) || 0;
   const newKz = kz(val('f-kennzeichen')||'');
   const dupFz = db.fahrzeuge.find(f => f.id !== editFzId && kz(f.kennzeichen) === newKz);
   if (dupFz) {
@@ -13352,7 +13472,10 @@ async function saveFahrzeug(){
     db.fahrzeuge.push({ id: nextId('f'), createdAt: now, updatedAt: now, besitzHistory, ...fields });
   }
   saveDb(); closeModal('fahrzeug'); renderFahrzeuge(); renderKunden(); renderDashboard();
-  if (_currentKundeId != null) renderKundeDetailFahrzeuge();
+  if (_currentKundeId != null) {
+    renderKundeDetailFahrzeuge();
+    if (el('page-kunden-detail').classList.contains('active'))kdTab('fahrzeuge');
+  }
 }
 
 function deaktiviertFahrzeug(id){
