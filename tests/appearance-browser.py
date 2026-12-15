@@ -79,9 +79,16 @@ try:
         admin.keyboard.press('Escape')
         admin.locator('#at-search').click()
         admin.locator('#at-q').fill('bl 123-450')
+        assert admin.locator('#at-results .at-hit').first.get_by_role('button',name='Termin für',exact=False).is_visible()
         admin.locator('#at-results button').first.click()
         admin.locator('#ah-sheet[open]').wait_for()
         admin.keyboard.press('Escape')
+        admin.locator('#at-search').click()
+        admin.locator('#at-q').fill('BL123450')
+        admin.locator('#at-results .at-hit button:last-child').first.click()
+        assert admin.locator('#st-fz').input_value()=='1'
+        assert admin.locator('#st-work').is_visible()
+        admin.evaluate('stClose()')
         for query,kind,page in [('123450','Fahrzeug','fahrzeug'),('Meier','Kunde','kunden')]:
             admin.locator('#at-search').click()
             admin.locator('#at-q').fill(query)

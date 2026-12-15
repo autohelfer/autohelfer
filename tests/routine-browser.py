@@ -70,18 +70,21 @@ try:
             plate.fill('bL 123 452')
             first.click()
             assert page.evaluate("_st.fahrzeugId===3")
+            page.locator('#st-change-customer').click()
             plate.fill('xyz')
-            assert page.locator('#st-next-0').is_disabled()
+            assert page.evaluate('_st.kundeId===null && _st.fahrzeugId===null')
             assert not page.locator('.st-kunde-item').count()
             for query in ['Meier','BL12']:
                 plate.fill(query);first.click()
                 assert page.evaluate('_st.fahrzeugId===null')
+                page.locator('#st-change-customer').click()
             page.evaluate("db.fahrzeuge[0].kennzeichen='BL 123452'")
             plate.fill('BL-123452');first.click()
             assert page.evaluate('_st.fahrzeugId===null')
+            page.locator('#st-change-customer').click()
             page.evaluate("db.fahrzeuge[0].kennzeichen='BL123450'")
             plate.fill('BL123452');first.click()
-            page.locator('#st-next-0').click()
+            assert page.locator('.st-btn-save').is_visible()
             assert page.locator('#st-fz').input_value()=='3'
             page.locator('#schnelltermin-overlay .btn-close-x').click()
         # Compare a list and its counter using purely in-memory invoices.
