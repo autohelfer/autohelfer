@@ -7079,11 +7079,14 @@ body.cal-pick-mode #page-dashboard .cal-pick-selected {outline:2px solid var(--a
   #page-dashboard .ahd-tools [data-move=up]{margin-left:auto}
   #page-dashboard .ahd-tools [disabled]{opacity:.32;cursor:default}
   #page-dashboard .ahd-tools [data-move=toggle]{color:var(--text-muted)}
+  #page-dashboard #ahd-grid.ahd-dragging{position:relative;cursor:grabbing;overflow-anchor:none;user-select:none}
   #page-dashboard #ahd-grid>.ahd-panel.ahd-moving{
-    pointer-events:none;cursor:grabbing;z-index:4;opacity:.84;outline:2px solid var(--accent);
-    box-shadow:0 16px 38px #0a1f3838
+    position:absolute;top:0;left:0;grid-area:auto;width:var(--ahd-width);pointer-events:none;z-index:4;
+    opacity:.91;outline:2px solid var(--accent);box-shadow:0 16px 38px #0a1f3838;will-change:transform
   }
-  #page-dashboard #ahd-grid>.ahd-panel.ahd-target{box-shadow:0 0 0 3px var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--surface))}
+  #page-dashboard #ahd-grid>.ahd-panel.ahd-slot{
+    border:2px dashed var(--accent);background:color-mix(in srgb,var(--accent) 11%,var(--surface));box-shadow:none;pointer-events:none
+  }
   #page-dashboard #ahd-links[open] .ahd-areas{
     display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:10px
   }
@@ -19491,6 +19494,7 @@ const ahToday=(()=>{
   function home(){
     expanded=false;
     ahWidgets.close();
+    void ahWidgets.refresh();
     el('ahd-links').open=false;
     showView(window.CURRENT_PROFILE?.rolle==='mechaniker'?'calendar':'home');
   }
@@ -19773,18 +19777,94 @@ const ahWidgets=(function setup(){
     const user=window.CURRENT_USER?.id,garage=window.CURRENT_PROFILE?.garage_id;
     return user&&garage?'autohelfer:dashboard:v1:'+encodeURIComponent(garage)+':'+encodeURIComponent(user):'';
   }
-  let scope=null,order=[],off=new Set(),sizes={},editing=false,drag=null,warned=false;
+  let scope=null,order=[],off=new Set(),sizes={},editing=false,drag=null,sync=null;
+  const snapshot=()=>({order:order.slice(),off:order.filter(k=>off.has(k)),sizes:{...sizes}});
+  function sameLayout(a,b){
+    return a.order.every((k,i)=>b.order[i]===k&&a.off.has(k)===b.off.has(k)&&a.sizes[k]===b.sizes[k]);
+  }
   function read(){
     let saved;
     try{if(scope)saved=JSON.parse(localStorage.getItem(scope));}catch{}
-    ({order,off,sizes}=ahdPreferences(saved,defaults,hidden));
+    const local=ahdPreferences(saved,defaults,hidden);
+    ({order,off,sizes}=local);
+    const rev=Number.isSafeInteger(saved?.rev)&&saved.rev>=0?saved.rev:null;
+    const legacy=rev===null&&!sameLayout(local,ahdPreferences(null,defaults,hidden));
+    sync={key:scope,epoch:AH_SYNC.epoch,rev,pending:saved?.pending===true||legacy,
+      edits:0,running:false,again:false,warned:false,timer:0,started:false};
+  }
+  function disconnect(){
+    if(sync)clearTimeout(sync.timer);
+    sync=null;scope=null;
+  }
+  function cache(){
+    try{localStorage.setItem(scope,JSON.stringify({...snapshot(),rev:sync.rev,pending:sync.pending}));}
+    catch{
+      if(!sync.warned)showToast('Diese Ansicht kann auf dem Gerät nicht gespeichert werden.','info');
+      sync.warned=true;
+    }
   }
   function save(){
-    if(!scope||scope!==account())return;
-    try{localStorage.setItem(scope,JSON.stringify({order,off:[...off],sizes}));}
-    catch{
-      if(!warned)showToast('Die Anordnung gilt nur bis zum Neuladen.','info');
-      warned=true;
+    if(!scope||scope!==account()||!sync)return;
+    sync.edits++;sync.pending=true;
+    cache();
+    queueSync();
+  }
+  function queueSync(){
+    clearTimeout(sync.timer);
+    sync.timer=setTimeout(refresh,120);
+  }
+  function active(s){
+    return s&&s===sync&&s.key&&s.key===account()&&s.epoch===AH_SYNC.epoch&&ahSales.allowed();
+  }
+  function validReply(data){
+    if(!Number.isSafeInteger(data?.rev)||data.rev<0||typeof data.conflict!=='boolean')return false;
+    const l=data.layout;
+    if(data.rev===0)return l===null;
+    return Array.isArray(l?.order)&&l.order.length===defaults.length&&Array.isArray(l.off)&&
+      l.off.every(k=>defaults.includes(k))&&defaults.every(k=>l.order.includes(k)&&Object.hasOwn(sizeNames,l.sizes?.[k]));
+  }
+  // Nur eine Anfrage je Sitzung. Eine ältere Revision darf kein anderes Gerät überschreiben.
+  async function refresh(){
+    const s=sync;
+    if(!active(s)||!wide.matches||document.hidden||drag||!navigator.onLine)return;
+    if(s.running){s.again=true;return;}
+    clearTimeout(s.timer);
+    s.running=s.started=true;
+    const change=s.edits,write=s.pending&&s.rev!==null;
+    try{
+      const data=await ahSyncRpc('ah_dashboard_layout',{p_garage:AH_SYNC.garage,p_actor:AH_SYNC.actor,
+        p_rev:write?s.rev:null,p_layout:write?snapshot():null});
+      if(!active(s))return;
+      if(!validReply(data))throw Error('AH_LAYOUT_RESPONSE');
+      if(write&&!data.conflict){
+        s.rev=data.rev;
+        s.pending=change!==s.edits;
+        cache();
+      }else if(drag||!wide.matches){
+        // Bei einer Vorschau erst nach dem Loslassen erneut lesen.
+        return;
+      }else if(data.rev===0){
+        s.rev=0;
+      }else if(s.rev!==data.rev||data.conflict){
+        const incoming=ahdPreferences(data.layout,defaults,hidden);
+        const changed=!sameLayout(incoming,{order,off,sizes});
+        if(changed&&s.pending&&(s.rev!==null||s.edits))
+          showToast('Die neuere Anordnung vom anderen Gerät wurde übernommen.','info');
+        ({order,off,sizes}=incoming);
+        s.rev=data.rev;s.pending=false;
+        cache();
+        if(changed)apply();
+      }
+      s.warned=false;
+      if(s.pending)s.again=true;
+    }catch{
+      if(active(s)&&s.pending&&!s.warned){
+        showToast('Die Anordnung wird bei der nächsten Verbindung abgeglichen.','info');
+        s.warned=true;
+      }
+    }finally{
+      s.running=false;
+      if(active(s)&&s.again){s.again=false;queueSync();}
     }
   }
   const visible=()=>order.filter(k=>!nodes.get(k).hidden&&!off.has(k));
@@ -19832,7 +19912,7 @@ const ahWidgets=(function setup(){
     let frame=0;
     function pack(){
       frame=0;
-      if(!wide.matches)return;
+      if(!wide.matches||drag?.active)return;
       const rows=Array.from(nodes.values(),node=>[node,Math.ceil((node.getBoundingClientRect().height+16)/4)]);
       for(const [node,count] of rows){
         if(count>4&&node.style.getPropertyValue('--ahd-rows')!==String(count))
@@ -19850,9 +19930,10 @@ const ahWidgets=(function setup(){
   function apply(){
     const identity=account();
     if(scope!==identity){
-      stopDrag();scope=identity;editing=false;warned=false;read();
+      stopDrag();disconnect();scope=identity;editing=false;read();
     }
     const wideScreen=wide.matches;
+    if(wideScreen&&active(sync)&&!sync.started)void refresh();
     const available=wideScreen&&order.some(k=>!nodes.get(k).hidden);
     if(!available){editing=false;stopDrag();}
     const keys=wideScreen?order:defaults;
@@ -19860,7 +19941,7 @@ const ahWidgets=(function setup(){
     // Nur verschobene Elemente neu einordnen, damit Fokus und Eingaben erhalten bleiben.
     keys.forEach((k,i)=>{
       const node=nodes.get(k);
-      if(grid.children[i]!==node)grid.insertBefore(node,grid.children[i]||null);
+      if(!drag?.active&&grid.children[i]!==node)grid.insertBefore(node,grid.children[i]||null);
       node.classList.toggle('ahd-off',wideScreen&&off.has(k));
       node.dataset.ahdSize=sizes[k];
       node.querySelector('.ahd-view').inert=editing;
@@ -19936,24 +20017,80 @@ const ahWidgets=(function setup(){
     if(e.key!=='Escape'||(!editing&&!drag))return;
     if(drag)stopDrag();else{close();adjust.focus();}
   });
-  function stopDrag(){
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+  const motions=new Map();
+  function measure(){
+    const positions=new Map(visible().map(k=>[nodes.get(k),nodes.get(k).getBoundingClientRect()]));
+    for(const animation of motions.values())animation.cancel();
+    motions.clear();
+    return positions;
+  }
+  function slide(before){
+    if(reduce.matches||!grid.animate)return;
+    for(const [node,r] of before){
+      if(node===drag?.node)continue;
+      const next=node.getBoundingClientRect(),dx=r.left-next.left,dy=r.top-next.top;
+      if(Math.abs(dx)+Math.abs(dy)<1)continue;
+      motions.set(node,node.animate([{transform:'translate('+dx+'px,'+dy+'px)'},{transform:'none'}],
+        {duration:205,easing:'cubic-bezier(.2,.78,.24,1)'}));
+    }
+  }
+  function lift(d){
+    measure();
+    const base=grid.getBoundingClientRect();
+    d.targets=visible().map(k=>{
+      const r=nodes.get(k).getBoundingClientRect();
+      return {k,left:r.left-base.left,right:r.right-base.left,top:r.top-base.top,bottom:r.bottom-base.top};
+    });
+    const r=d.node.getBoundingClientRect();
+    d.active=true;d.to=d.key;d.width=r.width;d.height=r.height;
+    d.grabX=d.x-r.left;d.grabY=d.y-r.top;
+    const slot=d.slot=document.createElement('div');
+    slot.className='ahd-panel ahd-slot';
+    slot.setAttribute('aria-hidden','true');
+    slot.dataset.ahdSize=sizes[d.key];
+    slot.style.height=r.height+'px';
+    slot.style.setProperty('--ahd-rows',String(Math.ceil((r.height+16)/4)));
+    d.node.before(slot);
+    d.node.style.setProperty('--ahd-width',r.width+'px');
+    d.node.classList.add('ahd-moving');
+    grid.classList.add('ahd-dragging');
+    d.frame=requestAnimationFrame(autoScroll);
+  }
+  function stopDrag(commit=false){
     if(!drag)return;
-    const {node,id,frame,over}=drag;
-    drag=null;cancelAnimationFrame(frame);
-    node.classList.remove('ahd-moving');node.style.removeProperty('transform');
-    over?.classList.remove('ahd-target');
-    if(grid.hasPointerCapture(id))grid.releasePointerCapture(id);
+    const d=drag;
+    drag=null;
+    cancelAnimationFrame(d.frame);
+    if(grid.hasPointerCapture(d.id))grid.releasePointerCapture(d.id);
+    if(!d.active)return;
+    const before=measure();
+    d.slot.remove();
+    grid.classList.remove('ahd-dragging');
+    d.node.classList.remove('ahd-moving');
+    d.node.style.removeProperty('--ahd-width');
+    d.node.style.removeProperty('transform');
+    if(commit===true&&d.inside&&d.to!==d.key)move(d.key,d.to);
+    slide(before);
+    queuePack();
+    if(sync?.pending)queueSync();
   }
   function position(){
-    if(!drag)return;
-    const {node,x,y,cx,cy,scroll,startScroll}=drag;
-    node.style.transform='translate('+(cx-x)+'px,'+(cy-y+scroll.scrollTop-startScroll)+'px)';
-    const target=document.elementFromPoint(cx,cy)?.closest('[data-ahd-widget]');
-    if(target!==drag.over){
-      drag.over?.classList.remove('ahd-target');
-      drag.over=target&&grid.contains(target)?target:null;
-      drag.over?.classList.add('ahd-target');
-    }
+    const d=drag;
+    const base=grid.getBoundingClientRect(),x=d.cx-base.left,y=d.cy-base.top;
+    const left=Math.min(Math.max(0,x-d.grabX),Math.max(0,base.width-d.width));
+    const top=Math.min(y-d.grabY,Math.max(0,base.height-d.height));
+    d.node.style.transform='translate('+left+'px,'+top+'px)'+(reduce.matches?'':' scale(1.015)');
+    // Die Ausgangsflächen bleiben während des Ziehens stabil, auch wenn Nachbarn nachrücken.
+    const hit=d.targets.find(t=>x>=t.left&&x<=t.right&&y>=t.top&&y<=t.bottom);
+    const viewport=d.scroll.getBoundingClientRect();
+    d.inside=d.cy>=viewport.top&&d.cy<=viewport.bottom&&x>=0&&x<=base.width&&y>=0&&(hit||y<=base.height);
+    if(!d.inside||!hit||hit.k===d.to)return;
+    const before=measure(),target=nodes.get(hit.k);
+    d.to=hit.k;
+    if(order.indexOf(d.to)>order.indexOf(d.key))target.after(d.slot);
+    else target.before(d.slot);
+    slide(before);
   }
   function autoScroll(){
     if(!drag?.active)return;
@@ -19967,31 +20104,34 @@ const ahWidgets=(function setup(){
     const node=e.target.closest('[data-ahd-widget]');
     if(!node||!e.target.closest('.ahd-handle')&&(!editing||e.target.closest('button')||e.pointerType==='touch'))return;
     e.preventDefault();grid.setPointerCapture(e.pointerId);
-    const scroll=grid.closest('.content');
-    drag={node,id:e.pointerId,x:e.clientX,y:e.clientY,scroll,startScroll:scroll.scrollTop};
+    drag={node,key:node.dataset.ahdWidget,id:e.pointerId,x:e.clientX,y:e.clientY,scroll:grid.closest('.content')};
   };
   grid.onpointermove=e=>{
     if(drag?.id!==e.pointerId)return;
     drag.cx=e.clientX;drag.cy=e.clientY;
     if(!drag.active){
       if(Math.hypot(drag.cx-drag.x,drag.cy-drag.y)<4)return;
-      drag.active=true;drag.node.classList.add('ahd-moving');
-      drag.frame=requestAnimationFrame(autoScroll);
+      lift(drag);
     }
     position();
   };
   grid.onpointerup=e=>{
     if(drag?.id!==e.pointerId)return;
-    const {node,over}=drag;
-    stopDrag();
-    if(over)move(node.dataset.ahdWidget,over.dataset.ahdWidget);
+    if(drag.active){drag.cx=e.clientX;drag.cy=e.clientY;position();}
+    stopDrag(true);
   };
-  grid.onlostpointercapture=grid.onpointercancel=stopDrag;
-  wide.addEventListener('change',apply);
+  grid.onlostpointercapture=grid.onpointercancel=e=>{if(e.pointerId===drag?.id)stopDrag();};
+  for(const type of ['blur','resize','pagehide'])window.addEventListener(type,()=>stopDrag());
+  for(const type of ['focus','online','pageshow'])window.addEventListener(type,refresh);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopDrag();else void refresh();});
+  wide.addEventListener('change',()=>{stopDrag();apply();if(wide.matches)void refresh();});
   window.addEventListener('storage',e=>{
-    if(scope&&(e.key===scope||e.key===null)){scope=null;apply();}
+    if(!scope||e.key!==scope&&e.key!==null)return;
+    if(e.key===scope&&e.newValue!==localStorage.getItem(scope))return;
+    disconnect();apply();
   });
-  return {apply,close,pinButton};
+  return {apply,close,pinButton,refresh,disconnect};
+
 })();
 
 // Kalender bleibt eine eigene Ansicht. Die übrigen Bereiche liegen über dem aktuellen Bildschirm.
@@ -33242,7 +33382,7 @@ async function ahSyncFinishConnection(snapshot,keepLegacy=false) {
   AH_SYNC.channel=_sb.channel('workshop:'+AH_SYNC.garage+':'+ahSyncTabId())
     .on('postgres_changes',{event:'UPDATE',schema:'public',table:'ah_workshop_revisions',filter:'garage_id=eq.'+AH_SYNC.garage},()=>{void ahSyncRefresh();})
     .subscribe(status=>{if(epoch===AH_SYNC.epoch && status==='SUBSCRIBED')void ahSyncRefresh();});
-  AH_SYNC.poll=setInterval(()=>{if(!document.hidden){void ahApproval.refresh();void ahCost.refresh();if(el('page-dashboard')?.classList.contains('active')){void ahApproval.overview();void ahCalls.refresh();}void ahSyncRefresh();void ahSyncFlush().catch(()=>{});}},10000);
+  AH_SYNC.poll=setInterval(()=>{if(!document.hidden){void ahApproval.refresh();void ahCost.refresh();if(el('page-dashboard')?.classList.contains('active')){void ahApproval.overview();void ahCalls.refresh();void ahWidgets.refresh();}void ahSyncRefresh();void ahSyncFlush().catch(()=>{});}},10000);
   void ahSyncFlush().catch(()=>{});
   renderDashboard();
   ahSales.fromLink();
@@ -33296,7 +33436,7 @@ function ahSyncDisconnect(clearData=false) {
   ahSheet.close();ahApproval.reset();ahCost.reset();ahArchive.reset();
   const flight=el('ah-preflight');if(flight){flight.hidden=true;flight.ahKey=null;flight.replaceChildren();}
   ahMoneySelection='';ahMoneyHidden=false;
-  ahToday.reset();ahReviewOpen=false;ahShared.reset();ahBills.reset();ahStorage.garage=null;ahStorage.legacy=false;
+  ahToday.reset();ahWidgets.disconnect();ahReviewOpen=false;ahShared.reset();ahBills.reset();ahStorage.garage=null;ahStorage.legacy=false;
   GARAGE=loadGarage();FIRMA=loadFirma();
   AH_SYNC.legacyApp=null;AH_SYNC.importData=null;
   db=ahSyncCopy(EMPTY_DB);
