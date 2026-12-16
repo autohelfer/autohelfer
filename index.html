@@ -6915,58 +6915,9 @@ body.cal-pick-mode #page-dashboard .cal-pick-selected {outline:2px solid var(--a
 }
 </style>
 
-<style id="ahd-widget-styles">
-#page-dashboard #ahd-editor[hidden],#page-dashboard #ahd-adjust.ahd-unavailable,
-#page-dashboard #ahd-grid>[data-ahd-widget][hidden] {display:none!important}
-#page-dashboard #ahd-adjust:not([hidden]),#page-dashboard #ahd-editor button {
-  display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0;
-  border:0;background:none;color:var(--text);font:600 16px/1.3 var(--at-font);letter-spacing:normal;cursor:pointer
-}
-#page-dashboard #ahd-adjust:not([hidden]) {
-  background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:8px 12px;white-space:nowrap
-}
-#page-dashboard.ahd-editing #ahd-adjust:not([hidden]) {background:var(--accent);border-color:transparent;color:#192534}
-#page-dashboard #ahd-editor:not([hidden]) {
-  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(31%,306px)),1fr));
-  gap:14px;align-items:stretch
-}
-#page-dashboard #ahd-editor .ahd-item {
-  display:flex;align-items:center;gap:3px;padding:7px;min-width:0;
-  background:var(--surface);border:1px solid var(--border);border-radius:12px
-}
-#page-dashboard #ahd-editor .ahd-item.ahd-moving {background:var(--accent-dim)}
-#page-dashboard #ahd-editor .ahd-item.ahd-target {box-shadow:0 0 0 3px var(--accent)}
-#page-dashboard #ahd-editor .ahd-handle {
-  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
-  cursor:grab;align-self:stretch;display:grid;place-items:center;flex:0 0 44px;min-height:44px;color:var(--text-muted)
-}
-#page-dashboard #ahd-editor .ahd-moving .ahd-handle {cursor:grabbing}
-#page-dashboard #ahd-editor button {flex:0 0 44px;border-radius:9px}
-#page-dashboard #ahd-editor button[disabled] {opacity:.32;cursor:default}
-#page-dashboard #ahd-editor button[data-move="toggle"] {
-  flex:1;min-width:0;text-align:left;justify-content:flex-start;gap:9px;
-  white-space:normal;overflow-wrap:anywhere
-}
-#page-dashboard #ahd-editor [aria-pressed="false"] {color:var(--text-muted)}
-#page-dashboard #ahd-editor [aria-pressed="true"] svg {color:var(--ok)}
-#page-dashboard :is(#ahd-editor,#ahd-adjust) svg {flex:none;width:20px;height:20px;pointer-events:none}
-#page-dashboard #ahd-editor .ahd-announce {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-@media(hover:hover){
-  #page-dashboard #ahd-editor button:enabled:hover {background:var(--surface2)}
-}
-@media(max-width:739px){
-  #page-dashboard #ahd-adjust:not([hidden]),#page-dashboard #ahd-editor:not([hidden]) {display:none!important}
-}
-@media(min-width:740px){
-  #page-dashboard #ahd-grid>.ahd-off {display:none!important}
-  #page-dashboard #ahd-grid[data-ahd-count="0"]::after {
-    content:"Alle Bereiche ausgeblendet";color:var(--text-muted);font-size:16px;grid-column:1/-1
-  }
-}
-</style>
 <style id="ahd-dashboard">
 #page-dashboard :is(#ahd-home,#ahd-detail,#ahd-nav,[data-ahd-part],#at-today,#ah-call)[hidden],#mehr-sheet [data-ahd-open][hidden],
-.cal-pick-mode #page-dashboard :is(#ahd-nav,#at-capacity),#page-dashboard.ahd-editing :is(#ahd-grid,#ahd-links,#at-today .at-tools){display:none!important}
+.cal-pick-mode #page-dashboard :is(#ahd-nav,#at-capacity),#page-dashboard.ahd-editing :is(#ahd-links,#at-today .at-tools){display:none!important}
 #page-dashboard :is(#ahd-home,#ahd-nav){font:400 16px/1.35 var(--at-font);letter-spacing:-.2px;color:var(--text)}
 #page-dashboard :is(#ahd-home,#ahd-detail){min-width:0;max-width:1400px;margin:auto}
 #page-dashboard #ahd-heading,#page-dashboard #ahd-nav {display:flex;align-items:center;gap:16px;margin-bottom:16px}
@@ -7054,6 +7005,256 @@ body.cal-pick-mode #page-dashboard .cal-pick-selected {outline:2px solid var(--a
 #modal-reifenlager .rl-review :is(input,select){width:100%;min-width:0;font-weight:500}
 #modal-reifenlager #rl-pruefhinweis{color:var(--accent-ink);font:600 15px/1.35 var(--at-font);margin:8px 0 0}
 #modal-reifenlager #rl-pruefhinweis:empty{display:none}
+</style>
+<style id="ahd-widget-styles">
+#page-dashboard #ahd-editor[hidden],#page-dashboard #ahd-editor:empty,
+#page-dashboard .ahd-tools,#page-dashboard #ahd-links [data-ahd-pin],
+#page-dashboard #ahd-adjust {display:none}
+#page-dashboard #ahd-grid>[data-ahd-widget][hidden],#page-dashboard #ahd-adjust.ahd-unavailable{display:none!important}
+#page-dashboard #ahd-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#page-dashboard .ahd-view{min-width:0}
+@media(max-width:739px){
+  #page-dashboard :is(#ahd-list,#ahd-approvals){display:none}
+  #page-dashboard #ahd-links .ahd-link{display:inline}
+}
+@media(min-width:701px) and (max-width:739px){
+  #page-dashboard #ahd-home #ahd-links{display:block!important;padding-bottom:96px}
+}
+@media(min-width:1181px) and (max-width:1299px){
+  #page-dashboard #ahd-home{padding:20px 26px}
+}
+@media(min-width:740px){
+  #page-dashboard #ahd-home{padding-bottom:96px}
+  body:has(#page-dashboard.ahd-editing) #aa-bubble{visibility:hidden}
+  #page-dashboard #ahd-grid>.ahd-off{display:none!important}
+  #page-dashboard #ahd-grid[data-ahd-count="0"]::after{
+    content:"Keine Kacheln ausgewählt";color:var(--text-muted);font-size:16px;grid-column:1/-1
+  }
+  #page-dashboard #ahd-grid{grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;container:ahd-grid / inline-size}
+  #page-dashboard #ahd-grid.ahd-packed{grid-auto-rows:4px;row-gap:0}
+  #page-dashboard #ahd-grid.ahd-packed>.ahd-panel{grid-row-end:span var(--ahd-rows,60)}
+  #page-dashboard #ahd-grid.ahd-packed[data-ahd-count="0"]::after{grid-row:span 8}
+  #page-dashboard #ahd-grid>.ahd-panel{
+    grid-column:span 6;position:relative;container:ahd-tile / inline-size;
+    background:var(--surface);border-radius:16px;border:1px solid var(--border);padding:16px;
+    box-shadow:0 2px 5px #132e4910
+  }
+  #page-dashboard #ahd-grid>.ahd-panel[data-ahd-size=small]{grid-column:span 4}
+  #page-dashboard #ahd-grid>.ahd-panel[data-ahd-size=full]{grid-column:1/-1}
+  #page-dashboard #ahd-grid #ahd-calls #ah-call{background:none;border:0;padding:0}
+  #page-dashboard #ahd-grid :is(.ahd-title,.ahd-view>h2,#ah-call .ahcl-heading){padding-right:32px;min-height:32px}
+  #page-dashboard #ahd-grid #ah-call .ahcl-heading{margin-top:-8px;margin-bottom:5px}
+  #page-dashboard #ahd-grid #ah-call .ahcl-heading strong{font-size:20px}
+  #page-dashboard #ahd-grid #ah-call .ahcl-heading button{margin-left:auto}
+  #page-dashboard #ahd-grid #ah-call .ahcl-heading button svg{flex:none}
+  #page-dashboard #ahd-adjust,#page-dashboard .ahd-tools button,#page-dashboard #ahd-editor button,#page-dashboard .ahd-handle{
+    display:inline-flex;align-items:center;justify-content:center;gap:7px;
+    height:44px;min-width:40px;padding:0 8px;flex:none;
+    background:none;color:var(--text);font:600 16px/1.25 var(--at-font);
+    border-radius:11px;border:1px solid transparent;cursor:pointer
+  }
+  #page-dashboard #ahd-heading #ahd-adjust,#page-dashboard #ahd-editor button{
+    background:var(--surface);border-color:var(--border);padding-inline:13px;white-space:nowrap
+  }
+  #page-dashboard.ahd-editing #ahd-heading #ahd-adjust{background:var(--accent);border-color:transparent;color:#192534}
+  #page-dashboard #ahd-editor:not([hidden]):not(:empty){display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+  #page-dashboard #ahd-editor button svg{color:var(--accent-ink)}
+  #page-dashboard .ahd-tools{display:flex;align-items:center;gap:2px;flex-wrap:wrap}
+  #page-dashboard:not(.ahd-editing) .ahd-tools{position:absolute;right:0;top:0}
+  #page-dashboard:not(.ahd-editing) .ahd-handle{padding-top:10px}
+  #page-dashboard:not(.ahd-editing) .ahd-tools :is(button,.ahd-sizes){display:none}
+  #page-dashboard .ahd-handle{
+    touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+    cursor:grab;color:var(--text-muted);width:44px
+  }
+  #page-dashboard .ahd-handle svg{pointer-events:none}
+  #page-dashboard.ahd-editing #ahd-grid>.ahd-panel{border-color:var(--border-light)}
+  #page-dashboard.ahd-editing .ahd-tools{
+    margin:-12px -12px 14px;padding:3px 5px 7px;
+    border-radius:12px 12px 0 0;border-bottom:1px solid var(--border);background:var(--surface)
+  }
+  #page-dashboard.ahd-editing .ahd-tools .ahd-sizes{display:flex;gap:2px;min-width:0;padding:3px;background:var(--surface2);border-radius:12px}
+  #page-dashboard.ahd-editing .ahd-tools [data-size]{height:38px;flex:1 1 auto;font-size:15px;padding-inline:10px;min-width:0}
+  #page-dashboard.ahd-editing .ahd-tools [aria-pressed=true]{background:var(--accent);color:#192534;border-radius:9px}
+  #page-dashboard .ahd-tools [data-move=up]{margin-left:auto}
+  #page-dashboard .ahd-tools [disabled]{opacity:.32;cursor:default}
+  #page-dashboard .ahd-tools [data-move=toggle]{color:var(--text-muted)}
+  #page-dashboard #ahd-grid>.ahd-panel.ahd-moving{
+    pointer-events:none;cursor:grabbing;z-index:4;opacity:.84;outline:2px solid var(--accent);
+    box-shadow:0 16px 38px #0a1f3838
+  }
+  #page-dashboard #ahd-grid>.ahd-panel.ahd-target{box-shadow:0 0 0 3px var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--surface))}
+  #page-dashboard #ahd-links[open] .ahd-areas{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:10px
+  }
+  #page-dashboard #ahd-links .ahd-link{
+    display:flex;align-items:center;min-width:0;padding:3px;
+    border-radius:14px;border:1px solid var(--border);background:var(--surface)
+  }
+  #page-dashboard #ahd-links .ahd-link button{
+    display:flex;align-items:center;margin:0;min-height:44px;padding:8px 10px;
+    font-weight:600;border:0;gap:7px;border-radius:10px;min-width:0
+  }
+  #page-dashboard #ahd-links [data-ahd-open]{flex:1}
+  #page-dashboard #ahd-links .ahd-link [data-ahd-pin]{color:var(--text-muted);font-size:15px}
+  #page-dashboard #ahd-links .ahd-link [aria-pressed=true]{color:var(--accent-ink);background:var(--accent-dim)}
+  #page-dashboard #ahd-links .ahd-link [aria-pressed=true] svg{fill:currentColor}
+  #page-dashboard.ahd-editing #ahd-grid .ahd-view :is(.ahd-title,h2,#ah-call .ahcl-heading){padding-right:0}
+  @container ahd-grid (max-width:740px){
+    #page-dashboard #ahd-grid>.ahd-panel[data-ahd-size=small]{grid-column:span 5}
+    #page-dashboard #ahd-grid>.ahd-panel{padding:12px}
+  }
+  @container ahd-tile (max-width:415px){
+    #page-dashboard.ahd-editing .ahd-tools .ahd-sizes{width:100%;order:2}
+    #page-dashboard.ahd-editing .ahd-tools [data-size]{padding:2px}
+    #page-dashboard.ahd-editing .ahd-tools{margin:-9px -9px 12px;padding:0 2px 5px}
+  }
+  @container ahd-tile (max-width:300px){
+    #page-dashboard .ahd-view h2 svg,#page-dashboard .ahd-days button svg{display:none}
+    #page-dashboard .ahd-view .ahd-days{gap:1px;grid-template-columns:repeat(5,minmax(0,1fr))}
+    #page-dashboard .ahd-days button{padding-inline:0}
+    #page-dashboard #ahd-grid .ahd-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px}
+    #page-dashboard #ahd-grid .ahd-time{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+    #page-dashboard #ahd-grid .ahd-time small{margin:0}
+    #page-dashboard #ahd-grid #ah-call .ahcl-heading button{margin-left:0}
+    #page-dashboard #ah-call .ahcl-memo{grid-template-columns:minmax(0,1fr) 44px}
+    #page-dashboard #ah-call .ahcl-open{grid-row:1;grid-column:1/-1;padding-inline:10px}
+    #page-dashboard #ah-call .ahcl-icon{grid-row:2}
+  }
+  @container ahd-tile (max-width:213px){
+    #page-dashboard .ahd-view>h2,#page-dashboard #ahd-grid #ah-call .ahcl-heading strong{font-size:17px}
+    #page-dashboard.ahd-editing .ahd-tools :is(.ahd-handle,[data-move]){min-width:36px;width:36px;padding:0 4px}
+    #page-dashboard #ahd-grid .ahd-title{padding-right:0}
+    #page-dashboard #ahd-grid .ahd-title h2{padding-right:32px;font-size:17px}
+  }
+  @media(hover:hover){
+    #page-dashboard :is(.ahd-handle,.ahd-tools button:enabled,#ahd-links .ahd-link button,#ahd-editor button):not([aria-pressed=true]):hover{
+      background:var(--surface2);color:var(--text)
+    }
+  }
+}
+
+#page-dashboard #ahd-calendar{max-width:1400px;margin:auto}
+#page-dashboard #ahd-cal-nav{display:flex;align-items:center;gap:16px;margin-bottom:16px}
+#page-dashboard #ahd-cal-nav button{padding:10px 14px;min-height:44px;font:600 16px var(--at-font);border:1px solid var(--border);background:var(--surface);border-radius:12px;color:var(--text);cursor:pointer}
+#page-dashboard #ahd-cal-nav h2{font:730 20px var(--at-font);margin:0;text-transform:none;letter-spacing:-.6px}
+.cal-pick-mode #page-dashboard #ahd-cal-nav,#page-dashboard #ahd-calendar[hidden],#page-dashboard #ahd-cal-nav[hidden],#page-dashboard #ahd-shade[hidden]{display:none}
+#page-dashboard.ahd-floating:not(.active){display:contents}
+#page-dashboard.ahd-floating:not(.active)>:not(#ahd-detail,#ahd-shade){display:none!important}
+body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
+.main>.content:has(#page-dashboard.ahd-floating),body:has(#ah-call-form.ahd-call-list[open]) .main>.content{overflow:hidden}
+#page-dashboard #ahd-shade{position:fixed;inset:0;background:#0a162c40;z-index:180;touch-action:none}
+#ah-call-form.ahd-call-list::backdrop{background:#0a162c40}
+#page-dashboard #ahd-detail.ahd-sheet:not([hidden]),#ah-call-form.ahd-call-list[open]{
+  display:flex;flex-direction:column;position:fixed;inset:14px 14px auto auto;
+  margin:0;max-width:none;width:min(660px,70vw);min-width:0;height:calc(100vh - 28px);height:calc(100dvh - 28px);max-height:none;
+  padding:0;border:1px solid var(--border);border-radius:20px;overflow:hidden;
+  color:var(--text);background:var(--bg);box-shadow:0 12px 48px #08192d40;overscroll-behavior:contain;
+}
+#page-dashboard #ahd-detail.ahd-sheet{z-index:181;container:ahd-sheet / inline-size}
+#page-dashboard #ahd-detail.ahd-sheet>[data-ahd-part],#ah-call-form.ahd-call-list .ahcl-list{
+  padding:16px;overflow-y:auto;min-height:0;flex:1 1 auto;overscroll-behavior:contain;scroll-padding-block:12px
+}
+#ah-call-form.ahd-call-list[open]{background:var(--surface)}
+#ah-call-form.ahd-call-list[open]>.ahcl-link{margin:8px 16px 16px;background:var(--accent);color:#192534;border-radius:13px;min-height:48px;flex:none}
+#page-dashboard #ahd-detail.ahd-sheet #ahd-nav,#ah-call-form.ahd-call-list[open] .ahcl-heading{
+  display:flex;gap:6px;align-items:center;justify-content:flex-start;flex-wrap:nowrap;margin:0;
+  background:var(--surface);padding:12px 14px;border-bottom:1px solid var(--border);flex:none;
+  touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab
+}
+#page-dashboard #ahd-detail.ahd-sheet #ahd-detail-title,#ah-call-form.ahd-call-list[open] .ahcl-heading strong{
+  font:720 21px/1.2 var(--at-font);letter-spacing:-.55px;flex:1;min-width:0;overflow-wrap:anywhere
+}
+#page-dashboard #ahd-detail.ahd-sheet #ahd-nav button,#ah-call-form.ahd-call-list[open] .ahcl-heading button{
+  display:flex;align-items:center;justify-content:center;gap:5px;min-width:44px;min-height:44px;width:auto;
+  flex:none;border:1px solid transparent;border-radius:12px;margin:0;
+  background:transparent;color:var(--text-muted);padding:8px;cursor:pointer;font:600 15px/1.3 var(--at-font)
+}
+#page-dashboard #ahd-detail.ahd-sheet #ahd-nav :is(#ahd-back,button:hover),#ah-call-form.ahd-call-list[open] .ahcl-heading :is([data-ahcl-close],button:hover){background:var(--surface2);color:var(--text)}
+#page-dashboard #ahd-detail.ahd-sheet #ahd-nav [data-ahd-pin][aria-pressed=true],#ah-call-form.ahd-call-list[open] .ahcl-heading [data-ahd-pin][aria-pressed=true]{color:var(--accent-ink);background:var(--accent-dim)}
+#page-dashboard #ahd-nav [aria-pressed=true] svg,#ah-call-form.ahd-call-list .ahcl-heading [aria-pressed=true] svg{fill:currentColor}
+@media(min-width:740px){
+  #page-dashboard #ahd-detail.ahd-sheet[data-side=left]:not([hidden]),#ah-call-form.ahd-call-list[data-side=left][open]{left:14px;right:auto}
+  #page-dashboard #ahd-detail.ahd-sheet #ahd-nav::before,#ah-call-form.ahd-call-list .ahcl-heading::before{
+    content:"";width:14px;height:21px;background:radial-gradient(circle,currentColor 1.6px,transparent 1.8px) 0 0/7px 7px;color:var(--text-muted);opacity:.7
+  }
+}
+@media(max-width:739px){
+  #page-dashboard #ahd-detail.ahd-sheet:not([hidden]),#ah-call-form.ahd-call-list[open]{
+    inset:auto 0 0;width:100%;border:0;border-radius:22px 22px 0 0;
+    height:auto;max-height:90vh;max-height:90dvh;padding-bottom:env(safe-area-inset-bottom)
+  }
+  #page-dashboard #ahd-detail.ahd-sheet #ahd-nav :is(#ahd-side,[data-ahd-pin]),#ah-call-form.ahd-call-list[open] .ahcl-heading :is(.ahd-swap,[data-ahd-pin]){display:none}
+  #page-dashboard #ahd-detail.ahd-sheet #ahd-nav,#ah-call-form.ahd-call-list[open] .ahcl-heading{padding:18px 14px 10px;position:relative}
+  #page-dashboard #ahd-detail.ahd-sheet #ahd-nav::before,#ah-call-form.ahd-call-list .ahcl-heading::before{
+    content:"";position:absolute;left:calc(50% - 21px);top:8px;width:42px;height:4px;background:var(--border);border-radius:4px
+  }
+  #page-dashboard #ahd-detail.ahd-sheet>[data-ahd-part],#ah-call-form.ahd-call-list .ahcl-list{padding:12px 12px 20px}
+}
+@media(prefers-reduced-motion:no-preference){
+  @keyframes ahdSlideIn{from{opacity:.25;translate:var(--ahd-x,26px) var(--ahd-y,0)}to{opacity:1;translate:0 0}}
+  #page-dashboard #ahd-detail.ahd-sheet:not([hidden]),#ah-call-form.ahd-call-list[open]{animation:ahdSlideIn .18s ease-out}
+  #page-dashboard #ahd-detail.ahd-sheet[data-side=left],#ah-call-form.ahd-call-list[data-side=left]{--ahd-x:-26px}
+  @media(max-width:739px){
+    #page-dashboard #ahd-detail.ahd-sheet:not([hidden]),#ah-call-form.ahd-call-list[open]{--ahd-x:0;--ahd-y:55px}
+  }
+}
+
+/* Im Seitenfenster zählt die verfügbare Breite im Fenster, auch am PC. */
+#page-dashboard #ahd-detail.ahd-sheet > [data-ahd-part] {min-width:0;overflow-wrap:anywhere;font:400 16px/1.4 var(--at-font);color:var(--text)}
+#page-dashboard #ahd-detail.ahd-sheet :is(.wl-title,.dash-ot-header-title) {display:none}
+#page-dashboard #ahd-detail.ahd-sheet .wl-filters {width:100%}
+#page-dashboard #ahd-detail.ahd-sheet .wl-filter {flex:1;min-width:0;padding:8px 4px}
+#page-dashboard #ahd-detail.ahd-sheet :is(.dash-ot-header-sub,.dash-ot-kz,.dash-ot-typbadge,.dash-ot-beschr,.dash-ot-since,.dash-ot-btn) {font-size:15px}
+#page-dashboard #ahd-detail.ahd-sheet .dash-ot-row {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px}
+#page-dashboard #ahd-detail.ahd-sheet .dash-ot-typbadge {justify-self:start}
+#page-dashboard #ahd-detail.ahd-sheet .dash-ot-info {grid-area:2/1}
+#page-dashboard #ahd-detail.ahd-sheet .dash-ot-meta {grid-area:1/2/3/3}
+#page-dashboard #ahd-detail.ahd-sheet :is(.dash-ot-name,.dash-ot-beschr) {white-space:normal}
+#page-dashboard #ahd-detail.ahd-sheet :is(#aha-inbox,#ah-profit),
+#page-dashboard #ahd-detail.ahd-sheet :is(#aha-inbox,#ah-profit) :is(button,small,b,summary) {font-size:15px}
+#page-dashboard #ahd-detail.ahd-sheet :is(#aha-inbox,#ah-profit) button {flex-wrap:wrap}
+#page-dashboard #ahd-detail.ahd-sheet #dash-abnahme-section>div:first-child {color:var(--accent-ink)!important}
+#page-dashboard #ahd-detail.ahd-sheet .dash-dringend-row>div {flex-basis:170px!important}
+#page-dashboard #ahd-detail.ahd-sheet .btn-dash-freigeben {min-height:44px;background:var(--soft)!important;color:var(--ok)!important}
+#page-dashboard #ahd-detail.ahd-sheet :is(#dash-abnahme-section,#dash-heute-wrap,#dash-mahnwesen-wrap) :is([style*="font-size:1"],[style*="font-size:9px"],span),
+#page-dashboard #ahd-detail.ahd-sheet #ah-review button {font-size:15px!important;line-height:1.4;letter-spacing:normal!important}
+#page-dashboard #ahd-detail.ahd-sheet #ah-money :is(button,small,.ahm-count,.ahm-unit,.ahm-label,.ahm-note,.ahm-list header) {font-size:15px}
+#page-dashboard #ahd-detail.ahd-sheet #ah-money :is(.ahm-heading,.ahm-list header) {flex-wrap:wrap;gap:4px 10px}
+#page-dashboard #ahd-detail.ahd-sheet #ah-money .ahm-heading button {padding-inline:0}
+#page-dashboard #ahd-detail.ahd-sheet #ah-money .ahm-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+#page-dashboard #ahd-detail.ahd-sheet .ahm-tile strong {font-size:17px}
+#page-dashboard #ahd-detail.ahd-sheet .ahm-row {grid-template-columns:minmax(0,1fr) minmax(0,max-content);gap:7px}
+#page-dashboard #ahd-detail.ahd-sheet .ahm-row>.btn {grid-column:1/-1;justify-content:center}
+#page-dashboard #ahd-detail.ahd-sheet #dash-mahnwesen-wrap>div:last-child {display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))}
+#page-dashboard #ahd-detail.ahd-sheet #dash-mahnwesen-wrap [onclick]>div:first-child {white-space:normal!important}
+#page-dashboard #ahd-detail.ahd-sheet #dash-mahnwesen-wrap [onclick]>div:nth-child(2) {color:var(--text)!important}
+#page-dashboard #ahd-detail.ahd-sheet .day-assignment>div:last-child>div {grid-template-columns:78px minmax(0,1fr) 115px!important}
+#page-dashboard #ahd-detail.ahd-sheet .day-assignment>div:last-child>div>div:first-child {min-width:0;justify-content:flex-start!important}
+#page-dashboard #ahd-detail.ahd-sheet #dash-heute-wrap .day-assignment>div:first-of-type>div>div:first-child {font:650 17px/1.4 var(--at-font)!important;letter-spacing:normal!important}
+#page-dashboard #ahd-detail.ahd-sheet .day-assignment span:has(>svg) {display:inline-flex;gap:4px;align-items:center}
+#page-dashboard #ahd-detail.ahd-sheet .day-assignment [style*="color:#e74c3c"] {color:var(--danger)!important}
+#page-dashboard #ahd-detail.ahd-sheet .day-assignment button {min-height:44px}
+@container ahd-sheet (max-width:480px) {
+  #page-dashboard #ahd-detail.ahd-sheet .day-assignment>div:last-child>div:first-child {display:none!important}
+  #page-dashboard #ahd-detail.ahd-sheet .day-assignment>div:last-child>div:not(:first-child) {grid-template-columns:78px minmax(0,1fr)!important}
+  #page-dashboard #ahd-detail.ahd-sheet .day-assignment>div:last-child>div:not(:first-child)>div:last-child {grid-column:1/-1;flex-flow:row wrap!important;align-items:center!important;padding:4px 10px 10px!important}
+}
+@container ahd-sheet (max-width:425px) {
+  #page-dashboard #ahd-detail.ahd-sheet #dash-mahnwesen-wrap>div:last-child {grid-template-columns:1fr}
+  #page-dashboard #ahd-detail.ahd-sheet #dash-mahnwesen-wrap [onclick] {display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+  #page-dashboard #ahd-detail.ahd-sheet #dash-mahnwesen-wrap [onclick]>div:first-child {flex:1}
+  #page-dashboard #ahd-detail.ahd-sheet #dash-mahnwesen-wrap [onclick]>div:last-child {flex-basis:100%}
+  #page-dashboard #ahd-detail.ahd-sheet .ahm-row {grid-template-columns:1fr}
+  #page-dashboard #ahd-detail.ahd-sheet .ahm-value {text-align:left}
+  #page-dashboard #ahd-detail.ahd-sheet .dash-ot-meta {grid-area:3/1/4/3;flex-direction:row;justify-content:space-between;align-items:center}
+  #page-dashboard #ahd-detail.ahd-sheet .dash-ot-info {grid-column:1/-1}
+}
+@container ahd-sheet (max-width:375px) {
+  #page-dashboard #ahd-detail.ahd-sheet #ah-money .ahm-grid {grid-template-columns:1fr}
+  #page-dashboard #ahd-detail.ahd-sheet #ah-money .ahm-tile {display:grid;grid-template-columns:1fr auto;align-items:center}
+  #page-dashboard #ahd-detail.ahd-sheet #ah-money .ahm-label {grid-column:1/-1}
+}
 </style>
 </head>
 <body>
@@ -7204,6 +7405,7 @@ body.cal-pick-mode #page-dashboard .cal-pick-selected {outline:2px solid var(--a
           <button type="button" id="ahd-adjust">Anpassen</button>
         </div>
         <div id="ahd-editor" hidden></div>
+        <div id="ahd-status" role="status"></div>
         <div id="ahd-greeting"></div>
         <div id="ahd-grid">
           <section class="ahd-panel" id="ahd-orders" data-ahd-widget="orders" data-title="Aufträge heute" data-default="1"></section>
@@ -7215,18 +7417,22 @@ body.cal-pick-mode #page-dashboard .cal-pick-selected {outline:2px solid var(--a
           <section class="ahd-panel" id="ahd-waiting" data-ahd-widget="waiting" data-title="Warten auf Termin" data-default="0"></section>
           <section class="ahd-panel" id="ahd-cash" data-ahd-widget="cash" data-title="Finanzen" data-default="0"></section>
           <section class="ahd-panel" id="ahd-bday" data-ahd-widget="bday" data-title="Geburtstage" data-default="0"></section>
+          <section class="ahd-panel" id="ahd-list" data-ahd-widget="list" data-title="Tagesliste" data-default="0"></section>
+          <section class="ahd-panel" id="ahd-approvals" data-ahd-widget="approvals" data-title="Freigaben" data-default="0"></section>
         </div>
         <details id="ahd-links"><summary>Weitere Bereiche</summary>
+          <div class="ahd-areas">
           <button type="button" data-ahd-open="work">Werkstatt jetzt</button>
           <button type="button" data-ahd-open="calls">Rückrufe</button>
           <button type="button" data-ahd-open="cash">Finanzen</button>
           <button type="button" data-ahd-open="waiting">Warten auf Termin</button>
           <button type="button" data-ahd-open="list">Tagesliste</button>
           <button type="button" data-ahd-open="approvals">Freigaben</button>
+          </div>
         </details>
       </div>
-      <div id="ahd-detail" hidden>
-        <div id="ahd-nav"><button type="button" id="ahd-back">‹ Heute</button><h2 id="ahd-detail-title"></h2></div>
+      <div id="ahd-calendar" hidden>
+        <div id="ahd-cal-nav"><button type="button" id="ahd-cal-back">‹ Heute</button><h2>Kalender</h2></div>
         <div class="at-week" data-ahd-part="calendar" hidden>
           <div id="at-capacity"></div>
           <!-- TERMINKALENDER -->
@@ -7249,6 +7455,14 @@ body.cal-pick-mode #page-dashboard .cal-pick-selected {outline:2px solid var(--a
             </div>
             <div class="cal-grid" id="cal-grid"></div>
           </div>
+        </div>
+      </div>
+      <div id="ahd-shade" hidden aria-hidden="true"></div>
+      <div id="ahd-detail" class="ahd-sheet" hidden role="dialog" aria-modal="true" aria-labelledby="ahd-detail-title">
+        <div id="ahd-nav">
+          <h2 id="ahd-detail-title"></h2>
+          <button type="button" id="ahd-side"></button>
+          <button type="button" id="ahd-back" aria-label="Schliessen" title="Schliessen"></button>
         </div>
         <div data-ahd-part="work" hidden>
           <section id="dash-werkstatt-wrap" class="wl-wrap" aria-label="Werkstatt jetzt"></section>
@@ -11617,6 +11831,7 @@ function setMobileTableLabels() {
 
 function showPage(key){
   if (key==='verkauf' && !ahSales.allowed()) return;
+  ahDrawer.close(false);
   if (key!=='verkauf') ahSales.leave();
   // Mechaniker-Vollbild schliessen falls offen
   const fs = document.getElementById('mech-fullscreen');
@@ -15981,6 +16196,7 @@ const ahCalls=(()=>{
   }
   function present(title){
     const d=dialog();
+    ahDrawer.calls(d,!!d.querySelector('.ahcl-list'));
     d.setAttribute('aria-label',title);
     d.querySelector('[data-ahcl-close]').onclick=()=>{if(!writing)d.close();};
     d.oncancel=e=>{if(writing)e.preventDefault();};
@@ -19259,17 +19475,17 @@ const ahToday=(()=>{
     return `<div class="at-next-label">${icon('clock',17)} ${live?'In Arbeit':mechIstPausiert(a)?'Pausiert':'Als Nächstes'}</div>
       ${slot?`<div class="at-next-time">${esc(slot)}</div>`:''}`;
   }
-  const host=el('at-today'),page=el('page-dashboard'),homeBox=el('ahd-home'),details=el('ahd-detail');
+  const host=el('at-today'),page=el('page-dashboard'),homeBox=el('ahd-home'),calendarBox=el('ahd-calendar');
   const views={calendar:'Kalender',work:'Werkstatt jetzt',approvals:'Freigaben',list:'Tagesliste',cash:'Finanzen',waiting:'Warten auf Termin'};
   const more=[...document.querySelectorAll('#mehr-sheet [data-ahd-open]')];
   let expanded=false;
   function showView(key){
+    ahDrawer.close(false);
     page.dataset.ahdView=key;
     homeBox.hidden=key!=='home';
-    details.hidden=!homeBox.hidden;
-    for(const part of details.querySelectorAll('[data-ahd-part]'))part.hidden=part.dataset.ahdPart!==key;
-    el('ahd-detail-title').textContent=views[key]||'';
-    el('ahd-nav').hidden=!admin();
+    calendarBox.hidden=!homeBox.hidden;
+    calendarBox.querySelector('[data-ahd-part=calendar]').hidden=calendarBox.hidden;
+    el('ahd-cal-nav').hidden=!admin();
     if(key!=='home')el('ahd-links').open=false;
   }
   function home(){
@@ -19281,7 +19497,8 @@ const ahToday=(()=>{
   function reset(){
     ahWidgets.close();
     expanded=false;
-    for(const id of ['at-capacity','at-shift','at-today','ahd-orders','ahd-work','ahd-week','ahd-waiting','ahd-cash','ahd-bday','ahd-greeting'])el(id).replaceChildren();
+    for(const id of ['at-capacity','at-shift','at-today','ahd-orders','ahd-work','ahd-week','ahd-waiting','ahd-cash','ahd-bday','ahd-list','ahd-approvals','ahd-greeting'])
+      (el(id).querySelector(':scope > .ahd-view')||el(id)).replaceChildren();
     host.hidden=true;
     el('at-search').hidden=true;
     for(const b of more)b.hidden=true;
@@ -19292,24 +19509,29 @@ const ahToday=(()=>{
     if(key!=='calendar'&&!admin())return;
     if(key==='calls')return ahCalls.openList();
     if(!Object.hasOwn(views,key))return;
-    if(!page.classList.contains('active'))showPage('dashboard');
     ahWidgets.close();
-    showView(key);
+    if(key!=='calendar'){
+      if(!page.classList.contains('active'))renderDashboard();
+      ahDrawer.open(key,views[key]);
+    }else{
+      if(!page.classList.contains('active'))showPage('dashboard');
+      showView(key);
+    }
     if(key==='list'){
       const assignments=el('dash-heute-wrap').querySelector('details');
       if(assignments)assignments.open=true;
     }
-    const cal=key==='calendar';
-    nav.querySelectorAll('.mobile-bottombar-item').forEach(b=>b.classList.toggle('active',b.id===(cal?'at-nav-calendar':'btn-mehr')));
-    document.querySelector('.nav-item[data-page="dashboard"]').classList.toggle('active',!cal);
-    el('at-side-calendar').classList.toggle('active',cal);
+    if(key!=='calendar')return;
+    nav.querySelectorAll('.mobile-bottombar-item').forEach(b=>b.classList.toggle('active',b.id==='at-nav-calendar'));
+    document.querySelector('.nav-item[data-page="dashboard"]').classList.remove('active');
+    el('at-side-calendar').classList.add('active');
     document.querySelector('.main > .content')?.scrollTo(0,0);
     window.scrollTo(0,0);
   }
   function calendar(){openView('calendar');}
   el('at-nav-calendar').onclick=calendar;
   el('at-side-calendar').onclick=calendar;
-  el('ahd-back').onclick=()=>showPage('dashboard');
+  el('ahd-cal-back').onclick=()=>showPage('dashboard');
   for(const b of more)b.onclick=()=>{mehrMenuClose();openView(b.dataset.ahdOpen);};
   el('at-capacity').onclick=e=>{if(e.target.closest('[data-at-shop]'))openView('work');};
   function slot(a,day){
@@ -19325,7 +19547,7 @@ const ahToday=(()=>{
       <span class="ahd-car"><strong>${esc(title(f))}</strong><small>${esc(info)}</small></span>${icon('next',18)}</button>`;
   }
   function paint(id,html){
-    const node=el(id);
+    const node=el(id).querySelector(':scope > .ahd-view')||el(id);
     if(node.innerHTML===html)return;
     const focused=node.contains(document.activeElement)?document.activeElement:null;
     const idx=focused?[...node.querySelectorAll('button')].indexOf(focused):-1;
@@ -19373,13 +19595,17 @@ const ahToday=(()=>{
     paint('ahd-waiting',headline('clock','Warten auf Termin')+link('waiting',count(waiting.length-quotes,'Auftrag','Aufträge')+' und '+count(quotes,'Offerte','Offerten')));
     const late=ahFinanceData(db).late.rows.length;
     paint('ahd-cash',headline('work','Finanzen')+link('cash',late?count(late,'überfällige Rechnung','überfällige Rechnungen'):'Keine überfälligen Rechnungen'));
+    const assignments=db.auftraege.filter(a=>!a.geloescht&&a.datum===day&&!['fakturiert','offerte','storniert'].includes(a.status)).length;
+    const approvals=db.auftraege.filter(a=>!a.geloescht&&a.status==='fertig').length;
+    paint('ahd-list',headline('work','Tagesliste')+link('list',count(assignments,'Auftrag','Aufträge')+' heute · Zuteilung'));
+    paint('ahd-approvals',headline('check','Freigaben')+link('approvals',count(approvals,'Auftrag','Aufträge')+' zur Abnahme'));
     paint('ahd-bday',headline('cal','Geburtstage')+(birthday||'<p class="ahd-blank">Heute hat niemand Geburtstag.</p>'));
     el('ahd-bday').classList.toggle('ahd-celebrate',!!birthday);
     ahWidgets.apply();
   }
   homeBox.onclick=e=>{
     const b=e.target.closest('button');if(!b||!admin())return;
-    if(b.dataset.ahdOpen){el('ahd-links').open=false;return openView(b.dataset.ahdOpen);}
+    if(b.dataset.ahdOpen)return openView(b.dataset.ahdOpen);
     if(b.hasAttribute('data-at-shop'))return openView('work');
     if(b.hasAttribute('data-at-birthday'))return showPage('mitarbeiter');
     if(b.dataset.atDay)return openTagAnsicht(b.dataset.atDay);
@@ -19505,156 +19731,387 @@ function ahRenderMoney(){
   };
 }
 
+// Gespeichert werden nur Kachelschlüssel und Grössen für diese Garage und Anmeldung.
+function ahdPreferences(saved,keys,hidden){
+  const valid=Array.isArray(saved?.order)&&Array.isArray(saved?.off);
+  const known=valid?saved.order.filter(k=>keys.includes(k)):[];
+  const order=[...new Set([...known,...keys])];
+  const off=new Set(order.filter(k=>known.includes(k)?saved.off.includes(k):hidden.includes(k)));
+  const sizes=Object.fromEntries(keys.map(k=>{
+    const value=valid&&saved.sizes?.[k];
+    return [k,['small','medium','full'].includes(value)?value:'medium'];
+  }));
+  return {order,off,sizes};
+}
+function ahdReorder(order,visible,from,to){
+  if(!visible.includes(from)||!visible.includes(to)||from===to)return order;
+  const next=visible.slice();
+  next.splice(visible.indexOf(from),1);
+  next.splice(visible.indexOf(to),0,from);
+  let i=0;
+  return order.map(k=>visible.includes(k)?next[i++]:k);
+}
+function ahdIcon(key){
+  const paths={
+    prefs:'M3 6h5m4 0h9M3 18h11m4 0h3M8 4h4v4H8zm6 12h4v4h-4z',
+    check:'m5 12 5 5 9-10',up:'m6 15 6-6 6 6',down:'m6 9 6 6 6-6',
+    plus:'M5 12h14M12 5v14',hide:'M5 12h14M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0',
+    pin:'m15 3 6 6m-7-5L8 9H4l11 11v-4l5-6M9.5 14.5 3 21',
+    side:'M3 12h18m-5-5 5 5-5 5M8 7l-5 5 5 5',close:'M6 6l12 12M6 18 18 6'
+  };
+  const shape=key==='grab'?'<g fill="currentColor" stroke="none">'+[5,12,19].map(y=>'<circle cx="9" cy="'+y+'" r="1.8"/><circle cx="15" cy="'+y+'" r="1.8"/>').join('')+'</g>':'<path d="'+paths[key]+'"/>';
+  return '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">'+shape+'</svg>';
+}
 const ahWidgets=(function setup(){
   const page=el('page-dashboard'),grid=el('ahd-grid'),editor=el('ahd-editor'),adjust=el('ahd-adjust');
   const wide=matchMedia('(min-width:740px)');
-  const paths={
-    prefs:'M3 6h5m4 0h9M3 18h11m4 0h3M8 4h4v4H8zm6 12h4v4h-4z',check:'m5 12 5 5 9-10',
-    up:'m6 15 6-6 6 6',down:'m6 9 6 6 6-6',
-    yes:'M3 3h18v18H3Zm4 9 3 3 7-7',no:'M3 3h18v18H3Z'
-  };
-  function icon(key){
-    const svg=key==='grab'?'<g fill="currentColor" stroke="none">'+[6,12,18].map(y=>'<circle cx="9" cy="'+y+'" r="1.8"/><circle cx="15" cy="'+y+'" r="1.8"/>').join('')+'</g>':'<path d="'+paths[key]+'"/>';
-    return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">'+svg+'</svg>';
-  }
-  // Store widget keys only. Never use another login or garage's preferences as fallback.
+  const nodes=new Map(Array.from(grid.querySelectorAll('[data-ahd-widget]'),n=>[n.dataset.ahdWidget,n]));
+  const defaults=[...nodes.keys()],hidden=defaults.filter(k=>nodes.get(k).dataset.default==='0');
+  const title=k=>nodes.get(k).dataset.title;
+  const sizeNames={small:'Klein',medium:'Mittel',full:'Voll'};
   function account(){
     const user=window.CURRENT_USER?.id,garage=window.CURRENT_PROFILE?.garage_id;
     return user&&garage?'autohelfer:dashboard:v1:'+encodeURIComponent(garage)+':'+encodeURIComponent(user):'';
   }
-  const key=node=>node.dataset.ahdWidget;
-  const defaults=Array.from(grid.children).filter(n=>n.hasAttribute('data-ahd-widget')).map(key);
-  let scope=null,order=[],off=new Set(),editing=false,signature='',drag=null,warned=false;
-  function read(nodes){
+  let scope=null,order=[],off=new Set(),sizes={},editing=false,drag=null,warned=false;
+  function read(){
     let saved;
     try{if(scope)saved=JSON.parse(localStorage.getItem(scope));}catch{}
-    const valid=Array.isArray(saved?.order)&&Array.isArray(saved?.off);
-    const known=valid?saved.order.filter(k=>nodes.has(k)):[];
-    order=[...new Set([...known,...defaults,...nodes.keys()])].filter(k=>nodes.has(k));
-    off=new Set(order.filter(k=>known.includes(k)?saved.off.includes(k):nodes.get(k).dataset.default==='0'));
+    ({order,off,sizes}=ahdPreferences(saved,defaults,hidden));
   }
   function save(){
-    if(!scope)return;
-    try{localStorage.setItem(scope,JSON.stringify({order,off:[...off]}));}
+    if(!scope||scope!==account())return;
+    try{localStorage.setItem(scope,JSON.stringify({order,off:[...off],sizes}));}
     catch{
       if(!warned)showToast('Die Anordnung gilt nur bis zum Neuladen.','info');
       warned=true;
     }
   }
-  function stopDrag(){
-    if(!drag)return;
-    const id=drag.id;drag=null;
-    editor.querySelectorAll('.ahd-moving,.ahd-target').forEach(n=>n.classList.remove('ahd-moving','ahd-target'));
-    if(editor.hasPointerCapture?.(id))editor.releasePointerCapture(id);
+  const visible=()=>order.filter(k=>!nodes.get(k).hidden&&!off.has(k));
+  function pinState(btn,k){
+    const on=!off.has(k),action=on?'Lösen':'Anheften';
+    const label=title(k)+(on?' vom Dashboard lösen':' anheften');
+    btn.setAttribute('aria-pressed',String(on));
+    btn.setAttribute('aria-label',label);btn.title=label;
+    const text=btn.querySelector('span');
+    if(text)text.textContent=action;
   }
-  function draw(nodes,allowed){
-    const next=JSON.stringify(allowed.map(k=>[k,nodes.get(k).dataset.title,off.has(k)]));
-    if(next===signature)return;
-    stopDrag();
-    const was=document.activeElement;
-    const focused=editor.contains(was)?was.closest('[data-item]')?.dataset.item:null;
-    signature=next;
-    editor.innerHTML=allowed.map((k,i)=>{
-      const label=esc(nodes.get(k).dataset.title||k),on=!off.has(k);
-      return '<div class="ahd-item" data-item="'+esc(k)+'">'+
-        '<span class="ahd-handle" aria-hidden="true">'+icon('grab')+'</span>'+
-        '<button type="button" data-move="toggle" aria-pressed="'+on+'">'+icon(on?'yes':'no')+label+'</button>'+
-        '<button type="button" data-move="up" aria-label="'+label+' nach vorne"'+(i===0?' disabled':'')+'>'+icon('up')+'</button>'+
-        '<button type="button" data-move="down" aria-label="'+label+' nach hinten"'+(i===allowed.length-1?' disabled':'')+'>'+icon('down')+'</button></div>';
-    }).join('')+'<span class="ahd-announce" role="status"></span>';
-    if(focused){
-      const item=Array.from(editor.children).find(n=>n.dataset.item===focused);
-      const target=Array.from(item?.querySelectorAll('button:enabled')||[]).find(b=>b.dataset.move===was.dataset.move);
-      (target||item?.querySelector('button')||adjust).focus({preventScroll:true});
+  function pinButton(k){
+    const btn=document.createElement('button');
+    btn.type='button';btn.dataset.ahdPin=k;
+    btn.innerHTML=ahdIcon('pin')+'<span></span>';
+    btn.onclick=()=>toggle(k);
+    pinState(btn,k);
+    return btn;
+  }
+  for(const btn of el('ahd-links').querySelectorAll('[data-ahd-open]')){
+    const row=document.createElement('div');
+    row.className='ahd-link';
+    btn.replaceWith(row);
+    row.append(btn,pinButton(btn.dataset.ahdOpen));
+  }
+  for(const [k,node] of nodes){
+    const label=esc(title(k));
+    const view=document.createElement('div');
+    view.className='ahd-view';view.append(...node.childNodes);
+    const tools=document.createElement('div');
+    tools.className='ahd-tools';
+    tools.innerHTML='<span class="ahd-handle" aria-hidden="true" title="'+label+' verschieben">'+ahdIcon('grab')+'</span>'+
+      '<div class="ahd-sizes" role="group" aria-label="Breite von '+label+'">'+
+      Object.entries(sizeNames).map(([size,text])=>'<button type="button" data-size="'+size+'" aria-label="'+label+' – '+(size==='full'?'Volle Breite':text)+'">'+text+'</button>').join('')+'</div>'+
+      ['up','down','toggle'].map((key,i)=>{
+        const name=label+' '+['nach vorne','nach hinten','ausblenden'][i];
+        return '<button type="button" data-move="'+key+'" title="'+name+'" aria-label="'+name+'">'+ahdIcon(i===2?'hide':key)+'</button>';
+      }).join('');
+    node.append(tools,view);
+  }
+  adjust.setAttribute('aria-controls','ahd-grid ahd-editor');
+  // Unterschiedlich hohe Kacheln rücken auf, ohne die Reihenfolge im Raster zu ändern.
+  let queuePack=()=>{};
+  if(typeof ResizeObserver==='function'){
+    let frame=0;
+    function pack(){
+      frame=0;
+      if(!wide.matches)return;
+      const rows=Array.from(nodes.values(),node=>[node,Math.ceil((node.getBoundingClientRect().height+16)/4)]);
+      for(const [node,count] of rows){
+        if(count>4&&node.style.getPropertyValue('--ahd-rows')!==String(count))
+          node.style.setProperty('--ahd-rows',String(count));
+      }
+      grid.classList.add('ahd-packed');
     }
+    // Messung und Schreiben in einem eigenen Frame, auch bei wechselnder Scrollleiste.
+    queuePack=()=>{
+      if(wide.matches&&!frame)frame=requestAnimationFrame(pack);
+    };
+    const observer=new ResizeObserver(queuePack);
+    for(const node of nodes.values())observer.observe(node);
   }
   function apply(){
-    const nodes=new Map(Array.from(grid.children).filter(n=>n.hasAttribute('data-ahd-widget')).map(n=>[key(n),n]));
     const identity=account();
     if(scope!==identity){
-      scope=identity;editing=false;warned=false;read(nodes);
+      stopDrag();scope=identity;editing=false;warned=false;read();
     }
-    const allowed=order.filter(k=>nodes.has(k)&&!nodes.get(k).hidden);
-    const available=wide.matches&&allowed.length>0;
-    if(!available)editing=false;
-    // The phone has its own fixed order. Move existing nodes to retain their listeners.
-    const keys=wide.matches?order:defaults;
-    const current=[...nodes.keys()];
-    if(keys.some((k,i)=>k!==current[i]))for(const k of keys)if(nodes.has(k))grid.append(nodes.get(k));
-    for(const [k,node] of nodes)node.classList.toggle('ahd-off',wide.matches&&off.has(k));
-    grid.dataset.ahdCount=String(allowed.filter(k=>!wide.matches||!off.has(k)).length);
+    const wideScreen=wide.matches;
+    const available=wideScreen&&order.some(k=>!nodes.get(k).hidden);
+    if(!available){editing=false;stopDrag();}
+    const keys=wideScreen?order:defaults;
+    const shown=visible();
+    // Nur verschobene Elemente neu einordnen, damit Fokus und Eingaben erhalten bleiben.
+    keys.forEach((k,i)=>{
+      const node=nodes.get(k);
+      if(grid.children[i]!==node)grid.insertBefore(node,grid.children[i]||null);
+      node.classList.toggle('ahd-off',wideScreen&&off.has(k));
+      node.dataset.ahdSize=sizes[k];
+      node.querySelector('.ahd-view').inert=editing;
+      if(editing){
+        for(const btn of node.querySelectorAll('[data-size]'))btn.setAttribute('aria-pressed',String(btn.dataset.size===sizes[k]));
+        node.querySelector('[data-move=up]').disabled=k===shown[0];
+        node.querySelector('[data-move=down]').disabled=k===shown.at(-1);
+      }
+    });
+    grid.dataset.ahdCount=String(shown.length);
     page.classList.toggle('ahd-editing',editing);
     adjust.classList.toggle('ahd-unavailable',!available);
     if(adjust.getAttribute('aria-expanded')!==String(editing)){
       adjust.setAttribute('aria-expanded',String(editing));
-      adjust.innerHTML=editing?icon('check')+'Fertig':icon('prefs')+'Anpassen';
+      adjust.innerHTML=editing?ahdIcon('check')+'Fertig':ahdIcon('prefs')+'Anpassen';
     }
     editor.hidden=!editing;
-    if(editing)draw(nodes,allowed);
-    else if(signature){stopDrag();signature='';editor.replaceChildren();}
+    const add=editing?order.filter(k=>off.has(k)&&!nodes.get(k).hidden):[];
+    const signature=add.join('/');
+    if(editor.dataset.items!==signature){
+      editor.dataset.items=signature;
+      editor.innerHTML=add.map(k=>'<button type="button" data-add="'+k+'">'+ahdIcon('plus')+esc(title(k))+'</button>').join('');
+    }
+    for(const btn of document.querySelectorAll('#ahd-links [data-ahd-pin],#ahd-nav [data-ahd-pin],#ah-call-form [data-ahd-pin]')){
+      const k=btn.dataset.ahdPin;
+      if(nodes.has(k))pinState(btn,k);
+    }
+    queuePack();
+  }
+  const announce=text=>{el('ahd-status').textContent=text;};
+  function toggle(k){
+    if(!wide.matches||scope!==account()||!nodes.has(k)||nodes.get(k).hidden)return;
+    if(off.has(k))off.delete(k);else off.add(k);
+    save();apply();
+    announce(title(k)+(off.has(k)?' ausgeblendet':' angeheftet'));
+  }
+  function move(k,to){
+    if(!wide.matches||scope!==account())return;
+    const next=ahdReorder(order,visible(),k,to);
+    if(next===order)return;
+    order=next;save();apply();
+    const current=visible();
+    announce(title(k)+' auf Position '+(current.indexOf(k)+1)+' von '+current.length);
   }
   function close(){
-    if(!editing)return;
-    editing=false;apply();
+    stopDrag();
+    if(editing){editing=false;apply();}
   }
-  function change(from,action,destination){
-    if(!editing||scope!==account()||!wide.matches)return apply();
-    const available=Array.from(editor.querySelectorAll('[data-item]')).map(n=>n.dataset.item);
-    const old=available.indexOf(from);
-    if(old<0)return;
-    if(action==='toggle'){
-      if(off.has(from))off.delete(from);else off.add(from);
-    }else{
-      const pos=action==='drag'?available.indexOf(destination):old+(action==='up'?-1:1);
-      if(pos<0||pos>=available.length||pos===old)return;
-      // Reorder only currently permitted widgets. Keep the other roles' slots intact.
-      available.splice(old,1);available.splice(pos,0,from);
-      const movable=new Set(available);
-      let i=0;order=order.map(k=>movable.has(k)?available[i++]:k);
-    }
-    save();apply();
-    const live=editor.querySelector('.ahd-announce');
-    if(live&&action!=='toggle'){
-      const label=editor.children[available.indexOf(from)].querySelector('button').textContent;
-      live.textContent=label+' auf Position '+(available.indexOf(from)+1)+' von '+available.length;
-    }
-  }
-  adjust.setAttribute('aria-controls',editor.id);
-  adjust.onclick=()=>{editing=!editing;apply();};
+  adjust.onclick=()=>{stopDrag();editing=!editing;apply();};
   editor.onclick=e=>{
-    const b=e.target.closest('button[data-move]');
-    if(b&&!b.disabled)change(b.closest('[data-item]').dataset.item,b.dataset.move);
+    const k=e.target.closest('button')?.dataset.add;
+    if(!k||!editing)return;
+    toggle(k);
+    nodes.get(k).querySelector('[aria-pressed=true]').focus();
   };
-  editor.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();close();adjust.focus();}};
-  editor.onpointerdown=e=>{
-    const handle=e.target.closest('.ahd-handle');
-    if(!handle||e.button!==0||!e.isPrimary||drag)return;
-    e.preventDefault();
-    const source=handle.closest('[data-item]');
-    editor.setPointerCapture(e.pointerId);
-    drag={from:source.dataset.item,id:e.pointerId};source.classList.add('ahd-moving');
-  };
-  function target(e){
-    const node=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-item]');
-    return node&&editor.contains(node)?node:null;
+  grid.addEventListener('click',e=>{
+    const btn=e.target.closest('.ahd-tools button');
+    if(!editing||!btn||scope!==account())return;
+    const node=btn.closest('[data-ahd-widget]'),k=node.dataset.ahdWidget;
+    const {size,move:action}=btn.dataset;
+    const selected=()=>node.querySelector('.ahd-sizes [aria-pressed=true]');
+    if(size&&Object.hasOwn(sizeNames,size)){
+      sizes[k]=size;save();apply();
+    }else if(action==='toggle'){
+      toggle(k);editor.querySelector('[data-add="'+k+'"]')?.focus();
+    }else if(action){
+      const items=visible();
+      move(k,items[items.indexOf(k)+(action==='up'?-1:1)]);
+      (btn.disabled?selected():btn).focus();
+    }
+  });
+  document.addEventListener('keydown',e=>{
+    if(e.key!=='Escape'||(!editing&&!drag))return;
+    if(drag)stopDrag();else{close();adjust.focus();}
+  });
+  function stopDrag(){
+    if(!drag)return;
+    const {node,id,frame,over}=drag;
+    drag=null;cancelAnimationFrame(frame);
+    node.classList.remove('ahd-moving');node.style.removeProperty('transform');
+    over?.classList.remove('ahd-target');
+    if(grid.hasPointerCapture(id))grid.releasePointerCapture(id);
   }
-  editor.onpointermove=e=>{
-    if(drag?.id!==e.pointerId)return;
-    const to=target(e);
-    editor.querySelector('.ahd-target')?.classList.remove('ahd-target');
-    if(to&&to.dataset.item!==drag.from)to.classList.add('ahd-target');
+  function position(){
+    if(!drag)return;
+    const {node,x,y,cx,cy,scroll,startScroll}=drag;
+    node.style.transform='translate('+(cx-x)+'px,'+(cy-y+scroll.scrollTop-startScroll)+'px)';
+    const target=document.elementFromPoint(cx,cy)?.closest('[data-ahd-widget]');
+    if(target!==drag.over){
+      drag.over?.classList.remove('ahd-target');
+      drag.over=target&&grid.contains(target)?target:null;
+      drag.over?.classList.add('ahd-target');
+    }
+  }
+  function autoScroll(){
+    if(!drag?.active)return;
+    const {scroll,cy}=drag,rect=scroll.getBoundingClientRect();
+    const dy=cy<rect.top+44?-10:cy>rect.bottom-44?10:0;
+    if(dy){scroll.scrollTop+=dy;position();}
+    drag.frame=requestAnimationFrame(autoScroll);
+  }
+  grid.onpointerdown=e=>{
+    if(!wide.matches||drag||e.button!==0||!e.isPrimary)return;
+    const node=e.target.closest('[data-ahd-widget]');
+    if(!node||!e.target.closest('.ahd-handle')&&(!editing||e.target.closest('button')||e.pointerType==='touch'))return;
+    e.preventDefault();grid.setPointerCapture(e.pointerId);
+    const scroll=grid.closest('.content');
+    drag={node,id:e.pointerId,x:e.clientX,y:e.clientY,scroll,startScroll:scroll.scrollTop};
   };
-  editor.onpointerup=e=>{
+  grid.onpointermove=e=>{
     if(drag?.id!==e.pointerId)return;
-    const from=drag.from,to=target(e)?.dataset.item;
-    stopDrag();if(to)change(from,'drag',to);
+    drag.cx=e.clientX;drag.cy=e.clientY;
+    if(!drag.active){
+      if(Math.hypot(drag.cx-drag.x,drag.cy-drag.y)<4)return;
+      drag.active=true;drag.node.classList.add('ahd-moving');
+      drag.frame=requestAnimationFrame(autoScroll);
+    }
+    position();
   };
-  editor.onlostpointercapture=editor.onpointercancel=e=>{if(drag?.id===e.pointerId)stopDrag();};
+  grid.onpointerup=e=>{
+    if(drag?.id!==e.pointerId)return;
+    const {node,over}=drag;
+    stopDrag();
+    if(over)move(node.dataset.ahdWidget,over.dataset.ahdWidget);
+  };
+  grid.onlostpointercapture=grid.onpointercancel=stopDrag;
   wide.addEventListener('change',apply);
   window.addEventListener('storage',e=>{
     if(scope&&(e.key===scope||e.key===null)){scope=null;apply();}
   });
-  return {apply,close};
+  return {apply,close,pinButton};
+})();
+
+// Kalender bleibt eine eigene Ansicht. Die übrigen Bereiche liegen über dem aktuellen Bildschirm.
+const ahDrawer=(()=>{
+  const page=el('page-dashboard'),frame=el('ahd-detail'),shade=el('ahd-shade');
+  const nav=el('ahd-nav'),back=el('ahd-back'),side=el('ahd-side');
+  const wide=matchMedia('(min-width:740px)');
+  let origin=null,muted=[];
+  const opened=()=>!frame.hidden;
+  function attach(panel,header,swap,dismiss){
+    let drag=null;
+    const label=()=>{
+      swap.title=panel.dataset.side==='left'?'Nach rechts verschieben':'Nach links verschieben';
+      swap.setAttribute('aria-label',swap.title);
+    };
+    function place(left){
+      panel.dataset.side=left?'left':'right';
+      label();
+    }
+    swap.innerHTML=ahdIcon('side');
+    swap.onclick=()=>place(panel.dataset.side!=='left');
+    label();
+    header.onpointerdown=e=>{
+      if(e.button!==0||!e.isPrimary||e.target.closest('button'))return;
+      header.setPointerCapture(e.pointerId);
+      drag={id:e.pointerId,x:e.clientX,y:e.clientY,wide:wide.matches};
+    };
+    header.onpointermove=e=>{
+      if(drag?.id!==e.pointerId)return;
+      const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+      if(drag.wide){
+        const distance=Math.max(0,document.documentElement.clientWidth-panel.offsetWidth-28);
+        const shift=panel.dataset.side==='left'?Math.max(0,Math.min(distance,dx)):Math.min(0,Math.max(-distance,dx));
+        panel.style.transform='translateX('+shift+'px)';
+      }else panel.style.transform='translateY('+Math.max(0,dy)+'px)';
+    };
+    function stop(){
+      drag=null;panel.style.removeProperty('transform');
+    }
+    header.onpointerup=e=>{
+      if(drag?.id!==e.pointerId)return;
+      const dx=e.clientX-drag.x,dy=e.clientY-drag.y,desktop=drag.wide;
+      stop();
+      if(desktop&&Math.abs(dx)>48)place(dx<0);
+      else if(!desktop&&dy>72&&dy>Math.abs(dx))dismiss();
+    };
+    header.onlostpointercapture=header.onpointercancel=stop;
+  }
+  function open(key,label){
+    const part=frame.querySelector('[data-ahd-part="'+key+'"]');
+    if(!part)return;
+    if(!opened()){
+      origin=document.activeElement;
+      const background=document.querySelectorAll('.sidebar,.main>.topbar,#mobile-bottombar,#aa-bubble,.page.active:not(#page-dashboard),#page-dashboard>:not(#ahd-detail,#ahd-shade)');
+      muted=Array.from(background).filter(n=>!n.inert);
+      for(const node of muted)node.inert=true;
+      page.classList.add('ahd-floating');
+      shade.hidden=false;
+      frame.hidden=false;
+    }
+    for(const node of frame.querySelectorAll('[data-ahd-part]'))node.hidden=node!==part;
+    el('ahd-detail-title').textContent=label;
+    nav.querySelector('[data-ahd-pin]')?.remove();
+    nav.insertBefore(ahWidgets.pinButton(key),side);
+    back.focus({preventScroll:true});
+    part.scrollTop=0;
+  }
+  function close(restore=true){
+    if(!opened())return;
+    frame.hidden=shade.hidden=true;
+    frame.style.removeProperty('transform');
+    page.classList.remove('ahd-floating');
+    for(const node of frame.querySelectorAll('[data-ahd-part]'))node.hidden=true;
+    for(const node of muted)node.inert=false;
+    muted=[];
+    if(restore){
+      const target=origin?.isConnected&&origin.getClientRects().length?origin:
+        (wide.matches?el('ahd-adjust'):el('btn-mehr').getClientRects().length?el('btn-mehr'):el('ahd-links').querySelector('summary'));
+      target?.focus({preventScroll:true});
+    }
+    origin=null;
+  }
+  back.innerHTML=ahdIcon('close');
+  shade.onclick=back.onclick=()=>close();
+  attach(frame,nav,side,()=>close());
+  document.addEventListener('keydown',e=>{
+    if(!opened()||e.defaultPrevented||e.isComposing||document.querySelector('dialog[open],.modal-overlay.open,#mech-fullscreen.open,#schnelltermin-overlay.open,#mehr-sheet.open'))return;
+    if(e.key==='Escape'){e.preventDefault();close();return;}
+    if(e.key!=='Tab')return;
+    const focusable=Array.from(frame.querySelectorAll('a[href],button:enabled,input:enabled,select:enabled,textarea:enabled,summary,[tabindex="0"]')).filter(n=>n.getClientRects().length);
+    const first=focusable[0],last=focusable.at(-1);
+    if(!first)return;
+    if(!frame.contains(document.activeElement)||document.activeElement===(e.shiftKey?first:last)){
+      e.preventDefault();(e.shiftKey?last:first).focus();
+    }
+  });
+  // Die Rückrufliste bleibt im vorhandenen Dialog, damit Bearbeiten und Rückgängig funktionieren.
+  const callDialog=el('ah-call-form');
+  let onShade=false;
+  function outside(e){
+    if(e.target!==callDialog||!callDialog.classList.contains('ahd-call-list'))return false;
+    const box=callDialog.getBoundingClientRect();
+    return e.clientX<box.left||e.clientX>=box.right||e.clientY<box.top||e.clientY>=box.bottom;
+  }
+  callDialog.addEventListener('pointerdown',e=>{onShade=outside(e);});
+  callDialog.addEventListener('click',e=>{
+    if(onShade&&outside(e))callDialog.querySelector('[data-ahcl-close]')?.click();
+    onShade=false;
+  });
+  function calls(d,list){
+    d.classList.toggle('ahd-call-list',list);
+    d.style.removeProperty('transform');
+    if(!list)return;
+    const header=d.querySelector('.ahcl-heading'),exit=header.querySelector('[data-ahcl-close]');
+    const swap=document.createElement('button');
+    swap.type='button';swap.className='ahd-swap';
+    exit.before(ahWidgets.pinButton('calls'),swap);
+    attach(d,header,swap,()=>exit.click());
+  }
+  return {open,close,calls};
 })();
 
 function renderDashboard(){
@@ -19943,7 +20400,7 @@ function renderDashboardHeute(){
   const frei = Math.max(0, verfuegbar - gebucht).toFixed(1);
 
   const chips = [];
-  if(auftraege.length)   chips.push(`<span style="font-size:12px;color:var(--text-muted)">${icn('auftraege')} ${auftraege.length} Auftrag${auftraege.length!==1?'&auml;ge':''}</span>`);
+  if(auftraege.length)   chips.push(`<span style="font-size:12px;color:var(--text-muted)">${icn('auftraege')} ${auftraege.length} ${auftraege.length===1?'Auftrag':'Aufträge'}</span>`);
   if(inArbeit.length)    chips.push(`<span style="font-size:12px;color:var(--accent-ink)">${icn('settings')} ${inArbeit.length} in Arbeit</span>`);
   if(warteKunden.length) chips.push(`<span style="font-size:12px;color:#e74c3c">${icn('kunden')} ${warteKunden.length} Wartekunde${warteKunden.length!==1?'n':''}</span>`);
   if(verfuegbar>0)       chips.push(`<span style="font-size:12px;color:var(--green)">${icn('hourglass')} ${frei}h frei</span>`);

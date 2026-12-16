@@ -62,14 +62,33 @@ try:
         assert admin.locator('#ahd-grid [data-at-day]').count()>=5
         assert admin.locator('#ahd-adjust').is_visible()
         admin.locator('#ahd-adjust').click()
-        editor=admin.locator('#ahd-editor')
-        assert editor.is_visible()
-        first=editor.locator('[data-item]').first.get_attribute('data-item')
-        second=editor.locator('[data-item]').nth(1).get_attribute('data-item')
-        editor.locator('[data-item]').first.locator('[data-move="down"]').click()
-        assert editor.locator('[data-item]').first.get_attribute('data-item')==second
+        tiles=admin.locator('#ahd-grid > [data-ahd-widget]:visible')
+        first=tiles.first.get_attribute('data-ahd-widget')
+        second=tiles.nth(1).get_attribute('data-ahd-widget')
+        tiles.first.locator('[data-move="down"]').click()
+        assert tiles.first.get_attribute('data-ahd-widget')==second
+        tiles.first.locator('.ahd-handle').drag_to(tiles.nth(1))
+        assert tiles.first.get_attribute('data-ahd-widget')==first
+        tiles.first.locator('[data-move="down"]').click()
+        for size in ('small','full','medium'):
+            orders.locator('[data-size="'+size+'"]').click()
+            assert orders.get_attribute('data-ahd-size')==size
         admin.locator('#ahd-adjust').click()
         assert admin.locator('#ahd-grid > [data-ahd-widget]').first.get_attribute('data-ahd-widget')==second
+        admin.locator('#ahd-links summary').click()
+        pin=admin.locator('#ahd-links [data-ahd-pin="list"]')
+        pin.click()
+        assert admin.locator('#ahd-list').is_visible()
+        admin.locator('#ahd-links [data-ahd-open="list"]').click()
+        assert admin.locator('#ahd-home').is_visible()
+        assert admin.locator('#ahd-detail [data-ahd-part="list"]').is_visible()
+        admin.locator('#ahd-side').click()
+        assert admin.locator('#ahd-detail').get_attribute('data-side')=='left'
+        admin.keyboard.press('Escape')
+        assert admin.locator('#ahd-detail').is_hidden()
+        assert admin.locator('#ahd-links').evaluate('el=>el.open')
+        pin.click()
+        assert admin.locator('#ahd-list').is_hidden()
         admin.set_viewport_size(dict(width=390,height=844))
         admin.locator('.at-header [data-ah-theme]').click()
         assert admin.locator('.at-header [data-ah-theme]').get_attribute('aria-pressed')=='true'
@@ -87,6 +106,11 @@ try:
         assert admin.locator('#cal-grid').is_hidden()
         assert admin.locator('#ah-money').is_hidden()
         assert admin.locator('#dash-werkstatt-wrap').is_hidden()
+        admin.locator('#btn-mehr').click()
+        admin.locator('#mehr-sheet [data-ahd-open="work"]').click()
+        assert admin.locator('#dash-werkstatt-wrap').is_visible()
+        assert admin.locator('#ahd-side').is_hidden()
+        admin.locator('#ahd-back').click()
         assert orders.locator('[data-at-job]:visible').count()==3
         orders.locator('[data-ahd-all]').click()
         assert orders.locator('[data-at-job]:visible').count()==4
