@@ -96,6 +96,7 @@ try:
         action('bill').click()
         admin.wait_for_function("val('r-auftrag')==='1' && el('t-subtotal').textContent.includes('221.50')")
         admin.evaluate("closeModal('rechnung')")
+        admin.evaluate("ahToday.openView('cash')")
         admin.locator('[data-group="unbilled"]').click()
         admin.locator('.ahm-item').first.click()
         assert panel.is_visible()

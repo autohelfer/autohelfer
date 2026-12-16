@@ -64,7 +64,7 @@ try:
         templates(mobile)
         for page in [admin,mobile]:
             page.evaluate("showPage('dashboard')")
-            page.get_by_role('button',name='Schnelltermin',exact=True).click()
+            page.locator('#page-dashboard [data-at-new]').click()
             plate=page.locator('#st-suche')
             first=page.locator('.st-kunde-item').first
             plate.fill('bL 123 452')

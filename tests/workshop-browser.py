@@ -47,6 +47,7 @@ try:
         assert admin.evaluate('db.auftraege.length')==mechanic.evaluate('db.auftraege.length')==4
         results.append('Erstimport und neuer Browser laden denselben Bestand; alter lokaler Bestand bleibt erhalten')
 
+        admin.evaluate("ahToday.openView('work')")
         mechanic.locator('[data-work-action="work"][data-work-id="1"]').click()
         admin.wait_for_function('mechHatLaufendeSession(db.auftraege.find(a=>a.id===1))')
         assert admin.locator('[data-wl-job="1"] .wl-clock').is_visible()
@@ -151,6 +152,7 @@ try:
         assert foreign.evaluate('db.kunden.length')==0
         results.append('Ein Benutzer einer anderen Garage bekommt keine fremden Auftraege oder Kunden')
 
+        admin.evaluate("ahToday.openView('work')")
         admin.locator('#dash-werkstatt-wrap').screenshot(path=str(artifacts/'werkstatt-zwei-geraete.png'))
         mechanic.evaluate('async()=>await doLogout()')
         assert mechanic.evaluate('db.auftraege.length')==0

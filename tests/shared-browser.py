@@ -92,6 +92,7 @@ try:
         admin.wait_for_function('loadLieferanten().length===2')
         assert phone.evaluate("JSON.parse(ahStorage.getItem('ah_lieferanten'))[0].name==='Altbestand'")
         admin.evaluate("""()=>{showPage('dashboard');db.auftraege[0].status='fakturiert';db.auftraege[1].status='erledigt';ahRenderMoney()}""")
+        admin.evaluate("ahToday.openView('cash')")
         admin.locator('#ah-review summary').click()
         assert admin.locator('#ah-review button').count()==2
         assert 'Beleg fehlt' in admin.locator('#ah-review').inner_text()

@@ -29,3 +29,58 @@ test('Rückrufe nur in der eigenen Garage, idempotente Anlage und Status mit Ver
   assert.equal((await rpc('ah_garage_archive')).callbacks[0].note,data.note);
   assert.equal((await rpc('ah_garage_archive',{},users.other)).callbacks.length,0);
 });
+
+test('Telefonnotizen behalten Farbe und Priorität bei gleichzeitiger Nutzung beider Versionen',async t=>{
+  const {db,rpc,close}=await workshopDatabase();
+  t.after(close);
+  for(const user of [users.admin,users.other]){
+    await rpc('ah_workshop_import',{p_data:seedWorkshop(),p_request_id:randomUUID()},user);
+  }
+  const call=(args={},user)=>rpc('ah_callbacks_v2',args,user);
+  const [old,id]=[randomUUID(),randomUUID()].sort();
+  const data={phone:'+41790000001',caller:'Test',topic:'Rückruf',note:'Offerte prüfen'};
+  await rpc('ah_callbacks',{p_action:'create',p_id:old,p_data:data});
+  const [existing]=await call();
+  assert.equal(existing.paper,'yellow');
+  assert.equal(existing.urgent,false);
+  assert.equal(existing.revision,1);
+  const create={p_action:'create',p_id:id,p_data:{...data,paper:'blue',urgent:true}};
+  await assert.rejects(db.transaction(async tx=>{
+    await tx.exec('set local role anon');
+    return tx.query('select public.ah_callbacks_v2()');
+  }),/permission denied/);
+  await assert.rejects(call({},users.pascal),/AH_ADMIN_REQUIRED/);
+  await assert.rejects(call(create,users.ruben),/AH_ADMIN_REQUIRED/);
+  const open=await call(create);
+  assert.deepEqual(open.map(r=>r.id),[id,old]);
+  assert.equal(open[0].paper,'blue');
+  assert.equal(open[0].urgent,true);
+  for(const key of ['actor','garage','handled_by'])assert.ok(!(key in open[0]));
+  assert.deepEqual(await call(create),open);
+  await assert.rejects(call({...create,p_data:{...create.p_data,urgent:false}}),/AH_CALL_CONFLICT/);
+  const edit={p_action:'update',p_id:id,p_rev:1,p_data:{...data,note:'Geändert',paper:'mint',urgent:false}};
+  for(const change of [{paper:'red'},{paper:null},{urgent:'false'},{urgent:1},{note:'   '}]){
+    await assert.rejects(call({...edit,p_data:{...edit.p_data,...change}}),/AH_CALL_INVALID/);
+  }
+  assert.deepEqual(await call({},users.other),[]);
+  await assert.rejects(call(edit,users.other),/AH_CALL_CONFLICT/);
+  await assert.rejects(call(edit,users.pascal),/AH_ADMIN_REQUIRED/);
+  assert.deepEqual(await call(),open);
+  const updated=await call(edit);
+  assert.deepEqual(updated.map(r=>r.id),[old,id]);
+  assert.deepEqual(updated[1],{...open[0],...edit.p_data,revision:2});
+  await assert.rejects(call(edit),/AH_CALL_CONFLICT/);
+  await assert.rejects(rpc('ah_callbacks',{p_action:'done',p_id:id,p_rev:1}),/AH_CALL_CONFLICT/);
+  await rpc('ah_callbacks',{p_action:'done',p_id:id,p_rev:2});
+  await assert.rejects(call({...edit,p_rev:3}),/AH_CALL_CONFLICT/);
+  const reopened=await call({p_action:'reopen',p_id:id,p_rev:3});
+  assert.deepEqual(reopened[1],{...updated[1],revision:4});
+  await call({...edit,p_rev:4,p_data:{...edit.p_data,paper:'pink',urgent:true}});
+  const done=await call({p_action:'done',p_id:id,p_rev:5});
+  assert.ok(done[1].completed);
+  assert.equal(done[1].revision,6);
+  const archived=(await rpc('ah_garage_archive')).callbacks.find(row=>row.id===id);
+  assert.equal(archived.paper,'pink');
+  assert.equal(archived.urgent,true);
+  assert.equal(archived.note,'Geändert');
+});

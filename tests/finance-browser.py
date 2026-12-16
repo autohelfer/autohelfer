@@ -47,6 +47,7 @@ try:
         results.append('Erstimport und neuer Browser laden denselben Bestand; alter lokaler Bestand bleibt erhalten')
 
         assert mechanic.locator('#ah-money').is_hidden()
+        admin.evaluate("ahToday.openView('cash')")
         admin.evaluate("""()=>{
           db.auftraege[0].status='freigegeben';
           db.auftraege[0].material=[{beschreibung:'Öl',preis:20,menge:2}];

@@ -15,6 +15,7 @@ const signatures = {
   ah_pilot_manage:{p_action:"text",p_data:"jsonb"},ah_pilot_accept:{p_code:"text",p_data:"jsonb"},
   ah_camt_reconcile:{p_entries:"jsonb",p_since:"bigint"},
   ah_callbacks:{p_action:"text",p_id:"uuid",p_rev:"integer",p_data:"jsonb"},
+  ah_callbacks_v2:{p_action:"text",p_id:"uuid",p_rev:"integer",p_data:"jsonb"},
   ah_book_manage:{p_action:"text",p_job:"bigint",p_data:"jsonb"},
   ah_book_customer:{p_token:"text",p_at:"text"},
   ah_garage_archive:{},

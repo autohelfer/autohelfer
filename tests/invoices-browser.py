@@ -49,11 +49,13 @@ try:
         try:
             second,_=open_page('admin',width=390)
             second.wait_for_function("AH_SYNC.phase==='ready' && !!AH_SYNC.channel")
+            admin.evaluate("ahToday.openView('approvals')")
             mechanic.evaluate("mfsOpen(1)")
             mechanic.locator('.mfs-complete-btn').click()
             admin.locator(".btn-dash-freigeben").wait_for()
             admin.reload()
             admin.wait_for_function("!!AH_SYNC.channel")
+            admin.evaluate("ahToday.openView('approvals')")
             admin.locator('.btn-dash-freigeben[data-aufid="1"]').click()
             second.wait_for_function("db.auftraege[0].status==='freigegeben'")
             assert mechanic.evaluate('db.rechnungen.length')==0

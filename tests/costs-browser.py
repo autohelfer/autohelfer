@@ -69,6 +69,7 @@ try:
         assert '37.50' in admin.locator('.ahc-summary').inner_text()
         admin.reload()
         admin.wait_for_function("!!AH_SYNC.channel")
+        admin.evaluate("ahToday.openView('cash')")
         admin.evaluate("""async()=>{
           await ahCost.refresh();
           const invoice={id:1,status:'ausstehend',subtotal:200,datum:today(),auftragId:1,kundeId:1,total:216.2};

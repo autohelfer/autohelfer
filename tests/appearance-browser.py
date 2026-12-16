@@ -56,9 +56,20 @@ try:
         assert mechanic.locator('#mech-card-list .at-first').count()==1
         assert mechanic.locator('#at-shift b').inner_text()=='0 von 2'
         assert '4h' in mechanic.locator('#mech-planned-total-val').inner_text()
-        assert admin.locator('.at-strip button').count()==7
-        assert admin.locator('#at-today .at-progress b').inner_text()=='0 von 4'
-        assert admin.locator('#at-today [aria-current="date"]').count()==1
+        orders=admin.locator('#ahd-orders')
+        assert '4 Aufträge' in orders.inner_text()
+        assert '0 abholbereit' in orders.inner_text()
+        assert admin.locator('#ahd-grid [data-at-day]').count()>=5
+        assert admin.locator('#ahd-adjust').is_visible()
+        admin.locator('#ahd-adjust').click()
+        editor=admin.locator('#ahd-editor')
+        assert editor.is_visible()
+        first=editor.locator('[data-item]').first.get_attribute('data-item')
+        second=editor.locator('[data-item]').nth(1).get_attribute('data-item')
+        editor.locator('[data-item]').first.locator('[data-move="down"]').click()
+        assert editor.locator('[data-item]').first.get_attribute('data-item')==second
+        admin.locator('#ahd-adjust').click()
+        assert admin.locator('#ahd-grid > [data-ahd-widget]').first.get_attribute('data-ahd-widget')==second
         admin.set_viewport_size(dict(width=390,height=844))
         admin.locator('.at-header [data-ah-theme]').click()
         assert admin.locator('.at-header [data-ah-theme]').get_attribute('aria-pressed')=='true'
@@ -66,14 +77,33 @@ try:
         admin.wait_for_function("AH_SYNC.phase==='ready' && !!AH_SYNC.channel")
         assert admin.evaluate('document.documentElement.dataset.theme')=='dark'
         assert mechanic.evaluate('document.documentElement.dataset.theme')=='light'
+        assert admin.locator('#ahd-adjust').is_hidden()
+        assert admin.locator('#ahd-grid > [data-ahd-widget]').first.get_attribute('data-ahd-widget')==first
+        admin.set_viewport_size(dict(width=1024,height=844))
+        admin.locator('#ahd-adjust').wait_for()
+        admin.wait_for_function("key=>document.querySelector('#ahd-grid > [data-ahd-widget]').dataset.ahdWidget===key",arg=second)
+        admin.set_viewport_size(dict(width=390,height=844))
+        admin.locator('#ahd-adjust').wait_for(state='hidden')
+        assert admin.locator('#cal-grid').is_hidden()
+        assert admin.locator('#ah-money').is_hidden()
+        assert admin.locator('#dash-werkstatt-wrap').is_hidden()
+        assert orders.locator('[data-at-job]:visible').count()==3
+        orders.locator('[data-ahd-all]').click()
+        assert orders.locator('[data-at-job]:visible').count()==4
+        orders.locator('[data-at-job]').first.click()
+        admin.locator('#ah-sheet[open]').wait_for()
+        admin.keyboard.press('Escape')
         admin.locator('.at-header [data-ah-theme]').click()
-        admin.locator('.at-strip [aria-current]').click()
+        admin.locator('#at-nav-calendar').click()
+        assert admin.locator('#page-dashboard').get_attribute('data-ahd-view')=='calendar'
+        assert admin.locator('#cal-grid .cw-open').count()==7
+        assert admin.locator('#cal-grid [aria-current="date"]').count()==1
+        admin.locator('#cal-grid [aria-current="date"]').click()
         admin.locator('#modal-tag-ansicht.open').wait_for()
         admin.evaluate("el('modal-tag-ansicht').classList.remove('open')")
-        admin.locator('#at-nav-calendar').click()
-        assert admin.locator('.cal-wrap').bounding_box()['y']<120
+        assert admin.locator('.cal-wrap').is_visible()
         admin.locator('#at-nav-dashboard').click()
-        assert admin.locator('.at-day').first.bounding_box()['y']<120
+        assert admin.locator('#at-today').bounding_box()['y']<120
         admin.locator('[data-at-call]').click()
         admin.locator('#ah-call-form[open]').wait_for()
         admin.keyboard.press('Escape')
@@ -148,9 +178,17 @@ try:
                 if(CURRENT_PROFILE.rolle==='admin'){_calWeekOffset=0;showPage('dashboard');}else showPage('mechaniker');
             }""")
             if pg==admin:
-                assert pg.locator('.at-cta').inner_text().strip()=='Abnahme prüfen'
-                assert pg.locator('#at-today .at-progress b').inner_text()=='1 von 4'
-                assert '8 h geplant' in pg.locator('.at-mobile-week .at-load').inner_text()
+                assert '4 Aufträge' in orders.inner_text()
+                assert '1 abholbereit' in orders.inner_text()
+                if not orders.locator('[data-at-job="1"]').is_visible():
+                    orders.locator('[data-ahd-all]').click()
+                orders.locator('[data-at-job="1"]').click()
+                pg.locator('#ah-sheet[open]').wait_for()
+                assert pg.locator('#ah-sheet [data-sheet="approve"]').is_visible()
+                pg.keyboard.press('Escape')
+                pg.locator('#at-nav-calendar').click()
+                assert '8 h geplant' in pg.locator('#at-capacity').inner_text()
+                pg.locator('#at-nav-dashboard').click()
             else:
                 assert pg.locator('#at-shift b').inner_text()=='1 von 2'
                 assert pg.locator('.at-first .mech-card-vehicle').inner_text()=='Audi A3'
@@ -166,8 +204,8 @@ try:
             pg.locator('.at-header [data-ah-theme]').click()
             assert pg.locator('.at-header [data-ah-theme] svg').evaluate("e=>getComputedStyle(e).animationName")=='none'
         admin.evaluate("db.auftraege=[];ahToday.render()")
-        assert admin.locator('.at-blank').is_visible()
-        assert not admin.locator('#at-today .at-progress').count()
+        assert 'Heute sind keine Termine geplant.' in orders.inner_text()
+        assert not orders.locator('[data-at-job]').count()
         assert not errors,errors
         browser.close()
         print('Hell und Dunkel, beide Rollen, Zeit und Status, Schnelltermin, Suche und 4 Breiten geprüft')

@@ -49,9 +49,9 @@ try:
 
         admin.set_viewport_size({'width':390,'height':844})
         box=admin.locator('#ah-call')
-        box.wait_for()
+        admin.wait_for_function('ahCalls.openCount()===0')
+        assert not box.is_visible()
         assert not mechanic.locator('#ah-call').is_visible()
-        assert '0 offen' in box.inner_text()
         admin.locator('#btn-assistent-bar').click()
         admin.locator('#aa-input').fill('Hey Autohelfer, Rückruf 079 000 00 01 brucht e Termin für d Pneu')
         admin.locator('#aa-send').click()
@@ -63,9 +63,12 @@ try:
         assert 'Meier' in form.inner_text()
         assert form.locator('select').input_value()=='Termin'
         save=form.locator('[type=submit]')
-        check=form.locator('input[type=checkbox]')
+        check=form.locator('#ahcl-confirm')
+        priority=form.locator('#ahcl-priority')
+        assert priority.get_attribute('aria-pressed')=='false'
+        assert form.locator('[data-color=yellow]').get_attribute('aria-pressed')=='true'
         save.click()
-        assert '0 offen' in box.inner_text()
+        assert admin.evaluate('ahCalls.openCount()')==0
         check.check()
         form.locator('#ahcl-phone').fill('123')
         assert not check.is_checked()
@@ -73,29 +76,70 @@ try:
         save.click()
         assert 'mit Vorwahl' in form.inner_text()
         form.locator('#ahcl-phone').fill('079 000 00 01')
+        form.locator('[data-color=blue]').click()
+        priority.click()
         check.check()
         save.click()
         form.wait_for(state='hidden')
         admin.evaluate("ahDesk.reset()")
-        assert '1 offen' in box.inner_text()
-        assert box.locator('a').get_attribute('href')=='tel:+41790000001'
+        memo=box.locator('article.ahcl-memo:visible').first
+        memo.wait_for()
+        assert admin.evaluate('ahCalls.openCount()')==1
+        assert memo.get_attribute('data-paper')=='blue'
+        assert memo.get_attribute('data-urgent')=='true' and 'Dringend' in memo.inner_text()
+        assert memo.locator('a[href^="tel:"]').get_attribute('href')=='tel:+41790000001'
         assert box.evaluate("d=>d.scrollWidth<=d.clientWidth+1")
+        memo.locator('[data-call-edit]').click()
+        assert priority.get_attribute('aria-pressed')=='true'
+        form.locator('[data-color=mint]').click()
+        form.locator('#ahcl-note').fill('Räder reservieren')
+        assert not check.is_checked()
+        check.check()
+        save.click()
+        form.wait_for(state='hidden')
         other,_=open_page('admin',width=390)
-        other.wait_for_function("document.querySelector('#ah-call').textContent.includes('1 offen')")
-        other.locator('#ah-call [data-call]').click()
-        other.wait_for_function("document.querySelector('#ah-call').textContent.includes('0 offen')")
+        other.wait_for_function('ahCalls.openCount()===1')
+        remote=other.locator('#ah-call article.ahcl-memo:visible').first
+        assert remote.get_attribute('data-paper')=='mint' and 'Räder reservieren' in remote.inner_text()
+        remote.locator('[data-call]').click()
+        other.wait_for_function('ahCalls.openCount()===0')
+        other.locator('#ah-call [data-call-undo]').click()
+        other.wait_for_function('ahCalls.openCount()===1')
+        remote.locator('[data-call]').click()
+        other.wait_for_function('ahCalls.openCount()===0')
         admin.evaluate('ahCalls.refresh()')
-        assert '0 offen' in box.inner_text()
-        box.locator('summary').click()
-        box.locator('[data-call]').click()
-        admin.wait_for_function("document.querySelector('#ah-call').textContent.includes('1 offen')")
+        assert admin.evaluate('ahCalls.openCount()')==0
+        admin.evaluate('ahCalls.openList()')
+        if not form.locator('details').evaluate('el=>el.open'):
+            form.locator('details summary').click()
+        form.locator('details [data-call]').click()
+        admin.wait_for_function('ahCalls.openCount()===1')
+        if form.is_visible():
+            admin.keyboard.press('Escape')
+            form.wait_for(state='hidden')
+        admin.locator('[data-at-call]:visible').first.click()
+        form.locator('#ahcl-phone').fill('079 000 00 02')
+        form.locator('#ahcl-note').fill('Regulärer Rückruf')
+        assert form.locator('[data-color=yellow]').get_attribute('aria-pressed')=='true'
+        assert priority.get_attribute('aria-pressed')=='false'
+        check.check()
+        save.click()
+        form.wait_for(state='hidden')
+        admin.wait_for_function('ahCalls.openCount()===2')
+        assert box.locator('article.ahcl-memo:visible').count()==1
+        assert 'Räder reservieren' in memo.inner_text() and 'Dringend' in memo.inner_text()
+        box.locator('[data-call-list]:visible').click()
+        assert form.locator('article.ahcl-memo').count()==2
+        assert 'Regulärer Rückruf' in form.inner_text()
+        admin.keyboard.press('Escape')
+        form.wait_for(state='hidden')
         admin.evaluate("db.kunden.push({...db.kunden[0],id:19});ahCalls.start('Rüggruef 079 000 00 01 was koscht en Service?')")
         assert 'Mehrere Kontakte' in form.inner_text() and 'bereits' in form.inner_text()
         assert form.locator('select').input_value()=='Offerte'
         admin.evaluate('ahSyncDisconnect(true)')
         assert not box.inner_text() and not form.inner_text()
         assert not errors,errors
-        print('Rückruf per Assistent, Eingabeprüfung, Doppelkontakt, Status, Zweitgerät und Abmeldung bestanden')
+        print('Assistent, Farben, Priorität, Bearbeiten, Doppelkontakt, Erledigen, Rückgängig, Zweitgerät und Abmeldung bestanden')
         browser.close()
 finally:
     server.terminate()
