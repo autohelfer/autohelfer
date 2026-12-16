@@ -6600,58 +6600,177 @@ button {touch-action:manipulation}
 #btn-new-rechnung {font-size:15px!important;min-height:44px;white-space:normal}
 #modal-rechnung :is(label,.btn,#r-auftrag-info) {font-size:15px!important;letter-spacing:0;text-transform:none}
 #modal-rechnung :is(input,select,textarea) {font-size:16px!important}
-#page-rechnungen .section-header>div {max-width:500px!important}
-#rechnungen-table :is(th,td) {padding:9px 7px;white-space:normal;overflow-wrap:anywhere}
-#rechnungen-table th {font-size:14px;letter-spacing:0;text-transform:none}
-#rechnungen-table td,#rechnungen-table td span {font-size:14px!important}
-#rechnungen-table .r-row td:nth-child(3)>div:first-child {font-size:17px!important;line-height:1.3}
-#rechnungen-table .r-row td:nth-child(5) strong {font-size:16px}
-#rechnungen-table .r-row td:is(:nth-child(4),:nth-child(5)) {font-variant-numeric:tabular-nums;font-family:inherit}
-#rechnungen-table .actions {flex-wrap:wrap;gap:5px!important}
-#rechnungen-table :is(.actions button,.btn-mahnung) {border-radius:9px!important;font-size:15px!important;min-height:44px;min-width:44px;white-space:normal;justify-content:center}
-#rechnungen-table .actions button {background:var(--surface2);color:var(--text)!important}
-#rechnungen-table .actions button.btn-dr {color:var(--danger)!important}
-#rechnungen-table .actions button.btn-teilzahl {background:var(--accent)!important;color:#192534!important;border-color:transparent!important;font-weight:650}
-#rechnungen-table .actions button[title="E-Mail"] {font-size:22px!important}
-#rechnungen-table .actions svg {width:19px!important;height:19px!important}
-#rechnungen-table .btn-mahnung-status[style] {color:#192534!important}
-#rechnungen-table .rech-reminder summary {cursor:pointer;line-height:1.45;padding:11px 0;color:var(--accent-ink);font-weight:600;font-size:15px}
-#rechnungen-table .rech-reminder summary span {margin-right:5px}
-#rechnungen-table .rech-open,#deb-detail .deb-open {padding:0;border:none;background:none;font:inherit;font-size:16px;font-weight:700;color:var(--accent-ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-@container (max-width:1040px) {
- #page-rechnungen .table-wrap,#rechnungen-table,#rechnungen-tbody {display:block;overflow:visible;border:none;background:none}
- #rechnungen-table thead {display:none}
- #rechnungen-tbody tr {display:block;background:var(--surface);padding:12px;border:1px solid var(--border);border-radius:14px;margin:0 0 12px}
- #rechnungen-tbody tr.r-row {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 10px;background:var(--surface)!important}
- #rechnungen-tbody tr.r-row:has(+ tr .rech-reminder){margin-bottom:0;border-radius:14px 14px 0 0;border-bottom:none;padding-bottom:4px}
- #rechnungen-tbody tr:has(.rech-reminder){border-radius:0 0 14px 14px;border-top:none;background:var(--surface)!important;padding:0 12px}
- #rechnungen-tbody tr td {padding:0!important;border:none!important;display:block;text-align:left;min-width:0;width:auto;white-space:normal!important}
- #rechnungen-tbody tr td::before {display:none}
- #rechnungen-tbody .r-row td:nth-child(1) {grid-area:1/2;text-align:right;color:var(--text-muted)}
- #rechnungen-tbody .r-row td:nth-child(2) {grid-area:1/1}
- #rechnungen-tbody .r-row td:nth-child(3) {grid-area:2/1/3/3}
- #rechnungen-tbody .r-row td:nth-child(4) {grid-area:3/1}
- #rechnungen-tbody .r-row td:nth-child(5) {grid-area:3/2;text-align:right}
- #rechnungen-tbody .r-row td:nth-child(5) :is(br,br+span) {display:none}
- #rechnungen-tbody .r-row td:is(:nth-child(4),:nth-child(5))::before {display:block;color:var(--text-muted);font-family:inherit;font-size:14px;letter-spacing:0;text-transform:none}
- #rechnungen-tbody .r-row td:nth-child(4)::before {content:"Betrag CHF"}
- #rechnungen-tbody .r-row td:nth-child(5)::before {content:"Saldo CHF"}
- #rechnungen-tbody .r-row td:nth-child(6) {grid-area:4/2;text-align:right}
- #rechnungen-tbody .r-row td:nth-child(7) {grid-area:4/1}
- #rechnungen-tbody .r-row td:nth-child(8) {grid-column:1 / -1}
- #rechnungen-tbody .r-row td:nth-child(8):empty {display:none}
- #rechnungen-tbody .r-row td:nth-child(9) {grid-column:1 / -1}
- #rechnungen-tbody .r-row td span {white-space:normal;display:inline-block}
- #rechnungen-tbody .actions {display:flex;justify-content:flex-start}
- #rechnungen-tbody .actions :is(.btn-teilzahl,.btn-wallee) {order:-1;flex:1 1 auto}
- #rechnungen-tbody .actions .btn-dr {margin-left:auto}
+#deb-detail .deb-open {padding:0;border:none;background:none;font:inherit;font-size:16px;font-weight:700;color:var(--accent-ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+/* Rechnungen – kompakte Liste und Aktionen des ausgewählten Belegs */
+#page-rechnungen :is(.ri-overview,.ri-surface,#ri-actions){font:400 16px/1.4 var(--at-font);color:var(--text);font-variant-numeric:tabular-nums}
+#page-rechnungen :is(.ri-toolbar,.ri-search,.ri-buttons) svg{stroke:currentColor;stroke-width:1.75;stroke-linecap:round;fill:none;width:21px;height:21px;flex:none}
+#page-rechnungen :where(.ri-surface,#ri-actions) button{background:none;border:none;color:inherit;cursor:pointer;font:600 16px/1.3 var(--at-font);min-height:44px}
+.ri-payment{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:#11182770;padding:16px;color:var(--text);font:400 16px/1.4 var(--at-font)}
+.ri-payment>section{background:var(--surface);border-radius:18px;padding:clamp(16px,4vw,24px);width:100%;max-width:420px;max-height:100%;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere}
+.ri-payment h2{font:750 22px/1.25 var(--at-font);letter-spacing:-.5px;margin:0 0 8px}
+.ri-payment p{margin:0 0 5px;color:var(--text-muted)}
+.ri-payment strong{font-size:19px}
+.ri-payment label{display:block;font-size:16px;letter-spacing:normal;text-transform:none;margin:16px 0 6px;color:var(--text)}
+.ri-payment :is(input,select){width:100%;font-size:17px;min-height:46px}
+.ri-payment .ri-url{background:var(--surface2);border-radius:10px;border:1px solid var(--border);font-size:15px;padding:12px;margin-top:14px;user-select:text;-webkit-user-select:text}
+.ri-payment .ri-pay-actions:not(:empty){display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.ri-payment :is(a,button){font:600 16px/1.3 var(--at-font);flex:1 1 100px;min-height:46px;display:flex;align-items:center;justify-content:center;color:var(--text);background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:6px;text-decoration:none;cursor:pointer}
+.ri-payment :is(#tz-save,.btn-wallee-copy){background:var(--accent);color:#192534;border:none}
+.ri-payment button:disabled{opacity:.6;cursor:wait}
+#page-rechnungen .ri-overview{display:flex;align-items:center;gap:16px 24px;flex-wrap:wrap;margin-bottom:22px}
+#page-rechnungen .ri-total{display:grid;gap:2px}
+#page-rechnungen .ri-total>span{font-weight:550;color:var(--text-muted)}
+#page-rechnungen #ri-balance{font-size:clamp(25px,3.1cqw,36px);letter-spacing:-.9px;line-height:1.18;overflow-wrap:anywhere}
+#page-rechnungen #ah-bill-note{display:flex;align-items:flex-start;flex-direction:column;gap:4px;flex:1 1 190px;overflow-wrap:anywhere;color:var(--text-muted)}
+#page-rechnungen #ah-bill-note:empty{display:none}
+#page-rechnungen #ah-bill-note[data-state=ready]>span,#page-rechnungen #ah-bill-note[data-state=ready]:not(:has(button)){display:none}
+#page-rechnungen #ah-bill-note[data-state=error],#page-rechnungen #ah-bill-note>div{color:var(--danger)}
+#page-rechnungen #ah-bill-note button{border:none;border-radius:10px;padding:7px 12px;color:var(--accent-ink);background:var(--accent-dim);white-space:normal;box-shadow:none}
+#page-rechnungen .ri-search{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--border-light);border-radius:12px;padding:0 14px;color:var(--text-muted);width:min(390px,100%);margin-left:auto}
+#page-rechnungen .ri-search:focus-within{box-shadow:0 0 0 2px var(--accent)}
+#page-rechnungen .ri-search input{min-width:0;width:100%;font-size:16px;min-height:46px;outline:none;border:none;background:none;padding:0;color:var(--text)}
+#page-rechnungen .ri-surface{border:1px solid var(--border);border-radius:18px;box-shadow:0 2px 5px var(--shadow);background:var(--surface);overflow:hidden}
+/* Auf der Rechnungsliste bleiben die Aktionen am rechten Rand frei. */
+@media(min-width:701px){
+  body:has(#page-rechnungen.active) #aa-bubble[title]{top:5px;bottom:auto;right:306px;z-index:60}
 }
-@container (max-width:490px) {
- #rechnungen-tbody .actions:has(.btn-teilzahl) {display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
- #rechnungen-tbody .actions:has(.btn-teilzahl) button {width:100%!important}
- #rechnungen-tbody .actions :is(.btn-teilzahl,.btn-wallee) {grid-column:span 2;white-space:normal!important}
- #page-rechnungen .dash-kpi-row {grid-template-columns:repeat(2,minmax(0,1fr))}
- #page-rechnungen #kpi-card-nicht-verschickt {display:flex;grid-column:1/-1;justify-content:center;align-items:center;gap:10px;border-top:1px solid var(--border)!important}
+@media(min-width:701px) and (max-width:890px){
+  body:has(#page-rechnungen.active) #aa-bubble[title]{padding:4px;min-height:44px;top:7px;right:298px}
+  body:has(#page-rechnungen.active) #aa-bubble[title]>:not(#av-desktop){display:none}
+}
+@media(min-width:701px) and (max-width:745px){
+  body:has(#page-rechnungen.active) #aa-bubble[title]{right:280px}
+  body:has(#page-rechnungen.active) #topbar-title{font-size:16px}
+}
+#page-rechnungen .ri-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:0 clamp(12px,2.25cqw,32px);padding:0 22px;border-bottom:1px solid var(--border)}
+#page-rechnungen .ri-toolbar button,#page-rechnungen .ri-choice{display:flex;align-items:center;justify-content:center;cursor:pointer;gap:7px;min-height:62px;padding:0;position:relative;color:var(--text-muted);font-size:16px;font-weight:550;white-space:nowrap}
+#page-rechnungen .ri-toolbar button span{padding:2px 7px;min-width:23px;background:var(--fog);border-radius:8px;font-size:14px;line-height:1.4;font-weight:650}
+#page-rechnungen .ri-toolbar [aria-pressed=true]{color:var(--text);font-weight:700}
+#page-rechnungen .ri-toolbar [aria-pressed=true] span{background:var(--accent-dim);color:var(--accent-ink)}
+#page-rechnungen .ri-toolbar [aria-pressed=true]::after{content:'';position:absolute;height:4px;bottom:0;border-radius:3px;background:var(--accent);width:100%}
+#page-rechnungen .ri-choice{margin-left:auto;min-width:44px}
+#page-rechnungen .ri-choice select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+#page-rechnungen .ri-choice:focus-within,#page-rechnungen .ri-toolbar button:focus-visible{outline:3px solid var(--blue);outline-offset:-3px}
+#page-rechnungen #ri-selection:not([hidden]){display:flex;align-items:center;justify-content:space-between;padding:3px 22px;gap:10px;border-bottom:1px solid var(--border);font-size:15px;color:var(--text-muted)}
+#page-rechnungen :is(#ri-selection button,#ri-reset){color:var(--accent-ink);font-size:15px;flex:none}
+#page-rechnungen #rechnungen-table{width:100%;table-layout:fixed;background:transparent;border:0}
+#page-rechnungen #rechnungen-table :is(th,td){background:none;font:400 16px/1.35 var(--at-font);border:0;padding:15px 10px;vertical-align:middle;white-space:normal;min-width:0;overflow-wrap:anywhere;color:var(--text);text-align:left}
+#page-rechnungen #rechnungen-table :is(th,td):first-child{padding-left:22px}
+#page-rechnungen #rechnungen-table :is(th,td):last-child{padding-right:16px}
+#page-rechnungen #rechnungen-table th{background:var(--surface2);color:var(--text-muted);font-size:15px;font-weight:600;padding-block:11px;text-transform:none;letter-spacing:0}
+#page-rechnungen #rechnungen-table th:nth-child(2){width:16%}
+#page-rechnungen #rechnungen-table th:nth-child(3){width:23%}
+#page-rechnungen #rechnungen-table th:nth-child(4){width:16%}
+#page-rechnungen #rechnungen-table th:nth-child(5){width:184px}
+#page-rechnungen #rechnungen-table .ri-amount{text-align:right;font-variant-numeric:tabular-nums}
+#page-rechnungen .ri-currency{display:none}
+#page-rechnungen #rechnungen-table tr.r-row{cursor:pointer;border-top:1px solid var(--border)}
+#page-rechnungen .ri-kunde strong,#page-rechnungen .ri-amount strong{font-weight:670;font-size:18px;letter-spacing:-.25px}
+#page-rechnungen #rechnungen-table td>span:not(.ri-state){display:block;font-size:15px;color:var(--text-muted);margin-top:4px}
+#page-rechnungen .ri-kunde>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#page-rechnungen #rechnungen-table .ri-nr{white-space:nowrap}
+#page-rechnungen .ri-nr .rech-open{display:block;padding:0;font-size:16px;text-align:left;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#page-rechnungen .ri-nr .rech-open span{display:block;white-space:nowrap;font-size:15px;font-weight:400;color:var(--text-muted);margin-top:4px}
+#page-rechnungen .ri-state{display:inline-flex;align-items:center;gap:7px;font-size:15px;font-weight:600}
+#page-rechnungen .ri-state::before{content:'';flex:none;width:8px;height:8px;background:currentColor;border-radius:50%}
+#page-rechnungen .ri-late{color:var(--danger)}
+#page-rechnungen .ri-open{color:var(--accent-ink)}
+#page-rechnungen .ri-paid{color:var(--green)}
+#page-rechnungen .ri-void{color:var(--text-muted)}
+#page-rechnungen #rechnungen-table .ri-buttons{text-align:right;white-space:nowrap}
+#page-rechnungen .ri-buttons button{border-radius:10px;vertical-align:middle}
+#page-rechnungen .ri-buttons .ri-quick{font-size:15px;border:1px solid var(--border);padding:6px 12px;background:var(--surface2)}
+#page-rechnungen .ri-buttons .ri-more{display:inline-flex;align-items:center;justify-content:center;width:44px;margin-left:4px;color:var(--text-muted)}
+#page-rechnungen .ri-buttons .ri-more svg{fill:currentColor}
+#page-rechnungen #rechnungen-table .ri-empty td{text-align:center;padding:46px 16px;color:var(--text-muted);cursor:auto}
+#page-rechnungen #ri-reset{display:block;margin:auto}
+#page-rechnungen #ri-actions{position:fixed;inset:0 0 0 auto;width:min(412px,100%);height:100dvh;max-width:100%;max-height:100dvh;margin:0;border:0;padding:0;box-shadow:-10px 0 45px #101d321a;background:var(--surface);overflow-wrap:anywhere}
+#page-rechnungen #ri-actions[open]{display:flex;flex-direction:column}
+#page-rechnungen #ri-actions::backdrop{background:rgba(14,25,40,.36)}
+#page-rechnungen #ri-actions header{display:flex;align-items:center;gap:12px;justify-content:space-between;border-bottom:1px solid var(--border);padding:20px 20px 18px}
+#page-rechnungen #ri-actions header strong{font-size:21px;display:block;letter-spacing:-.4px}
+#page-rechnungen #ri-actions header span,#page-rechnungen #ri-actions p{font-size:15px;color:var(--text-muted);margin:3px 0 0}
+#page-rechnungen #ri-actions .ri-close{background:var(--surface2);flex:none;width:44px;border-radius:50%;font-size:24px;line-height:1;color:var(--text-muted)}
+#page-rechnungen .ri-scroll{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:18px 20px calc(28px + env(safe-area-inset-bottom))}
+#page-rechnungen .ri-summary{padding:16px;background:var(--surface2);border-radius:14px;margin:0 0 16px}
+#page-rechnungen .ri-summary strong{display:block;font-size:24px}
+#page-rechnungen .ri-scroll :is(button,a,summary){display:block;width:100%;padding:13px 10px;min-height:48px;text-align:left;border-radius:10px;color:var(--text);text-decoration:none;cursor:pointer;font-size:16px;font-weight:550}
+#page-rechnungen .ri-scroll [data-ri-action=payment]{background:var(--accent);color:#172334;text-align:center;margin-bottom:10px;font-weight:700}
+#page-rechnungen .ri-scroll [data-ri-action=cancel]{color:var(--danger);margin-top:18px}
+#page-rechnungen .ri-reminder{border-block:1px solid var(--border);padding-block:5px;margin-top:8px}
+#page-rechnungen .ri-reminder summary{display:list-item}
+#page-rechnungen .ri-scroll>button:not([data-ri-action=payment]){display:flex;align-items:center;justify-content:space-between;gap:5px}
+#page-rechnungen .ri-scroll>button:not([data-ri-action=payment],[data-ri-action=cancel])::after{content:'';width:8px;height:8px;border-top:2px solid var(--text-muted);border-right:2px solid var(--text-muted);transform:rotate(45deg);margin-right:4px}
+#page-rechnungen .ri-surface{margin-bottom:65px}
+#page-rechnungen #ri-actions .ri-reminder p{padding:6px 10px}
+@media(hover:hover){
+  #page-rechnungen :is(.r-row:hover,.ri-buttons button:hover,.ri-scroll :is(a,button:not([data-ri-action=payment]),summary):hover){background:var(--surface2)}
+  #page-rechnungen .ri-buttons .ri-quick:hover{border-color:var(--accent);background:var(--accent-dim)}
+  #page-rechnungen .rech-open:hover{text-decoration:underline}
+}
+@container(max-width:960px){
+  #page-rechnungen .ri-search{width:min(324px,100%)}
+  #page-rechnungen .ri-toolbar{padding-inline:16px;gap:14px}
+  #page-rechnungen .ri-choice span{display:none}
+  #page-rechnungen #rechnungen-table th:nth-child(2){width:124px}
+  #page-rechnungen #rechnungen-table th:nth-child(3){width:184px}
+  #page-rechnungen #rechnungen-table th:nth-child(4){width:135px}
+}
+@container(max-width:840px){
+  #page-rechnungen .ri-overview{gap:10px 16px;margin-bottom:14px}
+  #page-rechnungen .ri-overview #ah-bill-note{align-items:flex-end;margin-left:auto;flex:1 1 160px}
+  #page-rechnungen .ri-search{width:100%}
+  #page-rechnungen :is(#rechnungen-table,#rechnungen-tbody){display:block}
+  #page-rechnungen #rechnungen-table thead{display:none}
+  #page-rechnungen #rechnungen-table .r-row{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"who price" "number price" "status buttons";gap:2px 10px;padding:15px 16px;align-items:center}
+  #page-rechnungen #rechnungen-table .r-row td{padding:0}
+  #page-rechnungen .ri-kunde{grid-area:who}
+  #page-rechnungen .ri-nr{grid-area:number}
+  #page-rechnungen .ri-nr .rech-open span{display:inline;margin:0}
+  #page-rechnungen .ri-nr .rech-open span::before{content:" · "}
+  #page-rechnungen .ri-nr .rech-open{font-size:15px;color:var(--text-muted);margin-block:-9px}
+  #page-rechnungen .ri-status{grid-area:status}
+  #page-rechnungen .ri-amount{grid-area:price;align-self:start}
+  #page-rechnungen .ri-currency{display:inline;font-size:14px;font-weight:550;color:var(--text-muted)}
+  #page-rechnungen .ri-buttons{grid-area:buttons;margin-top:6px}
+  #page-rechnungen .ri-choice{margin-left:auto}
+  #page-rechnungen .ri-toolbar button,#page-rechnungen .ri-choice{min-height:54px}
+}
+@container(min-width:625px) and (max-width:840px){
+  #page-rechnungen #rechnungen-table .r-row{grid-template-columns:minmax(0,1fr) minmax(160px,26%) 158px;grid-template-areas:"who status price" "who status buttons" "number status buttons";gap:3px 12px}
+  #page-rechnungen .ri-buttons{margin:0;align-self:end}
+  #page-rechnungen .ri-buttons .ri-quick{padding-inline:9px}
+}
+@container(max-width:690px){
+  #page-rechnungen .ri-toolbar [data-ri-filter=alle-bezahlt]{display:none}
+}
+@container(max-width:570px){
+  #page-rechnungen .ri-toolbar [data-ri-filter=nicht-verschickt]{display:none}
+  #page-rechnungen .ri-toolbar{padding-inline:12px 6px;gap:10px}
+  #page-rechnungen .ri-toolbar button{font-size:15px;gap:4px}
+  #page-rechnungen .ri-toolbar button span{font-size:14px;padding:2px 5px;min-width:20px}
+  #page-rechnungen #ri-selection:not([hidden]){padding-inline:12px}
+  #page-rechnungen #rechnungen-table .r-row{grid-template-columns:minmax(0,1fr) minmax(0,auto);grid-template-areas:"who price" "number number" "status buttons";padding-inline:12px 8px;gap:6px}
+  #page-rechnungen .ri-amount{padding-right:4px!important;justify-self:end}
+  #page-rechnungen .ri-buttons .ri-quick{padding-inline:8px}
+  #page-rechnungen .ri-buttons .ri-more{margin-left:0}
+  #page-rechnungen .ri-kunde strong,#page-rechnungen .ri-amount strong{font-size:17px}
+  #page-rechnungen .ri-buttons{margin:0}
+  #page-rechnungen .ri-state{font-size:15px}
+  #page-rechnungen .ri-overview #ah-bill-note{flex:0 1 auto}
+}
+@container(max-width:400px){
+  #page-rechnungen .ri-toolbar button span{display:none}
+  #page-rechnungen .ri-toolbar{gap:clamp(6px,4cqw,20px)}
+  #page-rechnungen .ri-overview #ah-bill-note{margin:0}
+}
+@container(max-width:335px){
+  #page-rechnungen #rechnungen-table .r-row{grid-template-areas:"who who" "number number" "status price" "buttons buttons"}
+  #page-rechnungen .ri-toolbar{gap:8px}
+  #page-rechnungen .ri-buttons .ri-quick{width:calc(100% - 48px)}
+}
+@media(max-width:600px){
+  #page-rechnungen #ri-actions{inset:auto 0 0;width:100%;height:auto;max-height:90dvh;border-radius:18px 18px 0 0}
 }
 #modal-rechnung-detail .action-tile.is-placeholder {display:none}
 #modal-rechnung-detail .action-tile.is-done {min-height:48px;padding:6px 10px;gap:10px;background:var(--surface2);box-shadow:none;border:1px solid var(--border)}
@@ -7674,61 +7793,60 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
 
     <!-- RECHNUNGEN -->
     <div class="page" id="page-rechnungen">
-      <div id="ah-bill-note" aria-live="polite" style="display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;font-size:13px;color:var(--text-muted)"></div>
-      <div class="dash-kpi-row" style="margin-bottom:16px">
-        <div class="dash-kpi-card" id="kpi-card-ueberfaellig" style="cursor:pointer" onclick="rechnungenFilter('ueberfaellig')" title="Überfällige Rechnungen anzeigen">
-          <div class="dash-kpi-val" id="kpi-ueberfaellig">0</div>
-          <div class="dash-kpi-label">&#220;berf&#228;llig</div>
+      <div class="ri-overview">
+        <div class="ri-total">
+          <span>Insgesamt offen</span>
+          <strong id="ri-balance">CHF 0.00</strong>
         </div>
-        <div class="dash-kpi-card" id="kpi-card-ausstehend" style="cursor:pointer" onclick="rechnungenFilter('ausstehend')" title="Ausstehende Rechnungen anzeigen">
-          <div class="dash-kpi-val" id="stat-umsatz">0</div>
-          <div class="dash-kpi-label">Offen CHF</div>
-        </div>
-        <div class="dash-kpi-card" id="kpi-card-bezahlt" style="cursor:pointer" onclick="rechnungenFilter('bezahlt')" title="Bezahlte Rechnungen anzeigen">
-          <div class="dash-kpi-val" id="kpi-re-bezahlt">0</div>
-          <div class="dash-kpi-label">Bezahlt (Monat)</div>
-        </div>
-        <div class="dash-kpi-card" id="kpi-card-mahnung" style="cursor:pointer" onclick="rechnungenFilter('mahnung')" title="Mahnungen anzeigen">
-          <div class="dash-kpi-val" id="kpi-re-mahnung">0</div>
-          <div class="dash-kpi-label" style="color:#e74c3c">Mahnung</div>
-        </div>
-        <div class="dash-kpi-card" id="kpi-card-nicht-verschickt" style="cursor:pointer;border-top:3px solid #e74c3c" onclick="rechnungenFilter('nicht-verschickt')" title="Noch nicht verschickte Rechnungen">
-          <div class="dash-kpi-val" id="kpi-nicht-verschickt" style="color:#e74c3c">0</div>
-          <div class="dash-kpi-label">Nicht verschickt</div>
-        </div>
+        <div id="ah-bill-note" aria-live="polite"></div>
+        <label class="ri-search">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>
+          <input id="search-rechnungen" type="search" aria-label="Rechnungen suchen" placeholder="Name, Schild, Nr. oder Betrag" autocomplete="off">
+        </label>
       </div>
-      <!-- Aktiver Filter-Badge -->
-      <div id="re-filter-badge" style="display:none;margin-bottom:10px">
-        <span id="re-filter-label" style="font-size:11px;background:rgba(232,160,32,0.15);color:var(--accent-ink);padding:4px 12px;border-radius:20px;font-weight:600"></span>
-        <button onclick="rechnungenFilter('')" style="background:none;border:none;color:var(--text-muted);font-size:12px;cursor:pointer;margin-left:6px">&#10005; Alle anzeigen</button>
-      </div>
-      <div class="section-header" style="margin-bottom:14px">
-        <div style="position:relative;flex:1;max-width:320px">
-          <input class="search-input" type="search"
-            placeholder="Name, Schild, Nr. oder Betrag"
-            aria-label="Rechnungen suchen" id="search-rechnungen"
-            style="width:100%;padding-left:32px" />
-          <svg class="icon-svg" viewBox="0 0 24 24" style="position:absolute;left:9px;top:50%;transform:translateY(-50%);width:14px;height:14px;color:var(--text-muted);pointer-events:none"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <div class="ri-surface">
+        <div class="ri-toolbar" role="group" aria-label="Rechnungen filtern">
+          <button type="button" data-ri-filter="">Alle <span></span></button>
+          <button type="button" data-ri-filter="ausstehend">Offen <span></span></button>
+          <button type="button" data-ri-filter="ueberfaellig">Überfällig <span></span></button>
+          <button type="button" data-ri-filter="nicht-verschickt" id="kpi-card-nicht-verschickt">Versand offen <span id="kpi-nicht-verschickt"></span></button>
+          <button type="button" data-ri-filter="alle-bezahlt">Bezahlt <span></span></button>
+          <label class="ri-choice">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h5m4 0h9M3 17h9m4 0h5"/><circle cx="10" cy="7" r="2"/><circle cx="14" cy="17" r="2"/></svg>
+            <span>Weitere Filter</span>
+            <select id="ri-extra" aria-label="Weitere Rechnungsfilter">
+              <option value="">Alle Rechnungen</option>
+              <option value="ausstehend">Offen</option>
+              <option value="ueberfaellig">Überfällig</option>
+              <option value="nicht-verschickt">Versand offen</option>
+              <option value="alle-bezahlt">Bezahlt</option>
+              <option value="bezahlt">Bezahlt · Rechnungsdatum diesen Monat</option>
+              <option value="storniert">Storniert</option>
+              <optgroup label="Mahnwesen">
+                <option value="mahnung">Alle Mahnstufen</option>
+                <option value="mahn-faellig">Überfällig ohne Mahnung</option>
+                <option value="mahn-stufe1">Zahlungserinnerung</option>
+                <option value="mahn-stufe2">2. Mahnung</option>
+                <option value="mahn-stufe3">3. Mahnung</option>
+              </optgroup>
+            </select>
+          </label>
         </div>
+        <div id="ri-selection" hidden>
+          <span></span><button type="button" aria-label="Filter entfernen">Alle anzeigen</button>
+        </div>
+        <table id="rechnungen-table" aria-label="Rechnungsliste">
+          <thead><tr>
+            <th scope="col">Kunde &amp; Fahrzeug</th>
+            <th scope="col">Rechnung</th>
+            <th scope="col">Status</th>
+            <th scope="col" class="ri-amount">Betrag CHF</th>
+            <th scope="col" aria-label="Aktionen"></th>
+          </tr></thead>
+          <tbody id="rechnungen-tbody"></tbody>
+        </table>
       </div>
-      <div class="table-wrap">
-        <table id="rechnungen-table">
-  <thead>
-    <tr>
-      <th>Datum</th>
-      <th>RE-Nr.</th>
-      <th>Kunde &amp; Fahrzeug</th>
-      <th class="r">Betrag CHF</th>
-      <th class="r">Saldo CHF</th>
-      <th>Tage</th>
-      <th>Status</th>
-      <th>Versand</th>
-      <th>Aktionen</th>
-    </tr>
-  </thead>
-  <tbody id="rechnungen-tbody"></tbody>
-</table>
-      </div>
+      <dialog id="ri-actions" aria-labelledby="ri-title"></dialog>
     </div>
 
     <!-- MECHANIKER-DASHBOARD -->
@@ -8691,7 +8809,7 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
 </div>
 
 <!-- BESTÄTIGUNGS-MODAL (ersetzt confirm() — iOS-kompatibel) -->
-<div class="modal-overlay" id="modal-confirm" style="z-index:9000">
+<div class="modal-overlay" id="modal-confirm" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-msg" style="z-index:9000">
   <div class="modal" style="max-width:340px">
     <div class="modal-header"><h2 id="confirm-title">Bestätigen</h2></div>
     <div class="modal-body">
@@ -8963,9 +9081,13 @@ function posZwischensumme(menge, preis, rabatt){
 }
 function roundRp(v){ return Math.round(v*20)/20; }
 
+// Ältere Rechnungen führen den Nettobetrag in "betrag".
+function rBrutto(r) {
+  return r.total != null ? Number(r.total) : Number(r.subtotal??r.betrag??0) + Number(r.mwstBetrag??0);
+}
 // Saldo einer Rechnung (Total minus bereits bezahlter Betrag)
 function rSaldo(r) {
-  const tot  = r.total != null ? r.total : ((r.subtotal??r.betrag??0)+(r.mwstBetrag||0));
+  const tot  = rBrutto(r);
   const bez  = parseFloat(r.bezahlt||0);
   return Math.max(0, roundRp(tot - bez));
 }
@@ -8985,17 +9107,17 @@ function addTageIso(iso, n) {
 
 const MAHNSTUFE_TITEL = { 1: 'Zahlungserinnerung', 2: '2. Mahnung', 3: '3. Mahnung' };
 
+function riStageNumber(value) {
+  const n=Number(value);
+  if(Number.isInteger(n)&&n>=1)return Math.min(n,3);
+  return ({__proto__:null,erinnerung:1,mahnung1:1,mahnung2:2,mahnung3:3})[value] || 0;
+}
 // Zentrale Mahn-Info einer Rechnung: Faelligkeit, Stufe, naechste Stufe, Gebuehr
 function rMahnInfo(r) {
   const heute = isoDate(0);
-  // Legacy-Toleranz: fruehere String-Stufen auf Zahlen mappen
-  if (typeof r.mahnstufe === 'string' && r.mahnstufe) {
-    r={...r};
-    r.mahnstufe = ({ erinnerung: 1, mahnung1: 1, mahnung2: 2 })[r.mahnstufe] || 0;
-  }
-  const stufe  = r.mahnstufe >= 1 ? Math.min(r.mahnstufe, 3) : 0;
+  const stufe  = riStageNumber(r.mahnstufe);
   const log    = Array.isArray(r.mahnung_log) ? r.mahnung_log : [];
-  const total  = r.total != null ? r.total : ((r.subtotal||r.betrag||0)+(r.mwstBetrag||0));
+  const total  = rBrutto(r);
   const saldo  = rSaldo(r);
   const offen  = ['ausstehend','mahnung'].includes(r.status) && saldo > 0;
   const faellig = addTageIso(r.datum, r.snapshot?.firma?.zahlungsfrist_tage??FIRMA.zahlungsfrist_tage);
@@ -9010,7 +9132,7 @@ function rMahnInfo(r) {
     const frist = parseInt(policy['mahnung' + naechsteStufe + '_frist_tage']??FIRMA['mahnung' + naechsteStufe + '_frist_tage'], 10) || 0;
     const basis = stufe === 0
       ? faellig
-      : ((log.filter(e => e.stufe === stufe).pop() || {}).datum || faellig);
+      : (log.filter(e => riStageNumber(e?.stufe) === stufe).at(-1)?.datum || faellig);
     naechsteAb = addTageIso(basis, frist);
     naechsteMoeglich = !!(naechsteAb && heute >= naechsteAb);
   }
@@ -11835,6 +11957,7 @@ function setMobileTableLabels() {
 function showPage(key){
   if (key==='verkauf' && !ahSales.allowed()) return;
   ahDrawer.close(false);
+  if(el('ri-actions')?.open)el('ri-actions').close();
   if (key!=='verkauf') ahSales.leave();
   // Mechaniker-Vollbild schliessen falls offen
   const fs = document.getElementById('mech-fullscreen');
@@ -12132,7 +12255,9 @@ document.querySelectorAll('.modal-overlay').forEach(o=>{
   o.addEventListener('click', function(e){
     var isTouch = window.matchMedia('(pointer: coarse)').matches;
     if(isTouch) return;
-    if(e.target === o) o.classList.remove('open');
+    if(e.target !== o)return;
+    if(o.id==='modal-confirm')appConfirm.dismiss?.();
+    else o.classList.remove('open');
   });
 });
 
@@ -12247,7 +12372,10 @@ function normalizeForWa(phone) {
 // Verwendung: appConfirm('Titel', 'Nachricht', okLabel).then(ok => { if(ok)... })
 // ============================================================
 function appConfirm(title, msg, okLabel = 'OK', okDanger = false) {
+  // Eine neue Bestätigung darf niemals einen früheren Auftrag auslösen.
+  appConfirm.dismiss?.();
   return new Promise(resolve => {
+    const previous=document.activeElement;
     el('confirm-title').textContent = title;
     el('confirm-msg').textContent   = msg;
     const okBtn = el('confirm-ok');
@@ -12257,15 +12385,28 @@ function appConfirm(title, msg, okLabel = 'OK', okDanger = false) {
 
     // Listener einmalig
     function done(result) {
+      appConfirm.dismiss=null;
       el('modal-confirm').classList.remove('open');
       okBtn.removeEventListener('click', onOk);
       el('confirm-cancel').removeEventListener('click', onCancel);
+      document.removeEventListener('keydown', onKey, true);
+      if(previous?.isConnected)previous.focus({preventScroll:true});
       resolve(result);
     }
     function onOk()     { done(true);  }
     function onCancel() { done(false); }
+    function onKey(e) {
+      if(e.key==='Escape'){e.preventDefault();e.stopPropagation();onCancel();}
+      if(e.key==='Tab'){
+        e.preventDefault();
+        (document.activeElement===okBtn?el('confirm-cancel'):okBtn).focus();
+      }
+    }
+    appConfirm.dismiss=onCancel;
+    document.addEventListener('keydown',onKey,true);
     okBtn.addEventListener('click', onOk, { once: true });
     el('confirm-cancel')?.addEventListener('click', onCancel, { once: true });
+    el('confirm-cancel').focus({preventScroll:true});
   });
 }
 
@@ -15822,7 +15963,7 @@ const ahMessage=(()=>{
     const channels=[prefer,prefer==='wa'?'mail':'wa'].filter(ch=>address(src,store,ch));
     const intro=du?'Hallo '+src.k.vorname:src.k.firma?'Guten Tag':'Grüezi '+src.name;
     const garage=FIRMA.name||GARAGE.name||CURRENT_GARAGE?.name||'';
-    const previous=bill?(src.r.sent_log||[]).map(e=>({ch:e.via==='whatsapp'?'wa':'mail',at:e.at,topic:'Rechnung'})).reverse():log.filter(e=>e.job===id);
+    const previous=bill?(Array.isArray(src.r.sent_log)?src.r.sent_log:[]).filter(e=>typeof e?.at==='string').map(e=>({ch:e.via==='whatsapp'?'wa':'mail',at:e.at,topic:'Rechnung'})).reverse():log.filter(e=>e.job===id);
     el('ahx-body').innerHTML=(previous.length?'<details><summary>Bestätigter Versand · '+previous.length+'</summary>'+previous.slice(0,10).map(e=>'<small>'+esc(formatDateDE(e.at.slice(0,10))+' · '+(e.ch==='wa'?'WhatsApp':'E-Mail')+' · '+e.topic)+'</small>').join('')+'</details>':'')+
       `<label>Empfänger und Kanal<select id="ahx-ch">${channels.map(ch=>'<option value="'+ch+'">'+(ch==='wa'?'WhatsApp · +':'E-Mail · ')+esc(src.dest[ch])+'</option>').join('')}</select></label>
       <label>Vorlage<select id="ahx-mode">${options.map(key=>'<option value="'+key+'">'+modes[key]+'</option>').join('')}</select></label>
@@ -16737,8 +16878,9 @@ const ahBills=(()=>{
   const signature=r=>JSON.stringify(ahSyncStable(r));
   function reset(){
     revision=-1;last=0;busy=false;reading=null;problem='';local=[];conflicts=[];ahInvoiceSource=null;
+    ahRi.reset();
     const note=el('ah-bill-note'); if(note)note.replaceChildren();
-    el('teilzahl-overlay')?.remove(); el('print-overlay')?.remove();
+    closeWalleeOverlay();closeTeilzahlOverlay();el('print-overlay')?.remove();
     try{sessionStorage.removeItem('ah_print_doc');}catch{}
   }
   function report(){
@@ -16747,13 +16889,14 @@ const ahBills=(()=>{
     note.replaceChildren();
     if(!manager())return;
     const msg=document.createElement('span');
-    msg.textContent=problem || (busy?'Wird gespeichert …':revision<0?'Rechnungen werden abgeglichen …':'Rechnungen der Garage synchronisiert');
+    note.dataset.state=problem||conflicts.length?'error':busy||revision<0?'busy':'ready';
+    msg.textContent=problem || (busy?'Wird gespeichert …':revision<0?'Rechnungen werden abgeglichen …':'Synchronisiert');
     note.append(msg);
     const button=(text,fn)=>{
       const b=document.createElement('button'); b.className='btn btn-secondary';b.textContent=text;b.disabled=busy;b.onclick=fn;note.append(b);
     };
     if(problem)button('Neu laden',()=>refresh());
-    if(local.length)button(local.length+' lokale Rechnung(en) prüfen',review);
+    if(local.length)button(local.length+(local.length===1?' lokale Rechnung prüfen':' lokale Rechnungen prüfen'),()=>review());
     if(conflicts.length){
       const warning=document.createElement('div');
       warning.textContent='Abweichende lokale Belege bleiben gesichert. Bitte vor der Weiterverarbeitung vergleichen: '+conflicts.map(rechnungNr).join(', ');
@@ -16785,6 +16928,10 @@ const ahBills=(()=>{
       (book.rows||[]).forEach(r=>rows.set(r.id,r));
       compare([...rows.values()]);
       db.rechnungen=[...rows.values(),...local]; db._c.r=Math.max(last,db._c.r||0);
+      for(const ov of document.querySelectorAll('.ri-payment')){
+        const current=rows.get(Number(ov.dataset.id));
+        if(!current||current.geloescht||String(current._rev)!==ov.dataset.rev)ov.dismiss();
+      }
       void ahSyncCacheApp();
       if(el('page-rechnungen')?.classList.contains('active'))renderRechnungen();
       if(el('page-debitoren')?.classList.contains('active'))renderDebitoren();
@@ -16852,9 +16999,9 @@ const ahBills=(()=>{
       if(epoch===AH_SYNC.epoch){busy=false;if(button)button.disabled=false;report();if(problem)void refresh();}
     }
   }
-  async function review(){
+  async function review(onlyId){
     const epoch=AH_SYNC.epoch;
-    const rows=local.filter(r=>r.id && db.auftraege.some(a=>a.id===r.auftragId&&a.kundeId===r.kundeId));
+    const rows=local.filter(r=>(onlyId==null||r.id===onlyId)&&r.id && db.auftraege.some(a=>a.id===r.auftragId&&a.kundeId===r.kundeId));
     if(!rows.length){showToast('Keine eindeutige Zuordnung zu einem Auftrag. Die lokalen Belege bleiben erhalten.','warning');return;}
     const batch=rows.slice(0,100);
     const title=CURRENT_GARAGE?.name||GARAGE.name;
@@ -16862,6 +17009,7 @@ const ahBills=(()=>{
         && epoch===AH_SYNC.epoch)await commit('import',batch);
   }
   return {reset,start,refresh,report,get busy(){return busy;},get revision(){return revision;},
+    isLocal:r=>!r._rev&&local.some(b=>b.id===r.id),review,
     reconcile:entries=>commit('camt',entries),
     conflicts:()=>conflicts,pending:()=>Boolean(problem||local.length||conflicts.length),
     issue(draft,a){
@@ -17139,18 +17287,22 @@ function mahnungEffStufe(r) {
 
 function mahnungText(r, k) { return mahnungTextStufe(r, k, mahnungEffStufe(r)); }
 
+function riContact(k){
+  if(!k||k.geloescht||k.status==='inaktiv')return {wa:'',mail:''};
+  return ahSales.contact({mobile:k.mobile||k.telefon,email:k.email});
+}
 // Mail-Link mit Mahntext der korrekten Stufe
 function mahnungMailLink(r, k) {
   const stufe   = mahnungEffStufe(r);
   const betreff = encodeURIComponent(MAHNSTUFE_TITEL[stufe] + ' ' + rechnungNr(r));
   const body    = encodeURIComponent(mahnungTextStufe(r, k, stufe));
-  const email   = k ? (k.email || '') : '';
+  const email   = riContact(k).mail;
   return `mailto:${email}?subject=${betreff}&body=${body}`;
 }
 
 // WhatsApp-Link mit Mahntext der korrekten Stufe
 function mahnungWaLink(r, k) {
-  const tel  = k ? ((k.mobile || k.telefon || '').replace(/\s/g,'').replace(/^\+/, '')) : '';
+  const tel  = riContact(k).wa;
   const text = encodeURIComponent(mahnungTextStufe(r, k, mahnungEffStufe(r)));
   return tel ? `https://wa.me/${tel}?text=${text}` : `https://wa.me/?text=${text}`;
 }
@@ -17172,78 +17324,13 @@ function rechnungVersand(rId, via) {
     at: new Date().toISOString().slice(0,16),
     by: [CURRENT_PROFILE?.vorname,CURRENT_PROFILE?.nachname].filter(Boolean).join(' ')
   };
-  return ahBills.change([{...r,sent_log:[...(r.sent_log||[]),entry],updatedAt:new Date().toISOString()}]);
+  return ahBills.change([{...r,sent_log:[...(Array.isArray(r.sent_log)?r.sent_log:[]),entry],updatedAt:new Date().toISOString()}]);
 }
 
 // Ein Entwurf gilt erst nach Bestätigung des Benutzers als verschickt.
 function rechnungWaLink(r){if(r)void ahMessage.open(r.auftragId,{bill:r.id,prefer:'wa'});}
 function rechnungEmailLink(r){if(r)void ahMessage.open(r.auftragId,{bill:r.id,prefer:'mail'});}
 
-// Versand-Badge HTML für Rechnungsliste
-function rVersandBadge(r) {
-  if (!r.sent_log || !r.sent_log.length) {
-    return '<span style="background:rgba(231,76,60,0.12);color:#e74c3c;padding:2px 7px;border-radius:8px;font-size:10px;font-weight:600">nicht verschickt</span>';
-  }
-  const last = r.sent_log[r.sent_log.length - 1];
-  const icon = last.via === 'whatsapp' ? 'WA' : last.via === 'email' ? 'Mail' : 'Brief';
-  const date = last.at ? last.at.slice(0,10) : '';
-  return '<span style="background:rgba(39,174,96,0.12);color:#27ae60;padding:2px 7px;border-radius:8px;font-size:10px;font-weight:600">' + icon + ' ' + date + '</span>';
-}
-
-// HTML für Mahnungs-Aktionszeile
-function mahnungAktionenHTML(r, k) {
-  const mi     = rMahnInfo(r);
-  const telUrl = mahnungTelLink(k);
-  const waUrl  = mahnungWaLink(r, k);
-  const mailUrl= mahnungMailLink(r, k);
-
-  // Faelligkeits-/Stufen-Badge
-  let tageBadge = '';
-  if (mi.stufe >= 1) {
-    const letzte = (Array.isArray(r.mahnung_log) ? r.mahnung_log : []).filter(e => e.stufe === mi.stufe).pop();
-    tageBadge = `<span class="tage-badge tage-over">${MAHNSTUFE_TITEL[mi.stufe]}${letzte && letzte.datum ? ' am ' + formatDateDE(letzte.datum) : ''}</span>`;
-  } else if (mi.ueberfaellig) {
-    tageBadge = `<span class="tage-badge tage-warn">${mi.tageUeberfaellig} Tage überfällig</span>`;
-  } else if (mi.faellig) {
-    tageBadge = `<span class="tage-badge tage-ok">fällig am ${formatDateDE(mi.faellig)}</span>`;
-  }
-
-  // Naechste Stufe ausloesen (immer manuell; hervorgehoben wenn Frist erreicht)
-  let stufenBtn = '';
-  if (mi.naechsteStufe) {
-    const titel = MAHNSTUFE_TITEL[mi.naechsteStufe];
-    stufenBtn = mi.naechsteMoeglich
-      ? `<button class="btn-mahnung btn-mahnung-status" style="background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700" onclick="mahnungAusloesen(${r.id})">+ ${titel} auslösen</button>`
-      : `<button class="btn-mahnung btn-mahnung-status" onclick="mahnungAusloesen(${r.id})" title="Empfohlen ab ${formatDateDE(mi.naechsteAb)}">${titel} ab ${formatDateDE(mi.naechsteAb)}</button>`;
-  }
-
-  // PDF + Zuruecknehmen (ab Stufe 1)
-  const pdfBtn = mi.stufe >= 1
-    ? `<button class="btn-mahnung" onclick="generatePdfMahnung(${r.id})" title="Mahnungs-PDF öffnen">Mahnung-PDF</button>`
-    : '';
-  const undoBtn = mi.stufe >= 1
-    ? `<button class="btn-mahnung" onclick="mahnungZuruecksetzen(${r.id})" title="Letzte Mahnstufe zurücknehmen" style="color:var(--text-muted)">&#8634;</button>`
-    : '';
-
-  return `<div class="mahnung-actions">
-    ${tageBadge}
-    ${telUrl ? `<a href="${telUrl}" class="btn-mahnung btn-mahnung-tel" title="Anrufen">
-      <svg class="icon-svg" viewBox="0 0 24 24" style="width:12px;height:12px"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 13a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.6 2.23h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 9.91a16 16 0 0 0 6.06 6.06l1.05-.97a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-      Anrufen
-    </a>` : ''}
-    <a href="${waUrl}" target="_blank" class="btn-mahnung btn-mahnung-wa" title="WhatsApp">
-      <svg class="icon-svg" viewBox="0 0 24 24" style="width:12px;height:12px"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-      WhatsApp
-    </a>
-    <a href="${mailUrl}" class="btn-mahnung btn-mahnung-mail" title="E-Mail Zahlungserinnerung">
-      <svg class="icon-svg" viewBox="0 0 24 24" style="width:12px;height:12px"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-      E-Mail
-    </a>
-    ${stufenBtn}
-    ${pdfBtn}
-    ${undoBtn}
-  </div>`;
-}
 
 // Naechste Mahnstufe ausloesen (immer manuell; App versendet nie selbst)
 function mahnungAusloesen(id) {
@@ -17273,14 +17360,16 @@ function mahnungAusloesen(id) {
 // Letzte Mahnstufe zuruecknehmen (Fehlklick-Korrektur)
 function mahnungZuruecksetzen(id) {
   const r = ahSyncCopy(db.rechnungen.find(x => x.id === id)||null);
-  if (!r || !(r.mahnstufe >= 1)) return;
+  if (!r || !rMahnInfo(r).offen) return;
+  r.mahnstufe=riStageNumber(r.mahnstufe);
+  if (!r.mahnstufe) return;
   appConfirm('Mahnstufe zurücknehmen',
     MAHNSTUFE_TITEL[r.mahnstufe] + ' für ' + rechnungNr(r) + ' zurücknehmen?',
     'Zurücknehmen', true
   ).then(ok => {
     if (!ok) return;
     if (Array.isArray(r.mahnung_log)) {
-      const idx = r.mahnung_log.map(e => e.stufe).lastIndexOf(r.mahnstufe);
+      const idx = r.mahnung_log.map(e => riStageNumber(e?.stufe)).lastIndexOf(r.mahnstufe);
       if (idx >= 0) r.mahnung_log.splice(idx, 1);
     }
     r.mahnstufe = r.mahnstufe - 1;
@@ -17291,254 +17380,215 @@ function mahnungZuruecksetzen(id) {
 }
 
 
-function rechnungenFilter(typ) {
-  _reFilter = (_reFilter === typ) ? '' : typ; // Toggle
-  // KPI-Karten visuell aktualisieren
-  ['ueberfaellig','ausstehend','bezahlt','mahnung','nicht-verschickt'].forEach(t => {
-    const card = el('kpi-card-' + t);
-    if (card) card.classList.toggle('kpi-filter-active', _reFilter === t);
-  });
-  // Filter-Badge
-  const badge = el('re-filter-badge');
-  const label = el('re-filter-label');
-  const labels = {
-    ueberfaellig: 'Überfällige Rechnungen',
-    'nicht-verschickt': 'Nicht verschickt',
-    'ah-offen':   'Offene Rechnungen mit Restbetrag',
-    ausstehend:   'Ausstehende Rechnungen',
-    bezahlt:      '✓ Bezahlte Rechnungen (diesen Monat)',
-    mahnung: 'Mahnungen',
-    'mahn-faellig': 'Überfällig — noch keine Mahnung ausgelöst',
-    'mahn-stufe1':  'Zahlungserinnerungen (Stufe 1)',
-    'mahn-stufe2':  '2. Mahnungen',
-    'mahn-stufe3':  '3. Mahnungen'
-  };
-  if (_reFilter && badge && label) {
-    badge.style.display = 'block';
-    label.textContent = labels[_reFilter] || _reFilter;
-  } else if (badge) {
-    badge.style.display = 'none';
-  }
-  // Suchfeld leeren
-  const inp = el('search-rechnungen');
-  if (inp) inp.value = '';
+// Einstiege aus Dashboard und Assistent setzen einen eigenen Filter ohne alte Suchbegriffe.
+function rechnungenFilter(typ){
+  _reFilter=typ;
+  el('search-rechnungen').value='';
   renderRechnungen();
 }
-
 function ahOhneVersand(r){
   return !r.geloescht && !['bezahlt','storniert'].includes(r.status) && !r.sent_log?.length;
 }
-function renderRechnungen(){
-  const q = (el('search-rechnungen').value || '').toLowerCase().trim();
-  const tbody = el('rechnungen-tbody');
-  const heute = new Date().toISOString().split('T')[0];
-  const thisMonth = new Date().toISOString().slice(0,7);
+function renderRechnungen(){ahRi.render();}
 
-  let list = [...db.rechnungen].sort((a,b) => (b.datum||'').localeCompare(a.datum||''));
-
-  // KPI-Filter
-  if (_reFilter === 'ah-offen') {
-    list = list.filter(r=>!r.geloescht && rMahnInfo({...r}).offen);
-  } else if (_reFilter === 'ueberfaellig') {
-    list = list.filter(r => rMahnInfo(r).ueberfaellig);
-  } else if (_reFilter === 'mahn-faellig') {
-    list = list.filter(r => { const mi = rMahnInfo(r); return mi.ueberfaellig && mi.stufe === 0; });
-  } else if (_reFilter === 'mahn-stufe1' || _reFilter === 'mahn-stufe2' || _reFilter === 'mahn-stufe3') {
-    const s = parseInt(_reFilter.slice(-1), 10);
-    list = list.filter(r => { const mi = rMahnInfo(r); return mi.offen && mi.stufe === s; });
-  } else if (_reFilter === 'ausstehend') {
-    list = list.filter(r => ['ausstehend','mahnung'].includes(r.status));
-  } else if (_reFilter === 'bezahlt') {
-    list = list.filter(r => r.status === 'bezahlt' && (r.datum||'').startsWith(thisMonth));
-  } else if (_reFilter === 'mahnung') {
-    list = list.filter(r => { const mi = rMahnInfo(r); return mi.offen && mi.stufe >= 1; });
-  } else if (_reFilter === 'nicht-verschickt') {
-    list = list.filter(ahOhneVersand);
+const ahRi=(()=>{
+  const root=el('page-rechnungen'),body=el('rechnungen-tbody'),extra=el('ri-extra');
+  const search=el('search-rechnungen'),dialog=el('ri-actions');
+  const tabs=Array.from(root.querySelectorAll('[data-ri-filter]'));
+  const money=new Intl.NumberFormat('de-CH',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const amount=n=>money.format(n);
+  const sum=items=>items.reduce((n,item)=>n+Math.round(item.balance*100),0)/100;
+  const compact=v=>String(v??'').toLowerCase().replace(/[\s'’]/g,'').replace(/,/g,'.');
+  const person=k=>[k?.vorname,k?.nachname].filter(Boolean).join(' ');
+  const byId=(list,id)=>list.find(x=>x.id===id);
+  const lookup=id=>db.rechnungen.find(r=>!r.geloescht&&String(r.id)===String(id));
+  const stage=mi=>MAHNSTUFE_TITEL[mi.stufe]||'';
+  function item(r,index){
+    const find=(key,id)=>index?index[key].get(id):byId(db[key],id);
+    const live=find('kunden',r.kundeId),k=r.snapshot?.kunde||live;
+    const job=r.snapshot?.auftrag||find('auftraege',r.auftragId);
+    const car=r.snapshot?.fahrzeug||find('fahrzeuge',job?.fahrzeugId);
+    const mi=rMahnInfo(r),balance=rSaldo(r),total=rBrutto(r);
+    const name=k?.firma||person(k)||'Ohne Kundennamen';
+    const plate=kz(car?.kennzeichen),work=r.auftragBeschreibung||job?.beschreibung||'';
+    const sent=Array.isArray(r.sent_log)?r.sent_log.at(-1):null,paid=r.status==='bezahlt';
+    const status=paid?'Bezahlt':r.status==='storniert'?'Storniert':
+      mi.ueberfaellig?mi.tageUeberfaellig+(mi.tageUeberfaellig===1?' Tag':' Tage')+' überfällig':
+      mi.offen?(mi.faellig?'Fällig '+formatDateDE(mi.faellig):'Offen'):R_STATUS[r.status]?.[1]||r.status||'–';
+    return {r,k,live,name,plate,work,sent,mi,total,balance,paid,status,nr:rechnungNr(r),local:ahBills.isLocal(r)};
   }
-
-  // Suche
-  if (q) {
-    list = list.filter(r => {
-      const k   = db.kunden.find(x => x.id === r.kundeId);
-      const auf = db.auftraege.find(x => x.id === r.auftragId);
-      const fz  = auf ? db.fahrzeuge.find(x => x.id === auf.fahrzeugId) : null;
-      const tot = r.total != null ? r.total : ((r.subtotal||r.betrag||0)+(r.mwstBetrag||0));
-      return [
-        k && k.vorname, k && k.nachname, k && k.firma, k && [k.vorname,k.nachname].join(' '),
-        fz && fz.kennzeichen,
-        rechnungNr(r), r.auftragBeschreibung,
-        chf(tot), chf(rSaldo(r)),
-        r.status, r.datum,
-      ].some(v => (v||'').toString().toLowerCase().includes(q));
-    });
+  function matches(x,f){
+    switch(f){
+      case 'ausstehend':case 'ah-offen':return x.mi.offen;
+      case 'ueberfaellig':return x.mi.ueberfaellig;
+      case 'nicht-verschickt':return ahOhneVersand(x.r);
+      case 'alle-bezahlt':return x.paid;
+      case 'bezahlt':return x.paid&&x.r.datum?.startsWith(isoDate(0).slice(0,7));
+      case 'storniert':return x.r.status==='storniert';
+      case 'mahnung':return x.mi.offen&&x.mi.stufe>0;
+      case 'mahn-faellig':return x.mi.ueberfaellig&&x.mi.stufe===0;
+      case 'mahn-stufe1':case 'mahn-stufe2':case 'mahn-stufe3':return x.mi.offen&&x.mi.stufe===Number(f.slice(-1));
+      default:return true;
+    }
   }
-
-  if (!list.length) {
-    tbody.innerHTML = '<tr><td colspan="9"><div class="empty-state"><div class="empty-icon"><svg style="width:13px;height:13px;display:inline-block;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>' + (q || _reFilter ? 'Keine Treffer.' : 'Noch keine Rechnungen.') + '</div></td></tr>';
-    updateRechnungenKPIs();
-    return;
+  function findText(x,q){
+    const live=x.live;
+    return [x.name,person(x.k),live?.firma,person(live),x.plate,x.nr,x.work,chf(x.total),chf(x.balance),
+      x.r.status,x.status,x.r.datum,formatDateDE(x.r.datum),stage(x.mi)].some(s=>compact(s).includes(q));
   }
-
-  // Kunden mit mehreren offenen Rechnungen gruppieren
-  const offeneStatus = ['ausstehend','mahnung'];
-  const kundenMitMehreren = {};
-  list.forEach(r => {
-    if (!offeneStatus.includes(r.status)) return;
-    const kid = r.kundeId || 0;
-    if (!kundenMitMehreren[kid]) kundenMitMehreren[kid] = [];
-    kundenMitMehreren[kid].push(r.id);
-  });
-
-  let html = '';
-  const rendered = new Set();
-
-  list.forEach(r => {
-    if (rendered.has(r.id)) return;
-
-    const k = db.kunden.find(x=>x.id===r.kundeId) || r.snapshot?.kunde;
-    const auf = r.snapshot?.auftrag || db.auftraege.find(x=>x.id===r.auftragId);
-    const liveFz=auf && db.fahrzeuge.find(x=>x.id===auf.fahrzeugId);
-    const fz=r.snapshot ? r.snapshot.fahrzeug :
-      (liveFz ? {...liveFz,km:auf.kmAusgang||auf.kmEingang||auf.km||r.km||''} : null);
-    const tot  = r.total != null ? r.total : ((r.subtotal||r.betrag||0)+(r.mwstBetrag||0));
-    const saldo = rSaldo(r);
-    const tage  = tageSeit(r.datum);
-    const stufe = rMahnstufe(r);
-    const [statusCls, statusLbl] = R_STATUS[r.status] || ['badge-gray', r.status];
-    const kid = r.kundeId || 0;
-    const gruppe = kundenMitMehreren[kid] || [];
-
-    // Kunden-Gruppe: Header wenn Kunde mehrere offene Rechnungen hat
-    if (offeneStatus.includes(r.status) && gruppe.length > 1 && !rendered.has('grp_' + kid)) {
-      rendered.add('grp_' + kid);
-      const kundeRechnungen = gruppe.map(id => list.find(x => x.id === id)).filter(Boolean);
-      const totalOffen = kundeRechnungen.reduce((s, x) => s + rSaldo(x), 0);
-      const kundeName  = k ? (k.firma || k.vorname + ' ' + k.nachname) : '—';
-      html += '<tr style="background:rgba(232,160,32,0.06)">' +
-        '<td colspan="9" style="padding:8px 14px;font-size:12px;font-weight:700;border-top:2px solid var(--accent)">' +
-        '<span style="color:var(--accent-ink)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px;flex-shrink:0;display:inline-block;vertical-align:middle"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> ' + esc(kundeName) + '</span>' +
-        ' &nbsp;·&nbsp; ' + gruppe.length + ' offene Rechnungen' +
-        ' &nbsp;·&nbsp; <span style="font-family:monospace">Total offen: CHF ' + chf(totalOffen) + '</span>' +
-        '</td></tr>';
-    }
-
-    rendered.add(r.id);
-
-    // Tage-Badge
-    let tageBadge = '';
-    if (tage !== null && offeneStatus.includes(r.status)) {
-      // Farbe nach Faelligkeit (FIRMA-Zahlungsfrist), nicht nach fixen Tagen
-      const tageCls = stufe === 'rechnung' ? '#27ae60' : stufe === 'faellig' ? '#e67e22' : '#e74c3c';
-      tageBadge = '<span style="background:' + tageCls + '18;color:' + tageCls + ';padding:2px 7px;border-radius:10px;font-size:11px;font-weight:700">' + tage + (tage===1 ? ' Tag' : ' Tage') + '</span>';
-    }
-
-    // Mahnstufen-Badge
-    let mahnBadge = '';
-    if (offeneStatus.includes(r.status) && stufe) {
-      const ms = MAHNSTUFE_LABEL[stufe] || MAHNSTUFE_LABEL.rechnung;
-      mahnBadge = '<span style="background:' + ms.bg + ';color:' + ms.color + ';padding:3px 9px;border-radius:10px;font-size:11px;font-weight:700">' + ms.label + '</span>';
-    } else {
-      mahnBadge = '<span class="badge ' + statusCls + '">' + statusLbl + '</span>';
-    }
-
-    // Saldo-Anzeige
-    const saldoHTML = saldo < tot
-      ? '<strong style="color:' + (saldo > 0 ? '#e74c3c' : '#27ae60') + '">' + chf(saldo) + '</strong>' +
-        '<br><span style="font-size:10px;color:var(--text-muted)">von ' + chf(tot) + '</span>'
-      : (r.status === 'bezahlt' ? '<span style="color:#27ae60;font-weight:700">✓ ' + chf(tot) + '</span>'
-        : '<strong>' + chf(saldo) + '</strong>');
-
-    // Fahrzeug
-    const fzHTML = fz
-      ? '<span style="font-family:monospace;font-size:11px;background:var(--surface2);padding:1px 5px;border-radius:3px">' + esc(kz(fz.kennzeichen)) + '</span>'
-      : '';
-
-    // Versand-Badge
-    const versandBadge = (r.status !== 'bezahlt' && r.status !== 'storniert') ? rVersandBadge(r) : '';
-
-    const kundeHTML = k
-      ? '<div style="font-weight:600;font-size:13px">' + esc(k.firma || k.vorname + ' ' + k.nachname) + '</div>' +
-        '<div style="display:flex;gap:6px;margin-top:2px;flex-wrap:wrap">' + fzHTML +
-        (r.auftragBeschreibung ? '<span style="font-size:11px;color:var(--text-muted)">' + esc(r.auftragBeschreibung.slice(0,35)) + '</span>' : '') +
-        '</div>'
-      : '<span style="color:var(--text-muted)">—</span>';
-
-    // Teilzahlung erfassen Button
-    const teilzahlBtn = offeneStatus.includes(r.status)
-      ? '<button class="btn-teilzahl" data-id="' + r.id + '" title="Teilzahlung erfassen" style="background:var(--surface2);border:1px solid var(--border);border-radius:4px;padding:3px 7px;font-size:10px;cursor:pointer;font-family:inherit;color:var(--text-muted);white-space:nowrap">+ Zahlung</button>' +
-        '<button class="btn-wallee" data-id="' + r.id + '" title="Zahlungslink senden" style="background:rgba(39,174,96,0.1);border:1px solid #27ae60;border-radius:4px;padding:3px 7px;font-size:10px;cursor:pointer;font-family:inherit;color:#27ae60;white-space:nowrap">Zahlungslink</button>'
-      : '';
-
-    const rowBg = stufe === 'stufe3' ? 'rgba(125,31,18,0.06)' : stufe === 'stufe2' ? 'rgba(192,57,43,0.04)' : stufe === 'stufe1' ? 'rgba(231,76,60,0.02)' : '';
-
-    html += '<tr class="r-row" data-rid="' + r.id + '" style="cursor:pointer' + (rowBg ? ';background:' + rowBg : '') + '">' +
-      '<td style="white-space:nowrap;font-size:12px">' + esc(formatDateDE(r.datum||'')) + '</td>' +
-      '<td class="mono"><button type="button" class="rech-open" data-id="' + r.id + '">' + esc(rechnungNr(r)) + '</button></td>' +
-      '<td>' + kundeHTML + '</td>' +
-      '<td class="r mono" style="font-size:12px"><strong>' + chf(tot) + '</strong></td>' +
-      '<td class="r" style="font-size:12px">' + saldoHTML + '</td>' +
-      '<td style="white-space:nowrap">' + tageBadge + '</td>' +
-      '<td>' + mahnBadge + '</td>' +
-      '<td>' + versandBadge + '</td>' +
-      '<td><div class="actions" style="gap:4px">' +
-        '<button class="btn-icon" title="WhatsApp" aria-label="WhatsApp" onclick="event.stopPropagation();rechnungWaLink(db.rechnungen.find(x=>x.id===' + r.id + '),db.kunden.find(x=>x.id===\'' + (r.kundeId||'') + '\'))" style="color:#25D366"><svg style="width:13px;height:13px;display:inline-block;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 13 19.79 19.79 0 0 1 1.62 4.32 2 2 0 0 1 3.62 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 9.91a16 16 0 0 0 6.18 6.18l.97-.97a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></button>' +
-        '<button class="btn-icon" title="E-Mail" aria-label="E-Mail" onclick="event.stopPropagation();rechnungEmailLink(db.rechnungen.find(x=>x.id===' + r.id + '),db.kunden.find(x=>x.id===\'' + (r.kundeId||'') + '\'))" style="color:var(--accent-ink)">✉</button>' +
-        teilzahlBtn +
-        '<button class="btn-icon btn-icon-edit btn-pdf-r" title="PDF" aria-label="PDF" data-id="' + r.id + '" style="color:var(--accent-ink);width:28px;height:28px"><svg class="icon-svg" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></button>' +
-        '<button class="btn-icon btn-icon-del btn-dr" title="Stornieren" aria-label="Stornieren" data-id="' + r.id + '" style="width:28px;height:28px"><svg class="icon-svg" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg></button>' +
-      '</div></td>' +
-    '</tr>';
-
-    // Mahnungs-Aktionen direkt darunter (bei offenen Rechnungen)
-    if (offeneStatus.includes(r.status)) {
-      html += '<tr' + (rowBg ? ' style="background:' + rowBg + '"' : '') + '>' +
-        '<td colspan="9" style="padding:4px 14px 10px;border-bottom:2px solid var(--border)">' +
-        mahnungAktionenHTML(r, k) +
-        '</td></tr>';
-    }
-  });
-
-  tbody.innerHTML = html;
-
-  // Fälligkeit bleibt in der Liste sichtbar. Kontakt und Mahnstufen bei Bedarf aufklappen.
-  for (const actions of tbody.querySelectorAll('.mahnung-actions')) {
-    const disclosure=document.createElement('details'),summary=document.createElement('summary');
-    disclosure.className='rech-reminder';
-    const due=actions.querySelector('.tage-badge');
-    if(due) summary.append(due,' ');
-    summary.append('Mahnwesen');
-    actions.replaceWith(disclosure);
-    disclosure.append(summary,actions);
+  function statusText(x){
+    const type=x.paid?'paid':x.mi.ueberfaellig?'late':x.mi.offen?'open':'void';
+    return `<span class="ri-state ri-${type}">${esc(x.status)}</span>`;
   }
-  tbody.querySelectorAll('.rech-open').forEach(b=>b.onclick=()=>showRechnungDetail(Number(b.dataset.id)));
-  // Listeners
-  // Zeilen-Klick oeffnet das Rechnungsdetail; Klicks auf interaktive Elemente
-  // (Buttons/Links, z.B. WhatsApp/PDF/Loeschen) loesen NUR ihre eigene Aktion aus
-  tbody.querySelectorAll('tr.r-row').forEach(tr => tr.addEventListener('click', (e) => {
-    if (e.target.closest('button, a, input, select, label')) return;
-    showRechnungDetail(parseInt(tr.dataset.rid));
-  }));
-  tbody.querySelectorAll('.btn-dr').forEach(b => b.addEventListener('click', () => deleteRechnung(parseInt(b.dataset.id))));
-  tbody.querySelectorAll('.btn-pdf-r').forEach(b => b.addEventListener('click', () => generatePdfRechnung(parseInt(b.dataset.id))));
-  tbody.querySelectorAll('.btn-teilzahl').forEach(b => b.addEventListener('click', () => openTeilzahlungModal(parseInt(b.dataset.id))));
-  tbody.querySelectorAll('.btn-wallee').forEach(b => b.addEventListener('click', () => walleeZahlungslink(parseInt(b.dataset.id))));
-
-  updateRechnungenKPIs();
-}
-
-function updateRechnungenKPIs() {
-  if(el('kpi-nicht-verschickt')) el('kpi-nicht-verschickt').textContent = db.rechnungen.filter(ahOhneVersand).length;
-  const thisMonth = new Date().toISOString().slice(0,7);
-  const offene = db.rechnungen.filter(r => ['ausstehend','mahnung'].includes(r.status));
-  const ueberfaellig = offene.filter(r => rMahnInfo(r).ueberfaellig).length;
-  const offChf = offene.reduce((s,r) => s + rSaldo(r), 0);
-  const bezahlt = db.rechnungen.filter(r => r.status==='bezahlt'&&(r.datum||'').startsWith(thisMonth)).length;
-  const mahnungAnz = offene.filter(r => rMahnInfo(r).stufe >= 1).length;
-  if(el('kpi-ueberfaellig')) el('kpi-ueberfaellig').textContent = ueberfaellig;
-  if(el('stat-umsatz'))      el('stat-umsatz').textContent = offChf > 0 ? chf(offChf) : '0';
-  if(el('kpi-re-bezahlt'))   el('kpi-re-bezahlt').textContent = bezahlt;
-  if(el('kpi-re-mahnung'))   el('kpi-re-mahnung').textContent = mahnungAnz;
-}
+  function row(x){
+    const {r,mi,name,nr,plate,work,balance,total}=x;
+    const partial=mi.offen&&balance<total;
+    const info=[x.local?'Nur lokal':'',mi.offen?stage(mi):'',ahOhneVersand(r)?'Versand offen':''].filter(Boolean).join(' · ');
+    const detail=[plate,work].filter(Boolean).join(' · ');
+    const button=x.local?'<button type="button" class="ri-quick" data-ri-action="review">Prüfen</button>':
+      mi.offen?'<button type="button" class="btn-teilzahl ri-quick" data-ri-action="payment" title="Zahlung erfassen">+ Zahlung</button>':
+      '<button type="button" class="btn-pdf-r ri-quick" data-ri-action="pdf" title="PDF öffnen">PDF</button>';
+    return `<tr class="r-row" data-rid="${esc(r.id)}">
+      <td class="ri-kunde"><strong>${esc(name)}</strong>${detail?'<span title="'+esc(detail)+'">'+esc(detail)+'</span>':''}</td>
+      <td class="ri-nr"><button type="button" class="rech-open" data-ri-action="detail" aria-label="Rechnung ${esc(nr)} für ${esc(name)} öffnen">${esc(nr)}<span>${esc(formatDateDE(r.datum))}</span></button></td>
+      <td class="ri-status">${statusText(x)}${info?'<span>'+esc(info)+'</span>':''}</td>
+      <td class="ri-amount"><strong><span class="ri-currency">CHF </span>${amount(mi.offen?balance:total)}</strong>${partial?'<span>offen von '+amount(total)+'</span>':''}</td>
+      <td class="ri-buttons">${button}<button type="button" class="ri-more" aria-haspopup="dialog" aria-label="Aktionen für ${esc(nr)}" data-ri-action="more"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg></button></td>
+    </tr>`;
+  }
+  function render(){
+    const index=Object.fromEntries(['kunden','fahrzeuge','auftraege'].map(k=>[k,new Map(db[k].map(v=>[v.id,v]))]));
+    const all=db.rechnungen.filter(r=>!r.geloescht).map(r=>item(r,index));
+    el('ri-balance').textContent='CHF '+amount(sum(all.filter(x=>x.mi.offen)));
+    const q=compact(search.value.trim());
+    const list=all.filter(x=>matches(x,_reFilter)&&(!q||findText(x,q)));
+    const current=_reFilter==='ah-offen'?'ausstehend':_reFilter;
+    for(const btn of tabs){
+      const key=btn.dataset.riFilter;
+      btn.setAttribute('aria-pressed',String(key===current));
+      btn.querySelector('span').textContent=all.filter(x=>matches(x,key)).length;
+    }
+    extra.value=current;
+    const bar=el('ri-selection');
+    bar.hidden=!q&&(!_reFilter||!!root.querySelector('.ri-toolbar [aria-pressed=true]')?.offsetWidth);
+    bar.querySelector('span').textContent=(extra.selectedOptions[0]?.textContent||'Rechnungen')+' · '+list.length+' Treffer';
+    // Offene Rechnungen zuerst, die älteste überschrittene Frist zuoberst.
+    const rank=x=>x.mi.ueberfaellig?0:x.mi.offen?1:x.paid?2:3;
+    list.sort((a,b)=>rank(a)-rank(b)||(a.mi.offen?(a.mi.faellig||'9999').localeCompare(b.mi.faellig||'9999'):0)
+      ||(b.r.datum||'').localeCompare(a.r.datum||'')||b.r.id-a.r.id);
+    const focus=body.contains(document.activeElement)?document.activeElement:null;
+    const focusId=focus?.closest('.r-row')?.dataset.rid;
+    body.innerHTML=list.length?list.map(row).join(''):
+      '<tr class="ri-empty"><td colspan="5">'+(q||_reFilter?'Keine passenden Rechnungen.<button type="button" id="ri-reset">Suche und Filter löschen</button>':'Noch keine Rechnungen.')+'</td></tr>';
+    if(focusId){
+      const same=Array.from(body.rows).find(row=>row.dataset.rid===focusId);
+      const target=Array.from(same?.querySelectorAll('button')||[]).find(b=>b.dataset.riAction===focus.dataset.riAction);
+      (target||same?.querySelector('.rech-open')||search).focus({preventScroll:true});
+    }
+    if(dialog.open){
+      const r=lookup(dialog.dataset.id);
+      if(!r||String(r._rev)!==dialog.dataset.rev)dialog.close();
+    }
+  }
+  function reminders(x){
+    const {r,mi}=x,k=x.live;
+    const dest=riContact(k);
+    const last=Array.isArray(r.mahnung_log)?r.mahnung_log.filter(entry=>riStageNumber(entry?.stufe)===mi.stufe).at(-1):null;
+    const tel=k&&!k.geloescht&&k.status!=='inaktiv'?mahnungTelLink(k):null;
+    const next=mi.naechsteStufe?MAHNSTUFE_TITEL[mi.naechsteStufe]:'';
+    return `<details class="ri-reminder">
+      <summary>Mahnwesen${mi.stufe?' · '+stage(mi):''}</summary>
+      ${typeof last?.datum==='string'&&last.datum?'<p>Zuletzt am '+esc(formatDateDE(last.datum))+'</p>':''}
+      ${mi.gebuehr?'<p>Mit Mahngebühr CHF '+amount(mi.offenMitGebuehr)+'</p>':''}
+      ${ahOhneVersand(r)?'<p>Kein Rechnungsversand erfasst. Bitte vor dem Mahnen prüfen.</p>':''}
+      ${tel?'<a href="'+esc(tel)+'">Kunde anrufen</a>':''}
+      ${dest.wa?'<a href="'+esc(mahnungWaLink(r,k))+'" target="_blank" rel="noopener">Mahnung per WhatsApp</a>':''}
+      ${dest.mail?'<a href="'+esc(mahnungMailLink(r,k))+'">Mahnung per E-Mail</a>':''}
+      ${next&&!mi.naechsteMoeglich&&mi.naechsteAb?'<p>Empfohlen ab '+esc(formatDateDE(mi.naechsteAb))+'</p>':''}
+      ${next?command('remind',next+' auslösen'):''}
+      ${mi.stufe?command('remind-pdf','Mahnungs-PDF')+command('undo','Mahnstufe zurücknehmen'):''}
+    </details>`;
+  }
+  function command(action,title){
+    return `<button type="button" data-ri-action="${action}">${esc(title)}</button>`;
+  }
+  function show(r){
+    const x=item(r),sent=x.sent;
+    const open=x.mi.offen;
+    const siblings=open&&r.kundeId!=null?db.rechnungen.filter(b=>!b.geloescht&&b.kundeId===r.kundeId&&rMahnInfo(b).offen):[];
+    const via=sent?({whatsapp:'WhatsApp',email:'E-Mail',brief:'Brief'}[sent.via]||'Versand'):'';
+    const date=typeof sent?.at==='string'?formatDateDE(sent.at.slice(0,10)):'';
+    const contactable=r.status!=='storniert'&&x.live&&!x.live.geloescht&&x.live.status!=='inaktiv';
+    dialog.dataset.id=r.id;dialog.dataset.rev=String(r._rev);
+    dialog.innerHTML=`<header><div><strong id="ri-title">${esc(x.name)}</strong><span>${esc(x.nr)} · ${esc(formatDateDE(r.datum))}</span></div>
+      <button type="button" class="ri-close" aria-label="Schliessen" autofocus>×</button></header>
+      <div class="ri-scroll">
+        <div class="ri-summary">
+          <strong>CHF ${amount(open?x.balance:x.total)}</strong>${statusText(x)}
+          ${open&&x.balance<x.total?'<p>Rechnungstotal CHF '+amount(x.total)+'</p>':''}
+          ${x.plate||x.work?'<p>'+esc([x.plate,x.work].filter(Boolean).join(' · '))+'</p>':''}
+          ${x.mi.ueberfaellig?'<p>Fällig am '+esc(formatDateDE(x.mi.faellig))+'</p>':''}
+          ${sent?'<p>Versandt per '+esc(via)+(date?' am '+esc(date):'')+'</p>':open?'<p>Versand offen</p>':''}
+          ${siblings.length>1?'<p>'+siblings.length+' offene Rechnungen · CHF '+amount(sum(siblings.map(b=>({balance:rSaldo(b)}))))+'</p>':''}
+        </div>
+        ${x.local?command('review','Lokale Rechnung prüfen'):open?command('payment','Zahlung erfassen'):''}
+        ${command('detail','Rechnung öffnen')+command('pdf','PDF öffnen')}
+        ${contactable&&!x.local?command('mail','Rechnung per E-Mail')+command('wa','Rechnung per WhatsApp'):''}
+        ${open&&!x.local?command('link','Zahlungslink')+reminders(x):''}
+        ${!x.local&&r.status!=='storniert'?command('cancel','Rechnung stornieren'):''}
+      </div>`;
+    dialog.showModal();
+    dialog.querySelector('.ri-scroll').scrollTop=0;
+  }
+  function run(action,id){
+    const r=lookup(id);
+    if(!r)return;
+    if(action==='more')return show(r);
+    if(dialog.open)dialog.close();
+    if(action==='review')return ahBills.review(r.id);
+    if(ahBills.isLocal(r)&&!['detail','pdf'].includes(action))return;
+    switch(action){
+      case 'detail':return showRechnungDetail(r.id);
+      case 'pdf':return generatePdfRechnung(r.id);
+      case 'mail':return rechnungEmailLink(r);
+      case 'wa':return rechnungWaLink(r);
+      case 'cancel':return deleteRechnung(r.id);
+    }
+    if(!rMahnInfo(r).offen)return;
+    switch(action){
+      case 'payment':return openTeilzahlungModal(r.id);
+      case 'link':return walleeZahlungslink(r.id);
+      case 'remind':return mahnungAusloesen(r.id);
+      case 'remind-pdf':return generatePdfMahnung(r.id);
+      case 'undo':return mahnungZuruecksetzen(r.id);
+    }
+  }
+  for(const btn of tabs)btn.onclick=()=>{_reFilter=btn.dataset.riFilter;render();};
+  extra.onchange=()=>{_reFilter=extra.value;render();};
+  if(typeof ResizeObserver==='function')new ResizeObserver(()=>{
+    if(root.offsetWidth&&_reFilter&&!compact(search.value.trim()))
+      el('ri-selection').hidden=!!root.querySelector('.ri-toolbar [aria-pressed=true]')?.offsetWidth;
+  }).observe(root.querySelector('.ri-toolbar'));
+  el('ri-selection').querySelector('button').onclick=()=>rechnungenFilter('');
+  body.onclick=e=>{
+    if(e.target.closest('#ri-reset')){rechnungenFilter('');search.focus();return;}
+    const row=e.target.closest('.r-row');
+    if(row)run(e.target.closest('button')?.dataset.riAction||'detail',row.dataset.rid);
+  };
+  dialog.onclick=e=>{
+    const btn=e.target.closest('button');
+    if(btn?.classList.contains('ri-close')||e.target===dialog)dialog.close();
+    else if(btn?.dataset.riAction)run(btn.dataset.riAction,dialog.dataset.id);
+  };
+  function reset(){
+    if(dialog.open)dialog.close();
+    dialog.replaceChildren();search.value='';_reFilter='';
+    el('ri-balance').textContent='CHF 0.00';
+    for(const btn of tabs)btn.querySelector('span').textContent='';
+    extra.value='';el('ri-selection').hidden=true;el('ri-selection').querySelector('span').textContent='';
+  }
+  return {render,reset};
+})();
 
 // Teilzahlung erfassen
 // Nur der im Browser geprüfte Ausschnitt geht zur Bestätigung an die Garage.
@@ -18820,153 +18870,122 @@ function showToast(msg, type) {
 // ============================================================
 // WALLEE ZAHLUNGSLINK
 // ============================================================
-function closeWalleeOverlay() {
-  const o = document.getElementById('wallee-overlay');
-  if (o) o.remove();
+function riPaymentOverlay(id,r,title,markup) {
+  el(id)?.remove();
+  const previous=document.activeElement;
+  const ov=document.createElement('div');
+  ov.id=id;
+  ov.className='ri-payment';
+  ov.dataset.id=r.id;
+  ov.dataset.rev=String(r._rev);
+  ov.innerHTML=`<section role="dialog" aria-modal="true" aria-labelledby="${id}-title">
+    <h2 id="${id}-title">${esc(title)}</h2>${markup}</section>`;
+  ov.dismiss=()=>{
+    if(!ov.isConnected)return;
+    ov.remove();
+    if(previous?.isConnected)previous.focus({preventScroll:true});
+  };
+  ov.onclick=e=>{if(e.target===ov||e.target.closest('[data-dismiss]'))ov.dismiss();};
+  ov.onkeydown=e=>{
+    if(e.key==='Escape'){e.preventDefault();e.stopPropagation();ov.dismiss();return;}
+    if(e.key!=='Tab')return;
+    const nodes=ov.querySelectorAll('a[href],button:not([disabled]),input,select');
+    const first=nodes[0],last=nodes[nodes.length-1];
+    if(e.shiftKey?e.target===first:e.target===last){e.preventDefault();(e.shiftKey?last:first).focus();}
+  };
+  document.body.appendChild(ov);
+  ov.querySelector('input,button')?.focus({preventScroll:true});
+  return ov;
 }
+function closeWalleeOverlay(){el('wallee-overlay')?.dismiss();}
+function closeTeilzahlOverlay(){el('teilzahl-overlay')?.dismiss();}
 
 function walleeZahlungslink(rId) {
-  rId = parseInt(rId);
-  const r = db.rechnungen.find(x => x.id === rId);
-  if (!r) return;
-
-  const g = loadGarage();
-  const baseLink = g.wallee_payment_link || '';
-
-  if (!baseLink) {
-    showToast('Kein Wallee Payment-Link konfiguriert — bitte in Einstellungen eintragen.','warning');
+  const r=db.rechnungen.find(x=>x.id===Number(rId)&&!x.geloescht);
+  if(!r||!rMahnInfo(r).offen)return;
+  const g=loadGarage(),baseLink=g.wallee_payment_link||'';
+  if(!baseLink){
+    showToast('Kein Wallee-Zahlungslink konfiguriert. Bitte in den Einstellungen eintragen.','warning');
     showPage('einstellungen');
     return;
   }
-
-  const k    = db.kunden.find(x => x.id === r.kundeId);
-  const tot  = r.total != null ? r.total : ((r.subtotal||0) + (r.mwstBetrag||0));
-  const saldo = rSaldo(r);
-  const reNr  = rechnungNr(r);
-  const name  = k ? (k.vorname + ' ' + k.nachname) : '';
-
-  // URL mit Parametern (wallee statischer Link unterstützt GET-Parameter)
-  const params = new URLSearchParams({
-    currency: 'CHF',
-    amount:   saldo.toFixed(2),
-    reference: reNr,
-  });
-  const fullUrl = baseLink + (baseLink.includes('?') ? '&' : '?') + params.toString();
-
-  // Overlay mit Link + WA / Mail / Kopieren
-  const existing = document.getElementById('wallee-overlay');
-  if (existing) existing.remove();
-
-  const ov = document.createElement('div');
-  ov.id = 'wallee-overlay';
-  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:9999;display:flex;align-items:flex-end;padding:0';
-
-  const waNum  = k ? (k.mobile||k.telefon||'').replace(/[^0-9]/g,'') : '';
-  const waText = encodeURIComponent(
-    'Guten Tag ' + name + ', Ihre Rechnung ' + reNr + ' über CHF ' + saldo.toFixed(2) +
-    ' können Sie hier direkt bezahlen (TWINT / Karte): ' + fullUrl
-  );
-  const mailSubj = encodeURIComponent('Rechnung ' + reNr + ' – Online bezahlen');
-  const mailBody = encodeURIComponent('Guten Tag ' + name + ', Ihre Rechnung ' + reNr + ' ueber CHF ' + saldo.toFixed(2) + ' koennen Sie bequem online bezahlen: ' + fullUrl + ' Freundliche Gruesse ' + g.name);
-
-  ov.innerHTML =
-    '<div style="background:var(--surface);width:100%;border-radius:16px 16px 0 0;padding:24px 20px;padding-bottom:max(24px,env(safe-area-inset-bottom))">' +
-      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">' +
-        '<div>' +
-          '<div style="font-weight:700;font-size:15px">Zahlungslink</div>' +
-          '<div style="font-size:12px;color:var(--text-muted);margin-top:2px">' + reNr + ' · CHF ' + saldo.toFixed(2) + '</div>' +
-        '</div>' +
-        '<button onclick="closeWalleeOverlay()" class="btn-close-x">×</button>' +
-      '</div>' +
-      '<div style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:11px;font-family:monospace;word-break:break-all;margin-bottom:16px;color:var(--text-muted)">' +
-        fullUrl.slice(0,80) + (fullUrl.length > 80 ? '...' : '') +
-      '</div>' +
-      '<div style="display:flex;gap:10px">' +
-        (waNum ? '<a href="https://wa.me/' + waNum + '?text=' + waText + '" target="_blank" style="flex:1;display:block;text-align:center;padding:14px;background:#25D366;color:#fff;border-radius:10px;font-size:14px;font-weight:700;text-decoration:none">WhatsApp</a>' : '') +
-        (k && k.email ? '<a href="mailto:' + k.email + '?subject=' + mailSubj + '&body=' + mailBody + '" style="flex:1;display:block;text-align:center;padding:14px;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:10px;font-size:14px;font-weight:700;text-decoration:none">✉ Mail</a>' : '') +
-        '<button id="btn-wallee-copy" class="btn-wallee-copy" style="flex:1;padding:14px;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit"><svg style="width:13px;height:13px;display:inline-block;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg> Kopieren</button>' +
-          'style="flex:1;padding:14px;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit"><svg style="width:13px;height:13px;display:inline-block;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg> Kopieren</button>' +
-      '</div>' +
-    '</div>';
-
-  document.body.appendChild(ov);
-  ov.addEventListener('click', e => { if (e.target === ov) ov.remove(); });
-
-  // Copy button
-  const copyBtn = ov.querySelector('.btn-wallee-copy');
-  if (copyBtn) copyBtn.addEventListener('click', () => {
-    navigator.clipboard.writeText(fullUrl).then(() => {
-      copyBtn.textContent = '✓ Kopiert!';
-      setTimeout(() => copyBtn.textContent = 'Kopieren', 2000);
-    });
-  });
-}
-
-function closeTeilzahlOverlay() {
-  const o = document.getElementById('teilzahl-overlay');
-  if (o) o.remove();
+  const k=db.kunden.find(x=>x.id===r.kundeId&&!x.geloescht&&x.status!=='inaktiv');
+  const dest=riContact(k);
+  const saldo=rSaldo(r).toFixed(2),nr=rechnungNr(r);
+  const name=k?.firma||[k?.vorname,k?.nachname].filter(Boolean).join(' ');
+  const params=new URLSearchParams({currency:'CHF',amount:saldo,reference:nr});
+  const fullUrl=baseLink+(baseLink.includes('?')?'&':'?')+params.toString();
+  const text='Guten Tag'+(name?' '+name:'')+'\n\nIhre Rechnung '+nr+' über CHF '+saldo+
+    ' können Sie hier direkt bezahlen (TWINT oder Karte).\n'+fullUrl+'\n\nFreundliche Grüsse\n'+(g.name||'');
+  const wa='https://wa.me/'+dest.wa+'?text='+encodeURIComponent(text);
+  const mail='mailto:'+dest.mail+'?subject='+encodeURIComponent('Rechnung '+nr+' – Online bezahlen')+'&body='+encodeURIComponent(text);
+  const ov=riPaymentOverlay('wallee-overlay',r,'Zahlungslink',`
+    <p>${esc(nr)}${name?' · '+esc(name):''}</p>
+    <strong>CHF ${saldo}</strong>
+    <div class="ri-url">${esc(fullUrl)}</div>
+    <div class="ri-pay-actions">
+      ${dest.wa?'<a href="'+esc(wa)+'" target="_blank" rel="noopener">WhatsApp</a>':''}
+      ${dest.mail?'<a href="'+esc(mail)+'">E-Mail</a>':''}
+    </div>
+    <div class="ri-pay-actions">
+      <button type="button" data-dismiss>Schliessen</button>
+      <button type="button" id="btn-wallee-copy" class="btn-wallee-copy">Kopieren</button>
+    </div>`);
+  const copy=ov.querySelector('.btn-wallee-copy');
+  copy.onclick=async()=>{
+    try {
+      await navigator.clipboard.writeText(fullUrl);
+      copy.textContent='Kopiert';
+      setTimeout(()=>copy.textContent='Kopieren',2000);
+    }catch{
+      const range=document.createRange();
+      range.selectNodeContents(ov.querySelector('.ri-url'));
+      const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);
+      showToast('Bitte den markierten Link kopieren.','warning');
+    }
+  };
 }
 
 function openTeilzahlungModal(rId) {
-  const r = ahSyncCopy(db.rechnungen.find(x => x.id === rId)||null);
-  if (!r) return;
-  const saldo = rSaldo(r);
-  const k = db.kunden.find(x => x.id === r.kundeId);
-
-  const existing = document.getElementById('teilzahl-overlay');
-  if (existing) existing.remove();
-
-  const ov = document.createElement('div');
-  ov.id = 'teilzahl-overlay';
-  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px';
-
-  ov.innerHTML =
-    '<div style="background:var(--surface);border-radius:10px;padding:24px;width:100%;max-width:340px">' +
-      '<div style="font-weight:700;font-size:15px;margin-bottom:4px">Zahlung erfassen</div>' +
-      '<div style="font-size:12px;color:var(--text-muted);margin-bottom:16px">' + rechnungNr(r) +
-        (k ? ' · ' + esc(k.vorname + ' ' + k.nachname) : '') +
-        ' · Offen: CHF ' + chf(saldo) +
-      '</div>' +
-      '<div style="margin-bottom:10px">' +
-        '<label style="font-size:10px;color:var(--text-muted);letter-spacing:1px;text-transform:uppercase;display:block;margin-bottom:5px">Betrag CHF</label>' +
-        '<input id="tz-betrag" class="form-input" type="number" min="0.05" step="0.05" max="' + saldo + '" value="' + saldo + '" style="font-size:16px;font-weight:700" />' +
-      '</div>' +
-      '<div style="margin-bottom:16px">' +
-        '<label style="font-size:10px;color:var(--text-muted);letter-spacing:1px;text-transform:uppercase;display:block;margin-bottom:5px">Zahlungsart</label>' +
-        '<select id="tz-art" class="form-select">' +
-          '<option>Bar</option><option>Twint</option><option>Karte</option><option>Überweisung</option>' +
-        '</select>' +
-      '</div>' +
-      '<div style="display:flex;gap:8px">' +
-        '<button onclick="closeTeilzahlOverlay()" style="flex:1;padding:12px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;font-size:13px;cursor:pointer;font-family:inherit">Abbrechen</button>' +
-        '<button id="tz-save" style="flex:1;padding:12px;background:var(--accent);border:none;border-radius:6px;color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit">Speichern</button>' +
-      '</div>' +
-    '</div>';
-
-  document.body.appendChild(ov);
-  ov.addEventListener('click', e => { if (e.target === ov) ov.remove(); });
-  document.getElementById('tz-betrag').focus();
-
-  document.getElementById('tz-save')?.addEventListener('click', async () => {
-    if(ahBills.busy)return;
-    const betrag = parseFloat(document.getElementById('tz-betrag').value) || 0;
-    if (!Number.isFinite(betrag)||betrag<=0||betrag>rSaldo(r)||Math.abs(roundRp(betrag)-betrag)>0.0001){
-      showToast('Bitte Betrag bis zum offenen Saldo in 5-Rappen-Schritten eingeben.','warning');return;
+  const r=db.rechnungen.find(x=>x.id===rId&&!x.geloescht);
+  if(!r||!rMahnInfo(r).offen)return;
+  const saldo=rSaldo(r),k=r.snapshot?.kunde||db.kunden.find(x=>x.id===r.kundeId);
+  const name=k?.firma||[k?.vorname,k?.nachname].filter(Boolean).join(' ');
+  const ov=riPaymentOverlay('teilzahl-overlay',r,'Zahlung erfassen',`
+    <p>${esc(rechnungNr(r))}${name?' · '+esc(name):''}</p>
+    <strong>Offen CHF ${chf(saldo)}</strong>
+    <label for="tz-betrag">Betrag in CHF</label>
+    <input id="tz-betrag" class="form-input" type="number" inputmode="decimal" min="0.05" step="0.05" max="${saldo}" value="${saldo.toFixed(2)}">
+    <label for="tz-art">Zahlungsart</label>
+    <select id="tz-art" class="form-select">
+      <option>Bar</option><option>Twint</option><option>Karte</option><option>Überweisung</option>
+    </select>
+    <div class="ri-pay-actions">
+      <button type="button" data-dismiss>Abbrechen</button>
+      <button type="button" id="tz-save">Speichern</button>
+    </div>`);
+  const save=ov.querySelector('#tz-save'),input=ov.querySelector('#tz-betrag');
+  save.onclick=async()=>{
+    if(ahBills.busy||save.disabled)return;
+    const betrag=input.valueAsNumber;
+    if(!Number.isFinite(betrag)||betrag<=0||betrag>saldo||Math.abs(roundRp(betrag)-betrag)>0.0001){
+      showToast('Bitte Betrag bis zum offenen Saldo in 5-Rappen-Schritten eingeben.','warning');
+      input.focus();return;
     }
-    const previous=ahSyncCopy(r);
-    r.zahlungsart=el('tz-art').value;r.bezahltAm=isoDate();
-    r.bezahlt = roundRp((parseFloat(r.bezahlt||0)) + betrag);
-    const tot = r.total != null ? r.total : ((r.subtotal||0)+(r.mwstBetrag||0));
-    if (rSaldo(r) <= 0) {
-      r.bezahlt = tot;
-      r.status  = 'bezahlt';
-    } else {
-      r.status = previous.status;
+    const current=db.rechnungen.find(x=>x.id===r.id&&!x.geloescht);
+    if(!current||current._rev!==r._rev||!rMahnInfo(current).offen||rSaldo(current)!==saldo){
+      ov.dismiss();showToast('Rechnung geändert. Bitte offenen Betrag erneut prüfen.','warning');return;
     }
-    r.updatedAt = new Date().toISOString();
-    if (await ahBills.change([r]))ov.remove();
-    else Object.assign(r,previous,{bezahlt:previous.bezahlt||0});
-  });
+    const next=ahSyncCopy(current);
+    next.zahlungsart=ov.querySelector('#tz-art').value;
+    next.bezahltAm=isoDate();
+    next.bezahlt=roundRp((parseFloat(current.bezahlt||0))+betrag);
+    if(rSaldo(next)<=0){next.bezahlt=rBrutto(next);next.status='bezahlt';}
+    next.updatedAt=new Date().toISOString();
+    save.disabled=true;
+    try{if(await ahBills.change([next]))ov.dismiss();}
+    finally{save.disabled=false;}
+  };
 }
 
 
@@ -33432,6 +33451,7 @@ async function ahSyncConnect() {
   } catch(error) {if(epoch===AH_SYNC.epoch){AH_SYNC.phase='error';AH_SYNC.error=ahSyncMessage(error);ahSyncShowSetup(AH_SYNC.error);}}
 }
 function ahSyncDisconnect(clearData=false) {
+  appConfirm.dismiss?.();
   stClose();el('st-content')?.replaceChildren();el('st-btn-row')?.replaceChildren();
   ahSheet.close();ahApproval.reset();ahCost.reset();ahArchive.reset();
   const flight=el('ah-preflight');if(flight){flight.hidden=true;flight.ahKey=null;flight.replaceChildren();}
