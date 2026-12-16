@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Autohelfer · Dashboard-Vorschau</title>
+<style>
+:root{--demo-tone-0:#e9eef5;--demo-tone-1:#192433;--demo-tone-2:#dbe1eb;--demo-tone-3:#fff;--demo-tone-4:#4a596d;--demo-tone-5:#fff;--demo-tone-6:#f3f5fa;--demo-tone-7:#192433;--demo-tone-8:#536176;--demo-tone-9:#dae0e9;--demo-tone-10:#814e00;--demo-tone-11:#fff4d9;--demo-tone-12:#0a7056}
+@media(prefers-color-scheme:dark){:root{--demo-tone-0:#0f141b;--demo-tone-1:#edf4ff;--demo-tone-2:#262e39;--demo-tone-3:#43516a;--demo-tone-4:#cbd6e7;--demo-tone-5:#202732;--demo-tone-6:#141923;--demo-tone-7:#f2f5fc;--demo-tone-8:#bcc7d9;--demo-tone-9:#3b4452;--demo-tone-10:#ffce74;--demo-tone-11:#392e1d;--demo-tone-12:#66dbb9}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--demo-tone-0);color:var(--demo-tone-1);font:16px/1.4 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+button{cursor:pointer}
+header,.wrap{margin:auto;max-width:1080px;width:100%}
+header{display:flex;align-items:center;justify-content:center;gap:16px;padding:10px 8px 0}
+header small{font-size:14px;font-weight:550}
+header nav{display:flex;gap:4px;border-radius:14px;background:var(--demo-tone-2);padding:3px}
+header button{background:none;border:none;border-radius:11px;padding:10px 15px;min-height:44px;color:inherit;font-size:16px;font-family:inherit;font-weight:650}
+header button[aria-pressed=true]{background:var(--demo-tone-3);box-shadow:0 1px 2px #131a2920}
+body .wrap #fuoco-tagesansichten .ahstage{min-height:0;padding:12px 8px}
+.wrap #fuoco-tagesansichten .ahdemo .editpaper input{font:400 16px/1.4 system-ui}
+.wrap #fuoco-tagesansichten .ahdemo .editpaper textarea{font:400 16px/1.4 system-ui}
+body .wrap #fuoco-tagesansichten .ahdemo .editpaper :is(input,textarea){color-scheme:light}
+.hint{font-size:14px;text-align:center;color:var(--demo-tone-4);margin:0;padding:0 15px 14px}
+@media(max-width:440px){
+  header{gap:8px;padding:5px 5px 0}
+  header button{font-size:15px;padding:7px 10px}
+  body .wrap #fuoco-tagesansichten .ahstage{padding:8px 3px}
+  body .wrap #fuoco-tagesansichten .ahdemo.ahphone{max-width:100%}
+}
+@media(max-width:355px){header button{padding-inline:6px}header small{font-size:13px}}
+</style>
+</head>
+<body>
+<header>
+ <small>Vorschau</small>
+ <nav aria-label="Bildschirm">
+   <button type="button" aria-pressed="true" data-view="0">iPhone</button>
+   <button type="button" aria-pressed="false" data-view="1">iPad und PC</button>
+ </nav>
+</header>
+<main class="wrap">
+<noscript><p class="hint">Bitte öffne die Vorschau in Safari oder Chrome mit aktiviertem JavaScript.</p></noscript>
+<div id="fuoco-tagesansichten" class="viz-carousel" aria-label="Autohelfer mit Beispieldaten" data-previous-label="Vorherige Ansicht" data-next-label="Nächste Ansicht">
+  <section data-variant="iPhone" aria-label="iPhone" class="viz-dotted-background">
+    <div class="ahstage"><div class="ahdemo ahphone" aria-label="Heute auf dem iPhone"></div></div>
+  </section>
+  <section data-variant="iPad und PC" aria-label="iPad und PC" hidden>
+    <div class="ahstage"><div class="ahdemo ahdesk" aria-label="Dashboard auf iPad und PC"></div></div>
+  </section>
+</div>
+<style>
+#fuoco-tagesansichten .ahstage{display:grid;align-items:center;justify-items:center;min-height:620px;padding:10px 0}
+#fuoco-tagesansichten .ahdemo{
+ --paper:var(--demo-tone-5);--field:var(--demo-tone-6);--ink:var(--demo-tone-7);--sub:var(--demo-tone-8);--line:var(--demo-tone-9);--gold:#ffbf34;--brown:var(--demo-tone-10);--soft:var(--demo-tone-11);--deep:#192433;--ok:var(--demo-tone-12);--gap:14px;
+ width:100%;background:var(--field);color:var(--ink);font:16px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+ border:1px solid var(--line);overflow:hidden;border-radius:20px;container-type:inline-size;position:relative;isolation:isolate;
+ }
+#fuoco-tagesansichten .ahdemo *{box-sizing:border-box;min-width:0}
+#fuoco-tagesansichten .ahdemo.ahphone{max-width:405px;box-shadow:0 5px 20px #121d3210}
+#fuoco-tagesansichten .ahdemo :is(button,input){font:inherit;color:inherit;appearance:none;background:none;border:none;margin:0;padding:0;letter-spacing:normal}
+#fuoco-tagesansichten .ahdemo button{display:flex;align-items:center;justify-content:center;min-height:44px;gap:7px;font-weight:600;touch-action:manipulation}
+#fuoco-tagesansichten .ahdemo button:enabled:active{opacity:.68}
+#fuoco-tagesansichten .ahdemo button:disabled{opacity:.32}
+#fuoco-tagesansichten .ahdemo svg{width:20px;height:20px;flex:none;display:block}
+#fuoco-tagesansichten .ahdemo :is(h1,h2,h3,b,strong){color:inherit;line-height:1.2;margin:0;font-weight:700;letter-spacing:-.025em}
+#fuoco-tagesansichten .ahdemo h1{font-size:29px;letter-spacing:-.05em}
+#fuoco-tagesansichten .ahdemo h2{font-size:18px}
+#fuoco-tagesansichten .ahdemo h3{font-size:17px}
+#fuoco-tagesansichten .ahdemo :is(small,.sub){font-size:15px;line-height:1.35;font-weight:400;color:var(--sub)}
+#fuoco-tagesansichten .ahdemo .top{display:flex;align-items:center;gap:4px;padding:5px 10px 5px var(--gap);background:var(--paper);border-bottom:1px solid var(--line)}
+#fuoco-tagesansichten .ahdemo .brand{margin-right:auto;display:flex;align-items:center;gap:9px;font-size:22px;letter-spacing:-1px;font-weight:760}
+#fuoco-tagesansichten .ahdemo .logo{display:grid;place-items:center;background:var(--gold);color:var(--deep);border-radius:11px;width:32px;height:32px;box-shadow:inset 0 -2px #75410028}
+#fuoco-tagesansichten .ahdemo .logo svg{height:24px;width:24px}
+#fuoco-tagesansichten .ahdemo .sq{width:44px;flex:none;border-radius:12px}
+#fuoco-tagesansichten .ahdemo .body{padding:var(--gap);display:grid;gap:var(--gap)}
+#fuoco-tagesansichten .ahdemo .line{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+#fuoco-tagesansichten .ahdemo .acts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#fuoco-tagesansichten .ahdemo .act{min-height:48px;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:8px 11px}
+#fuoco-tagesansichten .ahdemo .go{background:var(--gold);color:var(--deep);border-color:transparent}
+#fuoco-tagesansichten .ahdemo .sheet{border:1px solid var(--line);background:var(--paper);border-radius:15px;overflow:hidden}
+#fuoco-tagesansichten .ahdemo .row{padding:12px;width:100%;justify-content:flex-start;text-align:left;gap:12px;min-height:56px;font-size:16px;overflow-wrap:anywhere}
+#fuoco-tagesansichten .ahdemo .row+.row{border-top:1px solid var(--line)}
+#fuoco-tagesansichten .ahdemo .stack{flex:1;display:grid;gap:4px}
+#fuoco-tagesansichten .ahdemo .stack strong{font-size:17px}
+#fuoco-tagesansichten .ahdemo .when{min-width:78px;display:grid;gap:3px;font-variant-numeric:tabular-nums}
+#fuoco-tagesansichten .ahdemo .when b{font-size:18px}
+#fuoco-tagesansichten .ahdemo .when small{font-size:14px}
+#fuoco-tagesansichten .ahdemo .next{color:var(--sub);margin-left:auto}
+#fuoco-tagesansichten .ahdemo [data-paper=yellow]{--leaf:#fff1a1;--fold:#e3c44e}
+#fuoco-tagesansichten .ahdemo [data-paper=blue]{--leaf:#ceebff;--fold:#87bddf}
+#fuoco-tagesansichten .ahdemo [data-paper=mint]{--leaf:#cef3db;--fold:#7bcca0}
+#fuoco-tagesansichten .ahdemo [data-paper=pink]{--leaf:#ffdae4;--fold:#e89bb2}
+#fuoco-tagesansichten .ahdemo .memo{position:relative;isolation:isolate;filter:drop-shadow(0 2px 1px #2f33421e);color:#202638;overflow-wrap:anywhere}
+#fuoco-tagesansichten .ahdemo .memo:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(175deg,#ffffff30,transparent 43%),var(--leaf);border-radius:8px 8px 0 8px;clip-path:polygon(0 0,100% 0,100% calc(100% - 20px),calc(100% - 20px) 100%,0 100%)}
+#fuoco-tagesansichten .ahdemo .memo:after{content:"";position:absolute;pointer-events:none;right:0;bottom:0;width:20px;height:20px;border-radius:5px 0 0;background:linear-gradient(135deg,var(--fold) 0%,var(--fold) 49%,transparent 51%)}
+#fuoco-tagesansichten .ahdemo .memolist{display:grid;gap:12px}
+#fuoco-tagesansichten .ahdemo .block .memolist{padding:4px 12px 14px}
+#fuoco-tagesansichten .ahdemo .memo .memoopen{display:grid;justify-content:stretch;gap:7px;text-align:left;padding:12px 18px 14px 14px;width:100%;font-weight:450;color:#202638}
+#fuoco-tagesansichten .ahdemo .memohead{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+#fuoco-tagesansichten .ahdemo .memohead strong{font-size:17px;flex:1;min-width:96px}
+#fuoco-tagesansichten .ahdemo .flag{display:inline-flex;gap:5px;align-items:center;justify-content:center;color:#fff;background:#ad2439;font-weight:680;border-radius:8px;font-size:14px;padding:5px 9px}
+#fuoco-tagesansichten .ahdemo .flag svg{width:16px;height:16px}
+#fuoco-tagesansichten .ahdemo .memotext{font-size:16px;line-height:1.36;white-space:pre-wrap;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#fuoco-tagesansichten .ahdemo .editpaper{display:grid;gap:14px;padding:16px 16px 20px}
+#fuoco-tagesansichten .ahdemo .editpaper :is(input,textarea){border-radius:8px;border:1px solid #252a3f33;background:#ffffff91;font-size:16px;line-height:1.4;color:#202638;width:100%;padding:10px}
+#fuoco-tagesansichten .ahdemo .editpaper textarea{font:inherit;font-weight:450;min-height:86px;resize:vertical}
+#fuoco-tagesansichten .ahdemo .editpaper :is(input,textarea)::placeholder{color:#5c5d61}
+#fuoco-tagesansichten .ahdemo .pickers{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap}
+#fuoco-tagesansichten .ahdemo .palette{display:flex;gap:1px;align-items:center}
+#fuoco-tagesansichten .ahdemo .swatch{width:44px;height:44px;border-radius:50%}
+#fuoco-tagesansichten .ahdemo .sample{width:32px;height:32px;display:grid;place-items:center;border:1px solid #15254030;border-radius:50%;color:#1b2839;background:var(--leaf)}
+#fuoco-tagesansichten .ahdemo .swatch[aria-pressed=true] .sample{outline:2px solid var(--ink);outline-offset:2px}
+#fuoco-tagesansichten .ahdemo .priority{padding:9px 12px;border:1px solid var(--line);border-radius:11px;font-size:16px;background:var(--paper)}
+#fuoco-tagesansichten .ahdemo .priority[aria-pressed=true]{color:#fff;background:#ad2439;border-color:#ad2439}
+#fuoco-tagesansichten .ahdemo .memolink{justify-content:space-between;padding:0 4px;width:100%}
+#fuoco-tagesansichten .ahdemo .detail .memoform{width:100%;max-width:490px;justify-self:center}
+#fuoco-tagesansichten .ahdemo .done{color:var(--ok)}
+#fuoco-tagesansichten .ahdemo .undo{background:var(--paper);border-radius:12px;padding:0 12px;font-size:15px}
+#fuoco-tagesansichten .ahdemo .checks{color:var(--brown);padding:0 4px;justify-content:flex-start;text-align:left;width:100%;gap:9px}
+#fuoco-tagesansichten .ahdemo .minor{font-size:15px;color:var(--sub)}
+#fuoco-tagesansichten .ahdemo .group{display:grid;gap:9px}
+#fuoco-tagesansichten .ahdemo .footer{display:flex;justify-content:space-around;border-top:1px solid var(--line);background:var(--paper);padding:6px 2px 9px}
+#fuoco-tagesansichten .ahdemo .footer button{flex:1;gap:3px;flex-direction:column;color:var(--sub);font-size:13px;font-weight:550}
+#fuoco-tagesansichten .ahdemo .footer button:nth-child(3){flex:1.2}
+#fuoco-tagesansichten .ahdemo .footer .current{color:var(--ink);font-weight:700}
+#fuoco-tagesansichten .ahdemo .navic{display:grid;place-items:center;width:45px;height:29px;border-radius:14px}
+#fuoco-tagesansichten .ahdemo .current .navic{background:var(--gold);color:var(--deep)}
+#fuoco-tagesansichten .ahdemo .orb{display:block;width:29px;height:29px;border-radius:50%;background:radial-gradient(circle at 70% 18%,#ffcb85 0%,transparent 39%),radial-gradient(circle at 26% 28%,#8aeaff,transparent 42%),linear-gradient(156deg,#0282f6 35%,#5942ef 72%,#dfabff);box-shadow:inset 1px 1px 4px #ffffffa0}
+#fuoco-tagesansichten .ahdemo .board{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap);align-items:start}
+#fuoco-tagesansichten .ahdemo .block{border-radius:15px;border:1px solid var(--line);background:var(--paper);overflow:hidden}
+#fuoco-tagesansichten .ahdemo .block h2{padding:15px 14px 10px;display:flex;align-items:center;gap:9px}
+#fuoco-tagesansichten .ahdemo .block h2 svg{color:var(--sub)}
+#fuoco-tagesansichten .ahdemo .block .row{padding:11px 14px}
+#fuoco-tagesansichten .ahdemo .block .checks{padding:0 14px 8px}
+#fuoco-tagesansichten .ahdemo .block .plain{padding:12px 14px;line-height:1.55}
+#fuoco-tagesansichten .ahdemo .editcell{display:flex;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:12px;gap:3px;padding:7px}
+#fuoco-tagesansichten .ahdemo .editcell.over{box-shadow:0 0 0 3px var(--gold)}
+#fuoco-tagesansichten .ahdemo .editcell .handle{cursor:grab;touch-action:none;user-select:none;color:var(--sub);width:35px;min-height:44px;display:grid;place-items:center}
+#fuoco-tagesansichten .ahdemo .editcell .flip{flex:1;text-align:left;justify-content:flex-start;overflow-wrap:anywhere;gap:10px}
+#fuoco-tagesansichten .ahdemo .flip[aria-pressed=true] svg{color:var(--ok)}
+#fuoco-tagesansichten .ahdemo .flip[aria-pressed=false]{color:var(--sub)}
+#fuoco-tagesansichten .ahdemo .detail{display:grid;gap:14px;align-content:start;padding:var(--gap);min-height:405px}
+#fuoco-tagesansichten .ahdemo .detail .sheet{padding:15px;overflow-wrap:anywhere}
+#fuoco-tagesansichten .ahdemo .detail .sheet .row{padding:11px 0}
+#fuoco-tagesansichten .ahdemo .detail .back{justify-self:start;color:var(--sub)}
+#fuoco-tagesansichten .ahdemo :is(label,form){display:grid;gap:8px;font-weight:600}
+#fuoco-tagesansichten .ahdemo form{gap:16px}
+#fuoco-tagesansichten .ahdemo input{width:100%;background:var(--paper);border-radius:11px;border:1px solid var(--line);min-height:46px;padding:9px 12px;font-weight:400}
+#fuoco-tagesansichten .ahdemo .demo{font-size:14px;font-weight:500;color:var(--sub)}
+#fuoco-tagesansichten .ahdemo .daystrip{display:grid;grid-template-columns:repeat(5,1fr);margin:10px 12px 16px;gap:6px;font-size:15px}
+#fuoco-tagesansichten .ahdemo .daystrip span{display:grid;gap:5px;text-align:center;background:var(--field);border-radius:9px;padding:10px 0}
+#fuoco-tagesansichten .ahdemo .daystrip .today{background:var(--gold);color:var(--deep)}
+@container (max-width:635px){
+#fuoco-tagesansichten .ahdemo .board{grid-template-columns:1fr}
+}
+@container (max-width:370px){
+#fuoco-tagesansichten .ahdemo .body{--gap:10px}
+#fuoco-tagesansichten .ahdemo .footer button{font-size:12px}
+#fuoco-tagesansichten .ahdemo .row{gap:7px;padding:12px 9px}
+#fuoco-tagesansichten .ahdemo .act{padding:7px 4px;font-size:15px;gap:4px}
+#fuoco-tagesansichten .ahdemo .when{min-width:66px}
+#fuoco-tagesansichten .ahdemo .when small{font-size:13px}
+#fuoco-tagesansichten .ahdemo .brand{font-size:19px}
+#fuoco-tagesansichten .ahdemo .editcell .handle{width:26px}
+}
+@container (min-width:680px){
+#fuoco-tagesansichten .ahdemo .body{padding:22px;gap:18px}
+#fuoco-tagesansichten .ahdemo .top{padding:10px 18px}
+#fuoco-tagesansichten .ahdemo .acts{width:330px}
+#fuoco-tagesansichten .ahdemo .widehead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+}
+@container (min-width:948px){
+#fuoco-tagesansichten .ahdemo .board:has(>:nth-child(5)){grid-template-columns:repeat(3,minmax(0,1fr))}
+#fuoco-tagesansichten .ahdemo .board:not(.editing):has(>:nth-child(5)) .block:first-child{grid-column:span 2}
+}
+</style>
+<script>
+(()=>{
+const root=document.getElementById('fuoco-tagesansichten');
+const paths={
+ logo:'M4 19 12 5l8 14h-4l-4-7-4 7Z',
+ find:'M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0m-2 6 6 6',
+ plus:'M12 4v16M4 12h16',
+ call:'M5 3h3l2 5-2.6 2.3a14 14 0 0 0 6.4 6.3L16 14l5 2v3c0 1.6-1.3 2.5-3 2C10 20 4 14 3 6c-.3-1.5.4-3 2-3Z',
+ arrow:'m9 6 6 6-6 6',back:'m15 6-6 6 6 6',
+ alert:'M12 3 1.8 20.5h20.4L12 3Zm0 6v5m0 3v.1',
+ clock:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M12 6v6l4 2',
+ home:'M3 10 12 3l9 7v11h-6v-7H9v7H3Z',
+ cal:'M3 5h18v16H3ZM3 10h18M7 3v4m10-4v4M7 14h1m3 0h1m3 0h1M7 17h1m3 0h1',
+ list:'M8 5H4v16h16V5h-4M8 3h8v4H8ZM8 12h8m-8 4h6',
+ more:'M5 12h.2m6.8 0h.2m6.8 0h.2',
+ prefs:'M3 6h5m4 0h9M3 18h11m4 0h3M8 4h4v4H8zm6 12h4v4h-4z',
+ check:'m5 12 5 5 9-10',up:'m6 15 6-6 6 6',down:'m6 9 6 6 6-6',
+ grab:'M9 6h.1M15 6h.1M9 12h.1M15 12h.1M9 18h.1M15 18h.1',
+ yes:'M3 3h18v18H3Zm4 9 3 3 7-7',no:'M3 3h18v18H3Z',
+ wrench:'M21 7a6 6 0 0 1-7.5 6l-8 8-3-3 8-8A6 6 0 0 1 18 3l-4 4 3 3 4-4Z',
+ money:'M3 5h18v14H3Zm12 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0M6 12h.1M18 12h.1',
+ cake:'M3 21h18V11H3ZM7 11V7m5 4V7m5 4V7M3 15q2 4 5 0 4 4 8 0 3 4 5 0M7 4v-.2M12 4v-.2M17 4v-.2'
+};
+const ico=(name,cl='')=>'<svg class="'+cl+'" viewBox="0 0 24 24" stroke="currentColor" stroke-width="'+(['grab','more'].includes(name)?3.8:1.9)+'" fill="'+(name==='logo'?'currentColor':'none')+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[name]+'"/></svg>';
+const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const btn=(a,html,c='',label='',attr='')=>'<button type="button" class="'+c+' cursor-interaction" data-ah="'+a+'" '+(label?'aria-label="'+esc(label)+'" ':'')+attr+'>'+html+'</button>';
+const next=ico('arrow','next');
+const widgets={orders:['Aufträge heute','list'],calls:['Rückrufe','call'],work:['Werkstatt','wrench'],week:['Wochenplanung','cal'],waiting:['Warten auf Termin','clock'],cash:['Finanzen','money'],bday:['Geburtstage','cake']};
+const ids=Object.keys(widgets);
+let sorted=ids.slice(),on=ids.slice(0,4);const persist=()=>{};let entries=[{time:'09:00',type:'Abholung',car:'Peugeot Boxer',plate:'DEMO 01',job:'Radwechsel',client:'Muster Transporte'},{time:'Offen',type:'Uhrzeit',car:'VW Golf 7',plate:'DEMO 02',job:'',client:'Lea Muster'}];
+const colours={yellow:'Gelb',blue:'Blau',mint:'Grün',pink:'Rosa'};
+let calls=[{name:'Alex',note:'Preis für Winterreifen durchgeben.',paper:'yellow',urgent:true}];
+let lastDone=null;
+const ranked=()=>calls.map((c,i)=>i).sort((a,b)=>Number(calls[b].urgent)-Number(calls[a].urgent));
+const devices=[...root.querySelectorAll('.ahdemo')].map((el,i)=>({el,wide:i===1,screen:'home',edit:false,checks:true,plates:true,room:14}));
+const bottom=[['home','home','Heute'],['week','cal','Kalender'],['assistant',null,'Autohelfer'],['orders','list','Aufträge'],['more','more','Mehr']];
+const ordered=()=>entries.map((_,i)=>i).sort((a,b)=>entries[a].time.localeCompare(entries[b].time,'de'));
+function job(i,d){
+ const r=entries[i];
+ const info=[d.plates?r.plate:'',r.job||r.client].filter(Boolean).join(' · ');
+ const when=r.time==='Offen'?'<b>Uhrzeit</b><small>offen</small>':'<b>'+esc(r.time)+'</b><small>'+r.type+'</small>';
+ return btn('job'+i,'<span class="when">'+when+'</span><span class="stack"><strong>'+esc(r.car)+'</strong>'+(info?'<small>'+esc(info)+'</small>':'')+'</span>'+next,'row');
+}
+function callback(i){
+ const c=calls[i];
+ const header='<span class="memohead">'+ico('call')+'<strong>Rückruf · '+esc(c.name)+'</strong>'+(c.urgent?'<span class="flag">'+ico('alert')+'Dringend</span>':'')+'</span>';
+ return '<div class="memo" data-paper="'+c.paper+'">'+btn('call'+i,header+'<span class="memotext">'+esc(c.note)+'</span>','memoopen')+'</div>';
+}
+function memoEditor(c){
+ const item=c||{name:'',note:'',paper:'yellow',urgent:false};
+ const picks=Object.entries(colours).map(([color,label])=>btn('colour', '<span class="sample" data-paper="'+color+'">'+(color===item.paper?ico('check'):'')+'</span>','swatch',label,'data-color="'+color+'" aria-pressed="'+(color===item.paper)+'"')).join('');
+ return '<form class="memoform"><div class="memo editpaper" data-paper="'+item.paper+'">'+
+ '<label>Rückruf für<input name="name" autocomplete="off" placeholder="Name" required maxlength="65" value="'+esc(item.name)+'"></label>'+
+ '<label>Notiz<textarea name="note" rows="3" maxlength="360" placeholder="Was ist zu erledigen?" required>'+esc(item.note)+'</textarea></label></div>'+
+ '<div class="pickers"><div role="group" aria-label="Farbe der Notiz" class="palette">'+picks+'</div>'+
+ btn('priority',ico('alert')+'Dringend','priority','','aria-pressed="'+item.urgent+'"')+'</div>'+
+ btn('save',c?'Speichern':'Notiz speichern','act go')+
+ (c?btn('done',ico('check')+'Erledigt','act done'):'')+'</form>';
+}
+const warn=()=>btn('time',ico('alert')+'2 Stempelungen prüfen'+next,'checks');
+function content(k,d){
+ switch(k){
+ case 'orders':return ordered().map(i=>job(i,d)).join('');
+ case 'calls':return calls.length?'<div class="memolist">'+ranked().map(callback).join('')+'</div>':'<div class="plain sub">Alle Rückrufe erledigt</div>';
+ case 'work':return '<div class="plain">2 Aufträge ohne Zuteilung</div>'+warn();
+ case 'waiting':return '<div class="plain">2 Aufträge und 1 Offerte</div>';
+ case 'cash':return '<div class="plain">Keine überfälligen Rechnungen</div>';
+ case 'bday':return '<div class="plain">Heute hat niemand Geburtstag</div>';
+ case 'week':return '<div class="daystrip">'+['Mo','Di','Mi','Do','Fr'].map((v,i)=>'<span class="'+(i===1?'today':'')+'">'+v+'<b>'+(14+i)+'</b></span>').join('')+'</div>'+btn('orders','Dienstag · '+entries.length+' Termine'+next,'row');
+ }
+}
+function board(d){
+ if(!d.edit)return '<div class="board">'+(sorted.filter(k=>on.includes(k)).map(k=>'<section class="block"><h2>'+ico(widgets[k][1])+widgets[k][0]+'</h2>'+content(k,d)+'</section>').join('')||'<div class="sub">Alle Bereiche ausgeblendet</div>')+'</div>';
+ return '<div class="board editing">'+sorted.map((k,i)=>{
+  let name=widgets[k][0],shown=on.includes(k);
+  return '<div class="editcell" data-item="'+k+'"><span class="handle" aria-hidden="true">'+ico('grab')+'</span>'+btn('toggle-'+k,ico(shown?'yes':'no')+name,'flip',name,'aria-pressed="'+shown+'"')+btn('up-'+k,ico('up'),'sq',name+' nach vorne',i===0?'disabled':'')+btn('down-'+k,ico('down'),'sq',name+' nach hinten',i===sorted.length-1?'disabled':'')+'</div>';
+ }).join('')+'</div>';
+}
+function home(d){
+ const actions='<div class="acts">'+btn('new',ico('plus')+'Termin','act go')+btn('note',ico('call')+'Telefonnotiz','act')+'</div>';
+ const day='<div class="line"><h1>Heute</h1><span class="sub">Di, 15. Dezember</span></div>';
+ const undo=lastDone?'<div class="line undo" role="status">Rückruf erledigt'+btn('undo','Rückgängig')+'</div>':'';
+ if(d.wide)return '<div class="body">'+(d.edit?'<h1>Ansicht anpassen</h1>':'<div class="widehead group">'+day+actions+'</div>'+undo)+board(d)+'</div>';
+ const n=calls.filter(c=>c.urgent).length;
+ return '<div class="body">'+day+actions+undo+(calls.length?'<div>'+callback(ranked()[0])+(calls.length>1?btn('calls','Alle Rückrufe ('+calls.length+')'+(n>1?' · '+n+' dringend':'')+next,'memolink'):'')+'</div>':'')+
+ '<div class="group"><div class="line"><h2>'+entries.length+' Aufträge</h2><span class="sub">0 abholbereit</span></div><div class="sheet">'+ordered().slice(0,3).map(i=>job(i,d)).join('')+(entries.length>3?btn('orders','Alle Aufträge'+next,'row'):'')+'</div></div>'+(d.checks?warn():'')+'</div>';
+}
+const field=(label,key,placeholder='',required=true,type='text')=>'<label>'+label+'<input type="'+type+'" name="'+key+'" placeholder="'+placeholder+'" maxlength="50" autocomplete="off" '+(required?'required':'')+'></label>';
+function detail(d){
+ let p=d.screen,title='',body='';
+ if(/^job[0-9]+$/.test(p)){
+  const j=entries[Number(p.slice(3))];title=esc(j.car);
+  body='<div class="sheet group"><h2>'+esc(j.plate||j.client||j.job)+'</h2><span>'+esc(j.client)+'</span><strong>'+esc(j.job||'Auftrag ohne Beschreibung')+'</strong><div class="line">'+(j.time==='Offen'?'Noch keine Uhrzeit':j.type+' '+j.time)+'<span class="sub">Geplant</span></div></div>';
+ }else if(/^call[0-9]+$/.test(p)){
+  title='Telefonnotiz';body=memoEditor(calls[Number(p.slice(4))]);
+ }else if(p==='time'){
+  title='Stempelungen prüfen';
+  body='<div class="sheet group"><strong>VW Golf 7 · DEMO 02</strong><span class="sub">Start am 10.04.2026 um 13:15</span></div><div class="sheet group"><strong>Mercedes Sprinter · DEMO 03</strong><span class="sub">Start am 10.04.2026</span></div>';
+ }else if(p==='more'){
+  title='Mehr';body='<div class="sheet">'+['work','waiting','cash','bday'].map(k=>btn(k,ico(widgets[k][1])+widgets[k][0]+next,'row')).join('')+'</div>';
+ }else if(p==='note'){
+  title='Telefonnotiz';body=memoEditor(null);
+ }else if(p==='new'){
+  title='Neuer Termin';
+  body='<form>'+field('Fahrzeug','car','z. B. Skoda Octavia')+field('Arbeit','job','z. B. Service')+field('Ankunft am 15. Dezember','when','',false,'time')+btn('save','Im Entwurf speichern','act go')+'</form>';
+ }else if(p==='search'){
+  title='Suche';body=field('Kunde, Fahrzeug oder Kontrollschild','query','z. B. Golf',false)+'<div class="sheet" data-results>'+content('orders',d)+'</div>';
+ }else if(p==='assistant'){
+  title='Autohelfer';body='<div class="sheet">'+btn('work','Was ist in der Werkstatt offen?'+next,'row')+btn('calls','Wen muss ich zurückrufen?'+next,'row')+btn('new','Neuen Termin erfassen'+next,'row')+'</div>';
+ }else if(ids.includes(p)){
+  title=widgets[p][0];body='<div class="sheet">'+content(p,d)+'</div>';
+ }
+ return '<div class="detail"><div class="line">'+btn('home',ico('back')+'Heute','back')+'<span class="demo">Beispieldaten</span></div><h1>'+title+'</h1>'+body+'</div>';
+}
+function paint(d){
+ let chrome='<div class="top"><span class="brand"><span class="logo">'+ico('logo')+'</span>Autohelfer</span>';
+ if(!d.edit)chrome+=btn('search',ico('find'),'sq','Suchen');
+ if(d.wide&&d.screen==='home')chrome+=btn('edit',d.edit?ico('check')+'Fertig':ico('prefs')+'Anpassen',d.edit?'act go':'act');
+ const nav='<div class="footer">'+bottom.map(([k,s,t])=>btn(k,'<span class="navic">'+(s?ico(s):'<span class="orb"></span>')+'</span>'+t,d.screen===k?'current':'')).join('')+'</div>';
+ d.el.style.setProperty('--gap',d.room+'px');
+ d.el.innerHTML=chrome+'</div>'+(d.screen==='home'?home(d):detail(d))+(d.wide?'':nav);
+}
+function move(key,index){
+ sorted.splice(sorted.indexOf(key),1);sorted.splice(index,0,key);persist();
+}
+for(const d of devices){
+ const el=d.el;
+ paint(d);
+ el.addEventListener('click',e=>{
+  const target=e.target.closest('button[data-ah]');if(!target)return;
+  const a=target.dataset.ah;const [cmd,k]=a.split('-');
+  if(a==='colour'){
+   const form=target.closest('form');
+   form.querySelector('.editpaper').dataset.paper=target.dataset.color;
+   form.querySelectorAll('.swatch').forEach(s=>{s.setAttribute('aria-pressed',String(s===target));s.querySelector('.sample').innerHTML=s===target?ico('check'):''});
+   return;
+  }
+  if(a==='priority'){target.setAttribute('aria-pressed',String(target.getAttribute('aria-pressed')!=='true'));return}
+  if(a==='save'){saveDraft(target.closest('form'));return}
+  if(a==='edit'){d.edit=!d.edit;paint(d);return}
+  if(['up','down','toggle'].includes(cmd)){
+   if(cmd==='toggle'){on=on.includes(k)?on.filter(v=>v!==k):on.concat(k);persist()}
+   else move(k,sorted.indexOf(k)+(cmd==='up'?-1:1));
+   paint(d);(el.querySelector('[data-ah="'+a+'"]:enabled')||el.querySelector('[data-ah="toggle-'+k+'"]'))?.focus({preventScroll:true});return;
+  }
+  if(a==='done'){
+   const i=Number(d.screen.slice(4));lastDone={i,item:calls.splice(i,1)[0]};
+   devices.forEach(x=>{x.screen='home';paint(x)});return
+  }
+  if(a==='undo'&&lastDone){calls.splice(lastDone.i,0,lastDone.item);lastDone=null;devices.forEach(x=>{x.screen='home';paint(x)});return}
+  d.screen=a;paint(d);if(a==='search')el.querySelector('input')?.focus({preventScroll:true});
+ });
+ el.addEventListener('input',e=>{
+  if(e.target.name!=='query')return;
+  const clean=s=>s.toLowerCase().replaceAll(' ','');
+  const q=clean(e.target.value);
+  el.querySelector('[data-results]').innerHTML=ordered().filter(i=>clean(Object.values(entries[i]).join(' ')).includes(q)).map(i=>job(i,d)).join('')||'<span class="sub">Keine Treffer</span>';
+ });
+ function saveDraft(form){
+  if(!form.reportValidity())return;
+  const f=Object.fromEntries(new FormData(form));
+  if(form.classList.contains('memoform')){
+   for(const key of ['name','note']){if(!f[key].trim()){form.elements[key].value='';form.reportValidity();return}}
+   const item={name:f.name.trim(),note:f.note.trim(),paper:form.querySelector('.editpaper').dataset.paper,urgent:form.querySelector('[data-ah="priority"]').getAttribute('aria-pressed')==='true'};
+   if(d.screen==='note')calls.unshift(item);else calls[Number(d.screen.slice(4))]=item;
+   lastDone=null;
+  }else entries.push({car:f.car,job:f.job,plate:'',client:'',time:f.when||'Offen',type:f.when?'Ankunft':'Uhrzeit'});
+  devices.forEach(x=>{x.screen='home';paint(x)});
+ }
+ el.addEventListener('submit',e=>{e.preventDefault();saveDraft(e.target)});
+ let drag=null;
+ el.addEventListener('pointerdown',e=>{
+  const h=e.target.closest('.handle');if(!h||e.button!==0)return;
+  e.preventDefault();drag={key:h.closest('.editcell').dataset.item,id:e.pointerId};el.setPointerCapture(e.pointerId);
+ });
+ function highlight(e){
+  el.querySelectorAll('.over').forEach(v=>v.classList.remove('over'));
+  const cell=document.elementFromPoint(e.clientX,e.clientY)?.closest('.editcell');
+  if(cell&&el.contains(cell)){cell.classList.add('over');return cell.dataset.item}
+ }
+ el.addEventListener('pointermove',e=>{if(drag?.id===e.pointerId)highlight(e)});
+ el.addEventListener('pointerup',e=>{
+  if(drag?.id!==e.pointerId)return;
+  const k=highlight(e);if(k&&k!==drag.key)move(drag.key,sorted.indexOf(k));drag=null;paint(d);
+ });
+ el.addEventListener('lostpointercapture',()=>{drag=null;el.querySelectorAll('.over').forEach(v=>v.classList.remove('over'))});
+}
+})();
+</script></main>
+<p class="hint">Beispieldaten · Änderungen gelten bis zum Neuladen.</p>
+<script>
+const pages=document.querySelectorAll('section[data-variant]');
+const controls=document.querySelectorAll('header [data-view]');
+controls.forEach((button,i)=>button.addEventListener('click',()=>{
+ controls.forEach((v,j)=>{v.setAttribute('aria-pressed',String(i===j));pages[j].hidden=i!==j});
+ window.scrollTo(0,0);
+}));
+</script>
+</body>
+</html>
