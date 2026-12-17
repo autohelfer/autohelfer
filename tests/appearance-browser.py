@@ -120,12 +120,18 @@ try:
         admin.locator('.at-header [data-ah-theme]').click()
         admin.locator('#at-nav-calendar').click()
         assert admin.locator('#page-dashboard').get_attribute('data-ahd-view')=='calendar'
+        assert admin.locator('#wp-plan').is_visible()
+        assert admin.locator('#wp-plan .wp-day').count()==7
+        assert admin.locator('#wp-plan [aria-current="date"]').get_attribute('aria-pressed')=='true'
+        admin.locator('#wp-plan [data-wp="week"]').click()
         assert admin.locator('#cal-grid .cw-open').count()==7
         assert admin.locator('#cal-grid [aria-current="date"]').count()==1
         admin.locator('#cal-grid [aria-current="date"]').click()
         admin.locator('#modal-tag-ansicht.open').wait_for()
         admin.evaluate("el('modal-tag-ansicht').classList.remove('open')")
         assert admin.locator('.cal-wrap').is_visible()
+        admin.locator('#wp-back').click()
+        assert admin.locator('#wp-plan').is_visible()
         admin.locator('#at-nav-dashboard').click()
         assert admin.locator('#at-today').bounding_box()['y']<120
         admin.locator('[data-at-call]').click()

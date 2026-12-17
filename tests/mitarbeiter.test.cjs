@@ -17,6 +17,8 @@ const person={...old,...last,anstellungen:[{eintritt:old.eintritt,austritt:old.a
   abwesenheiten:[{von:'2026-01-06',bis:'2026-01-06'}]};
 const app=vm.createContext({
   db:{auftraege:[]}, loadMitarbeiter:()=>[person], esc:s=>s,
+  // Hier nur die Anstellungsgrenzen prüfen, auch wenn sie auf Neujahr fallen.
+  calJobsAmTag:()=>[], getSchweizFeiertage:()=>({}),
   loadMechKap:()=>({'Kim Test':{tage:{1:8,2:8,3:8,4:8,5:8},produktivitaet:75}})
 });
 vm.runInContext([
