@@ -6537,58 +6537,76 @@ button {touch-action:manipulation}
 @media(min-width:701px){#schnelltermin-overlay .st-panel {border-radius:22px}}
 </style>
 <style id="ah-order-view">
-#ah-sheet {font:16px/1.4 var(--at-font)}
-#ah-sheet header,#ah-sheet footer {gap:8px;flex:none}
-#ah-sheet header h2 {font:700 18px/1.2 var(--at-font);letter-spacing:0}
+#ah-sheet {width:min(680px,100%);font:16px/1.4 var(--at-font)}
+#ah-sheet header,#ah-sheet footer {gap:10px;flex:none;justify-content:space-between}
+#ah-sheet header h2 {font:700 19px/1.25 var(--at-font);letter-spacing:-.2px;min-width:0}
+#ah-sheet #ahs-title:focus {outline:none}
+#ah-sheet header h2 span {font-weight:500;font-size:16px;color:var(--text-muted);white-space:nowrap}
 #ah-sheet .badge,#page-auftraege .badge {font-size:14px;letter-spacing:0;white-space:normal}
-#ah-sheet button {font-size:16px;white-space:normal;min-height:46px;line-height:1.22;padding:9px 12px;letter-spacing:0}
-#ah-sheet .ahs-body {gap:12px;min-height:0}
-#ah-sheet .ahs-body>div {min-width:0}
-#ah-sheet section {padding:14px;border-radius:14px}
-#ah-sheet h3 {font:700 16px/1.3 var(--at-font);text-transform:none;letter-spacing:0}
+#ah-sheet button {font-size:16px;white-space:normal;min-height:46px;line-height:1.22;padding:9px 14px;letter-spacing:0;margin:0}
+#ah-sheet .ahs-body {display:block;min-height:0;padding:16px;overflow-anchor:none}
+#ah-sheet .ahs-body>:last-child {margin-bottom:0}
+#ah-sheet section,#ah-sheet .ahs-extra {padding:16px;border-radius:14px}
+#ah-sheet h3 {font:700 16px/1.3 var(--at-font);text-transform:none;letter-spacing:0;color:var(--text)}
 #ah-sheet small,#ah-sheet .ahs-row b {font-size:15px}
-#ah-sheet .ahs-order h3 {color:var(--text);font-size:21px;letter-spacing:-.4px;margin-bottom:2px}
-#ah-sheet .ahs-when {font-weight:600;color:var(--accent-ink);font-variant-numeric:tabular-nums}
-#ah-sheet .ahs-customer {display:flex;align-items:center;flex-wrap:wrap;gap:0 12px;justify-content:space-between;padding-top:6px;border-top:1px solid var(--border);margin-top:10px}
-#ah-sheet .ahs-customer a {display:flex;align-items:center;min-height:44px;color:var(--blue);text-underline-offset:3px}
-#ah-sheet .ahs-car {font-weight:600}
-#ah-sheet .ahs-shop {display:flex;flex-wrap:wrap;align-items:center;gap:3px 10px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border)}
-#ah-sheet .ahs-shop small {margin:0;font-variant-numeric:tabular-nums}
-#ah-sheet .ahs-events{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-#ah-sheet .ahs-events button{flex:1 1 auto;display:flex;justify-content:center;align-items:center;gap:7px;min-height:44px;font:600 15px/1.25 var(--at-font);border:1px solid var(--border);border-radius:12px;padding:9px;background:var(--surface2);color:var(--text);cursor:pointer}
-#ah-sheet .ahs-events button:before{content:'';width:16px;height:16px;line-height:16px;border:1.5px solid var(--text-muted);border-radius:50%;flex:none}
-#ah-sheet .ahs-events button[aria-pressed=true]{background:var(--accent-dim);color:var(--accent-ink)}
-#ah-sheet .ahs-events button[aria-pressed=true]:before{content:'✓';background:var(--accent);border-color:var(--accent);color:#192534}
-#ah-sheet .ahs-tools {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
-#ah-sheet .ahs-tools:empty {display:none}
-#ah-sheet .ahs-tools section {padding:0;margin:0;background:transparent;border:none}
-#ah-sheet .ahs-tools .btn {width:100%;margin:0;padding:10px 6px;background:var(--surface);overflow-wrap:anywhere}
-#ah-sheet .ahs-tools .btn:hover {background:var(--surface3)}
-#ah-sheet .ahs-tools :is(.ahc-summary,.aha-state,small) {grid-column:1/-1;color:var(--text-muted);line-height:1.3;font-size:15px;margin:0;overflow-wrap:anywhere}
+#ah-sheet .ahs-order h3 {font-size:22px;letter-spacing:-.4px;margin:0 0 8px;white-space:pre-wrap}
+#ah-sheet .ahs-label {color:var(--text-muted);font-weight:600;margin-bottom:3px}
+#ah-sheet .ahs-line {display:flex;align-items:baseline;gap:9px;overflow-wrap:anywhere}
+#ah-sheet .ahs-line+.ahs-line {margin-top:6px}
+#ah-sheet .ahs-line svg {flex:none;align-self:flex-start;margin-top:2px;color:var(--text-muted)}
+#ah-sheet .ahs-line>div {min-width:0}
+#ah-sheet .ahs-time {display:flex;flex-wrap:wrap;gap:4px 18px;font-variant-numeric:tabular-nums}
+#ah-sheet .ahs-time>span {color:var(--text-muted)}
+#ah-sheet .ahs-time b {color:var(--text)}
+#ah-sheet .ahs-contact,#ah-sheet .ahs-work {border-top:1px solid var(--border);margin-top:14px;padding-top:14px}
+#ah-sheet .ahs-contact a {display:inline-flex;align-items:center;gap:7px;min-height:44px;color:var(--blue);text-underline-offset:3px}
+#ah-sheet .ahs-contact a svg {color:inherit;align-self:center;margin:0}
+#ah-sheet .ahs-contact .ahs-line:has(a) {align-items:center}
+#ah-sheet .ahs-contact .ahs-line:has(a)>svg {margin-top:12px}
+#ah-sheet .ahs-person {display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;flex:1;gap:0 12px}
+#ah-sheet .ahs-pending {color:var(--text-muted)}
+#ah-sheet .ahs-contact small {margin-left:28px}
+#ah-sheet .ahs-work small {font-variant-numeric:tabular-nums}
+#ah-sheet .ahs-work small.ahs-alert {color:var(--accent-ink)}
+#ah-sheet .ahs-controls {display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
+#ah-sheet .ahs-line+.ahs-controls {margin-top:8px}
+#ah-sheet .ahs-events {display:flex;gap:4px 14px;flex-wrap:wrap;margin-right:auto}
+#ah-sheet .ahs-events button {display:flex;align-items:center;gap:8px;font-weight:600;border:none;padding:6px 0;background:transparent;color:var(--text)}
+#ah-sheet .ahs-events button:before {content:'';width:21px;height:21px;line-height:19px;border:1.5px solid var(--text-muted);border-radius:6px;flex:none}
+#ah-sheet .ahs-events button[aria-pressed=true]:before {content:'✓';background:var(--accent);border-color:var(--accent);color:#192534}
+#ah-sheet .ahs-controls .btn {gap:7px}
+#ah-sheet .ahs-controls:has([data-sheet=edit]) .ahs-events {flex-basis:100%}
+#ah-sheet .ahs-controls:has([data-sheet=edit]) .btn {flex:1 1 auto}
+#ah-sheet .ahs-tools {display:flex;flex-wrap:wrap;gap:8px}
+#ah-sheet .ahs-contact .ahs-tools {margin-top:10px}
+#ah-sheet .ahs-tools section {display:contents}
+#ah-sheet .ahs-tools .btn {flex:1 1 auto;width:auto;margin:0;min-width:0;padding:8px 12px;overflow-wrap:anywhere}
+#ah-sheet .ahs-tools :is(.ahc-summary,.aha-state,small) {order:1;flex-basis:100%;color:var(--text-muted);line-height:1.3;font-size:15px;margin:0;overflow-wrap:anywhere}
 #ah-sheet .ahs-tools .aha-state:not(:empty) {color:var(--accent-ink);font-weight:600}
 #ah-sheet .ahs-tools :is(.aha-state,.ahc-summary):empty {display:none}
-#ah-sheet .ahs-tools>[data-sheet=parts],#ah-sheet .ahs-tools>.btn:only-child {grid-column:1/-1}
-#ah-sheet .ahs-tools [data-approval-job],#ah-sheet .ahs-tools [data-cost-job] {display:contents}
-#ah-sheet .ahs-tools :is(.aha-state,.ahc-summary) {order:1}
-#ah-sheet .ahs-tools .btn:not([data-sheet=parts]):last-of-type:nth-child(odd):last-child {grid-column:1/-1}
-#ah-sheet footer .ahs-total {display:flex;align-items:baseline;flex-wrap:wrap;gap:0 8px;font-size:18px}
-#ah-sheet footer .ahs-total small {font-size:15px}
+#ah-sheet .ahs-extra {background:var(--surface);border:1px solid var(--border);padding-block:2px}
+#ah-sheet .ahs-extra summary {min-height:48px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;font-weight:600;list-style:none}
+#ah-sheet .ahs-extra summary::-webkit-details-marker {display:none}
+#ah-sheet .ahs-extra summary:after {content:'';width:9px;height:9px;margin:0 5px 4px 8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+#ah-sheet .ahs-extra[open] summary:after {transform:rotate(225deg);margin-block:4px 0}
+#ah-sheet .ahs-extra .ahs-tools {padding:4px 0 12px}
 #ah-sheet .ahs-row>div {min-width:0}
+#ah-sheet .ahs-total {display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:10px;font-size:16px}
+#ah-sheet footer .btn-primary {min-width:175px}
 @media(max-width:700px){
-  #ah-sheet header {padding:8px 12px}
-  #ah-sheet header button {padding:6px 8px}
+  #ah-sheet header {padding:14px}
+  #ah-sheet header h2 {font-size:18px}
   #ah-sheet .ahs-body {padding:12px}
-  #ah-sheet footer {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:9px 12px max(10px,env(safe-area-inset-bottom))}
-  #ah-sheet footer .ahs-total,#ah-sheet footer button:nth-child(4) {grid-column:1/-1}
-  #ah-sheet footer button {font-size:16px;margin:0;width:100%}
+  #ah-sheet section,#ah-sheet .ahs-extra {padding-inline:14px}
+  #ah-sheet footer {display:grid;grid-template-columns:auto minmax(0,1fr);padding:10px 12px max(12px,env(safe-area-inset-bottom))}
+  #ah-sheet footer button,#ah-sheet footer .btn-primary {min-width:0;font-size:16px;padding:9px 12px;height:100%}
 }
-@media(max-width:360px){
-  #ah-sheet header h2 {font-size:16px}
-  #ah-sheet header {gap:5px;padding:6px 8px}
-  #ah-sheet header button {font-size:15px}
-  #ah-sheet header .badge {font-size:14px;padding:4px 6px}
+@media(max-width:410px){
+  #ah-sheet header h2 span {display:block;margin-top:2px}
+  #ah-sheet .ahs-controls .btn {flex:1 1 auto}
+  #ah-sheet .ahs-tools .btn {padding-inline:8px}
 }
-@media(max-height:480px){
+@media(max-height:340px){
   #ah-sheet[open] {overflow-y:auto;display:block}
   #ah-sheet .ahs-body {overflow:visible}
 }
@@ -16939,62 +16957,89 @@ const ahSheet=(()=>{
     const d=root(), k=db.kunden.find(x=>x.id===a.kundeId), f=db.fahrzeuge.find(x=>x.id===a.fahrzeugId);
     const r=db.rechnungen.find(x=>x.auftragId===a.id&&!x.geloescht&&x.status!=='storniert');
     const guest=a.schnellinfo?stKurzinfo(a.schnellinfo):null;
-    const name=a.auftragstyp==='intern'?'Intern':k?.firma||[k?.vorname,k?.nachname].filter(Boolean).join(' ')||guest?.name||'Kunde fehlt';
+    const internal=a.auftragstyp==='intern'||a.typ==='intern';
+    const parsed=guest?.phone?guest:null;
+    const name=k?.firma||[k?.vorname,k?.nachname].filter(Boolean).join(' ')||parsed?.name||'';
     const phone=k?.mobile||k?.telefon||guest?.phone||'';
-    const vehicle=[f?.kennzeichen,[f?.marke,f?.modell,f?.typ].filter(Boolean).join(' ')].filter(Boolean).join(' · ')||guest?.car||a.internObjekt||'Kein Fahrzeug zugeteilt';
+    const vehicle=[f?.kennzeichen,[f?.marke,f?.modell,f?.typ].filter(Boolean).join(' ')].filter(Boolean).join(' · ')||parsed?.car||a.internObjekt||'';
+    const work=guest?(parsed?(parsed.work||'Arbeit offen'):a.schnellinfo):(a.beschreibung||'Arbeit offen');
     const km=[a.kmEingang?'Eingang '+a.kmEingang+' km':'',a.kmAusgang?'Ausgang '+a.kmAusgang+' km':''].filter(Boolean).join(' · ');
     const summarize=(...parts)=>esc(parts.filter(Boolean).join(' · '));
     const card=(title,html)=>html?'<section><h3>'+esc(title)+'</h3>'+html+'</section>':'';
     const note=(title,t)=>t?card(title,'<p>'+esc(t)+'</p>'):'';
     const when=(date,time)=>[date?formatDateDE(date):'',time].filter(Boolean).join(' ');
-    const appointment=summarize(when(a.datum,a.ankunft),a.abholung||(a.abholDatum&&a.abholDatum!==a.datum)?'Abholung '+when(a.abholDatum!==a.datum?a.abholDatum:'',a.abholung):'',a.ersatzwagen?'Ersatzwagen':'',a.wartekunde?'Wartet vor Ort':'',a.reifenhotel?'Reifenhotel':'');
+    const pickup=when(a.abholDatum!==a.datum?a.abholDatum:'',a.abholung);
+    const car=a.ersatzwagen&&a.datum?wpCar(a,a.datum,loadErsatzwagen()):null;
+    const rental=a.ersatzwagen?['Ersatzwagen',car?.label!=='Ersatzwagen'&&car?.label,car?.plate,car?.warning].filter(Boolean).join(' '):'';
+    const appointment=summarize(a.wartekunde?'Wartet vor Ort':'',rental,a.reifenhotel?'Reifenhotel':'',a.mfkDatum?'MFK '+when(a.mfkDatum,a.mfkZeit):'');
     const items=ahJobLines(a);
     const renderRows=items.rows.map(p=>`<div class="ahs-row"><div>${esc(p.beschreibung||'Text fehlt')}<small>${summarize(p.label,p.artNr,p.lieferant,(p.menge||0)+' × CHF '+chf(p.preis),Number(p.rabatt)?p.rabatt+' % Rabatt':'')}</small></div>
       ${p.missing?'<b class="ahs-alert">Prüfen</b>':'<b>'+chf(p.cents/100)+'</b>'}</div>`).join('');
     const list=[...(a.checkliste||[]).map(c=>(c.erledigt?'✓ ':'□ ')+c.text),...(a.maengel||[]).map(m=>'Mangel · '+m.text)].join('\n');
     const photos=(a.mechFotos||[]).filter(v=>typeof v==='string'&&/^data:image\/(jpeg|png|webp);base64,/i.test(v));
     const state=calStatusBadge(a);
-    const prev=d.querySelector('.ahs-body')?.scrollTop||0, focus=document.activeElement?.dataset?.sheet;
-    const btn=(key,label,primary=false)=>`<button type="button" data-sheet="${key}" class="btn ${primary?'btn-primary':'btn-secondary'}">${esc(label)}</button>`;
+    const body=d.querySelector('.ahs-body');
+    const same=body?.dataset.order===String(a.id);
+    const prev=same?body.scrollTop:0;
+    const expanded=same&&body.querySelector('.ahs-extra')?.open;
+    const focus=same&&d.contains(document.activeElement)?document.activeElement:null;
+    const btn=(key,label,primary=false,icon='')=>`<button type="button" data-sheet="${key}" class="btn ${primary?'btn-primary':'btn-secondary'}">${icon?icn(icon,'',18):''}${esc(label)}</button>`;
+    const line=(icon,html)=>html?'<div class="ahs-line">'+icn(icon,'',19)+'<div>'+html+'</div></div>':'';
     const active=mechHatLaufendeSession(a),elapsed=mechCalcGesamtzeit(a),warning=werkstattZeitHinweis(a);
-    const contact=a.kundeId&&a.auftragstyp!=='intern'&&a.status!=='storniert';
-    const actions=(contact?btn('message','WhatsApp / E-Mail')+ahBooking.sheet(a):'')+
-      ahApproval.sheet(a)+ahCost.sheet(a)+(ahParts.allowed(a)?btn('parts','Teileimport und Bestellliste'):'');
-    const tools=actions?'<div class="ahs-tools">'+actions+'</div>':'';
-    const hasDetails=renderRows||r||a.mechNotizen||list||photos.length;
-    const next=r?btn('receipt','Rechnung öffnen',true):ahCanInvoice(a)?btn('bill','Verrechnen',true):
-      a.status==='fertig'?btn('approve','Freigeben',true):a.status==='offerte'?btn('convert','In Auftrag umwandeln',true):'';
-    d.innerHTML=`<header><h2 id="ahs-title">${esc(auftragNr(a))}</h2><span class="badge ${state[0]}">${esc(state[1])}</span>${btn('close','Schliessen')}</header>
-      <div class="ahs-body"><div>
+    const contact=a.kundeId&&!internal&&a.status!=='storniert';
+    const actions=(contact?btn('message','WhatsApp / E-Mail')+ahBooking.sheet(a):'')+ahApproval.sheet(a);
+    const costs=ahCost.sheet(a),parts=ahParts.allowed(a)?btn('parts','Teileimport und Bestellliste'):'';
+    const tools=costs||parts?`<details class="ahs-extra"${expanded?' open':''}><summary>${costs&&parts?'Kosten und Teile':costs?'Kosten und Kalkulation':'Teile und Bestellung'}</summary>
+      <div class="ahs-tools">${costs}${parts}</div></details>`:'';
+    const next=r?btn('receipt','Rechnung öffnen',true):ahCanInvoice(a)?btn('bill','Rechnung erstellen',true):
+      a.status==='fertig'?btn('approve','Auftrag freigeben',true):a.status==='offerte'?btn('convert','In Auftrag umwandeln',true):'';
+    const edit=btn('edit',guest?'Kunde & Fahrzeug zuordnen':a.status==='offerte'?'Offerte bearbeiten':'Auftrag bearbeiten',!next);
+    const title=internal?'Interner Auftrag':a.status==='offerte'?'Offerte':'Auftrag';
+    const dial=String(phone).replace(/[^+0-9]/g,'');
+    const call=dial?'<a href="tel:'+dial+'">'+icn('telefon','',17)+esc(phone)+'</a>':'';
+    const person=internal||guest&&!name&&!call?'':'<div class="ahs-line">'+icn('kunden','',19)+
+      '<div class="ahs-person"><strong>'+esc(name||(guest?'Telefon':'Kunde noch offen'))+'</strong>'+call+'</div></div>';
+    const client=person+line('fahrzeuge',vehicle?'<strong>'+esc(vehicle)+'</strong>':'')+
+      (km||f?.km?'<small>'+esc(km||'Letzter Stand '+f.km+' km')+'</small>':'')+
+      (guest?(person||vehicle?'<small>Noch nicht zugeordnet</small>':line('kunden','<span class="ahs-pending">Kunde und Fahrzeug noch nicht zugeordnet.</span>')):'');
+    const schedule=[['Ankunft',a.ankunft],['Abholung',pickup],['Dauer',a.geplantH?a.geplantH+' h':'']]
+      .filter(([,value])=>value).map(([key,value])=>'<span>'+key+' <b>'+esc(value)+'</b></span>').join('');
+    const crew=a.mechanikerName||a.internMech;
+    const shop=(crew?'Mechaniker · '+esc(crew):'')+
+      (warning?'<small class="ahs-alert">'+esc(warning)+'</small>':active||elapsed?'<small><span data-elapsed>'+mechFormatMs(elapsed)+'</span> '+(active?'laufend':'erfasst')+'</small>':'')+
+      (mechIstPausiert(a)?'<small class="ahs-alert">'+esc(mechPauseText(a))+'</small>':'');
+    const total=renderRows?`<div class="ahs-total${items.missing?' ahs-alert':''}"><span>Total exkl. MwSt${items.missing?' · prüfen':''}</span><b>CHF ${chf(items.cents/100)}</b></div>`:'';
+    d.innerHTML=`<header><h2 id="ahs-title" tabindex="-1" autofocus>${title} <span>${esc(auftragNr(a))}</span></h2>
+        <span class="badge ${state[0]}">${guest&&state[1]==='Termin'?'Schnelltermin':esc(state[1])}</span></header>
+      <div class="ahs-body" data-order="${Number(a.id)}">
         <section class="ahs-order">
-          <h3>${esc(a.beschreibung||'Beschreibung fehlt')}</h3>
-          ${guest?btn('edit','Kundendaten ergänzen',true):''}
-          ${appointment?'<div class="ahs-when">'+appointment+'</div>':''}
-          ${a.mfkDatum?'<div>MFK '+esc(when(a.mfkDatum,a.mfkZeit))+'</div>':''}
-          <div class="ahs-customer"><strong>${esc(name)}</strong>${phone?'<a href="tel:'+String(phone).replace(/[^+0-9]/g,'')+'">'+esc(phone)+'</a>':''}</div>
-          ${vehicle===a.beschreibung&&a.auftragstyp==='intern'?'':'<div class="ahs-car">'+esc(vehicle)+'</div>'}
-          ${km||a.auftragstyp!=='intern'?'<small>'+esc(km||(f?.km?'Letzter Stand '+f.km+' km':'Kilometerstand fehlt'))+'</small>':''}
-          <div class="ahs-shop"><span>${esc(a.mechanikerName||a.internMech||'Noch nicht zugeteilt')}</span>
-            ${warning?'<small class="ahs-alert">'+esc(warning)+'</small>':active||elapsed?'<small><span data-elapsed>'+mechFormatMs(elapsed)+'</span> '+(active?'laufend':'erfasst')+'</small>':''}
-            ${a.geplantH?'<small>'+esc(a.geplantH)+' h geplant</small>':''}
-            ${mechIstPausiert(a)?'<small class="ahs-alert">'+esc(mechPauseText(a))+'</small>':''}
+          ${guest&&!parsed?'<div class="ahs-label">Terminnotiz</div>':''}
+          <h3>${esc(work)}</h3>
+          ${guest&&a.beschreibung&&a.beschreibung!==guest.work&&a.beschreibung!=='Termin'?'<p>'+esc(a.beschreibung)+'</p>':''}
+          ${line('calendar',a.datum?esc(formatDateLong(a.datum)):'Termin offen')}
+          ${line('clock',schedule?'<div class="ahs-time">'+schedule+'</div>':a.datum&&mechIstArbeitsauftrag(a)?'Uhrzeit und Dauer offen':'')}
+          ${line('info',appointment)}
+          ${client||actions?'<div class="ahs-contact">'+client+(actions?'<div class="ahs-tools">'+actions+'</div>':'')+'</div>':''}
+          <div class="ahs-work">
+            ${line('mechaniker',shop)}
+            <div class="ahs-controls">${ahServiceAktionen(a)}${btn('work','Werkstatt öffnen',false,'mechaniker')}${next?edit:''}</div>
           </div>
-          ${ahServiceAktionen(a)}
         </section>
         ${note('Notizen',a.notizen)}
-        ${hasDetails?tools:''}
-      </div><div>
-        ${hasDetails?'':tools}
-        ${card('Positionen · CHF exkl. MwSt',renderRows)}
+        ${card('Positionen · CHF exkl. MwSt',renderRows+total)}
         ${r?card('Rechnung',esc(rechnungNr(r))+' · CHF '+chf(r.total)+' inkl. MwSt · '+esc(r.status)):''}
         ${note('Werkstattbericht',a.mechNotizen)}${note('Kontrollen und Mängel',list)}
         ${photos.length?card('Fotos · in der Werkstattansicht vergrössern','<div class="ahs-pics">'+photos.map(src=>'<img alt="Auftragsfoto" loading="lazy" src="'+esc(src)+'">').join('')+'</div>'):''}
-      </div></div>
-      <footer><div class="ahs-total">${items.rows.length?'CHF '+chf(items.cents/100)+'<small>exkl. MwSt'+(items.missing?' · prüfen':'')+'</small>':'<small class="ahs-alert">Noch keine Positionen erfasst</small>'}</div>
-      ${btn('work','Werkstatt')}${btn('edit','Bearbeiten',!next)}${next}</footer>`;
+        ${tools}
+      </div>
+      <footer>${btn('close','Schliessen')}${next||edit}</footer>`;
     if(!d.open)d.showModal();
     d.querySelector('.ahs-body').scrollTop=prev;
-    if(focus)d.querySelector('[data-sheet="'+focus+'"]')?.focus({preventScroll:true});
+    if(focus){
+      const target=focus.dataset.sheet?d.querySelector('[data-sheet="'+focus.dataset.sheet+'"]'):
+        focus.matches('summary')?d.querySelector('summary'):focus.matches('a')?d.querySelector('.ahs-contact a'):null;
+      (target||d.querySelector('h2')).focus({preventScroll:true});
+    }
     clearInterval(timer);
     if(mechHatLaufendeSession(a))timer=setInterval(()=>{
       const field=d.querySelector('[data-elapsed]');if(field)field.textContent=mechFormatMs(mechCalcGesamtzeit(a));

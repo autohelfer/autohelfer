@@ -49,6 +49,7 @@ try:
         assert not mechanic.locator('#ah-profit').is_visible()
         admin.set_viewport_size({'width':390,'height':850})
         admin.evaluate("ahSheet.open(1)")
+        admin.locator('#ah-sheet .ahs-extra > summary').click()
         admin.wait_for_function("document.querySelector('.ahc-summary').textContent.includes('unvollständig')")
         admin.locator('[data-sheet=cost]').click()
         dialog=admin.locator('#ah-cost')
@@ -82,6 +83,7 @@ try:
         assert '40.0 %' in profit.inner_text()
         assert profit.evaluate("e=>e.scrollWidth<=e.clientWidth+1")
         profit.locator('[data-cost="1"]').click()
+        admin.locator('#ah-sheet .ahs-extra > summary').click()
         assert '80.00' in admin.locator('.ahc-summary').inner_text()
         admin.locator('[data-sheet=cost]').click()
         assert dialog.locator('[name=hours]').input_value()=='1.5'

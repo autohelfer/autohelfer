@@ -48,6 +48,7 @@ try:
 
         admin.set_viewport_size({'width':390,'height':844})
         admin.evaluate("ahSheet.open(1)")
+        admin.locator('#ah-sheet .ahs-extra > summary').click()
         panel=admin.locator('#ah-parts')
         def load():
             admin.locator('[data-sheet=parts]').click()
