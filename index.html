@@ -7547,8 +7547,8 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
         <div id="ahd-greeting"></div>
         <div id="ahd-grid">
           <section class="ahd-panel" id="ahd-orders" data-ahd-widget="orders" data-title="Aufträge heute" data-default="1"></section>
-          <section class="ahd-panel" id="ahd-calls" data-ahd-widget="calls" data-title="Rückrufe" data-default="1">
-            <section id="ah-call" aria-label="Rückrufe" hidden></section>
+          <section class="ahd-panel" id="ahd-calls" data-ahd-widget="calls" data-title="To-Dos" data-default="1">
+            <section id="ah-call" aria-label="To-Dos" hidden></section>
           </section>
           <section class="ahd-panel" id="ahd-work" data-ahd-widget="work" data-title="Werkstatt" data-default="1"></section>
           <section class="ahd-panel" id="ahd-week" data-ahd-widget="week" data-title="Wochenplanung" data-default="1"></section>
@@ -7561,7 +7561,7 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
         <details id="ahd-links"><summary>Weitere Bereiche</summary>
           <div class="ahd-areas">
           <button type="button" data-ahd-open="work">Werkstatt jetzt</button>
-          <button type="button" data-ahd-open="calls">Rückrufe</button>
+          <button type="button" data-ahd-open="calls">To-Dos</button>
           <button type="button" data-ahd-open="cash">Finanzen</button>
           <button type="button" data-ahd-open="waiting">Warten auf Termin</button>
           <button type="button" data-ahd-open="list">Tagesliste</button>
@@ -8041,7 +8041,7 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
       <button class="mehr-item" data-page="kunden" onclick="mehrGo('kunden')"><span class="mehr-icon"><svg class="icon-svg" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span><span>Kunden</span></button>
       <button class="mehr-item" data-page="fahrzeuge" onclick="mehrGo('fahrzeuge')"><span class="mehr-icon"><svg class="icon-svg" viewBox="0 0 24 24"><rect x="1" y="3" width="15" height="13" rx="2"/><path d="M16 8h4l3 5v4h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></span><span>Fahrzeuge</span></button>
       <button type="button" class="mehr-item" data-ahd-open="work" hidden><span class="mehr-icon"><svg class="icon-svg" viewBox="0 0 24 24"><path d="M8 4H5v17h14V4h-3M8 2h8v5H8zM8 12h8M8 16h5"/></svg></span><span>Werkstatt jetzt</span></button>
-      <button type="button" class="mehr-item" data-ahd-open="calls" hidden><span class="mehr-icon"><svg class="icon-svg" viewBox="0 0 24 24"><path d="m4 3 4-.4 2 5-2.4 2.5a16 16 0 0 0 6.4 6.4l2.5-2.5 5 2-.4 4c-.1 1-1.5 1.7-3 1.4C10.3 20.2 3.8 13.7 2.6 6 2.4 4.7 3 3.2 4 3Z"/></svg></span><span>Rückrufe</span></button>
+      <button type="button" class="mehr-item" data-ahd-open="calls" hidden><span class="mehr-icon"><svg class="icon-svg" viewBox="0 0 24 24"><path d="m4 3 4-.4 2 5-2.4 2.5a16 16 0 0 0 6.4 6.4l2.5-2.5 5 2-.4 4c-.1 1-1.5 1.7-3 1.4C10.3 20.2 3.8 13.7 2.6 6 2.4 4.7 3 3.2 4 3Z"/></svg></span><span>To-Dos</span></button>
       <button type="button" class="mehr-item" data-ahd-open="cash" hidden><span class="mehr-icon"><svg class="icon-svg" viewBox="0 0 24 24"><path d="M3 4v16h18M7 15l4-5 4 2 6-8"/></svg></span><span>Finanzen</span></button>
       <button type="button" class="mehr-item" data-ahd-open="waiting" hidden><span class="mehr-icon"><svg class="icon-svg" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 6.8V12l3.3 2"/></svg></span><span>Warten auf Termin</span></button>
       <button type="button" class="mehr-item" data-ahd-open="list" hidden><span class="mehr-icon"><svg class="icon-svg" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1"/></svg></span><span>Tagesliste</span></button>
@@ -16347,12 +16347,12 @@ const ahCalls=(()=>{
     const undo=lastDone?`<div class="ahcl-undo" role="status">Rückruf erledigt<button class="ahcl-link" type="button" data-call-undo="${esc(lastDone.id)}">Rückgängig</button></div>`:'';
     const status=`<div role="status">${esc(error)}</div>${undo}`;
     const count=error?'Stand prüfen':ready?open.length+' offen':'Wird geladen …';
-    const cards=open.length?'<div class="ahcl-note-list">'+open.map(memo).join('')+'</div>':ready&&!error?'<small class="ahcl-none">Alle Rückrufe erledigt</small>':'';
+    const cards=open.length?'<div class="ahcl-note-list">'+open.map(memo).join('')+'</div>':ready&&!error?'<small class="ahcl-none">Alle To-Dos erledigt</small>':'';
     box.classList.toggle('ahcl-empty',!open.length&&!error&&!lastDone);
     box.hidden=false;
-    box.innerHTML=`<header class="ahcl-heading"><strong>Rückrufe</strong><button type="button" class="ahcl-link" data-call-list>${count} ${icn('forward','',18)}</button></header>
+    box.innerHTML=`<header class="ahcl-heading"><strong>To-Dos</strong><button type="button" class="ahcl-link" data-call-list>${count} ${icn('forward','',18)}</button></header>
       ${status}${cards}
-      ${open.length>1?`<button type="button" class="ahcl-link ahcl-more" data-call-list>Alle Rückrufe (${open.length})${urgent>1?' · '+urgent+' dringend':''}${icn('forward','',18)}</button>`:''}`;
+      ${open.length>1?`<button type="button" class="ahcl-link ahcl-more" data-call-list>Alle To-Dos (${open.length})${urgent>1?' · '+urgent+' dringend':''}${icn('forward','',18)}</button>`:''}`;
     wire(box);
     const body=d.querySelector('.ahcl-list');
     if(body){
@@ -16374,7 +16374,7 @@ const ahCalls=(()=>{
       const identical=JSON.stringify(result)===JSON.stringify(rows);
       rows=result;ready=true;
       if(!identical||board().hidden||stand)draw();
-    }catch{if(token===generation)draw('Stand der Rückrufe nicht bestätigt.');}
+    }catch{if(token===generation)draw('Stand der To-Dos nicht bestätigt.');}
   }
   async function change(args,form=null){
     if(writing||!ahSales.allowed())return;
@@ -16421,9 +16421,9 @@ const ahCalls=(()=>{
   }
   function showList(){
     const d=dialog();
-    d.innerHTML=heading('Rückrufe')+`<div class="ahcl-list"></div><button type="button" class="ahcl-link" data-new-call>+ Telefonnotiz</button>`;
+    d.innerHTML=heading('To-Dos')+`<div class="ahcl-list"></div><button type="button" class="ahcl-link" data-new-call>+ Telefonnotiz</button>`;
     d.querySelector('[data-new-call]').onclick=()=>start('');
-    draw(stand);present('Rückrufe');
+    draw(stand);present('To-Dos');
   }
   function openList(){
     if(!ahSales.allowed()||writing)return;
@@ -21593,7 +21593,7 @@ const ahDesk=(()=>{
     if(!available)alerts.push(['Ersatzwagen zuerst abgleichen',page('ersatzwagen')]);
     if(late.length)alerts.push(['Rückgabe prüfen · '+late.length,page('ersatzwagen')]);
     const callbacks=ahCalls.openCount();
-    if(callbacks!==0)alerts.push([callbacks===null?'Rückrufe prüfen':'Offene Rückrufe · '+callbacks,()=>{
+    if(callbacks!==0)alerts.push([callbacks===null?'To-Dos prüfen':'Offene To-Dos · '+callbacks,()=>{
       aaToggle();ahCalls.openList();
     }]);
     rows('Heute kein Wagen zugeteilt',handovers);
@@ -21907,9 +21907,9 @@ const ahDesk=(()=>{
       return true;
     }
     if(/^(?:telefonnotiz|ruckruf|rueckruf|ruckruef|ruggruef|anruf|aaruef)\b/.test(t)||/ruckrufe|rueckrufe/.test(t)){
-      if(!manager())return say('Rückrufe sind nur für die Geschäftsleitung verfügbar.'),true;
+      if(!manager())return say('To-Dos sind nur für die Geschäftsleitung verfügbar.'),true;
       if(/ruckrufe|rueckrufe/.test(t)){
-        action(say('Die Rückrufliste ist im Dashboard.'),'Liste anzeigen',()=>{aaToggle();ahCalls.openList();});
+        action(say('Die To-Do-Liste ist im Dashboard.'),'Liste anzeigen',()=>{aaToggle();ahCalls.openList();});
       }else{
         const box=say('Bitte prüfe die Telefonnotiz. Es wurde noch nichts gespeichert.');
         action(box,'Rückruf prüfen',()=>ahCalls.start(text));
