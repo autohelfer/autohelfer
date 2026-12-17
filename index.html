@@ -7545,7 +7545,7 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
 #wp-plan .wp-status span{font-weight:650;font-size:15px;color:var(--text-muted)}
 #wp-plan .wp-status .active{color:var(--blue)}
 #wp-plan .wp-status .done{color:var(--green)}
-#wp-plan [data-wp=edit]{color:var(--text-muted)}
+#wp-plan .wp-row-action{color:var(--text-muted);padding:0;min-height:44px}
 #wp-plan .wp-empty{display:flex;align-items:center;flex-direction:column;gap:12px;padding:44px 12px;border-top:1px solid var(--border)}
 #wp-plan .wp-empty button{color:var(--accent-ink)}
 #schnelltermin-overlay .st-hours{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}
@@ -7581,7 +7581,7 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
   #wp-plan .wp-duration{grid-area:duration}
   #wp-plan .wp-car{grid-area:car}
   #wp-plan .wp-status{grid-area:status}
-  #wp-plan [data-wp=edit]{grid-area:edit}
+  #wp-plan .wp-row-action{grid-area:edit}
 }
 @container wp (min-width:711px) and (max-width:930px){
   #wp-plan .wp-day .wp-stamp{font-size:clamp(14px,1.95cqi,16px);letter-spacing:-.02em}
@@ -28709,7 +28709,7 @@ function wpRow(job){
   const h=duration?wpHours(duration):missing?'Offen':'–';
   const info=[mfk,paused?a.zeitPause?.grund:''].filter(Boolean).join(' · ');
   return `<div class="wp-row" data-job="${Number(a.id)}">
-    <div class="wp-in"><button type="button" data-wp="open" aria-label="${esc('Auftrag öffnen, '+customer+', '+time)}">${esc(time)}</button>${pickup?sub('vom '+shortDate(a.datum)):''}</div>
+    <div class="wp-in"><button type="button" data-wp="open" aria-label="${esc('Auftrag bearbeiten, '+customer+', '+time)}">${esc(time)}</button>${pickup?sub('vom '+shortDate(a.datum)):''}</div>
     <div class="wp-out">${wait?'<span class="wp-wait">Wartet</span>':esc(departure||pickupDate||'Offen')}${sub(wait?[pickupDate,departure].filter(Boolean).join(' '):departure?pickupDate:'')}</div>
     <div class="wp-client"><b>${esc(customer)}</b>${tel?`<a href="tel:${tel}">${esc(phone)}</a>`:temp?sub('Kurztermin'):''}</div>
     <div class="wp-vehicle">${esc(vehicle||'–')}${v?.kennzeichen?`<small>${plate(v.kennzeichen)}</small>`:''}</div>
@@ -28717,7 +28717,9 @@ function wpRow(job){
     <div class="wp-duration${missing?' wp-alert':''}">${h}${pickup&&duration?sub('am '+shortDate(a.datum)):''}</div>
     <div class="wp-car${car?'':' wp-none'}">${car?`<span>${icn('ersatzwagen','',17)}${esc(car.warning&&!car.plate?'Ersatzwagen':car.label)}</span>${car.plate?`<small>${plate(car.plate)}</small>`:''}${car.warning?`<small class="wp-alert">${esc(car.warning)}</small>`:''}`:'–'}</div>
     <div class="wp-status"><span class="${tone}">${esc(label)}</span>${sub(mech)}</div>
-    <button type="button" data-wp="edit" aria-label="Termin bearbeiten, ${esc(customer)}" title="Bearbeiten">${icn('edit','',17)}</button>
+    ${ahSyncUsesCloud()
+      ? `<button type="button" class="wp-row-action" data-wp="actions" aria-label="Weitere Aktionen, ${esc(customer)}" aria-haspopup="dialog" title="Weitere Aktionen">${icn('mehr','',22)}</button>`
+      : `<button type="button" class="wp-row-action" data-wp="edit" aria-label="Auftrag bearbeiten, ${esc(customer)}" title="Bearbeiten">${icn('edit','',17)}</button>`}
   </div>`;
 }
 function wpFleetReady(fleet){
@@ -29067,13 +29069,8 @@ function wpInit(){
       case 'absent':return openAnwesenheitTag(day);
       case 'detail':return openTagAnsicht(day);
       case 'week':wpState.classic=true;return renderKalender();
-      case 'edit':return openModal('auftrag',Number(row.dataset.job));
     }
-    if(row){
-      const id=Number(row.dataset.job);
-      if(ahSyncUsesCloud())ahSheet.open(id);
-      else openModal('auftrag',id);
-    }
+    if(row)calOpenJob(Number(row.dataset.job),data.wp==='actions');
   };
 }
 wpInit();
@@ -29448,6 +29445,14 @@ function calJobsAmTag(day) {
 function calAnlegenErlaubt() {
   return window.CURRENT_PROFILE?.rolle!=='mechaniker' &&
     (typeof ahSyncUsesCloud!=='function' || !ahSyncUsesCloud() || ahSales.allowed());
+}
+// Der Auftrag öffnet direkt im Formular. Die Übersicht ist nur über «…» erreichbar.
+function calOpenJob(id,actions=false){
+  if(!db.auftraege.some(a=>a.id===id&&!a.geloescht))return;
+  if(window.CURRENT_PROFILE?.rolle==='mechaniker')return mechOpenDrawer(id);
+  if(!calAnlegenErlaubt())return;
+  if(actions&&ahSyncUsesCloud())return ahSheet.open(id);
+  openModal('auftrag',id);
 }
 function calAnzahl(n) { return n===1?'1 Auftrag':n+' Aufträge'; }
 function renderKalender() {
@@ -30318,9 +30323,7 @@ function openTagAnsicht(dateStr,restore=null) {
     close();
     if(b?.dataset.kid)return showKundeDetail(Number(b.dataset.kid));
     if(b?.dataset.fzid)return showFahrzeugDetail(Number(b.dataset.fzid));
-    if(b?.dataset.cd==='edit'&&calAnlegenErlaubt())return openModal('auftrag',id);
-    if(!window.CURRENT_PROFILE && !ahSyncUsesCloud())return openModal('auftrag',id);
-    ahSheet.open(id);
+    calOpenJob(id);
   };
   overlay.onkeydown=e=>{
     if(e.target.closest('select')||el('modal-anwesenheit-tag')?.classList.contains('open'))return;

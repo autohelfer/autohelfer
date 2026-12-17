@@ -123,12 +123,23 @@ try:
         assert admin.locator('#wp-plan').is_visible()
         assert admin.locator('#wp-plan .wp-day').count()==7
         assert admin.locator('#wp-plan [aria-current="date"]').get_attribute('aria-pressed')=='true'
+        def check_direct_order(trigger):
+            trigger.click()
+            admin.locator('#modal-auftrag.open').wait_for()
+            assert admin.evaluate('_editId.auftrag')==1
+            assert not admin.locator('#ah-sheet[open]').count()
+            admin.locator('#btn-close-auftrag').click()
+        job=admin.locator('#wp-plan .wp-row[data-job="1"]')
+        check_direct_order(job.locator('.wp-work'))
+        job.locator('[data-wp=actions]').click()
+        admin.locator('#ah-sheet[open]').wait_for()
+        admin.locator('#ah-sheet [data-sheet=close]').click()
         admin.locator('#wp-plan [data-wp="week"]').click()
         assert admin.locator('#cal-grid .cw-open').count()==7
         assert admin.locator('#cal-grid [aria-current="date"]').count()==1
         admin.locator('#cal-grid [aria-current="date"]').click()
         admin.locator('#modal-tag-ansicht.open').wait_for()
-        admin.evaluate("el('modal-tag-ansicht').classList.remove('open')")
+        check_direct_order(admin.locator('#modal-tag-ansicht .cd-card[data-id="1"] .cd-title'))
         assert admin.locator('.cal-wrap').is_visible()
         admin.locator('#wp-back').click()
         assert admin.locator('#wp-plan').is_visible()
