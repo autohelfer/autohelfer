@@ -7473,6 +7473,11 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
 #wp-plan .wp-cap.wp-unknown i i{background:var(--accent)}
 #wp-plan .wp-cap.wp-over i i{background:var(--danger)}
 #wp-plan .wp-strip{display:grid;grid-template-columns:44px repeat(7,minmax(0,1fr)) 44px;gap:4px;padding:5px;background:var(--surface);border:1px solid var(--border);border-radius:15px}
+#wp-plan .wp-strip{touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#wp-plan .wp-week-window{grid-column:span 7;min-width:0;overflow:hidden;gap:inherit;touch-action:inherit}
+#wp-plan .wp-week{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:inherit}
+#wp-plan .wp-week[inert]{position:absolute;top:0;width:100%;pointer-events:none}
+#wp-plan .wp-strip.wp-dragging,#wp-plan .wp-strip.wp-dragging button{cursor:grabbing}
 #wp-plan .wp-day{flex-direction:column;gap:3px;min-height:60px;padding:4px;font-size:16px}
 #wp-plan .wp-day b{font-size:18px}
 #wp-plan small,#wp-plan .wp-row a{display:block;font:500 14px/1.35 var(--at-font);color:var(--text-muted)}
@@ -28770,7 +28775,9 @@ function wpRender(){
     <button type="button" data-wp="next" aria-label="Nächste Woche">${icn('forward','',19)}</button></div>
   <div class="wp-strip" aria-label="Woche ${calGetKW(date)}">
     <button type="button" data-wp="prev" aria-label="Vorherige Woche">${icn('back','',19)}</button>
-    ${days.map((d,i)=>wpDayButton(d,dates[i]===day?cap:wpCapacity(dates[i]),today)).join('')}
+    <div class="wp-week-window"><div class="wp-week">
+      ${days.map((d,i)=>wpDayButton(d,dates[i]===day?cap:wpCapacity(dates[i]),today)).join('')}
+    </div></div>
     <button type="button" data-wp="next" aria-label="Nächste Woche">${icn('forward','',19)}</button>
   </div>
   ${holiday?`<strong class="wp-alert">${esc(holiday)}</strong>`:''}
@@ -28809,8 +28816,107 @@ function wpRender(){
     }
   }
 }
+// Die Wochenleiste wird bei jeder Datumsänderung ersetzt. Gesten am Kalender binden.
+function wpBindWeekSwipe(root){
+  let drag=null,ignoreClick=false;
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  function neighbor(track,week,direction){
+    week.className='wp-week';
+    week.setAttribute('inert','');
+    week.setAttribute('aria-hidden','true');
+    week.style.left=(direction*100)+'%';
+    track.append(week);
+  }
+  function move(d,dx){
+    const direction=dx<0?1:-1;
+    if(d.direction!==direction){
+      const today=isoDate(0);
+      d.preview.innerHTML=d.days.map(day=>{
+        const iso=addTageIso(day,direction*7);
+        return wpDayButton(new Date(iso+'T12:00:00'),wpCapacity(iso),today);
+      }).join('');
+      neighbor(d.track,d.preview,direction);
+      d.direction=direction;
+    }
+    d.offset=Math.max(-d.width,Math.min(dx,d.width));
+    d.track.style.transform='translateX('+d.offset+'px)';
+  }
+  function finish(commit){
+    const d=drag;
+    drag=null;
+    if(!d?.direction)return;
+    d.strip.classList.remove('wp-dragging');
+    d.track.style.transform='';
+    d.preview.remove();
+    if(!root.contains(d.strip)||!d.strip.offsetWidth||wpState.day!==d.day)return;
+    let track=d.track,offset=d.offset,other=d.preview;
+    if(commit&&calAnlegenErlaubt()){
+      calJumpToDate(addTageIso(d.day,7*d.direction));
+      track=root.querySelector('.wp-week');
+      if(!track||track===d.track)return;
+      offset+=d.direction*d.width;
+      other=d.track;
+    }
+    if(reduced.matches||!track.animate||Math.abs(offset)<1)return;
+    neighbor(track,other,offset>0?-1:1);
+    const slide=track.animate([{transform:'translateX('+offset+'px)'},{transform:'translateX(0)'}],
+      {duration:commit?210:150,easing:'cubic-bezier(.2,.75,.25,1)'});
+    slide.onfinish=slide.oncancel=()=>other.remove();
+  }
+  root.addEventListener('pointerdown',e=>{
+    if(drag)finish(false);
+    ignoreClick=!e.isPrimary;
+    const strip=e.target.closest('.wp-strip');
+    if(!strip||!e.isPrimary||e.button!==0)return;
+    const track=strip.querySelector('.wp-week');
+    track.getAnimations?.().forEach(a=>a.cancel());
+    track.querySelector('[inert]')?.remove();
+    // Auf dem ursprünglichen Ziel behalten, damit auch ein kurzer Tipp normal klickt.
+    e.target.setPointerCapture(e.pointerId);
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,start:e.timeStamp,strip,track,day:wpState.day,
+      width:track.offsetWidth,days:Array.from(track.children,b=>b.dataset.day),preview:document.createElement('div')};
+  });
+  root.addEventListener('pointermove',e=>{
+    if(!drag||drag.id!==e.pointerId)return;
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+    if(!drag.direction){
+      if(Math.max(Math.abs(dx),Math.abs(dy))<9)return;
+      ignoreClick=true;
+      if(Math.abs(dx)<Math.abs(dy)*1.35){drag=null;return;}
+      drag.strip.classList.add('wp-dragging');
+    }
+    move(drag,dx);
+  });
+  root.addEventListener('pointerup',e=>{
+    if(!drag||drag.id!==e.pointerId)return;
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+    // Nach schnellem Wischen kann der Browser den nächsten Touch-Klick verschlucken.
+    // Kurze Tipps direkt auslösen und einen nachfolgenden nativen Klick abfangen.
+    if(e.pointerType==='touch'&&!drag.direction&&Math.hypot(dx,dy)<9&&e.timeStamp-drag.start<600){
+      drag=null;
+      ignoreClick=true;
+      e.target.closest('button')?.click();
+      return;
+    }
+    const threshold=Math.min(72,Math.max(40,drag.width*.12));
+    const commit=Math.abs(dx)>=threshold&&Math.abs(dx)>Math.abs(dy)*1.35;
+    if(commit){ignoreClick=true;move(drag,dx);}
+    finish(commit);
+  });
+  function cancel(e){
+    if(drag?.id===e.pointerId)finish(false);
+  }
+  root.addEventListener('pointercancel',cancel);
+  root.addEventListener('lostpointercapture',cancel);
+  root.addEventListener('click',e=>{
+    if(ignoreClick&&e.detail!==0&&e.target.closest('.wp-strip')){
+      ignoreClick=false;e.preventDefault();e.stopImmediatePropagation();
+    }
+  },true);
+}
 function wpInit(){
   const root=el('wp-plan');
+  wpBindWeekSwipe(root);
   el('wp-back').onclick=()=>{wpState.classic=false;renderKalender();};
   root.onchange=e=>{if(e.target.type==='date'&&e.target.value)calJumpToDate(e.target.value);};
   root.onclick=e=>{
