@@ -7495,12 +7495,13 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
 #wp-plan .wp-day{flex-direction:column;gap:3px;min-height:60px;padding:4px;font-size:16px}
 #wp-plan .wp-day b{font-size:18px}
 #wp-plan small,#wp-plan .wp-row a{display:block;font:500 14px/1.35 var(--at-font);color:var(--text-muted)}
-#wp-plan .wp-day[aria-current]{box-shadow:inset 0 0 0 2px var(--accent)}
-#wp-plan .wp-day[aria-pressed=true]{background:var(--accent);color:#192332}
-#wp-plan .wp-day[aria-pressed=true] small{color:#302510;font-weight:600}
-#wp-plan .wp-unknown :is(b,small),#wp-plan .wp-alert,#wp-plan [data-filter=check],#wp-plan .wp-status .warn,#schnelltermin-overlay #st-balance.wp-alert{color:var(--accent-ink);font-weight:700}
+/* Gelb kennzeichnet ausschliesslich das heutige Datum. */
+#wp-plan .wp-day[aria-pressed=true]:not([aria-current]){background:var(--surface3);box-shadow:inset 0 0 0 2px var(--text-muted)}
+#wp-plan .wp-unknown small,#wp-plan .wp-alert,#wp-plan [data-filter=check],#wp-plan .wp-status .warn,#schnelltermin-overlay #st-balance.wp-alert{color:var(--accent-ink);font-weight:700}
 #wp-plan .wp-over :is(b,small){color:var(--danger);font-weight:700}
-#wp-plan .wp-day[aria-pressed=true] b{color:inherit}
+#wp-plan .wp-day[aria-current=date]{background:var(--accent);color:#192332}
+#wp-plan .wp-day[aria-current=date] b{color:inherit}
+#wp-plan .wp-day[aria-current=date] small{color:#302510;font-weight:600}
 #wp-plan .wp-tools,#wp-plan .wp-foot{justify-content:space-between;gap:4px}
 #wp-plan .wp-filters,#wp-plan .wp-links{gap:3px}
 #wp-plan .wp-filters button{border-radius:20px;padding:0 13px}
@@ -7534,7 +7535,7 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
 #schnelltermin-overlay #st-duration{width:105px;min-height:44px;padding-block:5px}
 #schnelltermin-overlay #st-balance{flex:1 1 140px;color:var(--green);font:600 15px/1.3 var(--at-font);text-align:right}
 @media(hover:hover){
-  #wp-plan .wp-row:hover,#wp-plan button:hover:not([aria-pressed=true],[data-wp=new]){background:var(--surface2)}
+  #wp-plan .wp-row:hover,#wp-plan button:hover:not([aria-pressed=true],[aria-current=date],[data-wp=new]){background:var(--surface2)}
   #wp-plan .wp-row a:hover{text-decoration:underline}
   #wp-plan [data-wp=new]:hover{background:var(--accent-hover)}
 }
@@ -28729,14 +28730,14 @@ function wpCar(a,day,fleet){
 }
 
 
-function wpDayButton(date,cap,today,selected=wpState.day){
+function wpDayButton(date,cap,today){
   const day=calIsoDate(date);
   const weekday=['SO','MO','DI','MI','DO','FR','SA'][date.getDay()];
   const month=['JAN','FEB','MÄR','APR','MAI','JUN','JUL','AUG','SEP','OKT','NOV','DEZ'][date.getMonth()];
   const holiday=getSchweizFeiertage(date.getFullYear())[day];
   const caption=cap.free<0?'−'+wpHours(cap.free):cap.missing?cap.missing+' ohne Dauer':!cap.capacity?'–':wpHours(cap.free)+' frei';
   const title=[formatDateDE(day),holiday,wpBalance(cap),cap.missing?caption:''].filter(Boolean).join(', ');
-  return `<button type="button" data-day="${day}" aria-pressed="${day===selected}" ${day===today?'aria-current="date"':''}
+  return `<button type="button" data-day="${day}" aria-pressed="${day===wpState.day}" ${day===today?'aria-current="date"':''}
     aria-label="${esc(title)}" title="${esc(title)}" class="wp-day${cap.free<0?' wp-over':cap.missing?' wp-unknown':''}">
     <span class="wp-stamp">${weekday} <b>${date.getDate()}</b> ${month}</span><small>${esc(caption)}</small></button>`;
 }
@@ -28822,7 +28823,7 @@ function wpRender(){
   const focus=root.contains(document.activeElement)?document.activeElement.dataset:null;
   root.innerHTML=html;
   const track=root.querySelector('.wp-week');
-  track.weekPage=wpWeekPages(track,day,today);
+  track.weekPage=wpWeekPages(track,today);
   root.wpLast=html;
   if(focus){
     const key=['day','filter','sort','wp'].find(k=>focus[k]);
@@ -28834,7 +28835,7 @@ function wpRender(){
 }
 // Die Nachbarwochen abseits der Zeigergesten vorbereiten. Sie bleiben ausserhalb
 // des Dokuments, bis sie beim Ziehen tatsächlich sichtbar werden.
-function wpWeekPages(track,selected,today){
+function wpWeekPages(track,today){
   const dates=Array.from(track.children,b=>b.dataset.day);
   const cache=new Map();
   function page(step){
@@ -28845,10 +28846,9 @@ function wpWeekPages(track,selected,today){
       week.setAttribute('inert','');
       week.setAttribute('aria-hidden','true');
       week.style.left=(step*100)+'%';
-      const target=addTageIso(selected,step*7);
       week.innerHTML=dates.map(day=>{
         const iso=addTageIso(day,step*7);
-        return wpDayButton(new Date(iso+'T12:00:00'),wpCapacity(iso),today,target);
+        return wpDayButton(new Date(iso+'T12:00:00'),wpCapacity(iso),today);
       }).join('');
       cache.set(step,week);
     }
