@@ -5226,7 +5226,7 @@
     @media (max-width:739px) {
       #page-dashboard #ah-call .ahcl-more {display:flex}
       #page-dashboard #ah-call {padding:0;background:transparent;border:0}
-      #page-dashboard #ah-call.ahcl-empty,#page-dashboard #ah-call .ahcl-note-list .ahcl-memo:not(:first-child),#page-dashboard #ah-call .ahcl-none {display:none}
+      #page-dashboard #ah-call .ahcl-note-list .ahcl-memo:not(:first-child),#page-dashboard #ah-call .ahcl-none {display:none}
     }
     @media (max-width:350px) {
       #ah-call-form {padding:10px}
@@ -7103,7 +7103,7 @@ body.cal-pick-mode #page-dashboard .cal-pick-selected {outline:2px solid var(--a
 #page-dashboard #ahd-detail .at-week{max-width:100%}
 @media(hover:hover){#page-dashboard :is(.ahd-row,.ahd-go,.ahd-days button:not([aria-current]),#ahd-links button,#ahd-back):hover{background:var(--surface2)}}
 @media(max-width:739px){
-  #page-dashboard :is(#ahd-week,#ahd-waiting,#ahd-cash,#ahd-links,#ahd-grid .ahd-panel h2 svg,#ahd-work h2,#ahd-work .ahd-go,#ahd-bday h2,#ahd-bday:not(.ahd-celebrate),#ahd-work:not(:has(.ahd-warn)),#ahd-calls:has(#ah-call:is([hidden],.ahcl-empty))){display:none}
+  #page-dashboard :is(#ahd-week,#ahd-waiting,#ahd-cash,#ahd-links,#ahd-grid .ahd-panel h2 svg,#ahd-work h2,#ahd-work .ahd-go,#ahd-bday h2,#ahd-bday:not(.ahd-celebrate),#ahd-work:not(:has(.ahd-warn)),#ahd-calls:has(#ah-call[hidden])){display:none}
   #page-dashboard #ahd-calls{order:-1}
   #page-dashboard #ahd-bday{order:-2}
   #page-dashboard .ahd-rows{background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden}
@@ -8432,6 +8432,7 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
 
       <!-- STEP 1: KUNDE & FAHRZEUG -->
       <div class="form-group hide-for-mech">
+        <div id="st-zuordnung" hidden style="padding:12px;background:var(--accent-dim);color:var(--accent-ink);font-size:16px;overflow-wrap:anywhere;margin-bottom:12px"></div>
         <label>Kunde *</label>
         <div class="kunde-search-wrap" id="a-kunde-wrap">
           <input class="kunde-search-input" id="a-kunde-search" type="text"
@@ -10427,7 +10428,7 @@ function ahKundenauftrag(a){
   return !!a&&!a.geloescht&&a.auftragstyp!=='intern'&&a.typ!=='intern'&&!['offerte','storniert'].includes(a.status);
 }
 function ahAbholbereit(a){
-  return ahKundenauftrag(a)&&!a.abgeholtAm&&['freigegeben','erledigt','fakturiert'].includes(a.status)&&!mechHatLaufendeSession(a);
+  return ahKundenauftrag(a)&&!a.schnellinfo&&!a.abgeholtAm&&['freigegeben','erledigt','fakturiert'].includes(a.status)&&!mechHatLaufendeSession(a);
 }
 function ahKundeBenachrichtigt(a){
   const ki=a?.kundeInformiert;
@@ -12726,6 +12727,7 @@ function offertZuAuftrag(auftragId) {
 }
 
 function openRechnungFromAuftrag(auftragId) {
+  if(db.auftraege.find(a=>a.id===auftragId)?.schnellinfo){showToast('Zuerst Kundendaten ergänzen.','warning');return;}
   openModal('rechnung');
   setTimeout(() => {
     const a = db.auftraege.find(x => x.id === auftragId);
@@ -13171,6 +13173,8 @@ async function saveKunde(){
   fields.mobile    = buildPhone(fields.mobPrefix, fields.mobile);
   if(_editId.kunde!=null){ const k=db.kunden.find(x=>x.id===_editId.kunde); if(k)Object.assign(k,fields,{updatedAt:now}); }
   else db.kunden.push({id:nextId('k'),createdAt:now,updatedAt:now,...fields});
+  const fromGuest=el('modal-kunde').stCapture&&_editId.kunde==null;
+  if(fromGuest)el('modal-kunde').stSaved=db.kunden.at(-1);
   saveDb(); closeModal('kunde'); renderKunden(); renderDashboard();
   if(_currentKundeId!=null){renderKundeDetailHeader();renderKundeDetailFahrzeuge();}
 
@@ -13178,7 +13182,7 @@ async function saveKunde(){
   // Uebernahme der Scan-Daten macht prepFahrzeugModal (liest
   // window._ocrFahrzeugData einmalig); dritter openModal-Parameter
   // ist beim Fahrzeug-Modal die Kunden-Vorauswahl.
-  if (_editId.kunde == null && window._ocrFahrzeugData) {
+  if (!fromGuest && _editId.kunde == null && window._ocrFahrzeugData) {
     var neuerKunde = db.kunden[db.kunden.length - 1];
     if (neuerKunde) {
       setTimeout(function() {
@@ -14149,6 +14153,7 @@ async function saveFahrzeug(){
     const besitzHistory = kundeId ? [{ kundeId, von: heute, bis: null }] : [];
     db.fahrzeuge.push({ id: nextId('f'), createdAt: now, updatedAt: now, besitzHistory, ...fields });
   }
+  if(el('modal-fahrzeug').stCapture&&_editId.fahrzeug==null)el('modal-fahrzeug').stSaved=db.fahrzeuge.at(-1);
   saveDb(); closeModal('fahrzeug'); renderFahrzeuge(); renderKunden(); renderDashboard();
   if (_currentKundeId != null) {
     renderKundeDetailFahrzeuge();
@@ -14993,6 +14998,7 @@ el('btn-add-apos')?.addEventListener('click', () => {
 
 let _editAuftragId=null;
 function prepAuftragModal(editId, vorDatum=null){
+  stErgaenzen(editId==null?null:db.auftraege.find(x=>x.id===editId));
   _editAuftragId = editId != null ? editId : null;
   renderAdminKundeInformieren(null);
   el('modal-auftrag-title').textContent=editId!=null?'Auftrag bearbeiten':'Neuer Auftrag';
@@ -15012,7 +15018,7 @@ function prepAuftragModal(editId, vorDatum=null){
       const _de = new Date(a.datum + 'T12:00:00');
       const _wte = ['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'][_de.getDay()];
       _dispEl.innerHTML = '<span style="font-size:10px;color:var(--text-muted);display:block;margin-bottom:1px">' + _wte + '</span>' + formatDateDE(a.datum);
-    } else if (_dispEl) _dispEl.innerHTML = '<span class="datum-placeholder">Datum w\u00e4hlen &rsaquo;</span>'; setVal('a-geplant',a.geplantH||'');
+    } else if (_dispEl) _dispEl.innerHTML = '<span class="datum-placeholder">Datum w\u00e4hlen &rsaquo;</span>'; setVal('a-geplant',Number(a.geplantH)>0?Number(a.geplantH).toFixed(2):'');
     setVal('a-ankunft',a.ankunft||''); setVal('a-abholung',a.abholung||'');
     // mfkDatum: ISO → TT.MM.JJJJ für Anzeige
     var mfkDisplay = a.mfkDatum && a.mfkDatum.includes('-') ? a.mfkDatum.split('-').reverse().join('.') : (a.mfkDatum||'');
@@ -15525,7 +15531,14 @@ function saveAuftrag(){
   if(_editId.auftrag!=null){
     const a=db.auftraege.find(x=>x.id===_editId.auftrag);
     if(a){
-      if((a.kundeId??null)!==fields.kundeId||(a.fahrzeugId??null)!==fields.fahrzeugId){
+      if(a.schnellinfo){
+        if(!fields.kundeId||!db.fahrzeuge.some(f=>f.id===fields.fahrzeugId&&f.kundeId===fields.kundeId&&!f.geloescht&&f.status!=='inaktiv')){
+          showToast('Bitte Kunden und zugehöriges Fahrzeug auswählen.','warning');return;
+        }
+        if(!positionen.length&&!_matArr.length&&!_divArr.length)fields.beschreibung=val('st-correct-work')||fields.beschreibung;
+        fields.schnellinfo=null;
+      }
+      if(!a.schnellinfo&&((a.kundeId??null)!==fields.kundeId||(a.fahrzeugId??null)!==fields.fahrzeugId)){
         fields.eingetroffenAm=null;fields.abgeholtAm=null;fields.kundeInformiert=null;
       }else if(['offen','geplant','in_arbeit','fertig','offerte'].includes(fields.status)&&fields.status!==a.status){
         fields.abgeholtAm=null;fields.kundeInformiert=null;
@@ -16644,9 +16657,10 @@ const ahSheet=(()=>{
     if(!a||CURRENT_PROFILE?.rolle!=='admin'||AH_SYNC.phase!=='ready'){close();return;}
     const d=root(), k=db.kunden.find(x=>x.id===a.kundeId), f=db.fahrzeuge.find(x=>x.id===a.fahrzeugId);
     const r=db.rechnungen.find(x=>x.auftragId===a.id&&!x.geloescht&&x.status!=='storniert');
-    const name=a.auftragstyp==='intern'?'Intern':k?.firma||[k?.vorname,k?.nachname].filter(Boolean).join(' ')||'Kunde fehlt';
-    const phone=k?.mobile||k?.telefon||'';
-    const vehicle=[f?.kennzeichen,[f?.marke,f?.modell,f?.typ].filter(Boolean).join(' ')].filter(Boolean).join(' · ')||a.internObjekt||'Kein Fahrzeug zugeteilt';
+    const guest=a.schnellinfo?stKurzinfo(a.schnellinfo):null;
+    const name=a.auftragstyp==='intern'?'Intern':k?.firma||[k?.vorname,k?.nachname].filter(Boolean).join(' ')||guest?.name||'Kunde fehlt';
+    const phone=k?.mobile||k?.telefon||guest?.phone||'';
+    const vehicle=[f?.kennzeichen,[f?.marke,f?.modell,f?.typ].filter(Boolean).join(' ')].filter(Boolean).join(' · ')||guest?.car||a.internObjekt||'Kein Fahrzeug zugeteilt';
     const km=[a.kmEingang?'Eingang '+a.kmEingang+' km':'',a.kmAusgang?'Ausgang '+a.kmAusgang+' km':''].filter(Boolean).join(' · ');
     const summarize=(...parts)=>esc(parts.filter(Boolean).join(' · '));
     const card=(title,html)=>html?'<section><h3>'+esc(title)+'</h3>'+html+'</section>':'';
@@ -16673,6 +16687,7 @@ const ahSheet=(()=>{
       <div class="ahs-body"><div>
         <section class="ahs-order">
           <h3>${esc(a.beschreibung||'Beschreibung fehlt')}</h3>
+          ${guest?btn('edit','Kundendaten ergänzen',true):''}
           ${appointment?'<div class="ahs-when">'+appointment+'</div>':''}
           ${a.mfkDatum?'<div>MFK '+esc(when(a.mfkDatum,a.mfkZeit))+'</div>':''}
           <div class="ahs-customer"><strong>${esc(name)}</strong>${phone?'<a href="tel:'+String(phone).replace(/[^+0-9]/g,'')+'">'+esc(phone)+'</a>':''}</div>
@@ -16749,7 +16764,7 @@ function renderAuftraege(){
       const f = db.fahrzeuge.find(x=>x.id===a.fahrzeugId);
       const stand = calAuftragsStand(a);
       const internLabel = a.auftragstyp==='intern' ? 'intern' : '';
-      const fields=[auftragNr(a),a.beschreibung,k?.nachname,k?.vorname,k?.firma,f?.kennzeichen,kz(f?.kennzeichen),
+      const fields=[auftragNr(a),a.schnellinfo,a.beschreibung,k?.nachname,k?.vorname,k?.firma,f?.kennzeichen,kz(f?.kennzeichen),
         f?.marke,f?.modell,f?.typ,a.mechanikerName,a.internMech,a.datum,formatDateDE(a.datum),
         stand.label,stand.key,internLabel].filter(Boolean).join(' ').toLowerCase();
       return q.every(term=>fields.includes(term));
@@ -16784,7 +16799,7 @@ function renderAuftraege(){
 
     return `<tr${rowStyle}>
       <td class="mono">${esc(auftragNr(a))}</td>
-      <td>${a.auftragstyp==='intern'?'Intern':esc(k?.firma||[k?.vorname,k?.nachname].filter(Boolean).join(' ')||'Kunde fehlt')}</td>
+      <td>${a.auftragstyp==='intern'?'Intern':esc(k?.firma||[k?.vorname,k?.nachname].filter(Boolean).join(' ')||(a.schnellinfo?stKurzinfo(a.schnellinfo).name||'Kundendaten ergänzen':'Kunde fehlt'))}</td>
       <td class="mono">${f?esc(kz(f.kennzeichen))+'<small>'+esc([f.marke,f.modell].filter(Boolean).join(' '))+'</small>':
         a.auftragstyp==='intern'?'':!zeigGel?`<button class="link-btn btn-fz-zuteilen" data-id="${Number(a.id)}" title="Fahrzeug zuteilen">+ Fahrzeug</button>`:'-'}</td>
       <td>${esc(a.beschreibung)}${kostenHint}${gelInfo}</td>
@@ -16838,7 +16853,7 @@ function ahInvoiceKey(a){
   return JSON.stringify(ahSyncStable([a.id,a.kundeId,a.fahrzeugId,a.beschreibung,a.positionen,a.material,a.diverses,a.kmEingang,a.kmAusgang]));
 }
 function ahCanInvoice(a){
-  return !!a && !a.geloescht && a.auftragstyp!=='intern' && ['erledigt','freigegeben'].includes(a.status)
+  return !!a && !a.schnellinfo && !a.geloescht && a.auftragstyp!=='intern' && ['erledigt','freigegeben'].includes(a.status)
     && !db.rechnungen.some(r=>r.auftragId===a.id && r.status!=='storniert');
 }
 function ahBillSnapshot(a){
@@ -17860,6 +17875,97 @@ let _st = {
   ersatzwagen: false,
 };
 
+// Die Originalzeile bleibt bis zur Zuordnung am Termin, getrennt vom Rechnungstext.
+function stKurzinfo(raw){
+  const line=String(raw||'').trim().replace(/\s+/g,' ');
+  const hit=/(?:^|\s)((?:\+41|0041|0)(?:[\s()./-]*\d){9})(?!\d)/.exec(line);
+  const name=hit?line.slice(0,hit.index).trim():'';
+  const rest=hit?line.slice(hit.index+hit[0].length).trim():line;
+  const job=rest.search(/\b(?:radwechsel|räder|raeder|reifen|pneu|service|wartung|ölwechsel|oelwechsel|mfk|brems|inspektion|klima|zahnriemen|reparatur|kontrolle|wintercheck|diagnose|batterie|licht|motor)/i);
+  const car=hit&&job<0&&/^(?:bmw|audi|mercedes|ford|vw|volkswagen|opel|fiat|skoda|škoda|toyota|seat|renault|volvo|peugeot|hyundai|suzuki|kia|porsche|tesla)\s+\S+$/i.test(rest)?rest:job>0?rest.slice(0,job).trim():'';
+  return {name,phone:hit?'+41'+hit[1].replace(/\D/g,'').slice(-9):'',car,work:car&&car===rest?'':rest.slice(Math.max(0,job)).trim()};
+}
+function stTreffer(phone){
+  if(!phone)return [];
+  return db.kunden.filter(k=>!k.geloescht&&[k.mobile,k.telefon].some(n=>{
+    const digits=String(n||'').replace(/\D/g,'').replace(/^(?:0041|41|0)(?=\d{9}$)/,'');
+    return digits===phone.slice(3);
+  }));
+}
+function stVorschau(){
+  const field=el('st-work'),box=el('st-preview');
+  if(!box||!field)return;
+  const q=stKurzinfo(field.value),matches=stTreffer(q.phone);
+  box.textContent=[q.name,q.phone,q.car,q.work].filter(Boolean).join(' · ');
+  if(matches.length)box.textContent+='\nNummer vorhanden · '+matches.map(k=>k.firma||[k.vorname,k.nachname].join(' ')).join(', ');
+}
+function stOhneKunde(){
+  _st.gast=true;_st.kundeId=null;_st.fahrzeugId=null;_st.kundeName='Kunde später zuordnen';
+  _st.ersatzwagen=false;_st.ersatzwagenFzId=null;
+  _st.beschreibung=el('st-suche').value.trim()||_st.gastText||'';
+  stStep(1);
+}
+function stErgaenzen(a){
+  const box=el('st-zuordnung');
+  box.hidden=!a?.schnellinfo;
+  box.replaceChildren();
+  if(box.hidden)return;
+  const q=stKurzinfo(a.schnellinfo);
+  const label=document.createElement('strong');
+  label.textContent='Kundendaten ergänzen';
+  box.append(label,document.createElement('br'),document.createTextNode(a.schnellinfo));
+  const work=document.createElement('input');
+  work.id='st-correct-work';work.className='form-input';work.value=a.beschreibung||'';
+  work.setAttribute('aria-label','Arbeit');work.placeholder='Arbeit';
+  box.append(document.createElement('br'),document.createTextNode('Arbeit'),work);
+  const add=(title,fn)=>{
+    const b=document.createElement('button');
+    b.type='button';b.className='btn btn-secondary';b.textContent=title;b.onclick=fn;
+    b.style.cssText='display:block;width:100%;margin-top:8px;white-space:normal;min-height:44px';
+    box.append(b);return b;
+  };
+  const choose=(id,fid)=>{
+    aKundeComboboxSet(id);onAKundeSelected(id,fid||null);
+    el('a-fahrzeug').scrollIntoView({block:'center'});
+  };
+  for(const k of stTreffer(q.phone)){
+    const b=add('Nummer gefunden · '+(k.firma||[k.vorname,k.nachname].join(' '))+(k.status==='inaktiv'?' (inaktiv)':''),()=>choose(k.id));
+    b.disabled=k.status==='inaktiv';
+  }
+  function capture(kind,id){
+    if(kind==='fahrzeug'&&!id){showToast('Zuerst Kunden auswählen.','warning');return;}
+    const parent=el('modal-auftrag'),child=el('modal-'+kind);
+    parent.classList.remove('open');
+    if(kind==='kunde')window._ocrFahrzeugData=null;
+    openModal(kind,null,id||false);
+    if(kind==='kunde'){
+      const parts=q.name.split(' ');
+      setVal('k-nachname',parts.shift());setVal('k-vorname',parts.join(' '));
+      if(q.phone){setVal('k-mob-prefix','+41');setVal('k-mobile',q.phone.slice(3));}
+    }else if(q.car&&!val('f-marke')){
+      const parts=q.car.split(' ');setVal('f-marke',parts.shift());setVal('f-modell',parts.join(' '));
+    }
+    const garage=CURRENT_PROFILE?.garage_id;
+    const watch=new MutationObserver(()=>{
+      if(child.classList.contains('open'))return;
+      watch.disconnect();child.stCapture=false;
+      const saved=child.stSaved;delete child.stSaved;
+      if(_editId.auftrag!==a.id||CURRENT_PROFILE?.garage_id!==garage||!db.auftraege.some(x=>x.id===a.id&&!x.geloescht))return;
+      parent.classList.add('open');
+      if(!saved){window._ocrFahrzeugData=null;return;}
+      if(kind==='kunde'){
+        choose(saved.id);
+        capture('fahrzeug',saved.id);
+      }else if(saved.kundeId===id)choose(id,saved.id);
+      else showToast('Fahrzeug gehört einem anderen Kunden. Zuordnung prüfen.','warning');
+    });
+    child.stSaved=null;child.stCapture=true;
+    watch.observe(child,{attributes:true,attributeFilter:['class']});
+  }
+  add('+ Neukunde mit Ausweis oder manuell',()=>capture('kunde'));
+  add('+ Fahrzeug zum gewählten Kunden',()=>capture('fahrzeug',Number(val('a-kunde'))));
+}
+
 function stOpen(prefillDate,preselected=false) {
   // Zeiten bewusst LEER starten (Platzhalter zeigen das Format) —
   // vorbefuellte Zeiten wirken wie schon erfasst und sind muehsam
@@ -17895,6 +18001,7 @@ function stOpenFor(kundeId,fahrzeugId=null,prefillDate=null) {
 }
 
 function stChooseCustomer(k,car) {
+  _st.gast=false;
   _st.kundeId=k.id;
   _st.kundeName=k.firma||[k.vorname,k.nachname].filter(Boolean).join(' ');
   const vehicle=car&&!car.geloescht&&car.status!=='inaktiv'?car:null;
@@ -17929,8 +18036,9 @@ function stRender() {
   if(changed)content.scrollTop=0;
   if(_st.step===0){
     btnRow.replaceChildren();
-    content.innerHTML=`<label for="st-suche">Kunde oder Kontrollschild</label>
-      <input id="st-suche" class="search-input" type="search" enterkeyhint="search" placeholder="Name oder BL 123456" autocomplete="off" value="${esc(_st.search||'')}">
+    content.innerHTML=`<label for="st-suche">Kunde, Kontrollschild oder Kurznotiz</label>
+      <input id="st-suche" class="search-input" type="search" enterkeyhint="search" placeholder="Name, BL 123456 oder ganze Notiz" autocomplete="off" value="${esc(_st.search||'')}">
+      <button type="button" id="st-guest" class="btn btn-secondary" style="width:100%;min-height:46px;margin-top:8px" onclick="stOhneKunde()">Ohne Kundendaten fortfahren</button>
       <div class="st-kunde-list" id="st-kunde-list"></div>`;
     const inp=el('st-suche');
     inp.oninput=()=>{
@@ -17939,6 +18047,7 @@ function stRender() {
       stFilterKunden();
     };
     inp.onkeydown=e=>{
+      if(e.key==='Enter'&&!e.isComposing&&stKurzinfo(inp.value).phone){e.preventDefault();stOhneKunde();return;}
       const items=el('st-kunde-list').querySelectorAll('.st-kunde-item');
       if(e.key==='Enter'&&!e.isComposing&&items.length===1){e.preventDefault();items[0].click();}
     };
@@ -17947,7 +18056,7 @@ function stRender() {
     return;
   }
 
-  const cars=db.fahrzeuge.filter(f=>f.kundeId===_st.kundeId);
+  const cars=_st.gast?[]:db.fahrzeuge.filter(f=>f.kundeId===_st.kundeId);
   let h=`<div class="st-customer"><strong>${esc(_st.kundeName)}</strong><button class="st-link" id="st-change-customer" type="button" onclick="stStep(0)">Kunde ändern</button></div>`;
   if(cars.length) {
     h+=`<select id="st-fz" class="form-select" aria-label="Fahrzeug" onchange="stFzChanged(this.value)">
@@ -17958,9 +18067,10 @@ function stRender() {
         return `<option value="${Number(f.id)}"${f.id===_st.fahrzeugId?' selected':''}>${esc(name)}</option>`;
       }).join('')}</select>`;
   }
-  h+='<div id="st-rl-box" aria-live="polite"></div>';
-  h+=`<div class="st-work" id="st-beschr-wrap"><label for="st-work">Arbeit *</label>
-      <textarea class="form-input st-beschr-zeile" rows="1" required id="st-work" placeholder="z. B. Service und Radwechsel" oninput="stResizeWork(this);stRlHinweise()">${esc(_st.beschreibung||'')}</textarea></div>
+  if(!_st.gast)h+='<div id="st-rl-box" aria-live="polite"></div>';
+  h+=`<div class="st-work" id="st-beschr-wrap"><label for="st-work">${_st.gast?'Name, Telefon, Fahrzeug und Arbeit *':'Arbeit *'}</label>
+      <textarea class="form-input st-beschr-zeile" rows="1" required id="st-work" placeholder="z. B. Service und Radwechsel" oninput="stResizeWork(this);_st.gast?stVorschau():stRlHinweise()">${esc(_st.beschreibung||'')}</textarea></div>
+    ${_st.gast?'<div id="st-preview" aria-live="polite" style="white-space:pre-line;overflow-wrap:anywhere;color:var(--accent-ink)"></div><label for="st-duration">Dauer (optional)</label><select class="form-select" id="st-duration">'+el('a-geplant').innerHTML+'</select>':''}
     <div class="st-date-heading"><label for="st-datum-btn">Ankunft *</label>
       <button class="st-link at-week-pick" type="button" onclick="openCalPickerST('datum')">${icn('calendar')} Kalender</button></div>
     <div class="st-fields"><input type="date" id="st-datum-btn" class="form-input" required value="${esc(_st.datum)}" onchange="stDatum(this,'datum')">
@@ -17970,7 +18080,7 @@ function stRender() {
       ${stTimeField('abholung','Abholzeit')}</div></div>
     <div class="st-options">
       <button type="button" id="st-toggle-warte" aria-pressed="${!!_st.wartekunde}" onclick="stToggle('wartekunde')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Wartekunde</button>
-      <button type="button" id="st-toggle-ersatz" aria-pressed="${!!_st.ersatzwagen}" onclick="stToggle('ersatzwagen')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M5 17H3v-4l2-5h12l2 5v4h-2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M9 17h6"/></svg>Ersatzwagen</button>
+      <button type="button" id="st-toggle-ersatz" ${_st.gast?'disabled title="Nach Kundenzuordnung möglich"':''} aria-pressed="${!!_st.ersatzwagen}" onclick="stToggle('ersatzwagen')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M5 17H3v-4l2-5h12l2 5v4h-2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M9 17h6"/></svg>Ersatzwagen</button>
     </div>`;
     // Ersatzwagen aktiv: freien Wagen fuer das Datum direkt reservieren
     // (die vollstaendige Uebergabe mit km/Fotos passiert spaeter in der
@@ -18004,6 +18114,11 @@ function stRender() {
       h += '</div>';
     }
   content.innerHTML=h;
+  if(_st.gast){
+    el('st-work').placeholder='Muster Peter 079 000 00 00 BMW X5 Radwechsel';
+    el('st-duration').value=_st.dauer||'';
+    stVorschau();
+  }
   btnRow.innerHTML='<button type="button" class="st-btn-save" onclick="stStep(2)">Termin speichern</button>';
   stResizeWork(el('st-work'));
   stRlRefresh();
@@ -18245,6 +18360,7 @@ function stDatum(field,key){
 }
 
 function stSyncFelder() {
+  if(el('st-duration'))_st.dauer=el('st-duration').value;
   _st.ankunft      = stZeitNorm(document.getElementById('st-ankunft')?.value || '');
   _st.abholung     = stZeitNorm(document.getElementById('st-abholung')?.value || '');
   if(el('st-work'))_st.beschreibung=el('st-work').value.split('\n').map(s=>s.trim()).filter(Boolean).join('\n');
@@ -18404,6 +18520,7 @@ function stStep(to) {
     // Datum kommt vom Kalender-Picker (_st.datum bereits gesetzt);
     // Zeit-/Textfelder normalisiert sichern ('8' -> '08:00')
     stSyncFelder();
+    if(to===0&&_st.gast){_st.gastText=_st.beschreibung;_st.search=_st.gastText;_st.beschreibung=stKurzinfo(_st.gastText).work;}
     // Keine Bestaetigungsseite: nach der Validierung direkt speichern —
     // sie zeigte nur das eben Eingetippte nochmals (ein Tipp gespart).
     if (to === 2) {
@@ -18426,7 +18543,7 @@ function stStep(to) {
 
 async function stSave() {
   if(_st.saving)return;
-  if (!_st.kundeId || !_st.datum) return;
+  if ((!_st.kundeId&&!_st.gast) || !_st.datum) return;
   for(const key of ['ankunft','abholung']){
     const field=el('st-'+key);
     field?.removeAttribute('aria-invalid');
@@ -18455,8 +18572,9 @@ async function stSave() {
     abholung:     _st.abholung,
       wartekunde:   _st.wartekunde || false,
       ersatzwagen:  _st.ersatzwagen || false,
-    beschreibung: _st.beschreibung || 'Termin',
+    beschreibung: _st.gast?(stKurzinfo(_st.beschreibung).work||'Termin'):_st.beschreibung || 'Termin',
     status:       'geplant',
+    ...(_st.gast?{schnellinfo:_st.beschreibung,geplantH:Number(_st.dauer)||0}:{}),
     typ:          'kunde',
     positionen:   [],
     material:     [],
@@ -18486,7 +18604,7 @@ async function stSave() {
     }else saveErsatzwagen(ewd);
   }
   if(!needsCar||!ahSyncUsesCloud()){
-    db.auftraege.push(auftrag);saveDb();
+    db.auftraege.push(auftrag);if(saveDb()===false){db.auftraege=db.auftraege.filter(x=>x!==auftrag);return;}
   }
   stClose();
 
@@ -19645,7 +19763,7 @@ const ahToday=(()=>{
     const info=[f?.kennzeichen?plate(f):'',what].filter(Boolean).join(' · ');
     return `<button type="button" class="ahd-row" data-at-job="${Number(a.id)}">
       <span class="ahd-time"><b>${a.abgeholtAm?'✓':time?time.replace('.',':'):'Uhrzeit'}</b><small>${label}</small></span>
-      <span class="ahd-car"><strong>${esc(title(f))}</strong><small>${esc(info)}</small></span>${icon('next',18)}</button>`;
+      <span class="ahd-car"><strong>${esc(a.schnellinfo?[stKurzinfo(a.schnellinfo).name,stKurzinfo(a.schnellinfo).car].filter(Boolean).join(' · ')||'Kundendaten ergänzen':title(f))}</strong><small>${esc(info)}</small></span>${icon('next',18)}</button>`;
   }
   function paint(id,html){
     const node=el(id).querySelector(':scope > .ahd-view')||el(id);
@@ -29203,9 +29321,10 @@ function openTagAnsicht(dateStr,restore=null) {
   const customer=a=>db.kunden.find(k=>k.id===a.kundeId);
   function row(a) {
     const k=customer(a),f=db.fahrzeuge.find(x=>x.id===a.fahrzeugId);
-    const client=a.auftragstyp==='intern'?'Intern':k?.firma||[k?.vorname,k?.nachname].filter(Boolean).join(' ');
-    const phone=String(k?.mobile||k?.telefon||'').replace(/[^+0-9]/g,'');
-    const vehicle=[f?.marke,f?.modell,kz(f?.kennzeichen)].filter(Boolean).join(' · ')||a.internObjekt;
+    const guest=a.schnellinfo?stKurzinfo(a.schnellinfo):null;
+    const client=a.auftragstyp==='intern'?'Intern':k?.firma||[k?.vorname,k?.nachname].filter(Boolean).join(' ')||guest?.name;
+    const phone=String(k?.mobile||k?.telefon||guest?.phone||'').replace(/[^+0-9]/g,'');
+    const vehicle=[f?.marke,f?.modell,kz(f?.kennzeichen)].filter(Boolean).join(' · ')||guest?.car||a.internObjekt;
     const pause=mechIstPausiert(a)?a.zeitPause.grund||'Pausiert':'';
     const event=ahKundenauftrag(a)?(a.abgeholtAm?'Fahrzeug abgeholt':ahAbholbereit(a)&&ahKundeBenachrichtigt(a)?'Kunde informiert':
       a.eingetroffenAm&&mechIstArbeitsauftrag(a)?'Fahrzeug eingetroffen':''):'';
@@ -29230,9 +29349,10 @@ function openTagAnsicht(dateStr,restore=null) {
       </div>
       <div class="cd-entry">
         <button class="cd-title" data-cd="open">${esc(description)}</button>
-        ${client&&k?`<button class="cd-link" data-kid="${Number(k.id)}">${esc(client)}</button>`:esc(client)}
-        ${vehicle&&f?`<button class="cd-link" data-fzid="${Number(f.id)}">${esc(vehicle)}</button>`:esc(vehicle)}
+        ${client&&k?`<button class="cd-link" data-kid="${Number(k.id)}">${esc(client)}</button>`:(client?'<div>'+esc(client)+'</div>':'')}
+        ${vehicle&&f?`<button class="cd-link" data-fzid="${Number(f.id)}">${esc(vehicle)}</button>`:(vehicle?'<div>'+esc(vehicle)+'</div>':'')}
         ${notes.some(Boolean)?`<div class="cd-notes">${esc(notes.filter(Boolean).join(' · '))}</div>`:''}
+        ${guest&&admin?'<button type="button" class="cd-link cd-hold" data-cd="edit">Kundendaten ergänzen</button>':''}
         ${pause?'<div class="cd-hold">'+esc(pause)+'</div>':''}
         ${event?'<div class="cd-event">✓ '+esc(event)+'</div>':''}
         ${detail.length?`<details><summary>${detail.length} weitere Position${detail.length>1?'en':''}</summary>${detail.map(t=>'<div>'+esc(t)+'</div>').join('')}</details>`:''}
