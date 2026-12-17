@@ -7528,6 +7528,7 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
 @container wp (max-width:930px){
   #wp-plan .wp-top{display:grid;grid-template-columns:1fr auto;gap:5px}
   #wp-plan .wp-cap{grid-area:2/1/3/3;padding:0}
+  #wp-plan .wp-strip .wp-day{padding-inline:1px}
   #wp-plan .wp-day small{font-size:14px}
   #wp-plan .wp-tools{justify-content:center}
   #wp-plan .wp-filters,#wp-plan .wp-links{flex:1 1 100%;justify-content:space-between}
@@ -7543,6 +7544,10 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
   #wp-plan .wp-car{grid-area:car}
   #wp-plan .wp-status{grid-area:status}
   #wp-plan [data-wp=edit]{grid-area:edit}
+}
+@container wp (min-width:711px) and (max-width:930px){
+  #wp-plan .wp-day .wp-stamp{font-size:clamp(14px,1.95cqi,16px);letter-spacing:-.02em}
+  #wp-plan .wp-day .wp-stamp b{font-size:1.12em}
 }
 @container wp (max-width:710px){
   #wp-plan{gap:9px}
@@ -28707,13 +28712,14 @@ function wpCar(a,day,fleet){
 
 function wpDayButton(date,cap,today){
   const day=calIsoDate(date);
-  const short=date.toLocaleDateString('de-CH',{weekday:'short'}).replace('.','');
+  const weekday=['SO','MO','DI','MI','DO','FR','SA'][date.getDay()];
+  const month=['JAN','FEB','MÄR','APR','MAI','JUN','JUL','AUG','SEP','OKT','NOV','DEZ'][date.getMonth()];
   const holiday=getSchweizFeiertage(date.getFullYear())[day];
   const caption=cap.free<0?'−'+wpHours(cap.free):cap.missing?cap.missing+' ohne Dauer':!cap.capacity?'–':wpHours(cap.free)+' frei';
   const title=[formatDateDE(day),holiday,wpBalance(cap),cap.missing?caption:''].filter(Boolean).join(', ');
   return `<button type="button" data-day="${day}" aria-pressed="${day===wpState.day}" ${day===today?'aria-current="date"':''}
     aria-label="${esc(title)}" title="${esc(title)}" class="wp-day${cap.free<0?' wp-over':cap.missing?' wp-unknown':''}">
-    <span>${esc(short)} <b>${date.getDate()}</b></span><small>${esc(caption)}</small></button>`;
+    <span class="wp-stamp">${weekday} <b>${date.getDate()}</b> ${month}</span><small>${esc(caption)}</small></button>`;
 }
 function wpRender(){
   const box=el('ahd-calendar'),root=el('wp-plan');
