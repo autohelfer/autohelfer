@@ -16301,7 +16301,7 @@ const ahBooking=(()=>{
 const ahCalls=(()=>{
   let rows=[],generation=0,writing=false;
   const board=()=>el('ah-call'),dialog=()=>el('ah-call-form');
-  const topics=['Rückruf','Termin','Offerte','Auftrag','Rechnung','Panne'];
+  const topics=['Notiz','Rückruf','Termin','Offerte','Auftrag','Rechnung','Panne'];
   function phone(s){
     const n=String(s||'').trim().replace(/[\s.()/-]/g,'').replace(/^00/,'+').replace(/^0([1-9]\d{8})$/,'+41$1');
     return (n.startsWith('+41')?/^\+41[1-9]\d{8}$/:/^\+[1-9]\d{6,14}$/).test(n)?n:'';
@@ -16331,13 +16331,13 @@ const ahCalls=(()=>{
   function memo(r){
     const id=esc(r.id),name=esc(r.caller||r.phone),number=esc(phone(r.phone));
     return `<article class="ahcl-memo" data-paper="${paper(r)}" data-urgent="${!!r.urgent}">
-      <a class="ahcl-icon" href="tel:${number}" aria-label="${name} anrufen · ${number}" title="${number}">${icn('telefon','',20)}</a>
+      ${number?`<a class="ahcl-icon" href="tel:${number}" aria-label="${name} anrufen · ${number}" title="${number}">${icn('telefon','',20)}</a>`:'<span class="ahcl-icon" aria-hidden="true">✎</span>'}
       <button class="ahcl-open" type="button" data-call-edit="${id}">
-        <span class="ahcl-name"><strong>${esc(r.topic)} · ${name}</strong>
+        <span class="ahcl-name"><strong>${esc(r.topic)}${name?' · '+name:''}</strong>
          ${r.urgent?`<span class="ahcl-flag">${icn('warn','',16)}Dringend</span>`:''}</span>
         <span class="ahcl-copy">${esc(r.note)}</span>
       </button>
-      <button class="ahcl-icon" type="button" data-call="${id}" aria-label="${name} als erledigt markieren" title="Erledigt">${icn('checkCircle','',21)}</button>
+      <button class="ahcl-icon" type="button" data-call="${id}" aria-label="${name||esc(r.topic)} als erledigt markieren" title="Erledigt">${icn('checkCircle','',21)}</button>
     </article>`;
   }
   function wire(box){
@@ -16359,7 +16359,7 @@ const ahCalls=(()=>{
     const urgent=open.filter(r=>r.urgent).length;
     const closed=rows.filter(r=>r.completed);
     if(!closed.some(r=>r.id===lastDone?.id&&r.revision===lastDone.revision))clearUndo();
-    const undo=lastDone?`<div class="ahcl-undo" role="status">Rückruf erledigt<button class="ahcl-link" type="button" data-call-undo="${esc(lastDone.id)}">Rückgängig</button></div>`:'';
+    const undo=lastDone?`<div class="ahcl-undo" role="status">To-Do erledigt<button class="ahcl-link" type="button" data-call-undo="${esc(lastDone.id)}">Rückgängig</button></div>`:'';
     const status=`<div role="status">${esc(error)}</div>${undo}`;
     const count=error?'Stand prüfen':ready?open.length+' offen':'Wird geladen …';
     const cards=open.length?'<div class="ahcl-note-list">'+open.map(memo).join('')+'</div>':ready&&!error?'<small class="ahcl-none">Alle To-Dos erledigt</small>':'';
@@ -16374,7 +16374,7 @@ const ahCalls=(()=>{
     if(body){
       const expanded=body.querySelector('details')?.open;
       body.innerHTML=status+cards+(closed.length?`<details ${expanded?'open':''}><summary>Erledigt in den letzten 7 Tagen · ${closed.length}</summary>
-        ${closed.map(r=>`<article class="ahcl-closed"><strong>${esc(r.topic)} · ${esc(r.caller||r.phone)}</strong><small>Erledigt ${time(r.completed)}</small><div>${esc(r.note)}</div><button type="button" class="btn btn-secondary" data-call="${esc(r.id)}">Wieder öffnen</button></article>`).join('')}
+        ${closed.map(r=>`<article class="ahcl-closed"><strong>${esc(r.topic)}${r.caller||r.phone?' · '+esc(r.caller||r.phone):''}</strong><small>Erledigt ${time(r.completed)}</small><div>${esc(r.note)}</div><button type="button" class="btn btn-secondary" data-call="${esc(r.id)}">Wieder öffnen</button></article>`).join('')}
         </details>`:'');
       wire(body);
     }
@@ -16411,7 +16411,7 @@ const ahCalls=(()=>{
       if(form&&form.isConnected){
         if(form.dataset.fromList==='true')showList();
         else dialog().close();
-        if(args.p_action!=='done')showToast('Rückruf gespeichert.','success');
+        if(args.p_action!=='done')showToast('To-Do gespeichert.','success');
       }
     }catch{
       if(token!==generation)return;
@@ -16437,7 +16437,7 @@ const ahCalls=(()=>{
   }
   function showList(){
     const d=dialog();
-    d.innerHTML=heading('To-Dos')+`<div class="ahcl-list"></div><button type="button" class="ahcl-link" data-new-call>+ Telefonnotiz</button>`;
+    d.innerHTML=heading('To-Dos')+`<div class="ahcl-list"></div><button type="button" class="ahcl-link" data-new-call>+ Notiz</button>`;
     d.querySelector('[data-new-call]').onclick=()=>start('');
     draw(stand);present('To-Dos');
   }
@@ -16448,18 +16448,21 @@ const ahCalls=(()=>{
   function start(raw='',record=null){
     if(!ahSales.allowed()||writing)return;
     const d=dialog(),fromList=d.open&&!!d.querySelector('.ahcl-list');
-    const {topic,number,note}=record?{...record,number:record.phone}:propose(raw);
+    const {topic,number,note}=record?{...record,number:record.phone}:raw?propose(raw):{topic:'Notiz',number:'',note:''};
     const swatches=Object.entries(colors).map(([key,label])=>`<button type="button" class="ahcl-color" aria-label="${label}" data-color="${key}" aria-pressed="${key===paper(record)}"><span class="ahcl-sample" data-paper="${key}">${icn('check','',20)}</span></button>`).join('');
     d.innerHTML=`<form data-from-list="${fromList}"><fieldset>
-      ${heading('Telefonnotiz')}
+      ${heading(record?'To-Do bearbeiten':'Neues To-Do')}
       <div class="ahcl-memo ahcl-editor" data-paper="${paper(record)}">
-        <label>Rufnummer<input id="ahcl-phone" type="tel" autocomplete="off" placeholder="0xx xxx xx xx" maxlength="30" required></label>
-        <small id="ahcl-match"></small>
-        <div class="ahcl-name-topic">
-          <label>Name<input id="ahcl-name" placeholder="Optional" maxlength="100" autocomplete="off"></label>
-          <label>Anliegen<select id="ahcl-topic">${topics.map(x=>'<option>'+x+'</option>').join('')}</select></label>
-        </div>
         <label>Notiz<textarea id="ahcl-note" maxlength="700" rows="3" required></textarea></label>
+          <label>Anliegen<select id="ahcl-topic">${topics.map(x=>'<option>'+x+'</option>').join('')}</select></label>
+        <details id="ahcl-contact"><summary style="cursor:pointer;padding:12px 0">Kontakt hinzufügen</summary>
+        <label><span id="ahcl-number-label">Rufnummer</span><input id="ahcl-phone" type="tel" autocomplete="off" placeholder="0xx xxx xx xx" maxlength="30"></label>
+        <small id="ahcl-match"></small>
+
+          <label>Name<input id="ahcl-name" placeholder="Optional" maxlength="100" autocomplete="off"></label>
+        </details>
+
+
         ${record?`<small>Offen seit ${time(record.created)}</small>`:''}
       </div>
       <div class="ahcl-options"><div class="ahcl-palette" role="group" aria-label="Farbe der Notiz">${swatches}</div>
@@ -16468,7 +16471,7 @@ const ahCalls=(()=>{
       <label class="ahcl-ok"><input id="ahcl-confirm" type="checkbox" required> Rufnummer und Notiz geprüft</label>
       <div role="status"></div>
       <div class="ahcl-actions"><button type="submit" class="btn btn-primary">${record?'Speichern':'Notiz speichern'}</button>
-        ${record?`<a href="tel:${esc(phone(record.phone))}" class="btn btn-secondary">Anrufen</a><button type="button" class="btn btn-secondary" data-ahcl-done>Erledigt</button>`:''}
+        ${record?`<a hidden class="btn btn-secondary">Anrufen</a><button type="button" class="btn btn-secondary" data-ahcl-done>Erledigt</button>`:''}
       </div>
     </fieldset></form>`;
     const form=d.querySelector('form'),input=el('ahcl-phone'),message=form.querySelector('[role=status]'),ok=el('ahcl-confirm');
@@ -16480,16 +16483,29 @@ const ahCalls=(()=>{
         people.length>1?'Mehrere Kontakte mit dieser Nummer.':'';
       el('ahcl-match').textContent=[text,n&&rows.some(r=>r.id!==record?.id&&r.phone===n&&!r.completed)?'Es gibt bereits einen offenen Rückruf für diese Nummer.':''].filter(Boolean).join(' · ');
       const a=form.querySelector('a');
-      if(a){a.hidden=!n;if(n)a.href='tel:'+n;else a.removeAttribute('href');}
+      if(a){a.hidden=!n;a.style.display=n?'':'none';if(n)a.href='tel:'+n;else a.removeAttribute('href');}
     }
     function changed(){
       if(!record)request=crypto.randomUUID();
       message.textContent='';
     }
     input.value=number;el('ahcl-topic').value=topic;el('ahcl-note').value=note;el('ahcl-name').value=record?.caller||'';ok.checked=!!record;match();
+    const kind=el('ahcl-topic'),contact=el('ahcl-contact');
+    function syncContact(){
+      const callback=kind.value==='Rückruf',hasNumber=!!input.value.trim();
+      input.required=callback;
+      ok.required=hasNumber;
+      ok.parentElement.style.display=hasNumber?'':'none';
+      el('ahcl-number-label').textContent=callback?'Rufnummer *':'Rufnummer (optional)';
+      contact.querySelector('summary').textContent=callback?'Rückrufkontakt':'Kontakt (optional)';
+      if(callback||hasNumber||el('ahcl-name').value)contact.open=true;
+    }
+    syncContact();
+    kind.onchange=syncContact;
+    input.oninvalid=()=>{contact.open=true;};
     form.oninput=e=>{
       if(e.target!==ok){ok.checked=false;changed();}
-      if(e.target===input)match();
+      if(e.target===input){match();syncContact();}
     };
     const swatchesUI=form.querySelectorAll('[data-color]');
     swatchesUI.forEach(button=>button.onclick=()=>{
@@ -16503,13 +16519,16 @@ const ahCalls=(()=>{
       e.preventDefault();
       const data={phone:phone(input.value),caller:el('ahcl-name').value.trim(),topic:el('ahcl-topic').value,note:el('ahcl-note').value.trim(),
         paper:editor.dataset.paper,urgent:priority.getAttribute('aria-pressed')==='true'};
-      if(!data.phone||!ok.checked||!data.note||data.note.length>700){
-        message.textContent='Bitte Rufnummer mit Vorwahl und 1 bis 700 Zeichen Notiz prüfen.';return;
+      if(!data.note||data.note.length>700){message.textContent='Bitte 1 bis 700 Zeichen eingeben.';return;}
+      if((input.value.trim()&&(!data.phone||!ok.checked))||(data.topic==='Rückruf'&&!data.phone)){
+        contact.open=true;
+        message.textContent='Bitte Rufnummer mit Vorwahl eingeben und bestätigen.';return;
       }
       const args=record?{p_action:'update',p_id:record.id,p_rev:record.revision}:{p_action:'create',p_id:request};
       void change({...args,p_data:data},form);
     };
-    present('Telefonnotiz');
+    present(record?'To-Do bearbeiten':'Neues To-Do');
+    if(!record&&!raw)el('ahcl-note').focus();
   }
   return {start,openList,refresh,reset,openCount:()=>!ahSales.allowed()||!ready||stand?null:rows.filter(r=>!r.completed).length};
 })();
@@ -19791,7 +19810,7 @@ const ahToday=(()=>{
     const birthday=maGeburtstagHeute(day);
     paint('ahd-greeting',birthday);
     paint('at-today',`<div class="at-day"><h1>Heute</h1><p>${esc(label)}</p></div>
-      <div class="at-tools"><button type="button" data-at-new><span aria-hidden="true">+</span> Termin</button><button type="button" data-at-call>${icon('call',19)} Telefonnotiz</button></div>`);
+      <div class="at-tools"><button type="button" data-at-new><span aria-hidden="true">+</span> Termin</button><button type="button" data-at-call>${icon('call',19)} Notiz</button></div>`);
     workload(day);
     const n=today.length,byId=vehicles();
     const headline=(pic,text)=>`<h2>${icon(pic,20)}${text}</h2>`;
