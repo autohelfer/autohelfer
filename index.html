@@ -6197,6 +6197,15 @@ button {touch-action:manipulation}
 #page-reifenlager [data-rl-row-id] :is(div:first-child,div:last-child) {flex-wrap:wrap;min-width:0}
 #page-reifenlager [data-rl-row-id]>div:first-child {gap:6px}
 #rl-search-result {padding-bottom:10px}
+:is(#ah-new-loaner,#modal-ew-fz-konfig) .ew-gear {border:0;padding:0;margin:0 0 16px;min-width:0}
+:is(#ah-new-loaner,#modal-ew-fz-konfig) .ew-gear legend {padding:0;margin-bottom:6px;font-size:16px;font-weight:600}
+:is(#ah-new-loaner,#modal-ew-fz-konfig) .ew-gear div {display:flex;flex-wrap:wrap;gap:6px}
+:is(#ah-new-loaner,#modal-ew-fz-konfig) .ew-gear label {position:relative;flex:1 0 auto;margin:0;cursor:pointer}
+:is(#ah-new-loaner,#modal-ew-fz-konfig) .ew-gear input {position:absolute;opacity:0;width:1px;height:1px}
+:is(#ah-new-loaner,#modal-ew-fz-konfig) .ew-gear span {display:grid;place-items:center;min-height:44px;padding:0 8px;border:1px solid var(--border-light);border-radius:10px;background:var(--surface2);color:var(--text);font:600 15px/1.3 var(--at-font)}
+:is(#ah-new-loaner,#modal-ew-fz-konfig) .ew-gear input:checked+span {background:var(--accent-dim);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+:is(#ah-new-loaner,#modal-ew-fz-konfig) .ew-gear input:focus-visible+span {outline:3px solid var(--blue);outline-offset:1px}
+#page-ersatzwagen .ew-gear-label {font:700 15px/1.35 var(--at-font);color:var(--text)}
 #ew-wagenbuch button {background:none;border:0;color:var(--danger);width:100%;cursor:pointer;font:700 19px/1 var(--at-font);min-height:44px;padding:0}
 #ew-wagenbuch button[data-ew-day] {color:var(--ok)}
 #ew-wagenbuch .ew-key {margin:6px 0;font-size:14px;color:var(--text-muted)}
@@ -6494,6 +6503,13 @@ button {touch-action:manipulation}
   font:500 15px/1.3 var(--at-font);color:var(--text-muted);text-align:left;overflow-wrap:anywhere;
 }
 #st-content .st-vcard b{font-size:17px;letter-spacing:.015em;color:var(--text);font-variant-numeric:tabular-nums}
+#st-content .st-vgear{display:block;margin-top:2px;font-size:16px;font-weight:700;color:var(--text)}
+#st-content .st-vgear[data-gear="automat"]{color:var(--accent-ink)}
+#st-content .st-vgear[data-gear=""]{font-weight:500;color:var(--text-muted)}
+@container st-cars (max-width:403px){
+  #st-content .st-vmodel{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 8px}
+  #st-content .st-vmodel .st-vgear{margin-top:0}
+}
 #st-content .st-vmark{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--border-light);background:var(--surface);grid-column:2;grid-row:1/3}
 #st-content .st-vcard[aria-pressed=false] svg{display:none}
 #st-content .st-vcard[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--accent-dim)}
@@ -18233,8 +18249,8 @@ function stCustomerCars(customerId){
 }
 
 // Kundenschild und Ersatzwagen werden unmittelbar im Formular ausgewählt.
-function stCarPicker(cars,period=''){
-  const rental=!!period;
+function stCarPicker(cars,period=null){
+  const rental=period!==null;
   const id=rental?'st-ew-fz':'st-fz';
   const selected=rental?_st.ersatzwagenFzId:_st.fahrzeugId;
   const title=rental?'Ersatzwagen':'Fahrzeug';
@@ -18243,10 +18259,11 @@ function stCarPicker(cars,period=''){
     const plate=ahToday.plate(f);
     const model=[f.marke,f.modell].filter(Boolean).join(' ');
     const name=rental?f.bezeichnung||model:model;
-    const detail=rental?f.getriebe:String(f.erstzulassung||'').slice(0,4);
-    const info=[plate?name:'',detail].filter(Boolean).join(' · ');
+    const year=rental?'':String(f.erstzulassung||'').slice(0,4);
+    const info=[plate?name:'',year].filter(Boolean).join(' · ');
+    const details=rental?`<span class="st-vmodel">${esc(info)}<strong class="st-vgear" data-gear="${ewGearCode(f.getriebe)}">${ewGearLabel(f.getriebe)}</strong></span>`:`<span>${esc(info)}</span>`;
     return `<button type="button" class="st-vcard" data-${id}="${Number(f.id)}" aria-pressed="${f.id===selected}">
-      <b>${esc(plate||name||title+' '+f.id)}</b><span>${esc(info)}</span>
+      <b>${esc(plate||name||title+' '+f.id)}</b>${details}
       <span class="st-vmark" aria-hidden="true">${icn('check','',16)}</span>
     </button>`;
   }).join('');
@@ -18256,7 +18273,7 @@ function stCarPicker(cars,period=''){
       <span class="st-label">${rental?'Ersatzwagen'+esc(period):'Fahrzeug <span class="st-optional">(optional)</span>'}</span>
       <button type="button" class="st-link" data-${id}="" ${selected==null?'hidden':''}>${rental?'Später festlegen':'Ohne Fahrzeug'}</button>
     </div>
-    ${many?`<input type="search" class="form-input st-vsearch" autocomplete="off" placeholder="Kontrollschild oder Modell" aria-label="${title} suchen">`:''}
+    ${many?`<input type="search" class="form-input st-vsearch" autocomplete="off" placeholder="${rental?'Schild, Modell oder Getriebe':'Kontrollschild oder Modell'}" aria-label="${title} suchen">`:''}
     <div class="st-vgrid">${cards}</div>
     ${many?'<div class="st-vempty" role="status" hidden>Kein Fahrzeug gefunden</div>':''}
   </div>`;
@@ -18273,7 +18290,8 @@ function stBindCarPicker(id){
     const normal=s=>s.toLowerCase().replace(/[\s.·-]/g,'');
     filter.oninput=()=>{
       const q=normal(filter.value);
-      for(const b of buttons)b.hidden=!normal(b.textContent).includes(q);
+      const gear=id==='st-ew-fz'?ewGearCode(filter.value):'';
+      for(const b of buttons)b.hidden=gear?b.querySelector('.st-vgear').dataset.gear!==gear:!normal(b.textContent).includes(q);
       group.querySelector('.st-vempty').hidden=buttons.some(b=>!b.hidden);
       list.scrollTop=0;
     };
@@ -22111,11 +22129,11 @@ const ahDesk=(()=>{
     const when=display(from)+(from!==to?' bis '+display(to):'');
     const box=say(when+' · '+free.length+' von '+all.fahrzeuge.length+' Ersatzwagen laut Wagenbuch frei.\nDie Reservation wird beim Speichern nochmals geprüft.');
     for(const f of free){
-      const label=[f.bezeichnung,f.kennzeichen].filter(Boolean).join(' · ');
+      const label=[f.bezeichnung,f.kennzeichen,ewGearLabel(f.getriebe)].filter(Boolean).join(' · ');
       action(box,'Termin mit '+label,async b=>{
         b.disabled=true;await ahShared.refresh();b.disabled=false;
         if(!manager()||token!==session)return;
-        if(!ahShared.ready||ahShared.unreviewed||!loadErsatzwagen().fahrzeuge.some(v=>v.id===f.id&&v.kennzeichen===f.kennzeichen)||ewVergeben(f.id,from,to))
+        if(!ahShared.ready||ahShared.unreviewed||!loadErsatzwagen().fahrzeuge.some(v=>v.id===f.id&&v.kennzeichen===f.kennzeichen&&ewGearCode(v.getriebe)===ewGearCode(f.getriebe))||ewVergeben(f.id,from,to))
           return say('Wagen nicht mehr bestätigt. Bitte erneut prüfen.');
         aaToggle();stOpen(from);Object.assign(_st,{ersatzwagen:true,ersatzwagenFzId:f.id,abholDatum:to});
       });
@@ -27237,13 +27255,13 @@ const ahShared=(()=>{
     const version=rev('cars'),box=document.createElement('div');
     el('ah-new-loaner')?.remove();
     box.id='ah-new-loaner';box.className='modal-overlay open';
-    box.innerHTML='<form class="modal"><div class="modal-header"><h2>Ersatzwagen hinzufügen</h2></div><div class="modal-body"><label>Fahrzeug<input class="form-input" name="car" required maxlength="90" placeholder="Marke und Modell"></label><label>Kontrollschild<input class="form-input" name="plate" maxlength="24" required placeholder="BL 12345"></label><label>Tagespreis in CHF<input class="form-input" name="rate" type="number" min="0" step="0.05" required></label></div><div class="modal-actions"><button class="btn btn-secondary" type="button">Abbrechen</button><button class="btn btn-primary">Speichern</button></div></form>';
+    box.innerHTML='<form class="modal"><div class="modal-header"><h2>Ersatzwagen hinzufügen</h2></div><div class="modal-body"><label>Fahrzeug<input class="form-input" name="car" required maxlength="90" placeholder="Marke und Modell"></label><label>Kontrollschild<input class="form-input" name="plate" maxlength="24" required placeholder="BL 12345"></label>' + ewGearChoice() + '<label>Tagespreis in CHF<input class="form-input" name="rate" type="number" min="0" step="0.05" required></label></div><div class="modal-actions"><button class="btn btn-secondary" type="button">Abbrechen</button><button class="btn btn-primary">Speichern</button></div></form>';
     box.querySelector('button').onclick=()=>box.remove();
     box.querySelector('form').onsubmit=async e=>{
       e.preventDefault();
       const f=e.target.elements,v=get('cars');
       if(!f.car.value.trim()||!/[A-Z0-9]/i.test(f.plate.value))return showToast('Fahrzeug und Kontrollschild eingeben.','warning');
-      v.fahrzeuge.push({id:1+Math.max(0,...v.fahrzeuge.map(x=>x.id)),bezeichnung:f.car.value.trim(),kennzeichen:f.plate.value.trim().toUpperCase(),preis:Number(f.rate.value),getriebe:''});
+      v.fahrzeuge.push({id:1+Math.max(0,...v.fahrzeuge.map(x=>x.id)),bezeichnung:f.car.value.trim(),kennzeichen:f.plate.value.trim().toUpperCase(),preis:Number(f.rate.value),getriebe:f.gear.value});
       if(await put('cars',v,null,version))box.remove();
     };
     document.body.append(box);box.querySelector('input').focus();
@@ -31918,6 +31936,25 @@ function ewVergeben(fzId, vonStr, bisStr, ausnahmeId=null) {
   });
 }
 
+// Nur eindeutige Angaben aus dem Wagenbuch verwenden, auch bei älteren Schreibweisen.
+function ewGearCode(value){
+  const text=String(value||'').trim().toLowerCase();
+  if(['automat','automatik','automatic','automatikgetriebe'].includes(text))return 'automat';
+  if(['manuell','manual','handschaltung','handschalter','schaltgetriebe'].includes(text))return 'manuell';
+  return '';
+}
+function ewGearLabel(value){
+  const code=ewGearCode(value);
+  return code==='automat'?'Automat':code==='manuell'?'Manuell':'Getriebe unbekannt';
+}
+function ewGearChoice(value){
+  const current=ewGearCode(value);
+  const choices=['automat','manuell',''].map(code=>
+    `<label><input type="radio" name="gear" value="${code}"${current===code?' checked':''}><span>${code?ewGearLabel(code):'Offen'}</span></label>`
+  ).join('');
+  return `<fieldset class="ew-gear"><legend>Getriebe</legend><div>${choices}</div></fieldset>`;
+}
+
 // Verfügbare Ersatzwagen für ein Datum
 function ewVerfuegbar(datum) {
   const data = loadErsatzwagen();
@@ -31973,7 +32010,7 @@ function renderErsatzwagen() {
             <button class="btn-ew-fz-edit" data-fzid="${fz.id}" style="background:none;border:none;cursor:pointer;color:var(--text-muted);padding:0;line-height:1;flex-shrink:0;display:flex;align-items:center" title="Fahrzeug konfigurieren"><svg style="width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
           </div>
           <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text-muted);margin-top:2px">${esc(fz.kennzeichen)}</div>
-          <div style="font-size:11px;color:var(--text-muted);margin-top:2px">${fz.getriebe||''} ${fz.preis>0?'· CHF '+chf(fz.preis)+'/Tag':fz.preis===0?'· Gratis':''}</div>
+          <div style="font-size:11px;color:var(--text-muted);margin-top:2px"><strong class="ew-gear-label">${ewGearLabel(fz.getriebe)}</strong> ${fz.preis>0?'· CHF '+chf(fz.preis)+'/Tag':fz.preis===0?'· Gratis':''}</div>
           ${fz.defaultSelbstbehalt!=null?`<div style="font-size:10px;color:var(--accent-ink);margin-top:2px">SB CHF ${fz.defaultSelbstbehalt}</div>`:''}
           <div style="margin-top:5px;font-size:11px;font-weight:600;color:${istFrei?'#27ae60':'#e74c3c'}">
             ${istFrei ? '✓ Verfügbar' : `Ausgegeben${kunde?' an '+esc(kunde.vorname+' '+kunde.nachname):''}${aktAusgabe.bis?' bis '+formatDateDE(aktAusgabe.bis):''}`}
@@ -32073,10 +32110,6 @@ function openEwFahrzeugModal(fzId) {
     return '<option value="' + v + '"' + (sel?' selected':'') + '>' + v + '</option>';
   }).join('');
 
-  var getOpts = ['','manuell','automat'].map(function(v){
-    return '<option value="' + v + '"' + ((fz.getriebe||'')===v?' selected':'') + '>' + (v||'—') + '</option>';
-  }).join('');
-
   overlay.innerHTML = '<div class="modal" style="max-width:400px">' +
     '<div class="modal-header" style="display:flex;align-items:center;justify-content:space-between;gap:8px">' +
       '<h2>' + esc(fz.bezeichnung) + ' — Details</h2>' +
@@ -32092,12 +32125,9 @@ function openEwFahrzeugModal(fzId) {
         '<select class="form-select" id="ewfk-selbstbehalt">' + sbOpts + '</select>' +
         '<div style="font-size:11px;color:var(--accent-ink);margin-top:4px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px;flex-shrink:0;display:inline-block;vertical-align:middle"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Wird automatisch auf Mietvertrag gedruckt</div>' +
       '</div>' +
-      '<div class="form-row">' +
-        '<div class="form-group" style="margin:0"><label>Preis / Tag (CHF)</label>' +
-          '<input class="form-input" id="ewfk-preis" type="number" min="0" step="5" value="' + (fz.preis||0) + '" /></div>' +
-        '<div class="form-group" style="margin:0"><label>Getriebe</label>' +
-          '<select class="form-select" id="ewfk-getriebe">' + getOpts + '</select></div>' +
-      '</div>' +
+      '<div class="form-group"><label>Preis / Tag (CHF)</label>' +
+        '<input class="form-input" id="ewfk-preis" type="number" min="0" step="5" value="' + (fz.preis||0) + '" /></div>' +
+      ewGearChoice(fz.getriebe) +
       '<div class="form-group"><label>Bemerkungen (intern)</label>' +
         '<input class="form-input" id="ewfk-bemerkung" placeholder="z.B. nur für Stammkunden" value="' + esc(fz.bemerkung||'') + '" /></div>' +
     '</div>' +
@@ -32116,7 +32146,9 @@ function openEwFahrzeugModal(fzId) {
     fz2.defaultVersicherung = el('ewfk-versicherung').value;
     fz2.defaultSelbstbehalt = parseInt(el('ewfk-selbstbehalt').value) || 0;
     fz2.preis               = parseFloat(el('ewfk-preis').value) || 0;
-    fz2.getriebe            = el('ewfk-getriebe').value;
+    const gear=overlay.querySelector('.ew-gear input:checked').value;
+    // Unveränderte Importwerte auch bei unbekannter Schreibweise erhalten.
+    if(gear!==ewGearCode(fz.getriebe))fz2.getriebe=gear;
     fz2.bemerkung           = el('ewfk-bemerkung').value.trim();
     if(!await saveErsatzwagen(d2,sharedVer))return;
     overlay.classList.remove('open');
@@ -32292,7 +32324,7 @@ function renderWagenbuch(weekOffset) {
   // Zeilen pro Fahrzeug
   data.fahrzeuge.forEach(fz => {
     h += '<tr><td style="padding:6px 8px;border:1px solid var(--border);background:var(--surface);font-weight:600">' +
-      esc(fz.bezeichnung) + '<br><span style="font-family:monospace;font-size:10px;color:var(--text-muted)">' + esc(fz.kennzeichen) + '</span></td>';
+      esc(fz.bezeichnung) + '<br><span style="font-family:monospace;font-size:10px;color:var(--text-muted)">' + esc(fz.kennzeichen) + '</span> · <strong class="ew-gear-label">' + ewGearLabel(fz.getriebe) + '</strong></td>';
 
     days.forEach(iso => {
       const ausgabe = data.ausgaben.find(a => {
@@ -32342,7 +32374,7 @@ function openEwAusgabeModal(editId,carId=null,day=null) {
   const kundenOpts = db.kunden.filter(k=>!k.status||k.status!=='inaktiv')
     .map(k=>`<option value="${k.id}" ${a?.kundeId===k.id?'selected':''}>${esc(k.vorname+' '+k.nachname+(k.firma?' ('+k.firma+')':''))}</option>`).join('');
   const fzOpts = data.fahrzeuge
-    .map(fz=>`<option value="${fz.id}" ${(a?.fahrzeugId??carId)===fz.id?'selected':''}>${esc(fz.bezeichnung)} (${esc(fz.kennzeichen)})</option>`).join('');
+    .map(fz=>`<option value="${fz.id}" ${(a?.fahrzeugId??carId)===fz.id?'selected':''}>${ewGearLabel(fz.getriebe)} · ${esc(fz.bezeichnung)} (${esc(fz.kennzeichen)})</option>`).join('');
   const aufOpts = '<option value="">– kein Auftrag –</option>' + db.auftraege
     .filter(x=>!['storniert'].includes(x.status))
     .slice(-50).reverse()
