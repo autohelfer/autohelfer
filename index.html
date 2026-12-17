@@ -7448,6 +7448,18 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
 
 /* Werkstattkalender: verfügbare Breite nach Abzug der Navigation. */
 #page-dashboard #ahd-calendar.wp-active{max-width:1680px;container:wp/inline-size}
+/* Der Kalender scrollt im Inhaltsbereich. Die Kopfzeile bleibt am Viewport. */
+@media screen{
+  :is(html,body,.main):has(#page-dashboard.active #ahd-calendar.wp-active:not([hidden])){
+    overflow:hidden;overscroll-behavior-y:none
+  }
+  body:has(#page-dashboard.active #ahd-calendar.wp-active:not([hidden])){
+    min-height:0;height:100dvh
+  }
+  .main>.content:has(#page-dashboard.active #ahd-calendar.wp-active:not([hidden])){
+    min-height:0;overscroll-behavior-y:none;overflow-anchor:none
+  }
+}
 #page-dashboard #ahd-calendar.wp-active #ahd-cal-nav,
 #page-dashboard #ahd-calendar.wp-active [data-ahd-part=calendar],
 #page-dashboard #wp-plan[hidden],#page-dashboard #wp-back[hidden]{display:none}
@@ -7474,7 +7486,9 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
 #wp-plan .wp-cap.wp-over i i{background:var(--danger)}
 #wp-plan .wp-strip{display:grid;grid-template-columns:44px repeat(7,minmax(0,1fr)) 44px;gap:4px;padding:5px;background:var(--surface);border:1px solid var(--border);border-radius:15px}
 #wp-plan .wp-strip{touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-#wp-plan .wp-week-window{grid-column:span 7;min-width:0;overflow:hidden;gap:inherit;touch-action:inherit}
+#wp-plan .wp-week-window{grid-column:span 7;min-width:0;overflow:hidden;overflow:clip;gap:inherit;touch-action:inherit}
+#wp-plan .wp-week-window>.wp-week{will-change:transform}
+#wp-plan{align-content:start}
 #wp-plan .wp-week{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:inherit}
 #wp-plan .wp-week[inert]{position:absolute;top:0;width:100%;pointer-events:none}
 #wp-plan .wp-strip.wp-dragging,#wp-plan .wp-strip.wp-dragging button{cursor:grabbing}
@@ -28715,14 +28729,14 @@ function wpCar(a,day,fleet){
 }
 
 
-function wpDayButton(date,cap,today){
+function wpDayButton(date,cap,today,selected=wpState.day){
   const day=calIsoDate(date);
   const weekday=['SO','MO','DI','MI','DO','FR','SA'][date.getDay()];
   const month=['JAN','FEB','MÄR','APR','MAI','JUN','JUL','AUG','SEP','OKT','NOV','DEZ'][date.getMonth()];
   const holiday=getSchweizFeiertage(date.getFullYear())[day];
   const caption=cap.free<0?'−'+wpHours(cap.free):cap.missing?cap.missing+' ohne Dauer':!cap.capacity?'–':wpHours(cap.free)+' frei';
   const title=[formatDateDE(day),holiday,wpBalance(cap),cap.missing?caption:''].filter(Boolean).join(', ');
-  return `<button type="button" data-day="${day}" aria-pressed="${day===wpState.day}" ${day===today?'aria-current="date"':''}
+  return `<button type="button" data-day="${day}" aria-pressed="${day===selected}" ${day===today?'aria-current="date"':''}
     aria-label="${esc(title)}" title="${esc(title)}" class="wp-day${cap.free<0?' wp-over':cap.missing?' wp-unknown':''}">
     <span class="wp-stamp">${weekday} <b>${date.getDate()}</b> ${month}</span><small>${esc(caption)}</small></button>`;
 }
@@ -28807,6 +28821,8 @@ function wpRender(){
   if(root.wpLast===html)return;
   const focus=root.contains(document.activeElement)?document.activeElement.dataset:null;
   root.innerHTML=html;
+  const track=root.querySelector('.wp-week');
+  track.weekPage=wpWeekPages(track,day,today);
   root.wpLast=html;
   if(focus){
     const key=['day','filter','sort','wp'].find(k=>focus[k]);
@@ -28816,73 +28832,122 @@ function wpRender(){
     }
   }
 }
-// Die Wochenleiste wird bei jeder Datumsänderung ersetzt. Gesten am Kalender binden.
+// Die Nachbarwochen abseits der Zeigergesten vorbereiten. Sie bleiben ausserhalb
+// des Dokuments, bis sie beim Ziehen tatsächlich sichtbar werden.
+function wpWeekPages(track,selected,today){
+  const dates=Array.from(track.children,b=>b.dataset.day);
+  const cache=new Map();
+  function page(step){
+    if(!step)return;
+    if(!cache.has(step)){
+      const week=document.createElement('div');
+      week.className='wp-week';
+      week.setAttribute('inert','');
+      week.setAttribute('aria-hidden','true');
+      week.style.left=(step*100)+'%';
+      const target=addTageIso(selected,step*7);
+      week.innerHTML=dates.map(day=>{
+        const iso=addTageIso(day,step*7);
+        return wpDayButton(new Date(iso+'T12:00:00'),wpCapacity(iso),today,target);
+      }).join('');
+      cache.set(step,week);
+    }
+    return cache.get(step);
+  }
+  const prepare=()=>{
+    if(track.isConnected&&!el('wp-plan').hidden){page(-1);page(1);}
+  };
+  if(window.requestIdleCallback)window.requestIdleCallback(prepare,{timeout:400});
+  else setTimeout(prepare,100);
+  return page;
+}
+
+// Auch beim Wechsel von einer langen auf eine kurze Liste die Leiste an Ort halten.
+function wpSelectPlanDay(root,day,weeks=0){
+  const scroller=root.closest('.content');
+  if(scroller.scrollTop>0){
+    const bottom=scroller.getBoundingClientRect().bottom-parseFloat(getComputedStyle(scroller).paddingBottom);
+    root.style.minHeight=Math.ceil(bottom-root.getBoundingClientRect().top)+'px';
+  }else root.style.minHeight='';
+  _calWeekOffset+=weeks;
+  wpState.day=day;
+  wpState.filter='all';
+  wpRender();
+}
+
 function wpBindWeekSwipe(root){
-  let drag=null,ignoreClick=false;
+  let drag=null,slide=null,ignoreClick=false;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  function neighbor(track,week,direction){
-    week.className='wp-week';
-    week.setAttribute('inert','');
-    week.setAttribute('aria-hidden','true');
-    week.style.left=(direction*100)+'%';
-    track.append(week);
+  const translate=x=>'translate3d('+x+'px,0,0)';
+  function reveal(d,step){
+    const week=d.track.weekPage(step);
+    if(week&&!week.parentNode)d.track.append(week);
   }
   function move(d,dx){
-    const direction=dx<0?1:-1;
-    if(d.direction!==direction){
-      const today=isoDate(0);
-      d.preview.innerHTML=d.days.map(day=>{
-        const iso=addTageIso(day,direction*7);
-        return wpDayButton(new Date(iso+'T12:00:00'),wpCapacity(iso),today);
-      }).join('');
-      neighbor(d.track,d.preview,direction);
-      d.direction=direction;
-    }
-    d.offset=Math.max(-d.width,Math.min(dx,d.width));
-    d.track.style.transform='translateX('+d.offset+'px)';
+    // Beim erneuten Anfassen vom sichtbaren Punkt aus weiterziehen.
+    d.offset=d.origin+Math.max(-d.width,Math.min(dx,d.width));
+    const position=-d.offset/d.width;
+    reveal(d,Math.floor(position));
+    reveal(d,Math.ceil(position));
+    d.track.style.transform=translate(d.offset);
   }
-  function finish(commit){
+  function complete(d){
+    if(slide!==d)return;
+    slide=null;
+    const active=root.contains(d.strip)&&d.strip.offsetWidth&&wpState.day===d.day;
+    d.animation?.cancel();
+    d.track.style.transform='';
+    d.track.querySelectorAll('[inert]').forEach(week=>week.remove());
+    if(!active||!calAnlegenErlaubt()||(!d.step&&!d.picked))return;
+    wpSelectPlanDay(root,d.picked||addTageIso(d.day,7*d.step),d.step);
+  }
+  function finish(direction=0){
     const d=drag;
     drag=null;
-    if(!d?.direction)return;
+    if(!d)return;
     d.strip.classList.remove('wp-dragging');
-    d.track.style.transform='';
-    d.preview.remove();
-    if(!root.contains(d.strip)||!d.strip.offsetWidth||wpState.day!==d.day)return;
-    let track=d.track,offset=d.offset,other=d.preview;
-    if(commit&&calAnlegenErlaubt()){
-      calJumpToDate(addTageIso(d.day,7*d.direction));
-      track=root.querySelector('.wp-week');
-      if(!track||track===d.track)return;
-      offset+=d.direction*d.width;
-      other=d.track;
-    }
-    if(reduced.matches||!track.animate||Math.abs(offset)<1)return;
-    neighbor(track,other,offset>0?-1:1);
-    const slide=track.animate([{transform:'translateX('+offset+'px)'},{transform:'translateX(0)'}],
-      {duration:commit?210:150,easing:'cubic-bezier(.2,.75,.25,1)'});
-    slide.onfinish=slide.oncancel=()=>other.remove();
+    if(!d.moving&&!d.step&&!d.offset)return;
+    d.step+=direction;
+    slide=d;
+    const end=-d.step*d.width;
+    const distance=Math.abs(end-d.offset);
+    if(reduced.matches||!d.track.animate||distance<1||!root.contains(d.strip))return complete(d);
+    // Auf derselben Ebene bis zur Zielwoche ausgleiten, erst danach neu zeichnen.
+    reveal(d,d.step);
+    const duration=Math.min(440,150+distance*.26);
+    d.animation=d.track.animate([{transform:translate(d.offset)},{transform:translate(end)}],
+      {duration,easing:'cubic-bezier(.24,.14,.23,1)',fill:'forwards'});
+    d.animation.onfinish=()=>complete(d);
   }
   root.addEventListener('pointerdown',e=>{
-    if(drag)finish(false);
+    if(drag)finish();
     ignoreClick=!e.isPrimary;
     const strip=e.target.closest('.wp-strip');
     if(!strip||!e.isPrimary||e.button!==0)return;
     const track=strip.querySelector('.wp-week');
-    track.getAnimations?.().forEach(a=>a.cancel());
-    track.querySelector('[inert]')?.remove();
-    // Auf dem ursprünglichen Ziel behalten, damit auch ein kurzer Tipp normal klickt.
+    const width=track.getBoundingClientRect().width;
+    if(!width)return;
+    let origin=0,step=0;
+    if(slide?.track===track){
+      const transform=getComputedStyle(track).transform;
+      origin=transform==='none'?0:new DOMMatrixReadOnly(transform).m41;
+      step=slide.step;
+      slide.animation.cancel();
+      slide=null;
+      track.style.transform=translate(origin);
+    }
     e.target.setPointerCapture(e.pointerId);
     drag={id:e.pointerId,x:e.clientX,y:e.clientY,start:e.timeStamp,strip,track,day:wpState.day,
-      width:track.offsetWidth,days:Array.from(track.children,b=>b.dataset.day),preview:document.createElement('div')};
+      width,origin,offset:origin,step,moving:false};
   });
   root.addEventListener('pointermove',e=>{
     if(!drag||drag.id!==e.pointerId)return;
     const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
-    if(!drag.direction){
-      if(Math.max(Math.abs(dx),Math.abs(dy))<9)return;
+    if(!drag.moving){
+      if(Math.max(Math.abs(dx),Math.abs(dy))<7)return;
       ignoreClick=true;
-      if(Math.abs(dx)<Math.abs(dy)*1.35){drag=null;return;}
+      if(Math.abs(dx)<Math.abs(dy)*1.35)return finish();
+      drag.moving=true;
       drag.strip.classList.add('wp-dragging');
     }
     move(drag,dx);
@@ -28890,21 +28955,34 @@ function wpBindWeekSwipe(root){
   root.addEventListener('pointerup',e=>{
     if(!drag||drag.id!==e.pointerId)return;
     const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
-    // Nach schnellem Wischen kann der Browser den nächsten Touch-Klick verschlucken.
-    // Kurze Tipps direkt auslösen und einen nachfolgenden nativen Klick abfangen.
-    if(e.pointerType==='touch'&&!drag.direction&&Math.hypot(dx,dy)<9&&e.timeStamp-drag.start<600){
-      drag=null;
-      ignoreClick=true;
-      e.target.closest('button')?.click();
-      return;
+    if(!drag.moving&&Math.hypot(dx,dy)<9){
+      if(drag.step||drag.offset){
+        // Ein Tipp während des Ausgleitens gilt dem tatsächlich sichtbaren Datum.
+        ignoreClick=true;
+        const hit=[...drag.track.querySelectorAll('[data-day]')].find(b=>{
+          const rect=b.getBoundingClientRect();
+          return e.clientX>=rect.left&&e.clientX<=rect.right;
+        });
+        if(hit){
+          drag.picked=hit.dataset.day;
+          drag.step=parseFloat(hit.parentNode.style.left||'0')/100;
+        }
+        return finish();
+      }
+      if(e.pointerType==='touch'&&e.timeStamp-drag.start<600){
+        drag=null;
+        ignoreClick=true;
+        e.target.closest('button')?.click();
+        return;
+      }
     }
     const threshold=Math.min(72,Math.max(40,drag.width*.12));
     const commit=Math.abs(dx)>=threshold&&Math.abs(dx)>Math.abs(dy)*1.35;
     if(commit){ignoreClick=true;move(drag,dx);}
-    finish(commit);
+    finish(commit?(dx<0?1:-1):0);
   });
   function cancel(e){
-    if(drag?.id===e.pointerId)finish(false);
+    if(drag?.id===e.pointerId)finish();
   }
   root.addEventListener('pointercancel',cancel);
   root.addEventListener('lostpointercapture',cancel);
@@ -28917,6 +28995,9 @@ function wpBindWeekSwipe(root){
 function wpInit(){
   const root=el('wp-plan');
   wpBindWeekSwipe(root);
+  root.closest('.content').addEventListener('scroll',e=>{
+    if(root.style.minHeight&&e.currentTarget.scrollTop<=0)root.style.minHeight='';
+  },{passive:true});
   el('wp-back').onclick=()=>{wpState.classic=false;renderKalender();};
   root.onchange=e=>{if(e.target.type==='date'&&e.target.value)calJumpToDate(e.target.value);};
   root.onclick=e=>{
@@ -28926,13 +29007,16 @@ function wpInit(){
     const data=button?.dataset||{};
     const day=wpState.day;
     if(!calAnlegenErlaubt())return;
-    if(data.day)return calJumpToDate(data.day);
+    if(data.day)return wpSelectPlanDay(root,data.day);
     if(data.filter){wpState.filter=data.filter===wpState.filter?'all':data.filter;return wpRender();}
     if(data.sort){wpState.sort=data.sort;return wpRender();}
     switch(data.wp){
       case 'today':return calJumpToDate(isoDate(0));
       case 'sort':wpState.sort=wpState.sort==='arrival'?'departure':'arrival';return wpRender();
-      case 'prev':case 'next':return calJumpToDate(addTageIso(day,data.wp==='next'?7:-7));
+      case 'prev':case 'next':{
+        const step=data.wp==='next'?1:-1;
+        return wpSelectPlanDay(root,addTageIso(day,step*7),step);
+      }
       case 'new':return stOpen(day);
       case 'order':return openModal('auftrag',null,false,day);
       case 'absent':return openAnwesenheitTag(day);
