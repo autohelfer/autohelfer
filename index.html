@@ -6503,6 +6503,11 @@ button {touch-action:manipulation}
 #ah-sheet .ahs-car {font-weight:600}
 #ah-sheet .ahs-shop {display:flex;flex-wrap:wrap;align-items:center;gap:3px 10px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border)}
 #ah-sheet .ahs-shop small {margin:0;font-variant-numeric:tabular-nums}
+#ah-sheet .ahs-events{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+#ah-sheet .ahs-events button{flex:1 1 auto;display:flex;justify-content:center;align-items:center;gap:7px;min-height:44px;font:600 15px/1.25 var(--at-font);border:1px solid var(--border);border-radius:12px;padding:9px;background:var(--surface2);color:var(--text);cursor:pointer}
+#ah-sheet .ahs-events button:before{content:'';width:16px;height:16px;line-height:16px;border:1.5px solid var(--text-muted);border-radius:50%;flex:none}
+#ah-sheet .ahs-events button[aria-pressed=true]{background:var(--accent-dim);color:var(--accent-ink)}
+#ah-sheet .ahs-events button[aria-pressed=true]:before{content:'✓';background:var(--accent);border-color:var(--accent);color:#192534}
 #ah-sheet .ahs-tools {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
 #ah-sheet .ahs-tools:empty {display:none}
 #ah-sheet .ahs-tools section {padding:0;margin:0;background:transparent;border:none}
@@ -6994,12 +6999,20 @@ body.cal-pick-mode #page-dashboard .cal-pick-selected {outline:2px solid var(--a
 #modal-tag-ansicht summary {cursor:pointer;padding:12px 0;line-height:1.35;font-size:16px;font-weight:600}
 #modal-tag-ansicht .btn,#modal-tag-ansicht #cd-sort {padding:9px 12px;min-height:44px;font:650 16px/1.25 var(--at-font);border-radius:12px;text-decoration:none;white-space:normal}
 #modal-tag-ansicht #cd-sort {max-width:100%;border:1px solid var(--border);background:var(--surface);color:var(--text)}
-#modal-tag-ansicht .cd-card {margin-top:10px;display:grid;grid-template-columns:155px minmax(0,1fr) 146px;gap:12px;align-items:start;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;cursor:pointer;overflow-wrap:anywhere}
+#modal-tag-ansicht .cd-card {margin-top:10px;display:grid;grid-template-columns:144px minmax(0,1fr) 9.5em;grid-template-areas:"clock entry stages" "actions actions stages";grid-template-rows:1fr auto;gap:12px;align-items:start;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;cursor:pointer;overflow-wrap:anywhere}
 #modal-tag-ansicht .cd-wait {border-left:4px solid var(--accent)}
 #modal-tag-ansicht .cd-clock,#modal-tag-ansicht .cd-entry {min-width:0;display:grid;gap:4px;justify-items:start}
-#modal-tag-ansicht .cd-clock {font-size:15px;color:var(--text-muted)}
+#modal-tag-ansicht .cd-clock {grid-area:clock;font-size:15px;color:var(--text-muted)}
 #modal-tag-ansicht .cd-clock strong {font-size:17px;color:var(--text)}
-#modal-tag-ansicht .cd-clock .badge {font-size:14px;letter-spacing:0;text-transform:none;line-height:1.3}
+#modal-tag-ansicht .cd-entry {grid-area:entry}
+#modal-tag-ansicht .cd-actions {grid-area:actions}
+#modal-tag-ansicht .cd-stages {grid-area:stages;list-style:none;margin:0;padding:0 0 0 10px;border-left:1px solid var(--border);display:grid;gap:1px;font:400 15px/1.3 var(--at-font)}
+#modal-tag-ansicht .cd-stages li {display:flex;align-items:center;gap:8px;padding:2px 7px;min-height:24px;border-radius:8px;color:var(--text-muted);color:color-mix(in srgb,var(--text-muted) 88%,var(--surface))}
+#modal-tag-ansicht .cd-stages li:before {content:'';width:7px;height:7px;flex:none;border-radius:50%;background:var(--border-light)}
+#modal-tag-ansicht .cd-stages [aria-current] {font-weight:750;color:#192534;background:var(--accent);min-height:30px}
+#modal-tag-ansicht .cd-stages [aria-current]:before {background:currentColor;box-shadow:0 0 0 2px #fff9}
+#modal-tag-ansicht .cd-hold {color:var(--accent-ink);font-weight:650;font-size:15px}
+#modal-tag-ansicht .cd-event{font-size:15px;color:var(--text);font-weight:600}
 #modal-tag-ansicht .cd-entry button {font:inherit;color:var(--text);max-width:100%;overflow-wrap:anywhere;cursor:pointer;text-align:left;padding:4px 0;min-height:34px;background:none;border:none}
 #modal-tag-ansicht .cd-entry .cd-title {font-size:19px;font-weight:700}
 #modal-tag-ansicht .cd-entry .cd-link {text-decoration:underline;text-decoration-color:var(--border-light);text-underline-offset:4px}
@@ -7014,9 +7027,10 @@ body.cal-pick-mode #page-dashboard .cal-pick-selected {outline:2px solid var(--a
 #modal-anwesenheit-tag .anw-grund {font-size:16px;line-height:1.4;overflow-wrap:anywhere}
 #modal-anwesenheit-tag .anw-empty {font-size:16px;line-height:1.45;color:var(--text-muted)}
 @media(max-width:740px){
-  #modal-tag-ansicht .cd-card {grid-template-columns:minmax(0,1fr);gap:7px;padding:13px}
+  #modal-tag-ansicht .cd-card {grid-template-columns:minmax(0,1fr) 8.5em;grid-template-areas:"clock stages" "entry stages" "actions actions";grid-template-rows:auto 1fr auto;gap:7px 10px;padding:13px}
   #modal-tag-ansicht .cd-clock {display:flex;align-items:center;flex-wrap:wrap;gap:5px 10px}
-  #modal-tag-ansicht .cd-clock .badge {margin-left:auto}
+  #modal-tag-ansicht .cd-stages {padding-left:6px}
+  #modal-tag-ansicht .cd-stages li {gap:6px;padding-inline:6px}
   #modal-tag-ansicht .cd-entry {gap:1px}
   #modal-tag-ansicht .cd-body {padding:10px}
   #modal-tag-ansicht .cd-header,#modal-tag-ansicht .cd-footer {padding-inline:9px}
@@ -7029,6 +7043,8 @@ body.cal-pick-mode #page-dashboard .cal-pick-selected {outline:2px solid var(--a
   #modal-tag-ansicht .cd-actions {margin-top:6px}
 }
 @media(max-width:360px){
+  #modal-tag-ansicht .cd-card {grid-template-columns:minmax(0,1fr) 8em;padding:10px;column-gap:7px}
+  #modal-tag-ansicht .cd-stages li {font-size:14px;padding-inline:5px}
   #modal-tag-ansicht .cd-toolbar .icon-svg {display:none}
   #modal-tag-ansicht .cd-toolbar {flex-wrap:wrap}
 }
@@ -9574,13 +9590,14 @@ function mfsRender(auftragId) {
   }
 
   // ── 3b. KUNDE INFORMIERT ──
-  var ki = auftrag.kundeInformiert;
+  if(ahAbholbereit(auftrag)){
+  var ki = ahKundeBenachrichtigt(auftrag)?auftrag.kundeInformiert:null;
   var kiKunde = db.kunden.find(function(x){ return x.id === auftrag.kundeId; });
   var kiFz    = db.fahrzeuge.find(function(x){ return x.id === auftrag.fahrzeugId; });
   var kiTel   = kiKunde ? (kiKunde.mobile || kiKunde.telefon || '') : '';
   var kiTelRaw = kiTel.replace(/\s/g,'').replace(/^\+/,'00');
   var kiWaNum = kiTel.replace(/\s/g,'').replace(/^\+41/,'41').replace(/^0041/,'41').replace(/^0([0-9])/,'41$1');
-  var kiName  = kiKunde ? (kiKunde.vorname + ' ' + kiKunde.nachname) : '';
+  var kiName  = kiKunde?.firma||[kiKunde?.vorname,kiKunde?.nachname].filter(Boolean).join(' ');
   var kiFzText = kiFz ? (kiFz.marke + ' ' + kiFz.modell + ' ' + kiFz.kennzeichen) : '';
   var kiMsg = 'Guten Tag ' + kiName + ', Ihr ' + kiFzText + ' ist fertig und kann abgeholt werden. Freundliche Grüsse, ' + (GARAGE.name || 'Garage');
   var kiWaUrl  = 'https://wa.me/' + kiWaNum + '?text=' + encodeURIComponent(kiMsg);
@@ -9593,11 +9610,11 @@ function mfsRender(auftragId) {
   if (ki) {
     var kiDate    = new Date(ki.datum);
     var kiDateStr = kiDate.toLocaleDateString('de-CH') + ' · ' + kiDate.toLocaleTimeString('de-CH', {hour:'2-digit',minute:'2-digit'}) + ' Uhr';
-    var kiLabel   = ki.kanal === 'whatsapp' ? 'WhatsApp' : ki.kanal === 'anruf' ? 'Anruf' : 'E-Mail';
+    var kiLabel   = ahInfoKanal(ki);
     h += '<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:rgba(39,174,96,0.08);border:1px solid rgba(39,174,96,0.3);border-radius:8px">';
     h += '<svg viewBox="0 0 24 24" fill="none" stroke="#27ae60" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;flex-shrink:0"><polyline points="20 6 9 17 4 12"/></svg>';
     h += '<div style="flex:1">';
-    h += '<div style="font-size:13px;font-weight:700;color:#27ae60">Informiert via ' + kiLabel + '</div>';
+    h += '<div style="font-size:15px;font-weight:700;color:var(--text)">' + kiLabel + '</div>';
     h += '<div style="font-size:11px;color:var(--text-muted)">' + esc(kiDateStr) + '</div>';
     h += '</div>';
     h += '<button onclick="mfsKundeInformiertReset()" style="background:none;border:1px solid var(--border);border-radius:4px;padding:3px 10px;font-size:11px;color:var(--text-muted);cursor:pointer;font-family:inherit">Zurücksetzen</button>';
@@ -9617,7 +9634,7 @@ function mfsRender(auftragId) {
 
     // WhatsApp Button
     if (kiWaNum && kiWaNum.length > 5) {
-      h += '<a href="' + kiWaUrl + '" target="_blank" onclick="mfsKundeInformieren(\'whatsapp\')" ' +
+      h += '<a href="' + esc(kiWaUrl) + '" target="_blank" rel="noopener" ' +
         'style="display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:8px;background:#25D366;color:#fff;text-decoration:none;font-size:13px;font-weight:700">' +
         '<svg viewBox="0 0 24 24" fill="currentColor" style="width:16px;height:16px;flex-shrink:0"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>' +
         'WhatsApp senden</a>';
@@ -9625,7 +9642,7 @@ function mfsRender(auftragId) {
 
     // Anruf Button
     if (kiTel) {
-      h += '<a href="' + kiTelUrl + '" onclick="mfsKundeInformieren(\'anruf\')" ' +
+      h += '<a href="' + esc(kiTelUrl) + '" ' +
         'style="display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:8px;background:var(--surface2);border:1px solid var(--border);color:var(--text);text-decoration:none;font-size:13px;font-weight:600">' +
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;flex-shrink:0"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 13 19.79 19.79 0 0 1 1.62 4.32 2 2 0 0 1 3.62 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>' +
         'Anrufen · ' + esc(kiTel) + '</a>';
@@ -9649,6 +9666,7 @@ function mfsRender(auftragId) {
   }
 
   h += '</div></div>';
+  }
 
   // ── 4. POSITIONEN (Arbeit + Material + Diverses) ──
   h += '<div class="mfs-section">';
@@ -10402,13 +10420,50 @@ function mfsUnterschriftLoeschen() {
 }
 
 
+// Planzeiten und tatsächliche Übergaben bleiben unabhängig.
+function ahKundenauftrag(a){
+  return !!a&&!a.geloescht&&a.auftragstyp!=='intern'&&a.typ!=='intern'&&!['offerte','storniert'].includes(a.status);
+}
+function ahAbholbereit(a){
+  return ahKundenauftrag(a)&&!a.abgeholtAm&&['freigegeben','erledigt','fakturiert'].includes(a.status)&&!mechHatLaufendeSession(a);
+}
+function ahKundeBenachrichtigt(a){
+  const ki=a?.kundeInformiert;
+  // Früher wurde teils bereits das Öffnen der Telefon- oder Nachrichten-App protokolliert.
+  return !!ki&&(ki.bestaetigt===true||ki.kanal==='bereits');
+}
+function ahInfoKanal(ki){
+  return ki.kanal==='whatsapp'?'Informiert per WhatsApp':ki.kanal==='email'?'Informiert per E-Mail':'Kunde informiert';
+}
+function ahServiceVermerk(a,key,value){
+  if(!ahKundenauftrag(a)||!db.auftraege.includes(a)||!['eingetroffenAm','abgeholtAm','kundeInformiert'].includes(key))return false;
+  if(ahSyncUsesCloud()&&(AH_SYNC.phase!=='ready'||AH_SYNC.conflict||AH_SYNC.storageError)){
+    showToast('Bitte zuerst den Werkstattbestand abgleichen.','warning');return false;
+  }
+  if(key!=='kundeInformiert'&&CURRENT_PROFILE?.rolle!=='admin')return false;
+  if(key==='eingetroffenAm'?a.abgeholtAm:value&&!ahAbholbereit(a))return false;
+  const previous=a[key],oldTime=a.updatedAt;
+  a[key]=value;a.updatedAt=new Date().toISOString();
+  if(saveDb()===false){
+    if(previous===undefined)delete a[key];else a[key]=previous;
+    a.updatedAt=oldTime;return false;
+  }
+  return true;
+}
+function ahServiceAktionen(a){
+  if(!ahKundenauftrag(a))return '';
+  const toggle=(key,title,on)=>'<button type="button" data-sheet="'+key+'" aria-pressed="'+!!on+'">'+title+'</button>';
+  let buttons='';
+  if(a.abgeholtAm)buttons=toggle('pickup','Fahrzeug abgeholt',true);
+  else if(ahAbholbereit(a)){
+    buttons=toggle('informed','Kunde informiert',ahKundeBenachrichtigt(a))+toggle('pickup','Abgeholt',false);
+  }else if(mechIstArbeitsauftrag(a))buttons=toggle('arrival','Fahrzeug eingetroffen',a.eingetroffenAm);
+  return buttons?'<div class="ahs-events">'+buttons+'</div>':'';
+}
 // ── Kunde informiert: Kanal speichern ──
 function mfsKundeInformieren(kanal) {
   var a = db.auftraege.find(function(x){ return x.id === _mfsAuftragId; });
-  if (!a) return;
-  a.kundeInformiert = { kanal: kanal, datum: new Date().toISOString() };
-  a.updatedAt = new Date().toISOString();
-  saveDb();
+  if(kanal!=='bereits'||!ahServiceVermerk(a,'kundeInformiert',{kanal,bestaetigt:true,datum:new Date().toISOString()}))return;
   mfsRender(_mfsAuftragId);
 }
 
@@ -10417,9 +10472,7 @@ function mfsKundeInformiertReset() {
   var a = db.auftraege.find(function(x){ return x.id === _mfsAuftragId; });
   if (!a) return;
   appConfirm('Status zurücksetzen','Status wirklich zurücksetzen?','Zurücksetzen',false).then(function(ok){if(!ok)return;
-  a.kundeInformiert = null;
-  a.updatedAt = new Date().toISOString();
-  saveDb();
+  if(!ahServiceVermerk(a,'kundeInformiert',null))return;
   mfsRender(_mfsAuftragId);
   });
 }
@@ -10486,17 +10539,18 @@ function renderAdminKundeInformieren(auftrag) {
   var content = document.getElementById('a-ki-content');
   if (!wrap || !content) return;
 
-  if (!auftrag || !['freigegeben','erledigt','fakturiert'].includes(auftrag.status)) {
+  if (!ahAbholbereit(auftrag)) {
+    content.replaceChildren();
     wrap.style.display = 'none';
     return;
   }
 
   var k  = db.kunden.find(function(x){ return x.id === auftrag.kundeId; });
   var fz = db.fahrzeuge.find(function(x){ return x.id === auftrag.fahrzeugId; });
-  var ki = auftrag.kundeInformiert;
+  var ki = ahKundeBenachrichtigt(auftrag)?auftrag.kundeInformiert:null;
   var tel    = k ? (k.mobile || k.telefon || '') : '';
   var waNum  = tel.replace(/\s/g,'').replace(/^\+41/,'41').replace(/^0041/,'41').replace(/^0([0-9])/,'41$1');
-  var name   = k ? (k.vorname + ' ' + k.nachname) : '';
+  var name   = k?.firma||[k?.vorname,k?.nachname].filter(Boolean).join(' ');
   var fzText = fz ? (fz.marke + ' ' + fz.modell + (fz.kennzeichen ? ' · ' + fz.kennzeichen : '')) : '';
   var msg    = 'Guten Tag ' + name + ', Ihr ' + fzText + ' ist fertig und kann abgeholt werden. Freundliche Grüsse, ' + (GARAGE.name || 'Garage');
   var waUrl  = 'https://wa.me/' + waNum + '?text=' + encodeURIComponent(msg);
@@ -10506,10 +10560,10 @@ function renderAdminKundeInformieren(auftrag) {
   if (ki) {
     var kiDate  = new Date(ki.datum);
     var kiStr   = kiDate.toLocaleDateString('de-CH') + ' · ' + kiDate.toLocaleTimeString('de-CH',{hour:'2-digit',minute:'2-digit'}) + ' Uhr';
-    var kiLabel = ki.kanal === 'whatsapp' ? 'WhatsApp' : ki.kanal === 'anruf' ? 'Anruf' : 'Bereits informiert';
+    var kiLabel = ahInfoKanal(ki);
     h += '<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:rgba(39,174,96,0.08);border:1px solid rgba(39,174,96,0.3);border-radius:8px">';
     h += '<svg viewBox="0 0 24 24" fill="none" stroke="#27ae60" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;flex-shrink:0"><polyline points="20 6 9 17 4 12"/></svg>';
-    h += '<div style="flex:1"><div style="font-size:12px;font-weight:700;color:#27ae60">Informiert via ' + kiLabel + '</div>';
+    h += '<div style="flex:1"><div style="font-size:15px;font-weight:700;color:var(--text)">' + kiLabel + '</div>';
     h += '<div style="font-size:11px;color:var(--text-muted)">' + esc(kiStr) + '</div></div>';
     h += '<button onclick="adminKiReset(' + auftrag.id + ')" style="background:none;border:1px solid var(--border);border-radius:4px;padding:3px 8px;font-size:11px;color:var(--text-muted);cursor:pointer;font-family:inherit">Zurücksetzen</button>';
     h += '</div>';
@@ -10523,13 +10577,13 @@ function renderAdminKundeInformieren(auftrag) {
     }
     h += '<div style="display:flex;flex-direction:column;gap:8px">';
     if (waNum && waNum.length > 5) {
-      h += '<a href="' + waUrl + '" target="_blank" onclick="adminKiLog(' + auftrag.id + ',\'whatsapp\')" '
+      h += '<a href="' + esc(waUrl) + '" target="_blank" rel="noopener" '
         + 'style="display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:8px;background:#25D366;color:#fff;text-decoration:none;font-size:13px;font-weight:700">'
         + '<svg viewBox="0 0 24 24" fill="currentColor" style="width:16px;height:16px;flex-shrink:0"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>'
         + 'WhatsApp senden</a>';
     }
     if (tel) {
-      h += '<a href="' + telUrl + '" onclick="adminKiLog(' + auftrag.id + ',\'anruf\')" '
+      h += '<a href="' + esc(telUrl) + '" '
         + 'style="display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:8px;background:var(--surface2);border:1px solid var(--border);color:var(--text);text-decoration:none;font-size:13px;font-weight:600">'
         + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;flex-shrink:0"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 13 19.79 19.79 0 0 1 1.62 4.32 2 2 0 0 1 3.62 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>'
         + 'Anrufen · ' + esc(tel) + '</a>';
@@ -10552,18 +10606,14 @@ function renderAdminKundeInformieren(auftrag) {
 
 function adminKiLog(id, kanal) {
   var a = db.auftraege.find(function(x){ return x.id === id; });
-  if (!a) return;
-  a.kundeInformiert = { kanal: kanal, datum: new Date().toISOString() };
-  saveDb();
+  if(kanal!=='bereits'||!ahServiceVermerk(a,'kundeInformiert',{kanal,bestaetigt:true,datum:new Date().toISOString()}))return;
   renderAdminKundeInformieren(a);
   if (typeof renderDashboard === 'function') renderDashboard();
 }
 
 function adminKiReset(id) {
   var a = db.auftraege.find(function(x){ return x.id === id; });
-  if (!a) return;
-  a.kundeInformiert = null;
-  saveDb();
+  if(!ahServiceVermerk(a,'kundeInformiert',null))return;
   renderAdminKundeInformieren(a);
 }
 
@@ -14251,7 +14301,7 @@ function openAuftragFuerKunde(kundeId, fahrzeugId) {
 // kosten = Summe der Zwischensummen
 // ============================================================
 
-const A_STATUS={offerte:['badge-purple','Offerte'],offen:['badge-yellow','Offen'],geplant:['badge-blue','Geplant'],in_arbeit:['badge-blue','In Arbeit'],fertig:['badge-orange','Fertig ✓'],freigegeben:['badge-green','Freigegeben'],erledigt:['badge-green','Erledigt'],fakturiert:['badge-gray','Fakturiert']};
+const A_STATUS={offerte:['badge-purple','Offerte'],offen:['badge-yellow','Offen'],geplant:['badge-blue','Geplant'],in_arbeit:['badge-blue','In Arbeit'],fertig:['badge-orange','Zur Abnahme'],freigegeben:['badge-green','Freigegeben'],erledigt:['badge-green','Erledigt'],fakturiert:['badge-gray','Fakturiert']};
 
 let _apos=[], _aposCounter=0;
 function aposId(){ return ++_aposCounter; }
@@ -15470,7 +15520,17 @@ function saveAuftrag(){
   } catch(e) {
     // iOS SecurityError — Unterschrift überspringen, Auftrag trotzdem speichern
   }
-  if(_editId.auftrag!=null){ const a=db.auftraege.find(x=>x.id===_editId.auftrag); if(a)Object.assign(a,fields,{updatedAt:now}); }
+  if(_editId.auftrag!=null){
+    const a=db.auftraege.find(x=>x.id===_editId.auftrag);
+    if(a){
+      if((a.kundeId??null)!==fields.kundeId||(a.fahrzeugId??null)!==fields.fahrzeugId){
+        fields.eingetroffenAm=null;fields.abgeholtAm=null;fields.kundeInformiert=null;
+      }else if(['offen','geplant','in_arbeit','fertig','offerte'].includes(fields.status)&&fields.status!==a.status){
+        fields.abgeholtAm=null;fields.kundeInformiert=null;
+      }
+      Object.assign(a,fields,{updatedAt:now});
+    }
+  }
   else {
     // Checkliste aus Vorlage übernehmen falls gewählt
     const vlBtn = el('btn-vorlage-laden');
@@ -15937,7 +15997,7 @@ const ahMessage=(()=>{
     const car=[f?.marke,f?.modell].filter(Boolean).join(' ')||'Fahrzeug';
     const key='a:'+k.id;
     return {a,r,k,name,car,key,ref:bill?rechnungNr(r):auftragNr(a),dest:ahSales.contact(k),
-      sig:JSON.stringify([k.id,name,car,k.mobile,k.email,r?._rev,a?.datum,a?.ankunft,a?.status,a?.fahrzeugId])};
+      sig:JSON.stringify([k.id,name,car,k.mobile,k.email,r?._rev,a?.datum,a?.ankunft,a?.status,a?.fahrzeugId,ahAbholbereit(a)])};
   }
   function address(src,store,ch){
     const v=src.dest[ch];
@@ -15959,7 +16019,7 @@ const ahMessage=(()=>{
     if(!alive())return;
     const profile=store[src.key]?.data||{},log=profile.log||[],du=profile.tone==='du'&&src.k.vorname&&!src.k.firma;
     const options=bill?['invoice']:share?[booking?'booking':'approval']:[
-      ...(src.a.datum?['appointment']:[]),...(['fertig','freigegeben','erledigt','fakturiert'].includes(src.a.status)?['ready']:[]),'question'];
+      ...(src.a.datum?['appointment']:[]),...(ahAbholbereit(src.a)?['ready']:[]),'question'];
     const channels=[prefer,prefer==='wa'?'mail':'wa'].filter(ch=>address(src,store,ch));
     const intro=du?'Hallo '+src.k.vorname:src.k.firma?'Guten Tag':'Grüezi '+src.name;
     const garage=FIRMA.name||GARAGE.name||CURRENT_GARAGE?.name||'';
@@ -15976,7 +16036,7 @@ const ahMessage=(()=>{
       <div class="ahx-list"><button class="btn btn-primary" id="ahx-go" type="button">Entwurf öffnen</button>
       <button class="btn btn-secondary" type="button" hidden id="ahx-done">Als gesendet bestätigen</button></div>`;
     const mode=el('ahx-mode'),ch=el('ahx-ch'),body=el('ahx-text'),subject=el('ahx-subject'),check=el('ahx-ok'),go=el('ahx-go'),done=el('ahx-done');
-    if(!bill&&!share)mode.value=src.a.datum&&src.a.status==='geplant'?'appointment':['fertig','freigegeben','erledigt'].includes(src.a.status)?'ready':'question';
+    if(!bill&&!share)mode.value=src.a.datum&&['offen','geplant'].includes(src.a.status)?'appointment':ahAbholbereit(src.a)?'ready':'question';
     let handed=null;
     function reset(){
       status.textContent=channels.length?'':'Keine gültige Kontaktadresse oder beide Kanäle gesperrt. Bitte Kundenprofil prüfen.';
@@ -16064,7 +16124,8 @@ const ahMessage=(()=>{
           if(r?.id!==requestId||(booking?!r.valid:r.state!=='open'))throw Error('stale');
         }
         if(!alive()||AH_SYNC.error||AH_SYNC.conflict||AH_SYNC.outbox.length||!check.checked||ch.value!==channel||body.value.trim()!==text||subject.value.trim()!==title||
-          source(id,bill)?.sig!==src.sig||address(src,fresh,channel)!==dest||fresh[src.key]?.rev!==store[src.key]?.rev)throw Error('stale');
+          source(id,bill)?.sig!==src.sig||(topic===modes.ready&&!ahAbholbereit(source(id,bill)?.a))||
+          address(src,fresh,channel)!==dest||fresh[src.key]?.rev!==store[src.key]?.rev)throw Error('stale');
         if(channel==='wa')popup.location.replace('https://wa.me/'+dest+'?text='+encodeURIComponent(text));
         else window.location.href='mailto:'+dest+'?subject='+encodeURIComponent(title)+'&body='+encodeURIComponent(text);
         handed={ch:channel,topic,job:id};done.hidden=false;
@@ -16081,6 +16142,13 @@ const ahMessage=(()=>{
           if(source(id,bill)?.sig!==src.sig||!await rechnungVersand(bill,entry.ch==='wa'?'whatsapp':'email'))throw Error();
         }else{
           await ahSyncRpc('ah_sales_save',{p_key:src.key,p_rev:store[src.key]?.rev||0,p_data:{...profile,log:[entry,...log].slice(0,30)}});
+          if(entry.topic===modes.ready&&alive()){
+            const current=source(id,null);
+            const proof={kanal:entry.ch==='wa'?'whatsapp':'email',datum:entry.at,bestaetigt:true};
+            if(current?.sig!==src.sig||!ahServiceVermerk(current.a,'kundeInformiert',proof)){
+              close();showToast('Versand vermerkt. Bitte die Abholung im Auftrag prüfen.','warning');return;
+            }
+          }
         }
         if(alive()){close();showToast('Versand vermerkt.','success');}
       }catch{if(alive())status.textContent='Eintrag nicht bestätigt. Verlauf prüfen und bei Bedarf neu öffnen.';}
@@ -16587,7 +16655,7 @@ const ahSheet=(()=>{
       ${p.missing?'<b class="ahs-alert">Prüfen</b>':'<b>'+chf(p.cents/100)+'</b>'}</div>`).join('');
     const list=[...(a.checkliste||[]).map(c=>(c.erledigt?'✓ ':'□ ')+c.text),...(a.maengel||[]).map(m=>'Mangel · '+m.text)].join('\n');
     const photos=(a.mechFotos||[]).filter(v=>typeof v==='string'&&/^data:image\/(jpeg|png|webp);base64,/i.test(v));
-    const state=A_STATUS[a.status]||['badge-gray',a.status];
+    const state=calStatusBadge(a);
     const prev=d.querySelector('.ahs-body')?.scrollTop||0, focus=document.activeElement?.dataset?.sheet;
     const btn=(key,label,primary=false)=>`<button type="button" data-sheet="${key}" class="btn ${primary?'btn-primary':'btn-secondary'}">${esc(label)}</button>`;
     const active=mechHatLaufendeSession(a),elapsed=mechCalcGesamtzeit(a),warning=werkstattZeitHinweis(a);
@@ -16612,6 +16680,7 @@ const ahSheet=(()=>{
             ${a.geplantH?'<small>'+esc(a.geplantH)+' h geplant</small>':''}
             ${mechIstPausiert(a)?'<small class="ahs-alert">'+esc(mechPauseText(a))+'</small>':''}
           </div>
+          ${ahServiceAktionen(a)}
         </section>
         ${note('Notizen',a.notizen)}
         ${hasDetails?tools:''}
@@ -16640,6 +16709,13 @@ const ahSheet=(()=>{
       if(action==='cost'){ahCost.open(a.id);return;}
       if(action==='approval'){ahApproval.open(a.id);return;}
       if(action==='approve'){ahApproveJob(a);render();return;}
+      if(['arrival','pickup','informed'].includes(action)){
+        const now=new Date().toISOString();
+        if(action==='arrival')ahServiceVermerk(a,'eingetroffenAm',a.eingetroffenAm?null:now);
+        if(action==='pickup')ahServiceVermerk(a,'abgeholtAm',a.abgeholtAm?null:now);
+        if(action==='informed')ahServiceVermerk(a,'kundeInformiert',ahKundeBenachrichtigt(a)?null:{kanal:'bereits',datum:now,bestaetigt:true});
+        render();return;
+      }
       close();
       if(action==='edit')openModal('auftrag',a.id);
       if(action==='work')mechOpenDrawer(a.id);
@@ -16665,15 +16741,14 @@ function renderAuftraege(){
   let list = [...db.auftraege].reverse().filter(a => zeigGel ? a.geloescht : !a.geloescht);
 
   if(q.length){
-    const statusLabels = {offerte:'offerte',offen:'offen',geplant:'geplant',in_arbeit:'in arbeit',fertig:'zur abnahme',freigegeben:'freigegeben',erledigt:'erledigt',fakturiert:'fakturiert'};
     list = list.filter(a=>{
       const k = db.kunden.find(x=>x.id===a.kundeId);
       const f = db.fahrzeuge.find(x=>x.id===a.fahrzeugId);
-      const statusLabel = statusLabels[a.status] || a.status || '';
+      const stand = calAuftragsStand(a);
       const internLabel = a.auftragstyp==='intern' ? 'intern' : '';
       const fields=[auftragNr(a),a.beschreibung,k?.nachname,k?.vorname,k?.firma,f?.kennzeichen,kz(f?.kennzeichen),
         f?.marke,f?.modell,f?.typ,a.mechanikerName,a.internMech,a.datum,formatDateDE(a.datum),
-        statusLabel,A_STATUS[a.status]?.[1],internLabel].filter(Boolean).join(' ').toLowerCase();
+        stand.label,stand.key,internLabel].filter(Boolean).join(' ').toLowerCase();
       return q.every(term=>fields.includes(term));
     });
   }
@@ -16689,7 +16764,7 @@ function renderAuftraege(){
   tbody.innerHTML = list.map(a=>{
     const k    = db.kunden.find(x=>x.id===a.kundeId);
     const f    = db.fahrzeuge.find(x=>x.id===a.fahrzeugId);
-    const [cls,lbl] = A_STATUS[a.status]||['badge-gray',a.status];
+    const [cls,lbl] = calStatusBadge(a);
     const job = ahJobLines(a);
     const posn = job.rows.length;
     const kostenHint=posn?`<small>${posn} Pos. · CHF ${chf(job.cents/100)} exkl. MwSt${job.missing?' · prüfen':''}</small>`:'';
@@ -19455,7 +19530,7 @@ const ahToday=(()=>{
   const keyDate=a=>a.abholDatum||a.datum;
   const clock=a=>formatTime(a.abholung)||formatTime(a.ankunft)||'99.99';
   const valid=a=>!a.geloescht&&!['offerte','storniert'].includes(a.status)&&a.auftragstyp!=='intern'&&a.typ!=='intern';
-  const complete=a=>['erledigt','freigegeben','fakturiert'].includes(a.status)&&!mechHatLaufendeSession(a);
+  const complete=ahAbholbereit;
   const vehicles=()=>new Map(db.fahrzeuge.filter(f=>!f.geloescht).map(f=>[f.id,f]));
   const vehicle=a=>db.fahrzeuge.find(f=>f.id===a.fahrzeugId&&!f.geloescht);
   const title=f=>[f?.marke,f?.modell].filter(Boolean).join(' ')||f?.kennzeichen||'Fahrzeug fehlt';
@@ -19562,11 +19637,11 @@ const ahToday=(()=>{
     return pick||arrival||'';
   }
   function job(a,day,f){
-    const time=slot(a,day),label=time?(keyDate(a)===day&&formatTime(a.abholung)?'Abholung':'Ankunft'):'offen';
+    const time=a.abgeholtAm?'':slot(a,day),label=a.abgeholtAm?'Abgeholt':time?(keyDate(a)===day&&formatTime(a.abholung)?'Abholung':'Ankunft'):'offen';
     const what=a.beschreibung||name(db.kunden.find(k=>k.id===a.kundeId));
     const info=[f?.kennzeichen?plate(f):'',what].filter(Boolean).join(' · ');
     return `<button type="button" class="ahd-row" data-at-job="${Number(a.id)}">
-      <span class="ahd-time"><b>${time?time.replace('.',':'):'Uhrzeit'}</b><small>${label}</small></span>
+      <span class="ahd-time"><b>${a.abgeholtAm?'✓':time?time.replace('.',':'):'Uhrzeit'}</b><small>${label}</small></span>
       <span class="ahd-car"><strong>${esc(title(f))}</strong><small>${esc(info)}</small></span>${icon('next',18)}</button>`;
   }
   function paint(id,html){
@@ -21777,7 +21852,7 @@ const ahDesk=(()=>{
     const pending=a=>mechIstArbeitsauftrag(a)||mechHatLaufendeSession(a);
     const plannedTime=t=>mins(t)??1441;
     let queue=personal?mechSortAuftraege(db.auftraege.filter(a=>a.datum===date&&pending(a)&&mechGleicherMechaniker(mechZeitEigentuemer(a),me))):
-      db.auftraege.filter(a=>customerJob(a)&&(a.abholDatum||a.datum)===date&&a.datum<=date&&(mins(a.abholung)!==null||a.abholDatum||a.wartekunde))
+      db.auftraege.filter(a=>customerJob(a)&&!a.abgeholtAm&&(a.abholDatum||a.datum)===date&&a.datum<=date&&(mins(a.abholung)!==null||a.abholDatum||a.wartekunde))
       .sort((a,b)=>plannedTime(a.abholung)-plannedTime(b.abholung)||a.id-b.id);
     const openOnly=follow?prior.openOnly:admin&&prompt;
     if(openOnly)queue=queue.filter(a=>pending(a)||a.status==='fertig');
@@ -21799,7 +21874,7 @@ const ahDesk=(()=>{
       },false);
     }else{
       const line=follow?'Danach wird der '+car+when+' abgeholt.':'Der '+car+' wird'+when+' abgeholt.';
-      const todo=mechHatLaufendeSession(a)?'Die Arbeit läuft noch.':a.status==='fertig'?'Deine Abnahme fehlt noch.':completed(a)?'Er ist abholbereit.':'Der Auftrag ist noch offen.';
+      const todo=mechHatLaufendeSession(a)?'Die Arbeit läuft noch.':a.status==='fertig'?'Deine Abnahme fehlt noch.':ahAbholbereit(a)?'Er ist abholbereit.':'Der Auftrag ist noch offen.';
       jobAction(say(line+' '+todo),a,a.status==='fertig'?'Abnahme prüfen':'Auftrag öffnen');
     }
     return true;
@@ -24804,6 +24879,7 @@ function mechDuplicate(id) {
   const kopie = {
     ...src,
     id: nextId('a'),
+    eingetroffenAm:null,abgeholtAm:null,kundeInformiert:null,freigegebenAt:null,kundenBuchungAm:null,
     createdAt: now,
     updatedAt: now,
     status: 'offen',
@@ -29064,7 +29140,36 @@ function timeToMin(t) {
   return parseInt(m[1]) * 60 + parseInt(m[2]);
 }
 
-function openTagAnsicht(dateStr) {
+// Nur Anzeige. Ein Termin im Kalender belegt keine Kundenzusage.
+function calAuftragsStand(a) {
+  const intern=a.auftragstyp==='intern'||a.typ==='intern';
+  const assigned=!!String(a.mechanikerName||a.internMech||'').trim()&&Number(a.geplantH)>0;
+  let key=a.status;
+  if(['geplant','offen'].includes(key)){
+    if(mechHatLaufendeSession(a)||mechIstPausiert(a))key='in_arbeit';
+    else key=!a.datum?'offen':assigned?'geplant':'termin';
+  }
+  const steps=[
+    ...(!intern?[['offerte','Offerte']]:[]),
+    ['offen','Offen'],['termin','Termin'],['geplant','Eingeplant'],['in_arbeit','In Arbeit'],
+    ...(!intern||key==='fertig'?[['fertig','Zur Abnahme']]:[]),
+    // Erledigt ist bei internen und älteren Aufträgen ein eigenständiger Abschluss.
+    (intern&&key!=='freigegeben'||key==='erledigt')?['erledigt','Erledigt']:['freigegeben','Freigegeben'],
+    ...(!intern?[['fakturiert','Fakturiert']]:[])
+  ];
+  if(!steps.some(([id])=>id===key))steps.push([key,A_STATUS[key]?.[1]||key||'Unbekannt']);
+  return {key,steps,label:steps.find(([id])=>id===key)[1]};
+}
+function calStatusBadge(a){
+  const {key,label}=calAuftragsStand(a);
+  return [key==='termin'?'badge-blue':A_STATUS[key]?.[0]||'badge-gray',label];
+}
+function calStatusSpalte(a) {
+  const {key,steps}=calAuftragsStand(a);
+  return '<ul class="cd-stages" aria-label="Auftragsstatus">'+steps.map(([id,label])=>
+    '<li'+(id===key?' aria-current="step"':'')+'>'+esc(label)+'</li>').join('')+'</ul>';
+}
+function openTagAnsicht(dateStr,restore=null) {
   const jobs=calJobsAmTag(dateStr);
   const admin=calAnlegenErlaubt();
   const datumDE=formatDateDE(dateStr);
@@ -29098,14 +29203,16 @@ function openTagAnsicht(dateStr) {
     const client=a.auftragstyp==='intern'?'Intern':k?.firma||[k?.vorname,k?.nachname].filter(Boolean).join(' ');
     const phone=String(k?.mobile||k?.telefon||'').replace(/[^+0-9]/g,'');
     const vehicle=[f?.marke,f?.modell,kz(f?.kennzeichen)].filter(Boolean).join(' · ')||a.internObjekt;
-    const [badge,status]=A_STATUS[a.status]||['badge-gray',a.status];
+    const pause=mechIstPausiert(a)?a.zeitPause.grund||'Pausiert':'';
+    const event=ahKundenauftrag(a)?(a.abgeholtAm?'Fahrzeug abgeholt':ahAbholbereit(a)&&ahKundeBenachrichtigt(a)?'Kunde informiert':
+      a.eingetroffenAm&&mechIstArbeitsauftrag(a)?'Fahrzeug eingetroffen':''):'';
     const pickup=a.datum!==dateStr;
     const later=a.abholDatum&&a.abholDatum!==dateStr;
     const arrival=pickup?'Abholung'+(a.abholung?' '+a.abholung:''):a.ankunft||'Ohne Uhrzeit';
     const until=pickup?(a.datum?'Eingang '+formatDateDE(a.datum):''):[later?formatDateDE(a.abholDatum):'',a.abholung].filter(Boolean).join(' ');
     const tasks=(a.positionen||[]).map(p=>p.beschreibung?.trim()).filter(Boolean);
     const description=a.beschreibung||tasks.shift()||auftragNr(a);
-    const notes=[a.wartekunde?'Wartekunde':'',a.mechanikerName||a.internMech,+a.geplantH>0?a.geplantH+' h geplant':''];
+    const notes=[a.wartekunde?'Wartekunde':'',a.mechanikerName||a.internMech,+a.geplantH>0?a.geplantH+'\u00a0h geplant':''];
     if(a.ersatzwagen){
       const issue=cars.ausgaben.find(x=>x.auftragId===a.id&&!x.zurueck)||cars.ausgaben.find(x=>a.kundeId&&x.kundeId===a.kundeId&&!x.zurueck&&x.von<=dateStr&&(!x.bis||x.bis>=dateStr));
       const car=issue&&cars.fahrzeuge.find(c=>c.id===issue.fahrzeugId);
@@ -29117,15 +29224,17 @@ function openTagAnsicht(dateStr) {
       <div class="cd-clock">
         <strong>${esc(arrival)}</strong>
         ${until?`<span>${pickup?'':'Abholung '}${esc(until)}</span>`:''}
-        <span class="badge ${badge}">${esc(status)}</span>
       </div>
       <div class="cd-entry">
         <button class="cd-title" data-cd="open">${esc(description)}</button>
         ${client&&k?`<button class="cd-link" data-kid="${Number(k.id)}">${esc(client)}</button>`:esc(client)}
         ${vehicle&&f?`<button class="cd-link" data-fzid="${Number(f.id)}">${esc(vehicle)}</button>`:esc(vehicle)}
         ${notes.some(Boolean)?`<div class="cd-notes">${esc(notes.filter(Boolean).join(' · '))}</div>`:''}
+        ${pause?'<div class="cd-hold">'+esc(pause)+'</div>':''}
+        ${event?'<div class="cd-event">✓ '+esc(event)+'</div>':''}
         ${detail.length?`<details><summary>${detail.length} weitere Position${detail.length>1?'en':''}</summary>${detail.map(t=>'<div>'+esc(t)+'</div>').join('')}</details>`:''}
       </div>
+      ${calStatusSpalte(a)}
       <div class="cd-actions">
         ${phone&&a.auftragstyp!=='intern'?`<a href="tel:${phone}" class="btn btn-secondary" aria-label="${esc(client)} anrufen">${icn('telefon')} Anrufen</a>`:''}
         ${admin?'<button class="btn btn-secondary" data-cd="edit">Bearbeiten</button>':'<button class="btn btn-secondary" data-cd="open">Werkstatt</button>'}
@@ -29139,6 +29248,7 @@ function openTagAnsicht(dateStr) {
     overlay.className='modal-overlay';
     document.body.appendChild(overlay);
   }
+  overlay.dataset.day=dateStr;
   overlay.innerHTML=`<div class="modal modal-wide cd-panel" role="dialog" aria-modal="true" aria-labelledby="cd-date" tabindex="-1">
     <header class="cd-header">
       <button id="btn-tag-prev" aria-label="Vorheriger Tag">←</button>
@@ -29167,7 +29277,7 @@ function openTagAnsicht(dateStr) {
   function renderList() {
     const sort=el('cd-sort')?.value||'time',reverse=sort.startsWith('-');
     const by={time:a=>timeToMin(when(a)),name:a=>customer(a)?.nachname||customer(a)?.firma||'',
-      worker:a=>a.mechanikerName||'',state:a=>A_STATUS[a.status]?.[1]||a.status}[sort.replace('-','')];
+      worker:a=>a.mechanikerName||'',state:a=>calAuftragsStand(a).label}[sort.replace('-','')];
     const sorted=[...jobs].sort((a,b)=>{
       const x=by(a),y=by(b);
       if(x==null||y==null) return Number(x==null)-Number(y==null);
@@ -29175,11 +29285,19 @@ function openTagAnsicht(dateStr) {
     });
     el('tag-table-wrap').innerHTML=sorted.map(row).join('')||'<p class="cd-empty">Keine Termine an diesem Tag.</p>';
   }
+  if(restore?.sort&&el('cd-sort'))el('cd-sort').value=restore.sort;
   renderList();
   el('cd-sort')?.addEventListener('change',renderList);
   overlay.classList.add('open');
   const panel=overlay.querySelector('.cd-panel');
-  panel.focus({preventScroll:true});
+  if(restore){
+    for(const item of panel.querySelectorAll('details')){
+      item.open=restore.expanded.has(item.closest('.cd-card')?.dataset.id||'team');
+    }
+    const focused=restore.id?[...panel.querySelectorAll('.cd-card')].find(c=>c.dataset.id===restore.id):panel;
+    if(restore.inside)(focused?.querySelectorAll('button,a,select,summary')[restore.index]||panel).focus({preventScroll:true});
+    panel.querySelector('.cd-body').scrollTop=restore.scroll;
+  }else panel.focus({preventScroll:true});
   const close=()=>overlay.classList.remove('open');
   const move=step=>openTagAnsicht(addTageIso(dateStr,step));
   // Beim Blättern die Handler ersetzen, damit eine Geste genau einen Tag wechselt.
@@ -29216,6 +29334,17 @@ function openTagAnsicht(dateStr) {
   },{passive:true});
 }
 
+// Bei einer Änderung von einem anderen Gerät die gerade offene Tagesliste nachführen.
+function calRefreshOpenDay(){
+  const d=el('modal-tag-ansicht');
+  if(!d?.classList.contains('open')||!d.dataset.day)return;
+  const focus=document.activeElement,card=focus?.closest('.cd-card');
+  openTagAnsicht(d.dataset.day,{
+    sort:el('cd-sort')?.value,scroll:d.querySelector('.cd-body')?.scrollTop||0,
+    expanded:new Set([...d.querySelectorAll('details[open]')].map(n=>n.closest('.cd-card')?.dataset.id||'team')),
+    inside:d.contains(focus),id:card?.dataset.id,index:[...(card||d).querySelectorAll('button,a,select,summary')].indexOf(focus)
+  });
+}
 function openAnwesenheitTag(dateStr) {
   const datumDE = formatDateDE(dateStr);
   const d = new Date(dateStr + 'T12:00:00');
@@ -33213,6 +33342,7 @@ function ahSyncApply(snapshot) {
   if (active && active.id==='page-dashboard'){ ahRenderMoney(); renderDashHeute(); renderDashboardHeute(); renderKalender(); }
   if (active && active.id==='page-mitarbeiter' && personalGeaendert) renderMitarbeiter();
   if (active && active.id==='page-mechaniker') renderMechanik();
+  calRefreshOpenDay();
   ahSheet.render();
   if(el('modal-rechnung')?.classList.contains('open'))ahCheckDraft();
   if (active && active.id==='page-auftraege') renderAuftraege();
@@ -33451,6 +33581,7 @@ async function ahSyncConnect() {
   } catch(error) {if(epoch===AH_SYNC.epoch){AH_SYNC.phase='error';AH_SYNC.error=ahSyncMessage(error);ahSyncShowSetup(AH_SYNC.error);}}
 }
 function ahSyncDisconnect(clearData=false) {
+  el('modal-tag-ansicht')?.classList.remove('open');
   appConfirm.dismiss?.();
   stClose();el('st-content')?.replaceChildren();el('st-btn-row')?.replaceChildren();
   ahSheet.close();ahApproval.reset();ahCost.reset();ahArchive.reset();
