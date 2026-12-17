@@ -55,7 +55,10 @@ try:
         phone.wait_for_function("ahShared.rev('cars')===1")
         for pg in [phone,admin]:
             pg.evaluate("""()=>{stOpen(isoDate(2)); Object.assign(_st,{step:1,kundeId:1,fahrzeugId:1,ankunft:'09:00',beschreibung:'Ölservice',ersatzwagen:true,abholDatum:isoDate(3)});stRender();}""")
-            pg.locator('#st-ew-fz').select_option('1')
+            assert pg.locator('select#st-ew-fz').count()==0
+            pg.locator('[data-st-ew-fz="1"]').click()
+            assert pg.locator('[data-st-ew-fz="1"]').get_attribute('aria-pressed')=='true'
+            assert pg.locator('#st-ew-fz').input_value()=='1'
         admin.evaluate('stSave()')
         phone.wait_for_function("ahShared.rev('cars')===2")
         assert phone.evaluate("ewVergeben(1,isoDate(3),isoDate(4))")

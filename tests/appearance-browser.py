@@ -147,6 +147,19 @@ try:
         admin.locator('#at-q').fill('BL123450')
         admin.locator('#at-results .at-hit button:last-child').first.click()
         assert admin.locator('#st-fz').input_value()=='1'
+        assert admin.locator('select#st-fz').count()==0
+        assert admin.locator('[data-st-fz="1"]').get_attribute('aria-pressed')=='true'
+        admin.locator('#st-work').fill('Service und Radwechsel')
+        admin.locator('#st-duration').select_option('1.50')
+        admin.locator('[data-st-fz="2"]').click()
+        assert admin.locator('#st-fz').input_value()=='2'
+        assert admin.locator('[data-st-fz][aria-pressed="true"]').count()==1
+        assert admin.locator('[data-st-fz="2"]').get_attribute('aria-pressed')=='true'
+        admin.locator('[data-st-fz=""]').click()
+        assert admin.locator('#st-fz').input_value()==''
+        assert admin.evaluate('_st.fahrzeugId===null')
+        assert admin.locator('#st-work').input_value()=='Service und Radwechsel'
+        assert admin.locator('#st-duration').input_value()=='1.50'
         assert admin.locator('#st-work').is_visible()
         admin.evaluate('stClose()')
         for query,kind,page in [('123450','Fahrzeug','fahrzeug'),('Meier','Kunde','kunden')]:

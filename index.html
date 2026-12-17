@@ -6478,6 +6478,39 @@ button {touch-action:manipulation}
 #st-rl-box .str-body td::before{display:none}
 @media(max-width:365px){#st-rl-box .str-set summary{gap:7px;padding:8px}#st-rl-box .str-season{width:29px;height:29px}}
 
+/* Die Fahrzeugwahl bleibt im scrollbaren Terminformular. */
+#st-content .st-vpick{container:st-cars/inline-size;min-width:0}
+#st-content .st-vpick:focus{outline:none}
+#st-content .st-vhead{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:40px;flex-wrap:wrap}
+#st-content .st-vhead .st-label{margin:0}
+#st-content .st-vhead .st-link{padding:0 3px;min-height:40px;font-size:15px}
+#st-content .st-vgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,198px),1fr));gap:8px}
+#st-content .st-vmany .st-vgrid{max-height:min(240px,34dvh);overflow:auto;scroll-padding:3px}
+#st-content .st-vpick [hidden]{display:none}
+#st-content button.st-vcard{
+  display:grid;grid-template-columns:minmax(0,1fr) 22px;gap:3px 8px;align-items:center;
+  min-width:0;min-height:56px;padding:10px 12px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+  border:1px solid var(--border-light);border-radius:12px;background:var(--surface2);
+  font:500 15px/1.3 var(--at-font);color:var(--text-muted);text-align:left;overflow-wrap:anywhere;
+}
+#st-content .st-vcard b{font-size:17px;letter-spacing:.015em;color:var(--text);font-variant-numeric:tabular-nums}
+#st-content .st-vmark{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--border-light);background:var(--surface);grid-column:2;grid-row:1/3}
+#st-content .st-vcard[aria-pressed=false] svg{display:none}
+#st-content .st-vcard[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--accent-dim)}
+#st-content .st-vcard[aria-pressed=true] .st-vmark{background:var(--accent);color:#192534;border-color:var(--accent)}
+#st-content .st-vcard:focus-visible{outline:3px solid var(--blue);outline-offset:-3px}
+#st-content .st-vpick .st-vsearch{padding:8px 10px;min-height:44px;margin-bottom:8px;font-size:16px}
+#st-content .st-vempty{padding:8px;color:var(--text-muted);font-size:16px}
+@media(hover:hover){#st-content .st-vcard:hover{border-color:var(--accent)}}
+@container st-cars (min-width:395px){
+  #st-content .st-vcard:only-child{grid-template-columns:minmax(0,auto) minmax(0,1fr) 22px;column-gap:12px}
+  #st-content .st-vcard:only-child .st-vmark{grid-column:3;grid-row:1}
+}
+@container st-cars (max-width:395px){
+  #st-content button.st-vcard{padding:8px 10px;grid-template-columns:minmax(0,1fr) 22px}
+  #st-content .st-vgrid{grid-template-columns:1fr;gap:6px}
+}
+
 #st-content .st-rental {margin-top:12px}
 #st-content .st-optional {font-size:15px;font-weight:400;color:var(--text-muted)}
 @media(max-width:360px){
@@ -18195,12 +18228,87 @@ function stClose() {
   if (ov) ov.classList.remove('open');
 }
 
+function stCustomerCars(customerId){
+  return db.fahrzeuge.filter(f=>f.kundeId===customerId&&!f.geloescht&&f.status!=='inaktiv');
+}
+
+// Kundenschild und Ersatzwagen werden unmittelbar im Formular ausgewählt.
+function stCarPicker(cars,period=''){
+  const rental=!!period;
+  const id=rental?'st-ew-fz':'st-fz';
+  const selected=rental?_st.ersatzwagenFzId:_st.fahrzeugId;
+  const title=rental?'Ersatzwagen':'Fahrzeug';
+  const many=cars.length>4;
+  const cards=cars.map(f=>{
+    const plate=ahToday.plate(f);
+    const model=[f.marke,f.modell].filter(Boolean).join(' ');
+    const name=rental?f.bezeichnung||model:model;
+    const detail=rental?f.getriebe:String(f.erstzulassung||'').slice(0,4);
+    const info=[plate?name:'',detail].filter(Boolean).join(' · ');
+    return `<button type="button" class="st-vcard" data-${id}="${Number(f.id)}" aria-pressed="${f.id===selected}">
+      <b>${esc(plate||name||title+' '+f.id)}</b><span>${esc(info)}</span>
+      <span class="st-vmark" aria-hidden="true">${icn('check','',16)}</span>
+    </button>`;
+  }).join('');
+  return `<div class="st-vpick${many?' st-vmany':''}" role="group" aria-label="${title}" tabindex="-1">
+    <input id="${id}" type="hidden" value="${selected==null?'':Number(selected)}">
+    <div class="st-vhead">
+      <span class="st-label">${rental?'Ersatzwagen'+esc(period):'Fahrzeug <span class="st-optional">(optional)</span>'}</span>
+      <button type="button" class="st-link" data-${id}="" ${selected==null?'hidden':''}>${rental?'Später festlegen':'Ohne Fahrzeug'}</button>
+    </div>
+    ${many?`<input type="search" class="form-input st-vsearch" autocomplete="off" placeholder="Kontrollschild oder Modell" aria-label="${title} suchen">`:''}
+    <div class="st-vgrid">${cards}</div>
+    ${many?'<div class="st-vempty" role="status" hidden>Kein Fahrzeug gefunden</div>':''}
+  </div>`;
+}
+
+function stBindCarPicker(id){
+  const field=el(id);
+  if(!field)return;
+  const group=field.closest('.st-vpick'),list=group.querySelector('.st-vgrid');
+  const clear=group.querySelector('.st-link'),filter=group.querySelector('.st-vsearch');
+  const buttons=Array.from(list.children);
+  const value=b=>b.getAttribute('data-'+id);
+  if(filter){
+    const normal=s=>s.toLowerCase().replace(/[\s.·-]/g,'');
+    filter.oninput=()=>{
+      const q=normal(filter.value);
+      for(const b of buttons)b.hidden=!normal(b.textContent).includes(q);
+      group.querySelector('.st-vempty').hidden=buttons.some(b=>!b.hidden);
+      list.scrollTop=0;
+    };
+  }
+  group.onclick=e=>{
+    const b=e.target.closest('button');
+    if(!b||_st.saving)return;
+    const v=value(b);
+    if(id==='st-fz'){
+      if(!stFzChanged(v))return;
+    }else{
+      _st.ersatzwagenFzId=v?Number(v):null;
+    }
+    field.value=v;
+    for(const choice of buttons)choice.setAttribute('aria-pressed',String(value(choice)===v));
+    clear.hidden=!v;
+    if(filter&&filter.value){filter.value='';filter.oninput();}
+    if(!v){
+      list.scrollTop=0;
+      group.focus({preventScroll:true});
+    }else b.scrollIntoView({block:'nearest'});
+  };
+  if(filter&&field.value){
+    const chosen=buttons.find(b=>value(b)===field.value);
+    if(chosen)list.scrollTop=chosen.offsetTop-buttons[0].offsetTop;
+  }
+}
+
+
 function stOpenFor(kundeId,fahrzeugId=null,prefillDate=null) {
   const k=db.kunden.find(x=>x.id===Number(kundeId));
   if(!k) {showToast('Kunde nicht gefunden.','warning');return;}
-  const cars=db.fahrzeuge.filter(f=>f.kundeId===k.id);
+  const cars=stCustomerCars(k.id);
   const car=fahrzeugId!=null ? cars.find(f=>f.id===Number(fahrzeugId)) : cars.length===1 ? cars[0] : null;
-  if(fahrzeugId!=null && (!car||car.geloescht||car.status==='inaktiv')){
+  if(fahrzeugId!=null&&!car){
     showToast('Fahrzeug ist nicht verfügbar. Bitte Zuordnung prüfen.','warning');return;
   }
   stOpen(prefillDate,true);
@@ -18211,7 +18319,7 @@ function stChooseCustomer(k,car) {
   _st.gast=false;
   _st.kundeId=k.id;
   _st.kundeName=k.firma||[k.vorname,k.nachname].filter(Boolean).join(' ');
-  const vehicle=car&&!car.geloescht&&car.status!=='inaktiv'?car:null;
+  const vehicle=car&&stCustomerCars(k.id).find(f=>f.id===car.id);
   _st.fahrzeugId=vehicle?.id??null;
   _st.fzLabel=vehicle?[kz(vehicle.kennzeichen),vehicle.marke].filter(Boolean).join(' '):'';
   stStep(1);
@@ -18263,17 +18371,13 @@ function stRender() {
     return;
   }
 
-  const cars=_st.gast?[]:db.fahrzeuge.filter(f=>f.kundeId===_st.kundeId);
-  let h=`<div class="st-customer"><strong>${esc(_st.kundeName)}</strong><button class="st-link" id="st-change-customer" type="button" onclick="stStep(0)">Kunde ändern</button></div>`;
-  if(cars.length) {
-    h+=`<select id="st-fz" class="form-select" aria-label="Fahrzeug" onchange="stFzChanged(this.value)">
-      <option value="">${cars.length>1?'Fahrzeug wählen (optional)':'Ohne Fahrzeug'}</option>
-      ${cars.map(f=>{
-        const year=f.erstzulassung?.slice(0,4);
-        const name=[kz(f.kennzeichen),[f.marke,f.modell].filter(Boolean).join(' '),year].filter(Boolean).join(' · ');
-        return `<option value="${Number(f.id)}"${f.id===_st.fahrzeugId?' selected':''}>${esc(name)}</option>`;
-      }).join('')}</select>`;
+  const cars=_st.gast?[]:stCustomerCars(_st.kundeId);
+  if(_st.fahrzeugId!=null&&!cars.some(f=>f.id===_st.fahrzeugId)){
+    _st.fahrzeugId=null;_st.fzLabel='';
+    showToast('Fahrzeug nicht mehr verfügbar. Bitte Auswahl prüfen.','warning');
   }
+  let h=`<div class="st-customer"><strong>${esc(_st.kundeName)}</strong><button class="st-link" id="st-change-customer" type="button" onclick="stStep(0)">Kunde ändern</button></div>`;
+  if(cars.length)h+=stCarPicker(cars);
   if(!_st.gast)h+='<div id="st-rl-box" aria-live="polite"></div>';
   h+=`<div class="st-work" id="st-beschr-wrap"><label for="st-work">${_st.gast?'Name, Telefon, Fahrzeug und Arbeit *':'Arbeit *'}</label>
       <textarea class="form-input st-beschr-zeile" rows="1" required id="st-work" placeholder="z. B. Service und Radwechsel" oninput="stResizeWork(this);_st.gast?stVorschau():stRlHinweise()">${esc(_st.beschreibung||'')}</textarea></div>
@@ -18304,25 +18408,17 @@ function stRender() {
       var ewZeitraum = ewBis !== ewVon
         ? ' — frei ' + formatDateDE(ewVon) + ' bis ' + formatDateDE(ewBis)
         : (_st.datum ? ' — frei am ' + formatDateDE(ewVon) : '');
-      h += '<div class="st-rental"><div class="st-label">Ersatzwagen' + ewZeitraum + '</div>';
+      h += '<div class="st-rental">';
       if (ewFrei.length) {
-        h += '<select id="st-ew-fz" aria-label="Ersatzwagen" class="form-select" onchange="_st.ersatzwagenFzId=parseInt(this.value)||null">';
-        h += '<option value="">— Wagen später festlegen —</option>';
-        ewFrei.forEach(function(fz){
-          var ewSel = fz.id === _st.ersatzwagenFzId ? ' selected' : '';
-          // Ersatzwagen tragen 'bezeichnung' (Marke + Typ) und 'getriebe'
-          var ewTeile = [fz.bezeichnung || ((fz.marke || '') + ' ' + (fz.modell || '')).trim() || 'Ersatzwagen'];
-          if (fz.kennzeichen) ewTeile.push(kz(fz.kennzeichen));
-          if (fz.getriebe) ewTeile.push(fz.getriebe.charAt(0).toUpperCase() + fz.getriebe.slice(1).toLowerCase());
-          h += '<option value="' + fz.id + '"' + ewSel + '>' + esc(ewTeile.join(' · ')) + '</option>';
-        });
-        h += '</select>';
+        h += stCarPicker(ewFrei,ewZeitraum);
       } else {
         h += '<div style="font-size:16px;color:var(--danger)">Kein Ersatzwagen frei an diesem Datum.</div>';
       }
       h += '</div>';
     }
   content.innerHTML=h;
+  stBindCarPicker('st-fz');
+  stBindCarPicker('st-ew-fz');
   el('st-duration').value=_st.dauer||'';
   el('st-duration').onchange=stBalance;
   stBalance();
@@ -18351,7 +18447,7 @@ function stToggle(field) {
   stRender();
   const trigger=el(field==='wartekunde'?'st-toggle-warte':'st-toggle-ersatz');
   trigger?.focus({preventScroll:true});
-  (el('st-ew-fz')||trigger)?.scrollIntoView({block:'nearest'});
+  (el('st-content').querySelector('.st-rental')||trigger)?.scrollIntoView({block:'nearest'});
 }
 
 function stFilterKunden() {
@@ -18361,16 +18457,17 @@ function stFilterKunden() {
   const norm=s=>String(s||'').toLowerCase().replace(/[\s.\-·]/g,'');
   const plate=norm(q),found=new Set(),exact=new Set();
   for(const f of db.fahrzeuge){
+    if(f.geloescht||f.status==='inaktiv')continue;
     const p=norm(f.kennzeichen);
     if(plate&&p.includes(plate))found.add(f.kundeId);
     if(plate&&p===plate)exact.add(f.kundeId);
   }
-  const people=db.kunden.filter(k=>found.has(k.id)||[k.vorname,k.nachname,k.firma].filter(Boolean).join(' ').toLowerCase().includes(q))
+  const people=db.kunden.filter(k=>!k.geloescht&&(found.has(k.id)||[k.vorname,k.nachname,k.firma].filter(Boolean).join(' ').toLowerCase().includes(q)))
     .sort((a,b)=>Number(exact.has(b.id))-Number(exact.has(a.id))).slice(0,8);
   list.replaceChildren();
   if(!people.length){list.innerHTML='<div style="padding:14px;font-size:16px">Kein Kunde gefunden</div>';return;}
   for(const k of people) {
-    const cars=db.fahrzeuge.filter(f=>f.kundeId===k.id);
+    const cars=stCustomerCars(k.id);
     const matching=plate?cars.filter(f=>norm(f.kennzeichen)===plate):[];
     const car=cars.length===1?cars[0]:matching.length===1?matching[0]:null;
     const name=k.firma||[k.vorname,k.nachname].filter(Boolean).join(' ');
@@ -18713,21 +18810,21 @@ function stZeitNorm(v) {
 // Reifenhotel-Box aktualisieren (kein Neuzeichnen der Eingabefelder,
 // damit bereits Eingetipptes erhalten bleibt).
 function stFzChanged(v) {
-  _st.fahrzeugId = v ? parseInt(v) : null;
-  var fz = _st.fahrzeugId ? db.fahrzeuge.find(function(f){ return f.id === _st.fahrzeugId; }) : null;
-  _st.fzLabel = fz ? kz(fz.kennzeichen) + ' ' + fz.marke : '';
+  const fz=v?stCustomerCars(_st.kundeId).find(f=>f.id===Number(v)):null;
+  if(v&&!fz){
+    stSyncFelder();stRender();
+    showToast('Fahrzeug nicht mehr verfügbar. Bitte Auswahl prüfen.','warning');
+    return false;
+  }
+  _st.fahrzeugId=fz?.id??null;
+  _st.fzLabel=fz?[kz(fz.kennzeichen),fz.marke].filter(Boolean).join(' '):'';
   stRlRefresh();
+  return true;
 }
 
 function stStep(to) {
   // Werte aus Schritt 1 speichern
   if (_st.step === 1) {
-    const fzSel = document.getElementById('st-fz');
-    if (fzSel && fzSel.value) {
-      _st.fahrzeugId = parseInt(fzSel.value);
-      const fz = db.fahrzeuge.find(f => f.id === _st.fahrzeugId);
-      _st.fzLabel = fz ? kz(fz.kennzeichen) + ' ' + fz.marke : '';
-    }
     // Datum kommt vom Kalender-Picker (_st.datum bereits gesetzt);
     // Zeit-/Textfelder normalisiert sichern ('8' -> '08:00')
     stSyncFelder();
@@ -18749,12 +18846,20 @@ function stStep(to) {
   _st.step = to;
   stRender();
   // Nur beim Schrittwechsel fokussieren, sonst springt die Tastatur bei Datumsänderungen.
-  if(to===1)(el('st-fz')&&!_st.fahrzeugId?el('st-fz'):el('st-work'))?.focus({preventScroll:true});
+  if(to===1){
+    // Fokus auf die Gruppe, damit kein Fahrzeug als vorausgewählt erscheint.
+    const group=!_st.fahrzeugId&&el('st-fz')?.closest('.st-vpick');
+    (group||el('st-work'))?.focus({preventScroll:true});
+  }
 }
 
 async function stSave() {
   if(_st.saving)return;
   if ((!_st.kundeId&&!_st.gast) || !_st.datum) return;
+  // Die Zuordnung kann sich seit dem Öffnen auf einem anderen Gerät geändert haben.
+  if(_st.fahrzeugId!=null&&!stCustomerCars(_st.kundeId).some(f=>f.id===_st.fahrzeugId)){
+    stRender();return;
+  }
   for(const key of ['ankunft','abholung']){
     const field=el('st-'+key);
     field?.removeAttribute('aria-invalid');
