@@ -6360,7 +6360,47 @@ button {touch-action:manipulation}
 #modal-auftrag :is(.auftragstyp-btn,.datum-placeholder,.form-section-label,.auftrag-toggle-label,#btn-mehr-optionen,#btn-ki-auftrag-gen) {font-size:15px!important;letter-spacing:normal!important;text-transform:none!important;min-height:44px;line-height:1.3}
 #modal-auftrag #btn-mehr-optionen {color:var(--accent-ink)!important}
 #modal-auftrag .form-section-label {min-height:auto}
-#modal-auftrag #auftrag-ki-box summary {font-size:16px;font-weight:600;padding:10px 0;cursor:pointer}
+#modal-auftrag .modal {max-height:calc(100dvh - 36px);overflow-y:auto}
+#modal-auftrag .modal-body {padding:14px 22px 4px!important;overflow:visible}
+#modal-auftrag .modal-header {padding:9px 22px}
+#modal-auftrag .ae-info {border-top:0;padding-top:0;margin-bottom:12px}
+#modal-auftrag .ae-info summary {padding:0 0 6px}
+#modal-auftrag .ae-extras {display:flex;gap:4px;border-top:1px solid var(--border);padding-top:5px}
+#modal-auftrag .ae-extras button {font:600 15px/1.25 var(--at-font);min-height:44px;flex:1;padding:5px 2px;background:none;border:0;border-radius:10px;cursor:pointer;color:var(--text-muted)}
+#modal-auftrag .ae-extras #btn-mehr-optionen {display:flex;align-items:center;justify-content:center;gap:4px}
+#modal-auftrag .ae-extras button svg {display:inline-block;flex-shrink:0}
+#modal-auftrag .job-jump {padding:0}
+#modal-auftrag .ae-extras button:is([aria-expanded="true"],:hover) {background:var(--surface2);color:var(--text)}
+#modal-auftrag .ae-subpanel {padding:12px 20px;border-top:1px solid var(--border);font-size:16px}
+#modal-auftrag .ae-subpanel strong {display:block;margin-bottom:8px}
+#modal-auftrag .ae-subpanel :is(button,select,textarea) {font-size:16px!important;min-height:44px}
+#modal-auftrag #a-sig-date {font-size:15px!important}
+#modal-auftrag #a-sig-canvas-wrap>div {flex-wrap:wrap}
+@media(min-width:601px) and (max-height:800px){
+  #modal-auftrag .modal {max-height:calc(100dvh - 12px)!important}
+  #modal-auftrag .modal-body {padding:10px 16px 0!important}
+  #modal-auftrag :is(.ae-info,.ae-main,.ae-plan,.ae-times) .form-group {margin-bottom:9px}
+  #modal-auftrag :is(.ae-info,.ae-checks,.job-jump) {margin-bottom:9px}
+  #modal-auftrag .modal-header {padding:5px 16px!important}
+}
+@media(min-width:740px) and (max-height:710px){
+  #modal-auftrag .modal-header {padding-block:1px!important}
+  #modal-auftrag .modal-body {padding-block:7px 0!important}
+  #modal-auftrag .ae-info {padding:0}
+  #modal-auftrag .ae-main textarea {display:block;min-height:56px;padding-block:6px}
+  #modal-auftrag :is(.ae-main,.ae-plan,.ae-times) .form-group {margin-bottom:7px}
+  #modal-auftrag :is(.ae-main,.ae-plan,.ae-times) .form-group>label {margin-bottom:3px}
+  #modal-auftrag .modal-actions {padding-block:6px calc(6px + env(safe-area-inset-bottom,0px))}
+}
+@media(max-width:480px){
+  #modal-auftrag .ae-extras button {flex:auto}
+  #modal-auftrag .ae-subpanel {padding-inline:14px}
+  #modal-auftrag .ae-extras button svg {display:none}
+}
+@media(max-width:360px){
+  #modal-auftrag .ae-extras {flex-wrap:wrap}
+  #modal-auftrag .ae-extras button {flex:1 1 auto;padding-inline:0}
+}
 #modal-auftrag #auftrag-ki-box div[style*="display:flex"],#modal-auftrag .auftrag-toggles,#modal-auftrag div:has(>#a-mangel-input) {flex-wrap:wrap}
 #modal-auftrag #ki-auftrag-stil {flex:1 1 180px}
 #modal-auftrag #btn-ki-auftrag-gen {flex:auto;background:var(--accent)!important;color:#192534!important}
@@ -7805,6 +7845,59 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
 }
 
 </style>
+<style>
+#modal-auftrag :is(.ac-hidden,#ac-clear[hidden],#ac-save[hidden],.modal-auftrag-mechmode .ac-wrap) {display:none!important}
+#modal-auftrag .ae-plan {grid-template-columns:minmax(0,1fr) auto;align-items:center;margin-bottom:6px;column-gap:6px}
+#modal-auftrag .ae-plan .ac-hours,#modal-auftrag .ac-heading {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0}
+#modal-auftrag .ac-hours label,#modal-auftrag #ac-label {font:650 16px/1.3 var(--at-font);color:var(--text);margin:0}
+#modal-auftrag #a-geplant {width:106px;min-height:44px;height:44px}
+#modal-auftrag #ac-clear {font:600 15px/1.25 var(--at-font);color:var(--text-muted);padding:7px;background:none;border:none;cursor:pointer;min-height:40px}
+#modal-auftrag .ac-wrap {margin-bottom:14px}
+#modal-auftrag #ac-team {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(142px,48%),1fr));gap:8px}
+:is(#modal-auftrag #ac-team,#ac-note,#ac-move) [data-tone=green],#ac-note[data-tone=green]{--ac-color:var(--green)}
+:is(#modal-auftrag #ac-team,#ac-note,#ac-move) [data-tone=red],#ac-note[data-tone=red]{--ac-color:var(--danger)}
+:is(#modal-auftrag #ac-team,#ac-note,#ac-move) [data-tone=amber],#ac-note[data-tone=amber]{--ac-color:var(--accent-ink)}
+#modal-auftrag #ac-team button,#ac-move .ac-choice {min-height:64px;position:relative;background:var(--surface);border:1px solid var(--border);text-align:left;font:600 16px/1.28 var(--at-font);padding:9px 10px;border-radius:11px;color:var(--text);cursor:pointer;overflow-wrap:anywhere;min-width:0}
+#modal-auftrag #ac-team button[aria-pressed=true] {border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--accent-dim)}
+#modal-auftrag #ac-team button:disabled {cursor:default}
+#modal-auftrag #ac-team button b,#ac-move .ac-choice b {display:block;font-weight:700}
+#modal-auftrag #ac-team button[aria-pressed=true] b::after {content:'✓';margin-left:6px;color:var(--text);font-size:16px}
+#modal-auftrag #ac-team button span,#ac-move .ac-choice span {display:block;margin-top:3px;font-size:15px;color:var(--ac-color,var(--text-muted))}
+#modal-auftrag #ac-team button span::before,#ac-move .ac-choice span::before {content:'';background:currentColor;display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px}
+#modal-auftrag #ac-note:not(:empty) {font:600 15px/1.35 var(--at-font);color:var(--ac-color,var(--text-muted));margin-top:7px;overflow-wrap:anywhere}
+#modal-auftrag #ac-save,#modal-auftrag #btn-save-auftrag {font:650 16px/1.25 var(--at-font);min-height:46px;white-space:normal;padding:10px!important}
+#modal-auftrag #ac-save {flex:1.2;justify-content:center;text-align:center}
+#modal-auftrag #ac-team button[data-tone=red] b,#modal-auftrag #ac-team button[data-tone=green] b {color:var(--ac-color)}
+@media(min-width:740px) and (max-height:710px){
+  #modal-auftrag .ac-wrap {margin-bottom:7px}
+  #modal-auftrag #ac-team button {min-height:57px;padding-block:6px}
+  #modal-auftrag #ac-note:not(:empty) {margin-top:2px}
+  #modal-auftrag .ae-plan {margin-bottom:2px}
+}
+#ac-move {width:min(540px,calc(100% - 22px));max-width:none;max-height:88dvh;margin:auto;padding:18px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:18px;overscroll-behavior:contain;font:500 16px/1.4 var(--at-font);overflow-wrap:anywhere}
+#ac-move::backdrop {background:rgba(0,0,0,.48)}
+#ac-move h2 {margin:0;font:750 21px/1.25 var(--at-font);letter-spacing:-.02em}
+#ac-move p {margin:8px 0 14px}
+#ac-move details {border-top:1px solid var(--border)}
+#ac-move summary {padding:14px 0;font-weight:700;cursor:pointer}
+#ac-move summary span {display:block;font-weight:500;margin-top:3px;color:var(--text-muted)}
+#ac-move summary .ac-after {color:var(--ac-color,var(--text-muted));font-weight:650;margin-top:6px}
+#ac-move .ac-options {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(174px,100%),1fr));gap:7px;padding-bottom:14px}
+#ac-move .ac-choice {background:var(--surface2)}
+#ac-move .ac-footer {position:sticky;bottom:-18px;background:var(--surface);border-top:1px solid var(--border);padding:10px 0 16px;margin-bottom:-14px}
+#ac-move .ac-footer button {font:600 16px var(--at-font);min-height:46px;width:100%;justify-content:center}
+#ac-move [role=status]:not(:empty) {margin-bottom:10px;color:var(--accent-ink)}
+@media(hover:hover){#modal-auftrag #ac-team button:enabled:hover,#ac-move .ac-choice:enabled:hover {border-color:var(--text-muted)}}
+@media(max-width:520px){
+  #modal-auftrag #ac-team {grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  #modal-auftrag #ac-clear {padding:0;min-height:32px}
+  #modal-auftrag #a-geplant {width:92px}
+  #modal-auftrag .ac-heading {gap:0 8px}
+  #modal-auftrag #ac-team button {padding-inline:8px}
+}
+@media(max-width:360px){#modal-auftrag .ac-hours {gap:5px}#modal-auftrag #a-geplant{width:85px}}
+
+</style>
 
 </head>
 <body>
@@ -8808,6 +8901,7 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
 <dialog id="ah-bank" aria-label="Bankabgleich prüfen"></dialog>
 <dialog id="ah-call-form" aria-label="Rückruf erfassen"></dialog>
 <dialog id="ah-parts" aria-label="Ersatzteile importieren"></dialog>
+<dialog id="ac-move" aria-labelledby="ac-title"></dialog>
 <dialog id="ahq-dialog" aria-labelledby="ahq-head"></dialog>
 <dialog id="ah-sheet" aria-labelledby="ahs-title"></dialog>
 <div class="modal-overlay" id="modal-auftrag">
@@ -8825,8 +8919,8 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
         <input class="form-input" id="a-intern-objekt" placeholder="z.B. Scherenlift reinigen, Vorplatz kehren..."
           maxlength="120" autocomplete="off" />
       </div>
-      <div class="form-group show-for-intern">
-        <label>Zugewiesen an</label>
+      <div hidden class="ac-hidden">
+        <label for="a-intern-mech">Zugewiesen an</label>
         <select class="form-select" id="a-intern-mech">
           <option value="">— Alle / Kein Spezifischer —</option>
         </select>
@@ -8874,11 +8968,8 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
         </div>
       </div>
       <div class="ae-plan hide-for-mech">
-        <div class="form-group hide-for-intern">
-          <label for="a-mechaniker">Mechaniker</label>
-          <select class="form-select" id="a-mechaniker"></select>
-        </div>
-        <div class="form-group">
+        <div class="ac-heading"><strong id="ac-label">Mechaniker</strong><button type="button" id="ac-clear" hidden>Zuteilung lösen</button><select hidden class="ac-hidden" id="a-mechaniker" aria-label="Mechaniker"></select></div>
+        <div class="form-group ac-hours">
           <label for="a-geplant">Dauer</label>
           <select class="form-select" id="a-geplant">
             <option value="">—</option>
@@ -8891,6 +8982,7 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
           </select>
         </div>
       </div>
+      <div class="ac-wrap hide-for-mech"><div id="ac-team" role="group" aria-labelledby="ac-label"></div><div id="ac-note" role="status"></div></div>
       <div class="ae-times hide-for-mech">
         <div class="form-group"><label for="a-datum-btn">Datum</label><button type="button" class="a-datum-btn" id="a-datum-btn" onclick="openCalPicker()">
             <svg class="icon-svg" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
@@ -8943,19 +9035,14 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
         <button type="button" data-target="amat-list">Material</button>
         <button type="button" data-target="a-vorlage-select">Checkliste</button>
       </nav>
-      <button type="button" id="btn-mehr-optionen" class="hide-for-mech"
-        style="width:100%;background:none;border:none;border-top:1px solid var(--border);
-               color:var(--text-subtle);font-size:10px;font-weight:700;letter-spacing:2px;
-               text-transform:uppercase;padding:12px 0;cursor:pointer;display:flex;
-               align-items:center;justify-content:center;gap:6px;margin:16px 0 0;
-               font-family:inherit;transition:color .15s">
-        <svg id="mehr-optionen-icon" class="icon-svg" viewBox="0 0 24 24"
-          style="width:12px;height:12px;transition:transform .2s">
-          <polyline points="6 9 12 15 18 9"/>
-        </svg>
-        <span class="job-more">Alle Details</span>
-      </button>
-
+      <div class="ae-extras">
+        <button type="button" id="btn-mehr-optionen" class="hide-for-mech" aria-expanded="false" aria-controls="mehr-optionen-body">
+          <svg id="mehr-optionen-icon" class="icon-svg" viewBox="0 0 24 24" width="14" height="14"><polyline points="6 9 12 15 18 9"/></svg>
+          <span class="job-more">Alle Details</span>
+        </button>
+        <button type="button" id="ae-sign-toggle" aria-expanded="false" aria-controls="a-sig-wrap">Unterschrift</button>
+        <button type="button" id="ae-text-toggle" aria-expanded="false" aria-controls="auftrag-ki-box">KI-Text</button>
+      </div>
       <div id="mehr-optionen-body" style="display:none;padding-top:8px">
 
       <!-- AUFTRAGSTYP-TOGGLE -->
@@ -9110,8 +9197,8 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
 
     </div><!-- /modal-body -->
     <!-- KI Offerte Generator -->
-    <details id="auftrag-ki-box" style="border-top:1px solid var(--border);padding:10px 18px;background:var(--surface2)">
-      <summary>Offerte oder Text mit KI erstellen</summary>
+    <div id="auftrag-ki-box" class="ae-subpanel" hidden>
+      <strong>Offerte oder Text mit KI erstellen</strong>
       <div style="margin:6px 0">
         <div style="display:flex;gap:6px">
           <select id="ki-auftrag-stil" style="background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:3px 8px;font-size:11px;color:var(--text);font-family:inherit">
@@ -9130,12 +9217,12 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
           <button onclick="kiAuftragEinfuegen()" style="flex:1;background:var(--accent);border:none;border-radius:5px;padding:6px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;color:#fff">← In Auftrag einfügen</button>
         </div>
       </div>
-    </details>
+    </div>
     <!-- Unterschrift Kunde -->
-    <div id="a-sig-wrap" style="padding:16px 24px 0">
-      <div style="font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-muted);font-weight:700;margin-bottom:8px">Unterschrift Kunde (Annahme)</div>
+    <div id="a-sig-wrap" class="ae-subpanel" hidden>
+      <strong>Unterschrift bei der Annahme</strong>
       <div id="a-sig-done" style="display:none">
-        <img id="a-sig-img" style="width:100%;max-height:100px;object-fit:contain;border-radius:6px;background:#fff;border:1px solid var(--border)">
+        <img id="a-sig-img" alt="Kundenunterschrift" style="width:100%;max-height:100px;object-fit:contain;border-radius:6px;background:#fff;border:1px solid var(--border)">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-top:6px">
           <span id="a-sig-date" style="font-size:11px;color:var(--text-muted)"></span>
           <button onclick="aSigLoeschen()" style="background:none;border:1px solid var(--border);border-radius:4px;padding:3px 10px;font-size:11px;color:var(--text-muted);cursor:pointer;font-family:inherit">Löschen</button>
@@ -9156,6 +9243,7 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
     </div>
     <div class="modal-actions">
       <button class="btn btn-primary" id="btn-save-auftrag" style="flex:1;justify-content:center;padding:14px">Speichern</button>
+      <button type="button" id="ac-save" hidden class="btn btn-primary">Speichern &amp; umteilen</button>
     </div>
   </div>
 </div>
@@ -10841,7 +10929,7 @@ var _aSigData = null; // temporär bis Speichern
 
 function aSigInit() {
   var canvas = document.getElementById('a-sig-canvas');
-  if (!canvas || canvas._sigReady) return; // einmalig init
+  if (!canvas?.clientWidth || canvas._sigReady) return; // erst nach dem Aufklappen messen
   canvas._sigReady = true;
   canvas._hasInk   = false;
 
@@ -10860,7 +10948,7 @@ function aSigInit() {
   function getPos(e) {
     var r = canvas.getBoundingClientRect();
     var s = e.touches ? e.touches[0] : e;
-    return { x: s.clientX - r.left, y: s.clientY - r.top };
+    return { x:(s.clientX-r.left)*canvas.width/(r.width*dpr), y:(s.clientY-r.top)*canvas.height/(r.height*dpr) };
   }
   function start(e) {
     e.preventDefault();
@@ -11006,6 +11094,7 @@ function aSigSave() {
   var dat  = document.getElementById('a-sig-date');
   if (done && wrap && img) {
     img.src = _aSigData;
+    el('ae-sign-toggle').textContent='Signiert ✓';
     if (dat) dat.textContent = new Date().toLocaleString('de-CH');
     done.style.display = 'block';
     wrap.style.display = 'none';
@@ -11015,14 +11104,16 @@ function aSigSave() {
 function aSigLoeschen() {
   _aSigData = null;
   var canvas = document.getElementById('a-sig-canvas');
-  if (canvas) { canvas._sigReady = false; canvas._hasInk = false; }
+  if (canvas) aSigClear();
+  el('ae-sign-toggle').textContent='Unterschrift';
   var done = document.getElementById('a-sig-done');
   var wrap = document.getElementById('a-sig-canvas-wrap');
   if (done) done.style.display = 'none';
-  if (wrap) { wrap.style.display = 'block'; setTimeout(aSigInit, 80); }
+  if (wrap) { wrap.style.display = 'block'; aSigInit(); }
 }
 
 function aSigLoad(auftrag) {
+  el('ae-sign-toggle').textContent=auftrag?.kundeUnterschrift?'Signiert ✓':'Unterschrift';
   // Bestehende Unterschrift laden (beim Bearbeiten)
   var done = document.getElementById('a-sig-done');
   var wrap = document.getElementById('a-sig-canvas-wrap');
@@ -11039,7 +11130,7 @@ function aSigLoad(auftrag) {
     _aSigData = null;
     if (done) done.style.display = 'none';
     if (wrap) wrap.style.display = 'block';
-    setTimeout(aSigInit, 80);
+
   }
 }
 
@@ -12643,6 +12734,7 @@ function closeModal(type){
   if (type === 'auftrag') {
     const innerModal = modalEl.querySelector('.modal');
     if (innerModal) innerModal.classList.remove('modal-auftrag-mechmode');
+    acPlan.clear();
     _mechModeCleanup(modalEl);
     if (window._mechModalTimer) { clearInterval(window._mechModalTimer); window._mechModalTimer = null; }
     _mechMode = false;
@@ -12689,14 +12781,33 @@ if (xVorlage) xVorlage.addEventListener('click', () => {
 document.getElementById('btn-save-kunde')?.addEventListener('click',saveKunde);
 document.getElementById('btn-save-fahrzeug')?.addEventListener('click',saveFahrzeug);
 document.getElementById('btn-save-auftrag')?.addEventListener('click',saveAuftrag);
+el('ac-save').addEventListener('click',saveAuftrag);
 document.getElementById('btn-save-rechnung')?.addEventListener('click',saveRechnung);
 
+function aeCloseExtras(){
+  for(const button of document.querySelectorAll('#modal-auftrag .ae-extras button:not(#btn-mehr-optionen)')){
+    button.setAttribute('aria-expanded','false');
+    el(button.getAttribute('aria-controls')).hidden=true;
+  }
+}
 // Mehr Optionen Toggle
 (function(){
   const btn  = el('btn-mehr-optionen');
   const body = el('mehr-optionen-body');
   const icon = el('mehr-optionen-icon');
   if (!btn || !body) return;
+  for(const toggle of document.querySelectorAll('#modal-auftrag .ae-extras button:not(#btn-mehr-optionen)')){
+    toggle.onclick=()=>{
+      const section=el(toggle.getAttribute('aria-controls')),expand=section.hidden;
+      aeCloseExtras();
+      if(!expand)return;
+      if(!_mechMode&&body.style.display!=='none')btn.click();
+      section.hidden=false;
+      toggle.setAttribute('aria-expanded','true');
+      if(section.id==='a-sig-wrap')aSigInit();
+      section.scrollIntoView({block:'nearest'});
+    };
+  }
   document.querySelectorAll('#modal-auftrag .job-jump button').forEach(link=>link.onclick=()=>{
     const target=el(link.dataset.target);
     if(!target)return;
@@ -12706,6 +12817,8 @@ document.getElementById('btn-save-rechnung')?.addEventListener('click',saveRechn
   });
   btn.addEventListener('click', () => {
     const open = body.style.display !== 'none';
+    aeCloseExtras();
+    btn.setAttribute('aria-expanded',String(!open));
     body.style.display = open ? 'none' : 'block';
     if (icon) icon.style.transform = open ? '' : 'rotate(180deg)';
     btn.style.color = open ? 'var(--text-subtle)' : 'var(--text-muted)';
@@ -15368,6 +15481,291 @@ function aeIdentity(){
      guest?[guest.car,guest.phone,!guest.car&&!guest.phone?order.schnellinfo:''].filter(Boolean).join(' · '):k?'Kein Fahrzeug':'';
    el('ae-action').textContent=k&&f?'Ändern':'Zuordnen';
  }
+// Die Tagesbilanz folgt wpCapacity. Eine Ankunft ist nur für Wartekunden ein fester Start.
+function fuocoCapacity(day,excludeId,hours,opts={}){
+  const valid=maDatumGueltig(day),date=valid?day:isoDate(0);
+  const staff=loadMitarbeiter(),plans=loadMechKap()||{};
+  const people=staff.length?staff.filter(m=>maAktivAm(m,date)):loadMechanikerListe(date).map(vorname=>({vorname}));
+  const weekday=valid?wpWeekday(date):0;
+  const key=n=>String(n||'').trim().replace(/\s+/g,' ').toLocaleLowerCase('de-CH');
+  const round=n=>Math.round(n*1000)/1000,need=wpPositiveHours(hours);
+  const assigned=new Map();
+  for(const a of valid?calJobsAmTag(date):[]){
+    if(a.datum!==date||a.id===opts.skipId||excludeId!=null&&String(a.id)===String(excludeId))continue;
+    const who=key(a.mechanikerName||(a.auftragstyp==='intern'?a.internMech:''));
+    if(!who)continue;
+    if(!assigned.has(who))assigned.set(who,[]);
+    assigned.get(who).push(a);
+  }
+  // Wie bei der Terminvergabe die Mittagspause von 12 bis 13 Uhr ausklammern.
+  const workMinute=t=>{
+    const min=timeToMin(t);
+    return min==null?null:min-Math.max(0,Math.min(60,min-720));
+  };
+  const arrival=workMinute(opts.ankunft),end=arrival+Math.ceil(need*60);
+  const result=[];
+  for(const person of people){
+    const name=[person.vorname,person.nachname].filter(Boolean).join(' ').trim();
+    if(!name)continue;
+    const cfg=plans[name]||mechKapDefault();
+    const capacity=valid?wpPersonHours(person,date,cfg,weekday):0;
+    const nonWorking=valid&&(!weekday||!wpPositiveHours(cfg.tage?.[weekday]));
+    const absence=valid&&!nonWorking&&(person.abwesenheiten||[]).some(x=>x?.von&&x.von<=date&&date<=x.bis);
+    const absent=!!absence&&!capacity,partial=!!absence&&capacity>0;
+    const jobs=assigned.get(key(name))||[];
+    const booked=round(jobs.reduce((sum,a)=>sum+wpPositiveHours(a.geplantH),0));
+    const open=jobs.filter(mechIstArbeitsauftrag);
+    const missing=open.filter(a=>!wpPositiveHours(a.geplantH)).length;
+    const free=round(capacity-booked),after=round(free-need);
+    const movable=open.filter(a=>['geplant','offen'].includes(a.status)&&!a.abgeholtAm&&!a.zeitPause&&
+      !(a.zeiterfassung||[]).some(s=>s?.start)&&!ahPendingQuestions(a).length);
+    const fixed=open.filter(a=>a.wartekunde);
+    const conflict=!!opts.wartekunde&&arrival!=null&&fixed.some(a=>{
+      const start=workMinute(a.ankunft);
+      return start!=null&&(start===arrival||need>0&&start<end&&arrival<start+Math.ceil(wpPositiveHours(a.geplantH)*60));
+    });
+    let state='green',reason='';
+    if(!valid){state='grey';reason='Datum wählen';}
+    else if(nonWorking){state='red';reason='Arbeitsfrei';}
+    else if(absent){state='red';reason='Abwesend';}
+    else if(conflict){state='red';reason='Wartekunden überschneiden sich';}
+    else if(free<=0||after<0){state='red';reason=after<0?wpHours(-after)+' zu wenig':'Ausgebucht';}
+    else if(!need){state='amber';reason='Dauer offen';}
+    else if(missing){state='amber';reason=missing+' ohne Dauer';}
+    else if(opts.wartekunde&&(arrival==null||fixed.some(a=>workMinute(a.ankunft)==null))){
+      state='amber';reason='Wartezeit prüfen';
+    }else if(opts.wartekunde&&partial){state='amber';reason='Teilabsenz prüfen';}
+    else if(opts.wartekunde&&(arrival<450||end>960||timeToMin(opts.ankunft)>=720&&timeToMin(opts.ankunft)<780)){
+      state='amber';reason='Arbeitszeit prüfen';
+    }else if(!opts.wartekunde&&(!opts.abholDatum||opts.abholDatum===date)&&arrival!=null&&end>Math.min(960,workMinute(opts.abholung)??960)){
+      state='amber';reason=opts.abholung?'Abholzeit prüfen':'Arbeitszeit prüfen';
+    }
+    result.push({name,capacity,booked,free,after,missing,state,reason,absent,nonWorking,partial,conflict,jobs,movable});
+  }
+  return result;
+}
+
+// Auftragsplanung. Das Formular hält die Auswahl, der Auftrag ändert erst beim Speichern.
+const acPlan=(()=>{
+  const dialog=()=>el('ac-move');
+  const assigned=a=>a?.mechanikerName||(a?.auftragstyp==='intern'?a.internMech:'')||'';
+  const select=()=>el(val('a-auftragstyp')==='intern'?'a-intern-mech':'a-mechaniker');
+  const admin=()=>CURRENT_PROFILE?.rolle==='admin'||!ahSyncUsesCloud();
+  const get=id=>db.auftraege.find(a=>a.id===id&&!a.geloescht);
+  const started=a=>a&&(a.status==='in_arbeit'||a.zeitPause||(a.zeiterfassung||[]).some(t=>t?.start));
+  const short=(name,rows)=>rows.filter(r=>r.name.split(' ')[0]===name.split(' ')[0]).length===1?name.split(' ')[0]:name;
+  const dayData=()=>({datum:val('a-datum'),geplantH:wpPositiveHours(val('a-geplant')),ankunft:val('a-ankunft'),
+    wartekunde:el('a-wartekunde').checked,abholung:val('a-abholung'),abholDatum:val('a-abholdatum')});
+  const rowsFor=job=>fuocoCapacity(job.datum,job.id,job.geplantH,job);
+  function hours(h){
+    const time=Math.round(Math.abs(h)*60);
+    if(!time)return h?'unter 1 min':'0 h';
+    return [time>=60?Math.floor(time/60)+' h':'',time%60?time%60+' min':''].filter(Boolean).join(' ');
+  }
+  const top=row=>{
+    if(row.state==='green')return row.after?hours(row.after)+' übrig':'Passt genau';
+    if(row.state==='red'&&row.conflict&&!row.absent&&!row.nonWorking)return 'Zeitkonflikt';
+    if(row.state==='amber'&&row.reason==='Dauer offen')return (row.missing?'Max. ':'')+hours(row.free)+' frei';
+    if(row.state==='red'&&!row.absent&&!row.nonWorking&&row.after<0)return hours(row.after)+([1,60].includes(Math.round(-row.after*60))?' fehlt':' fehlen');
+    return row.reason;
+  };
+  let formActive=false,epoch=0;
+  function actions(canMove){
+    const save=el('btn-save-auftrag');
+    el('ac-save').hidden=!canMove;
+    save.classList.toggle('btn-secondary',canMove);
+    save.classList.toggle('btn-primary',!canMove);
+  }
+  function clear(){
+    formActive=false;
+    actions(false);
+    el('ac-team').replaceChildren();delete el('ac-team').dataset.acHtml;
+    el('ac-note').textContent='';
+  }
+  function reset(){epoch++;clear();if(dialog().open)dialog().close();dialog().replaceChildren();}
+  function init(a){
+    clear();
+    if(_mechMode)return;
+    const value=assigned(a);
+    if(a?.auftragstyp==='intern'&&value){
+      if(![...select().options].some(o=>o.value===value))select().add(new Option(value,value));
+      select().value=value;
+      el('a-mechaniker').dataset.aeInitial=value;
+    }
+    formActive=true;
+    render();
+  }
+  function choose(name){
+    const input=select();
+    if(!formActive||!admin()||el('a-mechaniker').disabled||started(get(_editAuftragId)))return;
+    if(name&&![...input.options].some(o=>o.value===name))input.add(new Option(name,name));
+    input.value=name;
+    render();
+  }
+  function render(){
+    if(!formActive||_mechMode)return;
+    const form=dayData(),name=select().value,a=get(_editAuftragId),rows=rowsFor({...form,id:_editAuftragId});
+    const board=el('ac-team'),note=el('ac-note'),save=el('btn-save-auftrag');
+    const stale=ahSyncUsesCloud()&&(!ahShared.ready||AH_SYNC.error||AH_SYNC.conflict||AH_SYNC.phase!=='ready');
+    if(stale)for(const row of rows){row.state='amber';row.reason='Stand prüfen';}
+    const locked=!admin()||el('a-mechaniker').disabled||started(a);
+    const selected=rows.find(r=>r.name===name);
+    const isWork=['geplant','offen'].includes(val('a-status'));
+    const full=!!selected&&selected.state==='red'&&isWork&&!locked;
+    const canMove=full&&selected.capacity>0&&selected.movable.length>0&&rows.some(r=>r!==selected&&r.capacity>0);
+    const focus=board.contains(document.activeElement)?document.activeElement.dataset.person:null;
+    const content=rows.map(r=>{
+      const active=name===r.name;
+      const hint=r.name+' · '+top(r)+(r.partial?' · Teilabsenz':'');
+      return '<button type="button" data-person="'+esc(r.name)+'" data-tone="'+r.state+'" title="'+esc(hint)+'" aria-label="'+esc(hint)+'" aria-pressed="'+active+'"'+(locked?' disabled':'')+'><b>'+esc(short(r.name,rows))+'</b><span>'+esc(top(r))+'</span></button>';
+    }).join('');
+    if(board.dataset.acHtml!==content){
+      board.innerHTML=content;board.dataset.acHtml=content;
+      if(focus)[...board.children].find(b=>b.dataset.person===focus)?.focus({preventScroll:true});
+    }
+    el('ac-clear').hidden=!name||!!locked;
+    actions(canMove);
+    save.textContent=canMove?'Nur speichern':full?'Trotzdem speichern':a?'Speichern':'Auftrag erstellen';
+    let hint='';
+    if(name&&!selected)hint=name+' · am gewählten Tag nicht im Team.';
+    else if(!rows.length)hint='Keine Mechaniker für diesen Tag.';
+    else if(locked&&started(a))hint='Bereits begonnen. Weitergabe in der Werkstatt.';
+    else if(stale)hint='Kapazität noch nicht abgeglichen.';
+    else if(full&&selected.conflict&&!selected.absent&&!selected.nonWorking)hint='Zwei Wartekunden gleichzeitig bei '+selected.name+'.';
+    else if(!form.geplantH&&rows.some(r=>r.reason==='Dauer offen'))hint='Dauer wählen, um die Zuteilung zu prüfen.';
+    note.dataset.tone=full?'red':selected?.state==='amber'?'amber':'grey';
+    if(note.textContent!==hint)note.textContent=hint;
+  }
+  function allow(current,fields){
+    if(_mechMode||!admin())return true;
+    const next=assigned({...current,...fields}),changed=next!==assigned(current);
+    if(changed&&started(current)){
+      showToast('Arbeit begonnen. Bitte in der Werkstatt weitergeben.','warning');return false;
+    }
+    if(next&&(changed||fields.datum!==current?.datum)){
+      const matches=rowsFor({...current,...fields}).filter(r=>r.name===next);
+      if(matches.length!==1){showToast('Bitte die Zuteilung für diesen Tag prüfen.','warning');return false;}
+    }
+    return true;
+  }
+  function taskLabel(job){
+    const f=db.fahrzeuge.find(v=>v.id===job.fahrzeugId),k=db.kunden.find(x=>x.id===job.kundeId);
+    const tmp=job.schnellinfo?stKurzinfo(job.schnellinfo):null;
+    const car=[f?.marke,f?.modell,f?.kennzeichen].filter(Boolean).join(' ')||tmp?.car;
+    const who=k?.firma||[k?.vorname,k?.nachname].filter(Boolean).join(' ')||tmp?.name;
+    return [car,who].filter(Boolean).join(' · ')||auftragNr(job);
+  }
+  function targets(a,from){
+    const rank={green:0,amber:1,red:2};
+    return rowsFor(a).filter(r=>r.name!==from&&r.capacity>0)
+      .sort((x,y)=>rank[x.state]-rank[y.state]||y.free-x.free);
+  }
+  function suggestions(anchor,source){
+    // Für jede Option beide Tagespläne nach dem Wechsel prüfen, auch Wartezeiten.
+    const need=Math.max(0,-source.after);
+    const candidates=source.movable.map(job=>{
+      const dest=targets(job,source.name);
+      const after=fuocoCapacity(anchor.datum,job.id,anchor.geplantH,{...anchor,skipId:anchor.id}).find(r=>r.name===source.name);
+      const weight={green:0,amber:1,red:2};
+      const rank=3*(weight[dest[0]?.state]??3)+(weight[after?.state]??3);
+      return {job,dest,after,rank};
+    });
+    return candidates.filter(x=>x.dest.length&&x.after).sort((x,y)=>x.rank-y.rank||
+      Number(!!x.job.wartekunde)-Number(!!y.job.wartekunde)||
+      Math.abs(wpPositiveHours(x.job.geplantH)-need)-Math.abs(wpPositiveHours(y.job.geplantH)-need));
+  }
+  async function redistribute(saved,previous=''){
+    const token=++epoch,d=dialog(),cloud=ahSyncUsesCloud(),from=assigned(saved),day=saved.datum,id=saved.id;
+    if(!admin()||!from||!day)return;
+    d.innerHTML='<h2 id="ac-title">Anderen Auftrag umteilen</h2><p id="ac-info">Zuteilung wird gespeichert …</p><div id="ac-list"></div>'+
+      '<div class="ac-footer"><div role="status"></div><button type="button" class="btn btn-secondary">Schliessen</button></div>';
+    const leave=d.querySelector('.ac-footer button'),status=d.querySelector('[role=status]'),list=el('ac-list'),info=el('ac-info');
+    const current=()=>token===epoch&&d.open&&admin();
+    let busy=false;
+    d.oncancel=e=>{if(busy)e.preventDefault();};
+    leave.onclick=()=>{if(!busy)d.close();};
+    if(previous){
+      el('ac-title').textContent='Weiteren Auftrag umteilen';
+      leave.textContent='Fertig';
+    }
+    d.showModal();
+    d.scrollTop=0;
+    try{
+      if(cloud){await ahSyncFlush();if(!current())return;await ahSyncRefresh();}
+      if(!current())return;
+      if(cloud&&(!ahShared.ready||AH_SYNC.error||AH_SYNC.conflict||AH_SYNC.outbox.length||AH_SYNC.storageError||AH_SYNC.phase!=='ready'))throw Error();
+      const job=get(id),source=job&&rowsFor(job).find(r=>r.name===from);
+      if(!source||assigned(job)!==from||job.datum!==day||started(job)||!mechIstArbeitsauftrag(job))throw Error();
+      const revision=AH_SYNC.revision,planRev=ahShared.rev('capacity')||0;
+      info.textContent=(previous?previous+' '+from+' · ':auftragNr(job)+' bei '+from+' gespeichert. ')+(source.state==='green'?'Die Zuteilung passt inzwischen.':(source.conflict?source.reason:top(source))+'.');
+      if(source.state!=='red')return;
+      const picks=suggestions(job,source);
+      if(!picks.length){status.textContent='Keine andere geplante Arbeit zum Umteilen verfügbar.';return;}
+      if(!previous)leave.textContent='Ohne Umteilung schliessen';
+      const label=short(from,[source,...picks[0].dest]);
+      list.innerHTML=picks.map(({job:a,dest,after},i)=>{
+        const duration=wpPositiveHours(a.geplantH);
+        const dates=a.abholDatum&&a.abholDatum!==a.datum?formatDateDE(a.abholDatum)+' ':'';
+        const time=[a.wartekunde?[a.ankunft,'Kunde wartet'].filter(Boolean).join(' · '):[a.ankunft,(dates+(a.abholung||'')).trim()].filter(Boolean).join(' – '),duration?hours(duration):'Dauer offen'].filter(Boolean).join(' · ');
+        return '<details'+(i===0?' open':'')+'><summary>'+esc(taskLabel(a))+'<span>'+esc(a.beschreibung||auftragNr(a))+'</span><span>'+esc(time)+'</span>'+
+          '<span class="ac-after" data-tone="'+after.state+'">'+esc(label+' danach · '+top(after))+'</span></summary>'+
+          '<div class="ac-options">'+dest.map((r,n)=>'<button type="button" class="ac-choice" data-i="'+i+'" data-n="'+n+'" data-tone="'+r.state+'"><b>'+(r.state==='red'?'Trotzdem an ':'An ')+esc(r.name)+' umteilen</b><span>'+esc(top(r))+'</span></button>').join('')+'</div></details>';
+      }).join('');
+      list.onclick=async e=>{
+        const button=e.target.closest('button[data-i]');
+        if(!button||!current()||busy)return;
+        const entry=picks[Number(button.dataset.i)],to=entry.dest[Number(button.dataset.n)],other=get(entry.job.id);
+        const stale=()=>{list.replaceChildren();status.textContent='Die Planung hat sich geändert. Bitte den Auftrag erneut öffnen.';};
+        if(!other||other.id===id||other.datum!==day||assigned(other)!==from||started(other)||
+          !source.movable.includes(other)||!mechIstArbeitsauftrag(other)||ahPendingQuestions(other).length||
+          revision!==AH_SYNC.revision||planRev!==(ahShared.rev('capacity')||0)||!targets(other,from).some(r=>r.name===to.name))return stale();
+        busy=true;leave.disabled=true;
+        list.querySelectorAll('button').forEach(b=>b.disabled=true);
+        status.textContent='Umteilung wird geprüft …';
+        try{
+          if(cloud){
+            if(AH_SYNC.outbox.length||AH_SYNC.conflict||AH_SYNC.storageError||AH_SYNC.phase!=='ready')throw Error('AH_CONFLICT');
+            const snapshot=await ahSyncRpc('ah_workshop_reassign',{p_order_id:other.id,p_from:from,p_to:to.name,p_day:day,
+              p_revision:revision,p_capacity_revision:planRev,p_request_id:ahSyncUuid()});
+            if(!current())return;
+            if(!snapshot?.data?.auftraege)throw Error();
+            ahSyncApply(snapshot);
+          }else{
+            const old={...other};
+            other.mechanikerName=to.name;
+            if(other.auftragstyp==='intern')other.internMech=to.name;
+            other.updatedAt=new Date().toISOString();
+            if(!saveDb()){Object.assign(other,old);throw Error();}
+            renderDashboard();renderAuftraege();renderKalender();
+          }
+          if(assigned(get(other.id))!==to.name)throw Error();
+          const anchor=get(id),remaining=anchor&&rowsFor(anchor).find(r=>r.name===from);
+          const result=auftragNr(other)+' an '+to.name+' umgeteilt.';
+          d.close();
+          if(remaining?.state==='red'&&assigned(anchor)===from&&anchor.datum===day&&remaining.movable.length){
+            void redistribute(anchor,result);
+          }else showToast(result+(remaining?' '+label+' · '+top(remaining):''),'success');
+        }catch(error){
+          if(!current())return;
+          list.replaceChildren();
+          status.textContent=/AH_BOOK_LINK_OPEN/.test(error.message)?'Ein Terminlink ist noch offen. Keine Umteilung.':
+            /AH_CONFLICT|AH_ORDER_STARTED|AH_MECHANIC_UNAVAILABLE|AH_REASSIGN_BLOCKED/.test(error.message)?'Planung geändert. Es wurde nichts umgeteilt.':
+            'Umteilung nicht bestätigt. Bitte den aktuellen Kalender prüfen.';
+          if(cloud)void ahSyncRefresh();
+        }finally{busy=false;leave.disabled=false;}
+      };
+    }catch{if(current())info.textContent='Bitte zuerst den Abgleich im Kalender prüfen. Keine Umteilung vorgenommen.';}
+  }
+  el('ac-team').addEventListener('click',e=>{
+    const b=e.target.closest('button[data-person]');if(b&&!b.disabled)choose(b.dataset.person);
+  });
+  el('ac-clear').addEventListener('click',()=>choose(''));
+  el('modal-auftrag').addEventListener('change',e=>{
+    if(['a-mechaniker','a-intern-mech','a-datum','a-geplant','a-ankunft','a-abholung','a-abholdatum','a-wartekunde','a-status'].includes(e.target.id))render();
+  });
+  return {init,clear,reset,render,allow,redistribute};
+})();
+
 function aeWorkers(name){
    const select=el('a-mechaniker');
    const names=loadMechanikerListe(val('a-datum')||isoDate(0));
@@ -15412,10 +15810,12 @@ function aeInit(job){
    template.style.color='';
    el('mehr-optionen-body').style.display='none';
    el('mehr-optionen-icon').style.transform='';
-   el('auftrag-ki-box').open=false;
+   aeCloseExtras();
+   el('btn-mehr-optionen').setAttribute('aria-expanded','false');
    el('a-status').dataset.aeInitial=val('a-status');
    el('a-mechaniker').dataset.aeInitial=job?.mechanikerName||'';
    el('a-angekommen').defaultChecked=!!job?.eingetroffenAm;
+   acPlan.init(job);
    aeSnapshot=null;
    if(job){
      _apos.forEach(p=>syncApos(p._id));
@@ -15429,6 +15829,7 @@ function aeChangeDay(previous,day){
    pickup.min=day;
    if(!pickup.value||pickup.value===previous||pickup.value<day)pickup.value=day;
    aeWorkers(val('a-mechaniker'));
+   acPlan.render();
  }
 function prepAuftragModal(editId, vorDatum=null){
   ahQ.bind(editId);
@@ -15553,6 +15954,7 @@ function setAuftragstyp(typ) {
     sel.innerHTML = '<option value="">— Alle / Kein Spezifischer —</option>' +
       namen.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
   }
+  if(el('modal-auftrag').classList.contains('open'))acPlan.render();
 }
 
 function loadInternFields(a) {
@@ -16010,7 +16412,8 @@ function aeMerge(current,fields){
    }
    return true;
  }
-function saveAuftrag(){
+function saveAuftrag(event){
+  const move=event?.currentTarget?.id==='ac-save';
   const editId=_editId.auftrag, isEdit=editId!=null;
   const current=isEdit?db.auftraege.find(a=>a.id===editId):null;
   if(isEdit&&(!current||current.geloescht)){showToast('Auftrag nicht mehr verfügbar.','warning');return;}
@@ -16042,6 +16445,7 @@ function saveAuftrag(){
     // iOS SecurityError — Unterschrift überspringen, Auftrag trotzdem speichern
   }
   if(!aeMerge(current,fields))return;
+  if(!acPlan.allow(current,fields))return;
   if(_editId.auftrag!=null){
     const a=db.auftraege.find(x=>x.id===_editId.auftrag);
     if(a){
@@ -16064,6 +16468,8 @@ function saveAuftrag(){
     const checkliste=fields.checkliste||[];
     db.auftraege.push({id:nextId('a'),createdAt:now,updatedAt:now,...fields,checkliste,mechFotos:[],mechNotizen:''});
   }
+  // Die Synchronisierung kann die lokale Zuteilung bis zur Serverantwort ersetzen.
+  const moveAnchor=move?{...(current||db.auftraege.at(-1))}:null;
   if(saveDb()===false)return;
 
   // Mängel als offene Punkte am Fahrzeug speichern
@@ -16127,6 +16533,7 @@ function saveAuftrag(){
   }
 
   closeModal('auftrag'); renderAuftraege(); renderDashboard();
+  if(moveAnchor)void acPlan.redistribute(moveAnchor);
 }
 
 
@@ -27879,6 +28286,7 @@ const ahShared=(()=>{
       calRefreshOpenDay();
       if(el('schnelltermin-overlay')?.classList.contains('open'))stBalance();
     }
+    if(el('modal-auftrag').classList.contains('open'))acPlan.render();
     for(const k of areas)render(k,force||changed.includes(k));
   }
   async function refresh(force=false){
@@ -34983,6 +35391,7 @@ function ahSyncApply(snapshot) {
   ahSheet.render();
   ahQ.refresh();
   if(el('modal-rechnung')?.classList.contains('open'))ahCheckDraft();
+  if(el('modal-auftrag').classList.contains('open'))acPlan.render();
   if (active && active.id==='page-auftraege') renderAuftraege();
   if (active && active.id==='page-verkauf') ahSales.sync();
   if (active && active.id==='page-kunden') renderKunden();
@@ -35220,6 +35629,7 @@ async function ahSyncConnect() {
 }
 function ahSyncDisconnect(clearData=false) {
   ahQ.reset();
+  acPlan.reset();
   el('modal-tag-ansicht')?.remove();
   _calPickActive=false;
   _calPickMode='auftrag';
