@@ -7851,32 +7851,33 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
 #modal-auftrag .ae-plan .ac-hours,#modal-auftrag .ac-heading {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0}
 #modal-auftrag .ac-hours label,#modal-auftrag #ac-label {font:650 16px/1.3 var(--at-font);color:var(--text);margin:0}
 #modal-auftrag #a-geplant {width:106px;min-height:44px;height:44px}
-#modal-auftrag #ac-clear {font:600 15px/1.25 var(--at-font);color:var(--text-muted);padding:7px;background:none;border:none;cursor:pointer;min-height:40px}
+:is(#modal-auftrag #ac-clear,#schnelltermin-overlay #st-clear-mech) {font:600 15px/1.25 var(--at-font);color:var(--text-muted);padding:7px;background:none;border:none;cursor:pointer;min-height:44px}
 #modal-auftrag .ac-wrap {margin-bottom:14px}
-#modal-auftrag #ac-team {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(142px,48%),1fr));gap:8px}
-:is(#modal-auftrag #ac-team,#ac-note,#ac-move) [data-tone=green],#ac-note[data-tone=green]{--ac-color:var(--green)}
-:is(#modal-auftrag #ac-team,#ac-note,#ac-move) [data-tone=red],#ac-note[data-tone=red]{--ac-color:var(--danger)}
-:is(#modal-auftrag #ac-team,#ac-note,#ac-move) [data-tone=amber],#ac-note[data-tone=amber]{--ac-color:var(--accent-ink)}
-#modal-auftrag #ac-team button,#ac-move .ac-choice {min-height:64px;position:relative;background:var(--surface);border:1px solid var(--border);text-align:left;font:600 16px/1.28 var(--at-font);padding:9px 10px;border-radius:11px;color:var(--text);cursor:pointer;overflow-wrap:anywhere;min-width:0}
-#modal-auftrag #ac-team button[aria-pressed=true] {border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--accent-dim)}
-#modal-auftrag #ac-team button:disabled {cursor:default}
-#modal-auftrag #ac-team button b,#ac-move .ac-choice b {display:block;font-weight:700}
-#modal-auftrag #ac-team button[aria-pressed=true] b::after {content:'✓';margin-left:6px;color:var(--text);font-size:16px}
-#modal-auftrag #ac-team button span,#ac-move .ac-choice span {display:block;margin-top:3px;font-size:15px;color:var(--ac-color,var(--text-muted))}
-#modal-auftrag #ac-team button span::before,#ac-move .ac-choice span::before {content:'';background:currentColor;display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px}
-#modal-auftrag #ac-note:not(:empty) {font:600 15px/1.35 var(--at-font);color:var(--ac-color,var(--text-muted));margin-top:7px;overflow-wrap:anywhere}
+:is(#modal-auftrag #ac-team,#schnelltermin-overlay #st-team) {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(142px,48%),1fr));gap:8px}
+:is(#modal-auftrag #ac-team,#schnelltermin-overlay #st-team,#ac-note,#ac-move) [data-tone=green],:is(#ac-note,#st-mech-note)[data-tone=green]{--ac-color:var(--green)}
+:is(#modal-auftrag #ac-team,#schnelltermin-overlay #st-team,#ac-note,#ac-move) [data-tone=red],:is(#ac-note,#st-mech-note)[data-tone=red]{--ac-color:var(--danger)}
+:is(#modal-auftrag #ac-team,#schnelltermin-overlay #st-team,#ac-note,#ac-move) [data-tone=amber],:is(#ac-note,#st-mech-note)[data-tone=amber]{--ac-color:var(--accent-ink)}
+:is(#modal-auftrag #ac-team,#schnelltermin-overlay #st-team) button,#ac-move .ac-choice {min-height:64px;position:relative;background:var(--surface);border:1px solid var(--border);text-align:left;font:600 16px/1.28 var(--at-font);padding:9px 10px;border-radius:11px;color:var(--text);cursor:pointer;overflow-wrap:anywhere;min-width:0}
+:is(#modal-auftrag #ac-team,#schnelltermin-overlay #st-team) button[aria-pressed=true] {border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--accent-dim)}
+:is(#modal-auftrag #ac-team,#schnelltermin-overlay #st-team) button:disabled {cursor:default}
+:is(#modal-auftrag #ac-team,#schnelltermin-overlay #st-team) button b,#ac-move .ac-choice b {display:block;font-weight:700}
+:is(#modal-auftrag #ac-team,#schnelltermin-overlay #st-team) button[aria-pressed=true] b::after {content:'✓';margin-left:6px;color:var(--text);font-size:16px}
+:is(#modal-auftrag #ac-team,#schnelltermin-overlay #st-team) button span,#ac-move .ac-choice span {display:block;margin-top:3px;font-size:15px;color:var(--ac-color,var(--text-muted))}
+:is(#modal-auftrag #ac-team,#schnelltermin-overlay #st-team) button span::before,#ac-move .ac-choice span::before {content:'';background:currentColor;display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px}
+:is(#modal-auftrag #ac-note,#schnelltermin-overlay #st-mech-note):not(:empty) {font:600 15px/1.35 var(--at-font);color:var(--ac-color,var(--text-muted));margin-top:7px;overflow-wrap:anywhere}
 #modal-auftrag #ac-save,#modal-auftrag #btn-save-auftrag {font:650 16px/1.25 var(--at-font);min-height:46px;white-space:normal;padding:10px!important}
 #modal-auftrag #ac-save {flex:1.2;justify-content:center;text-align:center}
-#modal-auftrag #ac-team button[data-tone=red] b,#modal-auftrag #ac-team button[data-tone=green] b {color:var(--ac-color)}
+:is(#modal-auftrag #ac-team,#schnelltermin-overlay #st-team) button[data-tone=red] b,:is(#modal-auftrag #ac-team,#schnelltermin-overlay #st-team) button[data-tone=green] b {color:var(--ac-color)}
 @media(min-width:740px) and (max-height:710px){
   #modal-auftrag .ac-wrap {margin-bottom:7px}
-  #modal-auftrag #ac-team button {min-height:57px;padding-block:6px}
-  #modal-auftrag #ac-note:not(:empty) {margin-top:2px}
+  :is(#modal-auftrag #ac-team,#schnelltermin-overlay #st-team) button {min-height:57px;padding-block:6px}
+  :is(#modal-auftrag #ac-note,#schnelltermin-overlay #st-mech-note):not(:empty) {margin-top:2px}
   #modal-auftrag .ae-plan {margin-bottom:2px}
 }
 #ac-move {width:min(540px,calc(100% - 22px));max-width:none;max-height:88dvh;margin:auto;padding:18px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:18px;overscroll-behavior:contain;font:500 16px/1.4 var(--at-font);overflow-wrap:anywhere}
 #ac-move::backdrop {background:rgba(0,0,0,.48)}
-#ac-move h2 {margin:0;font:750 21px/1.25 var(--at-font);letter-spacing:-.02em}
+#ac-move h2 {margin:0}
+#ac-move h2,#schnelltermin-overlay .st-title,#modal-auftrag .modal-header h2 {font:750 21px/1.25 var(--at-font);letter-spacing:-.02em}
 #ac-move p {margin:8px 0 14px}
 #ac-move details {border-top:1px solid var(--border)}
 #ac-move summary {padding:14px 0;font-weight:700;cursor:pointer}
@@ -7887,16 +7888,64 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
 #ac-move .ac-footer {position:sticky;bottom:-18px;background:var(--surface);border-top:1px solid var(--border);padding:10px 0 16px;margin-bottom:-14px}
 #ac-move .ac-footer button {font:600 16px var(--at-font);min-height:46px;width:100%;justify-content:center}
 #ac-move [role=status]:not(:empty) {margin-bottom:10px;color:var(--accent-ink)}
-@media(hover:hover){#modal-auftrag #ac-team button:enabled:hover,#ac-move .ac-choice:enabled:hover {border-color:var(--text-muted)}}
+@media(hover:hover){:is(#modal-auftrag #ac-team,#schnelltermin-overlay #st-team) button:enabled:hover,#ac-move .ac-choice:enabled:hover {border-color:var(--text-muted)}}
 @media(max-width:520px){
-  #modal-auftrag #ac-team {grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-  #modal-auftrag #ac-clear {padding:0;min-height:32px}
+  :is(#modal-auftrag #ac-team,#schnelltermin-overlay #st-team) {grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  :is(#modal-auftrag #ac-clear,#schnelltermin-overlay #st-clear-mech) {padding:0}
   #modal-auftrag #a-geplant {width:92px}
   #modal-auftrag .ac-heading {gap:0 8px}
-  #modal-auftrag #ac-team button {padding-inline:8px}
+  :is(#modal-auftrag #ac-team,#schnelltermin-overlay #st-team) button {padding-inline:8px}
 }
 @media(max-width:360px){#modal-auftrag .ac-hours {gap:5px}#modal-auftrag #a-geplant{width:85px}}
 
+
+/* Schnelltermin und Auftrag teilen sich die Kapazitätskarten. */
+#modal-auftrag :is(.ae-main,.ae-plan,.ae-times,.ae-info) .form-group label,
+#modal-auftrag :is(#ac-save,#btn-save-auftrag) {font-size:16px!important;font-weight:650}
+#schnelltermin-overlay #st-content :is(input,textarea,select) {font-size:16px}
+:is(#modal-auftrag #ac-team,#schnelltermin-overlay #st-team) button {display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start}
+#st-content .st-team-head {display:flex;align-items:center;justify-content:space-between;min-height:44px;gap:6px}
+#st-content .st-team-head .st-label {margin:0}
+#st-content .st-team-head .st-optional {margin-left:4px}
+#schnelltermin-overlay :is(#st-clear-mech,#st-save-move)[hidden] {display:none}
+#schnelltermin-overlay #st-team button:only-child {grid-column:1/-1}
+:is(#modal-auftrag #ac-team,#schnelltermin-overlay #st-team) button:focus-visible {outline:3px solid var(--blue);outline-offset:-3px}
+#schnelltermin-overlay #st-btn-row button {flex:1;min-width:0;min-height:50px;font:650 16px/1.25 var(--at-font);padding:10px 8px;white-space:normal}
+#schnelltermin-overlay #st-btn-row #st-save-move {flex:1.35}
+@media(max-width:700px){
+  #schnelltermin-overlay #st-team {grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  #schnelltermin-overlay #st-balance {text-align:left;flex:1 1 100%}
+  #st-content .st-team-head:has(#st-clear-mech:not([hidden])) .st-optional {display:none}
+}
+@media(min-width:701px){
+  #schnelltermin-overlay .st-panel {max-width:688px}
+  #st-content .st-dates {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px}
+  #st-content .st-dates:has(.st-pickup[hidden]) {margin-top:10px;align-items:center}
+  #st-content .st-pickup {grid-column:2;grid-row:1/3;margin:0}
+  #st-content .st-pickup>label {min-height:44px;display:flex;align-items:center;gap:5px;margin:0}
+}
+@media(min-width:701px) and (max-height:780px){
+  #schnelltermin-overlay .st-header {margin-bottom:0}
+  #schnelltermin-overlay #st-rl-box:not(:empty) {margin-top:4px}
+  #st-content .st-work,#st-content .st-options {margin-top:8px}
+  #schnelltermin-overlay #st-content {padding-bottom:4px}
+}
+@media(min-width:701px){
+  #schnelltermin-overlay #st-team button {padding-inline:8px}
+}
+@media(min-width:701px) and (max-height:735px){
+  #schnelltermin-overlay #st-content:has(.st-hours) {display:grid;grid-template-columns:minmax(0,1fr) 262px;column-gap:14px;grid-auto-flow:dense;align-content:start}
+  #st-content:has(.st-hours)>* {grid-column:1/-1;min-width:0}
+  #st-content:has(.st-hours)>.st-work {grid-column:1}
+  #st-content:has(.st-hours)>.st-hours {grid-column:2;margin-top:8px;gap:4px 8px;justify-content:space-between}
+  #schnelltermin-overlay #st-balance {text-align:left}
+}
+@media(min-width:701px) and (max-height:690px){
+  #st-content>.st-vpick:has(.st-vcard:only-child) {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px}
+  #st-content>.st-vpick:has(.st-vcard:only-child) .st-vhead {display:contents}
+  #st-content>.st-vpick:has(.st-vcard:only-child) .st-vgrid {grid-column:2;grid-row:1}
+  #st-content>.st-vpick:has(.st-vcard:only-child) .st-vhead .st-link {grid-column:3;grid-row:1}
+}
 </style>
 
 </head>
@@ -15602,15 +15651,11 @@ const acPlan=(()=>{
     input.value=name;
     render();
   }
-  function render(){
-    if(!formActive||_mechMode)return;
-    const form=dayData(),name=select().value,a=get(_editAuftragId),rows=rowsFor({...form,id:_editAuftragId});
-    const board=el('ac-team'),note=el('ac-note'),save=el('btn-save-auftrag');
+  function paint(board,note,form,name,locked,isWork=true,current=null){
+    const rows=rowsFor(form);
     const stale=ahSyncUsesCloud()&&(!ahShared.ready||AH_SYNC.error||AH_SYNC.conflict||AH_SYNC.phase!=='ready');
     if(stale)for(const row of rows){row.state='amber';row.reason='Stand prüfen';}
-    const locked=!admin()||el('a-mechaniker').disabled||started(a);
     const selected=rows.find(r=>r.name===name);
-    const isWork=['geplant','offen'].includes(val('a-status'));
     const full=!!selected&&selected.state==='red'&&isWork&&!locked;
     const canMove=full&&selected.capacity>0&&selected.movable.length>0&&rows.some(r=>r!==selected&&r.capacity>0);
     const focus=board.contains(document.activeElement)?document.activeElement.dataset.person:null;
@@ -15623,18 +15668,26 @@ const acPlan=(()=>{
       board.innerHTML=content;board.dataset.acHtml=content;
       if(focus)[...board.children].find(b=>b.dataset.person===focus)?.focus({preventScroll:true});
     }
-    el('ac-clear').hidden=!name||!!locked;
-    actions(canMove);
-    save.textContent=canMove?'Nur speichern':full?'Trotzdem speichern':a?'Speichern':'Auftrag erstellen';
     let hint='';
     if(name&&!selected)hint=name+' · am gewählten Tag nicht im Team.';
     else if(!rows.length)hint='Keine Mechaniker für diesen Tag.';
-    else if(locked&&started(a))hint='Bereits begonnen. Weitergabe in der Werkstatt.';
+    else if(locked&&started(current))hint='Bereits begonnen. Weitergabe in der Werkstatt.';
     else if(stale)hint='Kapazität noch nicht abgeglichen.';
     else if(full&&selected.conflict&&!selected.absent&&!selected.nonWorking)hint='Zwei Wartekunden gleichzeitig bei '+selected.name+'.';
     else if(!form.geplantH&&rows.some(r=>r.reason==='Dauer offen'))hint='Dauer wählen, um die Zuteilung zu prüfen.';
     note.dataset.tone=full?'red':selected?.state==='amber'?'amber':'grey';
     if(note.textContent!==hint)note.textContent=hint;
+    return {full,canMove};
+  }
+  function render(){
+    if(!formActive||_mechMode)return;
+    const name=select().value,a=get(_editAuftragId),save=el('btn-save-auftrag');
+    const locked=!admin()||el('a-mechaniker').disabled||started(a);
+    const isWork=['geplant','offen'].includes(val('a-status'));
+    const {full,canMove}=paint(el('ac-team'),el('ac-note'),{...dayData(),id:_editAuftragId},name,locked,isWork,a);
+    el('ac-clear').hidden=!name||!!locked;
+    actions(canMove);
+    save.textContent=canMove?'Nur speichern':full?'Trotzdem speichern':a?'Speichern':'Auftrag erstellen';
   }
   function allow(current,fields){
     if(_mechMode||!admin())return true;
@@ -15763,7 +15816,7 @@ const acPlan=(()=>{
   el('modal-auftrag').addEventListener('change',e=>{
     if(['a-mechaniker','a-intern-mech','a-datum','a-geplant','a-ankunft','a-abholung','a-abholdatum','a-wartekunde','a-status'].includes(e.target.id))render();
   });
-  return {init,clear,reset,render,allow,redistribute};
+  return {init,clear,reset,render,allow,redistribute,admin,paint};
 })();
 
 function aeWorkers(name){
@@ -19104,6 +19157,7 @@ function camtImport(input){
 // Schnelltermin · Kunde wählen und Termin direkt erfassen
 let _st = {
   step: 0,
+  mechanikerName: '',
   kundeId: null,
   kundeName: '',
   fahrzeugId: null,
@@ -19169,7 +19223,43 @@ function stSuggest(){
   if(picks)picks.hidden=!!raw;
   stBalance();
 }
-function stOhneKunde(direct=false){
+function stTeamHTML(){
+  if(!acPlan.admin())return '';
+  return `<div class="st-team-head"><span class="st-label" id="st-team-label">Mechaniker<span class="st-optional">(optional)</span></span>
+    <button type="button" id="st-clear-mech" hidden>Zuteilung lösen</button></div>
+    <div id="st-team" role="group" aria-labelledby="st-team-label"></div>
+    <div id="st-mech-note" role="status"></div>`;
+}
+function stSaveButtons(direct){
+  const buttons=el('st-btn-row');
+  buttons.innerHTML=`<button type="button" id="st-save" class="st-btn-save">${direct?'Als Gasttermin speichern':'Termin speichern'}</button>
+    <button type="button" id="st-save-move" class="st-btn-save" hidden>Speichern &amp; umteilen</button>`;
+  const save=move=>direct?stOhneKunde(true,move):stStep(2,move);
+  el('st-save').onclick=()=>save(false);
+  el('st-save-move').onclick=()=>save(true);
+}
+function stTeamRefresh(){
+  const board=el('st-team'),save=el('st-save'),direct=_st.step===0;
+  if(!board||!save||!acPlan.admin()||(direct&&el('st-quick').hidden))return;
+  // Auch beim direkten Gasttermin dieselben Vorschläge verwenden wie beim Speichern.
+  const suggestion=direct?stDefaults(stKurzinfo(el('st-suche').value).work):null;
+  const form={datum:_st.datum,geplantH:wpPositiveHours(direct?suggestion.hours:el('st-duration').value),
+    wartekunde:direct?suggestion.waits:_st.wartekunde,ankunft:stZeitNorm(el('st-ankunft').value),
+    abholDatum:direct?_st.datum:_st.abholDatum,abholung:direct||_st.wartekunde?'':stZeitNorm(el('st-abholung').value)};
+  const name=_st.mechanikerName,locked=!!_st.saving;
+  const {full,canMove}=acPlan.paint(board,el('st-mech-note'),form,name,locked);
+  el('st-clear-mech').hidden=!name||locked;
+  el('st-save-move').hidden=!canMove;
+  save.className=canMove?'st-btn-back':'st-btn-save';
+  save.textContent=canMove?'Nur speichern':full?'Trotzdem speichern':direct?'Als Gasttermin speichern':'Termin speichern';
+}
+el('st-content').addEventListener('click',e=>{
+  const choice=e.target.closest('#st-team button[data-person],#st-clear-mech');
+  if(!choice||choice.disabled||_st.saving||!acPlan.admin())return;
+  _st.mechanikerName=choice.dataset.person||'';
+  stTeamRefresh();
+});
+function stOhneKunde(direct=false,move=false){
   const input=el('st-suche').value.trim(),quick=el('st-quick');
   if(direct&&(!input||!quick||quick.hidden))return;
   if(quick&&!quick.hidden)_st.ankunft=stZeitNorm(el('st-ankunft').value);
@@ -19177,19 +19267,21 @@ function stOhneKunde(direct=false){
   _st.ersatzwagen=false;_st.ersatzwagenFzId=null;
   _st.beschreibung=input;
   if(direct){
-    _st.step=1;stRender();stStep(2);
+    _st.step=1;stRender();stStep(2,move);
   }else stStep(1);
 }
 function stQuickNote(q,hasMatch){
   const box=el('st-quick'),buttons=el('st-btn-row'),guest=el('st-guest');
   const show=!hasMatch&&!!q.phone&&!!q.name&&!!q.work&&!_st.gastText&&!_st.beschreibung&&!_st.ersatzwagen&&!_st.abholung&&!_st.waitEdited&&!_st.durationEdited;
   guest.textContent=show?'Weitere Angaben':'Ohne Kundendaten fortfahren';
+  if(!show)_st.mechanikerName='';
   box.hidden=!show;
   buttons.replaceChildren();
   if(!show)return;
   const suggestion=stDefaults(q.work);
   el('st-quick-info').textContent=[q.name,q.car,suggestion.description,suggestion.waits?'Kunde wartet':'',suggestion.hours?'30 Min. vorgeschlagen':''].filter(Boolean).join(' · ');
-  buttons.innerHTML='<button type="button" class="st-btn-save" onclick="stOhneKunde(true)">Als Gasttermin speichern</button>';
+  stSaveButtons(true);
+  stTeamRefresh();
 }
 function stErgaenzen(a){
   const box=el('st-zuordnung');
@@ -19252,7 +19344,7 @@ function stOpen(prefillDate,preselected=false) {
   // Zeiten bewusst LEER starten (Platzhalter zeigen das Format) —
   // vorbefuellte Zeiten wirken wie schon erfasst und sind muehsam
   // zu ueberschreiben.
-  _st = { step: 0, kundeId: null, kundeName: '', fahrzeugId: null, fzLabel: '',
+  _st = { step: 0, mechanikerName: '', kundeId: null, kundeName: '', fahrzeugId: null, fzLabel: '',
           datum: prefillDate || isoDate(0), abholDatum: prefillDate || isoDate(0),
           ankunft: '', abholung: '', beschreibung: '',
           wartekunde: false, ersatzwagen: false, ersatzwagenFzId: null };
@@ -19384,7 +19476,7 @@ function stResizeWork(field) {
 
 function stTimeField(key,label) {
   const id='st-'+key;
-  return `<div class="st-time"><input type="text" inputmode="numeric" maxlength="5" aria-label="${label}" placeholder="Uhrzeit" id="${id}" class="form-input" value="${esc(_st[key]||'')}" onfocus="stZeitFokus(this)" oninput="el(this.id+'-liste').style.display='none'" onblur="stZeitBlur(this)">${stZeitListeHTML(id)}</div>`;
+  return `<div class="st-time"><input type="text" inputmode="numeric" maxlength="5" aria-label="${label}" placeholder="Uhrzeit" id="${id}" class="form-input" value="${esc(_st[key]||'')}" onfocus="stZeitFokus(this)" oninput="el(this.id+'-liste').style.display='none';stTeamRefresh()" onblur="stZeitBlur(this)">${stZeitListeHTML(id)}</div>`;
 }
 
 function stRender() {
@@ -19400,6 +19492,7 @@ function stRender() {
       <div id="st-quick" hidden>
         <div id="st-quick-info" aria-live="polite"></div>
         <div class="st-fields"><label for="st-ankunft">Ankunft · ${esc(formatDateDE(_st.datum))}</label>${stTimeField('ankunft','Ankunftszeit')}</div>
+        ${stTeamHTML()}
       </div>
       <button type="button" id="st-guest" class="btn btn-secondary" style="width:100%;min-height:46px;margin-top:8px" onclick="stOhneKunde()">Ohne Kundendaten fortfahren</button>
       <div class="st-kunde-list" id="st-kunde-list"></div>`;
@@ -19435,6 +19528,8 @@ function stRender() {
     ${_st.gast?'':'<div id="st-picks" hidden></div>'}
     <div class="st-hours"><label id="st-duration-label" for="st-duration">Dauer</label><select class="form-select" id="st-duration">${el('a-geplant').innerHTML}</select>
       <output id="st-balance" for="st-duration" aria-live="polite"></output></div>
+    ${stTeamHTML()}
+    <div class="st-dates">
     <div class="st-date-heading"><label for="st-datum-btn">Ankunft *</label>
       <button class="st-link at-week-pick" type="button" onclick="openCalPickerST('datum')">${icn('calendar')} Kalender</button></div>
     <div class="st-fields"><input type="date" id="st-datum-btn" class="form-input" required value="${esc(_st.datum)}" onchange="stDatum(this,'datum')">
@@ -19442,6 +19537,7 @@ function stRender() {
     <div class="st-pickup" ${_st.wartekunde?'hidden':''}><label for="st-abholdatum-btn">Abholung <span class="st-optional">(optional)</span></label>
       <div class="st-fields"><input type="date" id="st-abholdatum-btn" class="form-input" min="${esc(_st.datum)}" value="${esc(_st.abholDatum||_st.datum)}" onchange="stDatum(this,'abholDatum')">
       ${stTimeField('abholung','Abholzeit')}</div></div>
+    </div>
     <div class="st-options">
       <button type="button" id="st-toggle-warte" aria-pressed="${!!_st.wartekunde}" onclick="stToggle('wartekunde')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Wartekunde</button>
       <button type="button" id="st-toggle-ersatz" ${_st.gast?'disabled title="Nach Kundenzuordnung möglich"':''} aria-pressed="${!!_st.ersatzwagen}" onclick="stToggle('ersatzwagen')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M5 17H3v-4l2-5h12l2 5v4h-2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M9 17h6"/></svg>Ersatzwagen</button>
@@ -19489,12 +19585,12 @@ function stRender() {
       picks.append(b);
     }
   }
+  stSaveButtons(false);
   stSuggest();
   if(_st.gast){
     el('st-work').placeholder='Muster Peter 079 000 00 00 BMW X5 Radwechsel';
     stVorschau();
   }
-  btnRow.innerHTML='<button type="button" class="st-btn-save" onclick="stStep(2)">Termin speichern</button>';
   stResizeWork(el('st-work'));
   stRlRefresh();
 }
@@ -19869,12 +19965,14 @@ function stZeitFokus(inp) {
 }
 function stZeitBlur(inp) {
   inp.value = stZeitNorm(inp.value);
+  if(inp.id==='st-ankunft'||inp.id==='st-abholung')stTeamRefresh();
   var box = document.getElementById(inp.id + '-liste');
   if (box) setTimeout(function(){ if(document.activeElement!==inp)box.style.display = 'none'; }, 150);
 }
 function stZeitPick(feldId, z) {
   var inp = document.getElementById(feldId);
   if (inp) inp.value = z;
+  if(feldId==='st-ankunft'||feldId==='st-abholung')stTeamRefresh();
   var box = document.getElementById(feldId + '-liste');
   if (box) box.style.display = 'none';
 }
@@ -19916,7 +20014,7 @@ function stFzChanged(v) {
   return true;
 }
 
-function stStep(to) {
+function stStep(to,move=false) {
   // Werte aus Schritt 1 speichern
   if (_st.step === 1) {
     // Datum kommt vom Kalender-Picker (_st.datum bereits gesetzt);
@@ -19933,10 +20031,11 @@ function stStep(to) {
         if (b1) b1.focus();
         return;
       }
-      stSave();
+      stSave(move);
       return;
     }
   }
+  if(to===0)_st.mechanikerName='';
   _st.step = to;
   stRender();
   // Nur beim Schrittwechsel fokussieren, sonst springt die Tastatur bei Datumsänderungen.
@@ -19947,7 +20046,7 @@ function stStep(to) {
   }
 }
 
-async function stSave() {
+async function stSave(move=false) {
   if(_st.saving)return;
   if ((!_st.kundeId&&!_st.gast) || !_st.datum) return;
   // Die Zuordnung kann sich seit dem Öffnen auf einem anderen Gerät geändert haben.
@@ -19965,6 +20064,10 @@ async function stSave() {
       showToast(invalid?'Gültige Uhrzeit eingeben, z. B. 08.30.':'Die Abholung liegt vor der Ankunft.','warning');
       return;
     }
+  }
+  if(_st.mechanikerName){
+    if(!acPlan.admin()){showToast('Keine Berechtigung für die Zuteilung.','warning');return;}
+    if(!acPlan.allow(null,_st)){stTeamRefresh();return;}
   }
   const now = new Date().toISOString();
   // nextId statt Math.max: haelt den zentralen ID-Zaehler synchron —
@@ -19986,6 +20089,7 @@ async function stSave() {
     status:       'geplant',
     geplantH:Number(_st.dauer)||0,
     ...(_st.gast?{schnellinfo:_st.beschreibung}:{}),
+    ...(_st.mechanikerName?{mechanikerName:_st.mechanikerName}:{}),
     typ:          'kunde',
     positionen:   [],
     material:     [],
@@ -19996,6 +20100,7 @@ async function stSave() {
     updatedAt:    now,
   };
 
+  const draft=_st,moveAnchor=move&&auftrag.mechanikerName?{...auftrag}:null;
   const needsCar=_st.ersatzwagen&&_st.ersatzwagenFzId;
   if(needsCar){
     const ewd=loadErsatzwagen(),until=_st.abholDatum||_st.datum;
@@ -20031,6 +20136,10 @@ async function stSave() {
     if(AH_SYNC.error||AH_SYNC.storageError||AH_SYNC.conflict||AH_SYNC.outbox.length){
       showToast('Termin noch nicht bestätigt. Bitte den Abgleich prüfen.','warning');return;
     }
+  }
+  if(moveAnchor&&draft===_st&&!el('schnelltermin-overlay').classList.contains('open')&&!el('modal-auftrag').classList.contains('open')){
+    await acPlan.redistribute(moveAnchor);
+    return;
   }
   const kunde=db.kunden.find(k=>k.id===auftrag.kundeId);
   const name=kunde?.firma||kunde?.nachname||'';
@@ -29676,13 +29785,14 @@ function wpBalance(cap){
   return (cap.missing?'max. ':'')+wpHours(cap.free)+' frei';
 }
 function stBalance(){
+  stTeamRefresh();
   const output=el('st-balance');
   if(!output||!_st.datum)return;
   const cap=wpCapacity(_st.datum);
   const h=wpPositiveHours(el('st-duration').value);
   const free=Math.round((cap.free-h)*1000)/1000;
   output.classList.toggle('wp-alert',free<0||cap.missing>0);
-  output.textContent=(h?'Danach ':'')+wpBalance({...cap,free})+(cap.missing?' · '+cap.missing+' ohne Dauer':'');
+  output.textContent=(h?'Werkstatt danach · ':'Werkstatt · ')+wpBalance({...cap,free})+(cap.missing?' · '+cap.missing+' ohne Dauer':'');
 }
 
 function wpJob(a,day,fleet){

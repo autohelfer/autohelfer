@@ -15,9 +15,17 @@ test('Berechtigungen für Werkstatt und Pilotgaragen bleiben beim Upgrade erhalt
   assert.deepEqual(api.rows.filter(r=>r.prosecdef&&r.member),[]);
   const core=(await db.query(`select proname from pg_proc where pronamespace='ah_core'::regnamespace
     and prosecdef and not has_function_privilege('anon',oid,'execute') and has_function_privilege('authenticated',oid,'execute')`)).rows;
-  assert.equal(core.length,12);
-  assert.ok(core.some(f=>f.proname==='ah_shared'));
-  for(const name of core)assert.ok(api.rows.some(f=>f.proname===name.proname && f.member && !f.guest));
+  // Alle freigegebenen Funktionen namentlich prüfen, auch die Umteilung und das persönliche Dashboard.
+  const expected=[
+    '_ah_garage','ah_sales_read','ah_sales_save','ah_shared','ah_workshop_command_status',
+    'ah_workshop_import','ah_workshop_patch','ah_workshop_reassign','ah_workshop_reserve_ids',
+    'ah_workshop_snapshot','ah_workshop_time','dashboard_layout','meine_garage_id','meine_rolle'
+  ];
+  assert.deepEqual(core.map(f=>f.proname).sort(),expected);
+  for(const name of expected){
+    const wrapper=name==='dashboard_layout'?'ah_dashboard_layout':name;
+    assert.ok(api.rows.some(f=>f.proname===wrapper && f.member && !f.guest),wrapper);
+  }
   const tables=(await db.query(`select relname from pg_class where relkind='r' and relnamespace in
       ('ah_billing'::regnamespace,'ah_approvals'::regnamespace)
       and (not relrowsecurity or has_table_privilege('anon',oid,'select,insert,update,delete')
