@@ -3741,6 +3741,53 @@
     }
     .mfs-section-body { padding: 14px; }
 
+
+    /* Kompakte Arbeitsansicht */
+    #mech-fullscreen .mfs-body {max-width:760px;margin:0 auto;padding-bottom:calc(20px + env(safe-area-inset-bottom));overflow-wrap:anywhere}
+    #mech-fullscreen #mfs-next-btn {background:var(--surface2)!important;border:1px solid var(--border)!important;color:var(--text)!important;padding:8px 12px!important;margin-left:0!important;font-size:15px!important}
+    #mech-fullscreen .mf-actions .mfs-btn-start + button {grid-column:1/-1}
+    #mech-fullscreen .mfs-back {min-width:44px;min-height:44px;padding:0}
+    #mech-fullscreen .mfs-title-main {font-size:17px}
+    #mech-fullscreen .mfs-title-sub,#mech-fullscreen .mfs-status-badge {font-size:14px}
+    #mech-fullscreen .mf-job {padding:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;font-size:16px;line-height:1.4}
+    #mech-fullscreen .mf-car {display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;font-size:21px;font-weight:750;line-height:1.25}
+    #mech-fullscreen .mf-car strong {font-size:18px;border:1px solid var(--border);border-radius:7px;padding:4px 8px;letter-spacing:.02em}
+    #mech-fullscreen .mf-wait,#page-mechaniker #mech-card-list .mf-wait {color:var(--accent-ink);font-weight:700}
+    #mech-fullscreen .mf-work {font-size:19px;font-weight:680;white-space:pre-line;border-top:1px solid var(--border);padding-top:12px}
+    #mech-fullscreen .mf-hint, #mech-card-list .mf-hint {font-size:16px;line-height:1.35;white-space:pre-line;overflow-wrap:anywhere;margin-top:4px;color:var(--text);border-left:3px solid var(--accent);padding:5px 0 5px 10px}
+    #mech-fullscreen .mf-time {display:flex;gap:5px 16px;align-items:center;justify-content:space-between;flex-wrap:wrap;color:var(--text-muted)}
+    #mech-fullscreen #mfs-clock {color:var(--text);font-size:24px;letter-spacing:0;font-variant-numeric:tabular-nums}
+    #mech-fullscreen .mf-actions {display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+    #mech-fullscreen .mf-actions button {line-height:1.2;font-size:17px;font-family:inherit;font-weight:650;letter-spacing:normal;min-height:54px;width:100%;padding:10px 4px;margin:0;color:var(--text);border:1px solid var(--border);border-radius:12px;background:var(--surface2);cursor:pointer}
+    #mech-fullscreen .mf-actions .mfs-btn-start,#mech-fullscreen .mf-actions .mfs-complete-btn {grid-column:1/-1;background:var(--accent);color:#171717;border-color:var(--accent);font-size:19px}
+    #mech-fullscreen .mf-actions button:only-child,#mech-fullscreen .mf-actions button:disabled {grid-column:1/-1}
+    #mech-fullscreen .mf-actions button:disabled {opacity:.65;cursor:default}
+    #mech-fullscreen .mf-actions button:active {transform:translateY(1px)}
+    #mech-fullscreen .mf-extra {background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:0 12px;margin:10px 0;color:var(--text)}
+    #mech-fullscreen .mf-extra summary {cursor:pointer;padding:15px 2px;font-size:16px;font-weight:620}
+    #mech-fullscreen .mf-extra .mfs-section-hdr {font-size:14px;text-transform:none;letter-spacing:0;flex-wrap:wrap;gap:6px}
+    #mech-fullscreen .mf-extra input,#mech-fullscreen .mf-extra textarea {font-size:16px!important}
+    #mech-fullscreen .mf-extra button {font-size:14px!important;min-height:42px}
+    #mech-fullscreen .mf-check {font-size:16px;display:flex;align-items:center;gap:12px;min-height:48px;cursor:pointer}
+    #mech-fullscreen .mf-check input {width:24px;height:24px;flex-shrink:0;accent-color:var(--accent)}
+    #mech-fullscreen .mf-check:has(input:checked) {color:var(--text-muted);text-decoration:line-through}
+    #mech-fullscreen [data-ah-feedback]:empty {display:none}
+    #mech-fullscreen .mf-job .mfs-pause-grund {margin:0;font-size:16px}
+    #mech-fullscreen .mf-job .mfs-zeit-state {font-size:16px;margin:0}
+    #page-mechaniker #mech-card-list .mf-work {white-space:pre-line;overflow-wrap:anywhere}
+    #page-mechaniker #mech-card-list .mf-queued {color:var(--text-muted);font-weight:600;font-size:15px}
+    #page-mechaniker #mech-card-list .mech-special-badges .mech-sbadge {font-size:15px}
+    #page-mechaniker #mech-card-list .mech-work-action {min-height:50px}
+    @media(max-width:359px){
+      #mech-fullscreen #mfs-next-btn {font-size:0!important;width:44px;justify-content:center;gap:0!important}
+      #mech-fullscreen #mfs-next-btn::after {content:'→';font-size:22px}
+    }
+    @media(max-width:480px){
+      #mech-fullscreen .mfs-topbar {padding:0 8px;gap:6px}
+      #mech-fullscreen .mfs-status-badge {display:none}
+      #mech-fullscreen .mf-job {padding:13px;gap:10px}
+      #mech-fullscreen .mf-extra {padding:0 8px}
+    }
     /* ── ZEITERFASSUNG (grosse Uhr) ── */
     .mfs-timer-card {
       background: var(--surface);
@@ -6273,6 +6320,38 @@ button {touch-action:manipulation}
   #dash-ohne-termin-wrap .dash-ot-meta {grid-area:1/2/3/3}
   #dash-ohne-termin-wrap .dash-ot-name {white-space:normal;overflow-wrap:anywhere}
 }
+
+#modal-auftrag .ae-info {margin-bottom:14px;border-block:1px solid var(--border);padding-block:4px}
+#modal-auftrag .ae-info summary {font:600 17px/1.35 var(--at-font);cursor:pointer;min-height:44px;padding:10px 0;overflow-wrap:anywhere}
+#modal-auftrag .ae-info summary::marker {color:var(--accent-ink)}
+#modal-auftrag .ae-info summary em {font:500 15px/1.4 var(--at-font);display:block;color:var(--text-muted);padding-left:18px}
+#modal-auftrag .ae-info summary span {font-size:15px;color:var(--accent-ink);float:right;padding-left:10px}
+#modal-auftrag .ae-info[open] summary span {display:none}
+#modal-auftrag :is(.ae-main,.ae-plan,.ae-times) {display:grid;gap:0 12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#modal-auftrag .ae-plan {grid-template-columns:minmax(0,1fr) minmax(86px,.44fr)}
+#modal-auftrag .ae-times {grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1.4fr) minmax(0,1fr)}
+#modal-auftrag .ae-times :is(button,input,select) {height:48px;width:100%;min-width:0;max-width:100%;padding-inline:8px}
+#modal-auftrag .ae-times .datum-val span:not(.datum-placeholder),#modal-auftrag .ae-times svg {display:none!important}
+#modal-auftrag .ae-times input::-webkit-date-and-time-value {text-align:left}
+#modal-auftrag .ae-main textarea {min-height:66px;line-height:1.35}
+#modal-auftrag .ae-checks {display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+#modal-auftrag .ae-checks label {flex:auto;display:flex;gap:6px;align-items:center;justify-content:center;min-height:44px;font-size:15px;font-weight:600;cursor:pointer;border-radius:10px;border:1px solid var(--border);background:var(--surface2);padding:6px}
+#modal-auftrag .ae-checks label[hidden] {display:none}
+#modal-auftrag .ae-checks label:has(:checked) {border-color:var(--accent);background:var(--accent-dim);color:var(--accent-ink)}
+#modal-auftrag .ae-checks input {width:19px;height:19px;accent-color:var(--accent-ink)}
+#modal-auftrag :is(.ae-info,.ae-plan,.ae-main,.ae-times) .form-group {margin-bottom:12px}
+#modal-auftrag .modal-auftrag-mechmode :is(.ae-info,.ae-plan,.ae-main,.ae-times,.ae-checks) {display:none}
+#modal-auftrag .modal-intern-mode .ae-plan {grid-template-columns:auto}
+@media(max-width:669px){
+  #modal-auftrag .ae-main {grid-template-columns:minmax(0,1fr)}
+  #modal-auftrag .ae-plan select {padding-inline:7px}
+  #modal-auftrag .ae-plan {grid-template-columns:minmax(0,1fr) 98px}
+  #modal-auftrag .ae-checks {gap:4px}
+  #modal-auftrag .ae-checks label {font-size:14px;gap:4px;padding:4px}
+  #modal-auftrag .ae-checks input {margin:0;width:16px;height:16px}
+  #modal-auftrag .ae-times {grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+  #modal-auftrag .ae-times :is(button,input,select) {padding-inline:5px}
+}
 #modal-auftrag .modal {scroll-padding:20px 0 88px}
 #modal-auftrag .modal-actions {position:sticky;bottom:0;z-index:5;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:var(--surface)}
 #modal-auftrag .modal-header h2 {font:700 20px/1.3 var(--at-font);letter-spacing:normal}
@@ -7550,6 +7629,11 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
 #wp-plan .wp-empty button{color:var(--accent-ink)}
 #schnelltermin-overlay .st-hours{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}
 #schnelltermin-overlay .st-hours label{margin:0}
+#st-content #st-picks:not([hidden]){display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#st-content #st-picks button{padding:5px 10px;font:600 15px/1.3 var(--at-font);border-radius:12px;background:var(--surface);color:var(--text);min-height:44px;border:1px solid var(--border);cursor:pointer}
+#st-content :is(#st-preview,#st-quick-info){font:500 16px/1.4 var(--at-font);overflow-wrap:anywhere;white-space:pre-line;color:var(--text-muted);margin:8px 0}
+#st-content #st-quick .st-fields{align-items:center}
+#schnelltermin-overlay #st-btn-row button.st-btn-save{white-space:normal}
 #schnelltermin-overlay #st-duration{width:105px;min-height:44px;padding-block:5px}
 #schnelltermin-overlay #st-balance{flex:1 1 140px;color:var(--green);font:600 15px/1.3 var(--at-font);text-align:right}
 @media(hover:hover){
@@ -7674,7 +7758,54 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
   #wp-plan .wp-links span{flex:1}
   #wp-plan .wp-row .wp-client a{font-size:16px}
 }
+</style><style>
+/* Rückfragen zwischen Kundendienst und Werkstatt */
+#ahq-dialog{
+  width:min(520px,calc(100vw - 24px));margin:auto;padding:20px;max-height:90dvh;overflow:auto;
+  border:1px solid var(--border);border-radius:18px;color:var(--text);background:var(--surface);
+  box-shadow:0 20px 68px #0004;font:inherit;font-size:16px;line-height:1.45;overscroll-behavior:contain;
+}
+#ahq-dialog::backdrop{background:#08101c9e}
+#ahq-dialog>form,#ahq-dialog label:not(.ahq-tool){display:grid;gap:10px;min-width:0}
+#ahq-dialog h2{margin:0;font-size:22px;letter-spacing:-.02em;line-height:1.25}
+#ahq-dialog p{margin:0;white-space:pre-line;overflow-wrap:anywhere}
+#ahq-dialog .ahq-title,#ahq-dialog .ahq-actions{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#ahq-dialog .ahq-actions{flex-wrap:wrap}
+#ahq-dialog .ahq-actions>*{flex:1 auto}
+#ahq-dialog :is(button,a,.ahq-tool),#ahq-alerts button,.ahq-feedback button,#wp-plan .wp-status .ahq-mark{
+  font:inherit;font-size:16px;font-weight:650;line-height:1.3;color:var(--text);background:var(--surface2);border:1px solid var(--border);
+  border-radius:11px;min-height:46px;display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;padding:9px 13px;text-align:center;text-decoration:none
+}
+#ahq-dialog .ahq-main,.ahq-feedback .ahq-main{color:#182132;background:var(--accent,#ffbf35);border-color:transparent}
+#ahq-dialog button:disabled{opacity:.6;cursor:wait}
+#ahq-dialog :is(input,textarea){border-radius:12px;padding:12px;font:inherit;color:inherit;background:var(--surface2);width:100%;border:1px solid var(--border);min-width:0}
+#ahq-dialog textarea{resize:vertical;min-height:87px}
+#ahq-dialog [hidden],#ahq-dialog [role=status]:empty,#ahq-alerts:empty,[data-ah-feedback]:empty{display:none!important}
+#ahq-dialog [role=status],#ahq-dialog .ahq-warn,.ahq-feedback strong{color:var(--accent-ink)}
+#ahq-dialog img{width:100%;max-height:36dvh;object-fit:contain;border-radius:10px}
+#ahq-dialog .ahq-brief,.ahq-feedback{padding:12px 14px;background:var(--surface2);border-radius:12px;overflow-wrap:anywhere}
+.ahq-feedback{display:grid;gap:6px;font-size:16px;line-height:1.4;margin:8px 0;border-left:4px solid var(--border)}
+.ahq-feedback.ahq-pending{border-left-color:var(--accent)}
+.ahq-feedback .ahq-small{color:var(--text-muted);font-size:15px}
+.ahq-feedback .ahq-answer{font-weight:700;white-space:pre-line}
+.ahq-feedback button{background:var(--surface)}
+#ahq-alerts{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}
+#ahq-alerts button{justify-content:space-between;text-align:left;flex:1 1 300px;min-width:0;padding:12px 15px;background:var(--surface);border-radius:14px}
+#ahq-alerts .ahq-pending{border-left:5px solid var(--accent)}
+#ahq-alerts span{display:grid;gap:4px;min-width:0}
+#ahq-alerts b,.ahq-feedback.ahq-pending strong{color:var(--accent-ink)}
+#ahq-alerts small{font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text-muted)}
+#wp-plan .wp-status .ahq-mark{font-size:15px;color:var(--accent-ink);padding:6px 8px;min-height:40px;max-width:100%;flex-wrap:wrap;overflow-wrap:anywhere}
+#ahq-dialog :is(button,a,.ahq-tool):focus-visible,#ahq-alerts button:focus-visible,.ahq-feedback button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media(max-width:560px){
+  #ahq-dialog{padding:15px}
+  #ahq-alerts{gap:6px;margin-bottom:8px}
+  #ahq-alerts button{padding:10px 12px}
+  #ahq-alerts button+button small{display:none}
+}
+
 </style>
+
 </head>
 <body>
 
@@ -7826,6 +7957,7 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
         <div id="ahd-editor" hidden></div>
         <div id="ahd-status" role="status"></div>
         <div id="ahd-greeting"></div>
+        <section id="ahq-alerts" aria-live="polite" aria-label="Rückmeldungen der Werkstatt"></section>
         <div id="ahd-grid">
           <section class="ahd-panel" id="ahd-orders" data-ahd-widget="orders" data-title="Aufträge heute" data-default="1"></section>
           <section class="ahd-panel" id="ahd-calls" data-ahd-widget="calls" data-title="To-Dos" data-default="1">
@@ -8427,14 +8559,14 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
 <div id="mech-fullscreen">
   <!-- Topbar -->
   <div class="mfs-topbar">
-    <button class="mfs-back" onclick="mfsClose()" title="Zurück">&#8592;</button>
+    <button class="mfs-back" aria-label="Zurück zur Auftragsliste" onclick="mfsClose()" title="Zurück">&#8592;</button>
     <div class="mfs-title">
       <div class="mfs-title-main" id="mfs-title-main">Auftrag</div>
       <div class="mfs-title-sub"  id="mfs-title-sub">—</div>
     </div>
     <span class="mfs-status-badge badge" id="mfs-status-badge">Offen</span>
-    <button id="mfs-next-btn" onclick="mfsNaechster()" title="N&auml;chster Auftrag"
-      style="display:none;align-items:center;gap:6px;background:var(--accent);color:#141414;border:none;border-radius:8px;padding:10px 18px;font-weight:700;font-size:14px;cursor:pointer;min-height:44px;margin-left:8px;flex-shrink:0">Weiter &#8594;</button>
+    <button id="mfs-next-btn" aria-label="Nächster Auftrag" onclick="mfsNaechster()" title="N&auml;chster Auftrag"
+      style="display:none;align-items:center;gap:6px;background:var(--accent);color:#141414;border:none;border-radius:8px;padding:10px 18px;font-weight:700;font-size:14px;cursor:pointer;min-height:44px;margin-left:8px;flex-shrink:0">Nächster &#8594;</button>
   </div>
   <!-- Body -->
   <div class="mfs-body" id="mfs-body">
@@ -8676,26 +8808,16 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
 <dialog id="ah-bank" aria-label="Bankabgleich prüfen"></dialog>
 <dialog id="ah-call-form" aria-label="Rückruf erfassen"></dialog>
 <dialog id="ah-parts" aria-label="Ersatzteile importieren"></dialog>
+<dialog id="ahq-dialog" aria-labelledby="ahq-head"></dialog>
 <dialog id="ah-sheet" aria-labelledby="ahs-title"></dialog>
 <div class="modal-overlay" id="modal-auftrag">
-  <div class="modal modal-wide" style="max-width:560px">
+  <div class="modal modal-wide" style="max-width:730px">
     <div class="modal-header" style="display:flex;align-items:center;justify-content:space-between">
       <h2 id="modal-auftrag-title">Neuer Auftrag</h2>
       <button class="btn-close-x" id="btn-close-auftrag">×</button>
     </div>
     <div class="modal-body" style="padding:20px 24px">
-      <input type="hidden" id="a-beschreibung" />
       <input type="hidden" id="a-auftragstyp" value="kunde" />
-
-      <!-- AUFTRAGSTYP-TOGGLE -->
-      <div class="auftragstyp-toggle hide-for-mech">
-        <button type="button" class="auftragstyp-btn active" id="btn-typ-kunde" onclick="setAuftragstyp('kunde')">
-          Kundenauftrag
-        </button>
-        <button type="button" class="auftragstyp-btn typ-intern" id="btn-typ-intern" onclick="setAuftragstyp('intern')">
-          Interner Auftrag
-        </button>
-      </div>
 
       <!-- INTERN: Objekt/Beschreibung direkt -->
       <div class="form-group show-for-intern">
@@ -8710,10 +8832,12 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
         </select>
       </div>
 
-      <!-- STEP 1: KUNDE & FAHRZEUG -->
+      <details id="ae-contact" class="ae-info hide-for-intern hide-for-mech">
+        <summary><span id="ae-action">Ändern</span><strong id="ae-name"></strong><em id="ae-car"></em></summary>
+        <!-- STEP 1: KUNDE & FAHRZEUG -->
       <div class="form-group hide-for-mech">
         <div id="st-zuordnung" hidden style="padding:12px;background:var(--accent-dim);color:var(--accent-ink);font-size:16px;overflow-wrap:anywhere;margin-bottom:12px"></div>
-        <label>Kunde *</label>
+        <label id="ae-client-label" for="a-kunde-search">Kunde *</label>
         <div class="kunde-search-wrap" id="a-kunde-wrap">
           <input class="kunde-search-input" id="a-kunde-search" type="text"
             placeholder="Name oder Firma tippen..." autocomplete="off" autocorrect="off" spellcheck="false" />
@@ -8733,18 +8857,29 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
         <div id="a-fz-info" style="display:none;margin-top:8px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:0"></div>
       </div>
 
-      <!-- STEP 2: DATUM & ZEIT -->
-      <div class="form-row hide-for-mech" style="margin-top:4px">
-        <div class="form-group">
-          <label>Datum *</label>
-          <button type="button" class="a-datum-btn" id="a-datum-btn" onclick="openCalPicker()">
-            <svg class="icon-svg" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-            <span class="datum-val" id="a-datum-display"><span class="datum-placeholder">Datum wählen ›</span></span>
-          </button>
-          <input type="hidden" id="a-datum" />
+      <!-- Reifenhotel info -->
+      <div id="a-reifenhotel-info" style="display:none;margin-top:4px"></div>
+
+      </details>
+      <div id="ahq-editor"></div>
+      <!-- EDITOR: Werkstattauftrag -->
+      <div class="ae-main hide-for-mech">
+        <div class="form-group hide-for-intern">
+          <label for="a-beschreibung">Arbeitsauftrag</label>
+          <textarea rows="2" class="form-textarea" id="a-beschreibung" placeholder="Was ist zu tun?"></textarea>
         </div>
         <div class="form-group">
-          <label>Geplante Zeit</label>
+          <label for="a-notizen">Hinweis für die Werkstatt</label>
+          <textarea rows="2" class="form-textarea" id="a-notizen" placeholder="Optional"></textarea>
+        </div>
+      </div>
+      <div class="ae-plan hide-for-mech">
+        <div class="form-group hide-for-intern">
+          <label for="a-mechaniker">Mechaniker</label>
+          <select class="form-select" id="a-mechaniker"></select>
+        </div>
+        <div class="form-group">
+          <label for="a-geplant">Dauer</label>
           <select class="form-select" id="a-geplant">
             <option value="">—</option>
             <option value="0.25">0:15 h</option><option value="0.50">0:30 h</option><option value="0.75">0:45 h</option>
@@ -8756,11 +8891,13 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
           </select>
         </div>
       </div>
-
-      <div class="form-row hide-for-mech">
-        <div class="form-group">
-          <label>Ankunft</label>
-          <select class="form-select" id="a-ankunft">
+      <div class="ae-times hide-for-mech">
+        <div class="form-group"><label for="a-datum-btn">Datum</label><button type="button" class="a-datum-btn" id="a-datum-btn" onclick="openCalPicker()">
+            <svg class="icon-svg" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            <span class="datum-val" id="a-datum-display"><span class="datum-placeholder">Datum wählen ›</span></span>
+          </button>
+          <input type="hidden" id="a-datum" /></div>
+        <div class="form-group"><label for="a-ankunft">Ankunft</label><select class="form-select" id="a-ankunft">
             <option value="">—</option>
             <option value="06:00">06:00</option><option value="06:15">06:15</option><option value="06:30">06:30</option><option value="06:45">06:45</option>
             <option value="07:00">07:00</option><option value="07:15">07:15</option><option value="07:30">07:30</option><option value="07:45">07:45</option>
@@ -8776,11 +8913,9 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
             <option value="17:00">17:00</option><option value="17:15">17:15</option><option value="17:30">17:30</option><option value="17:45">17:45</option>
             <option value="18:00">18:00</option><option value="18:15">18:15</option><option value="18:30">18:30</option><option value="18:45">18:45</option>
             <option value="19:00">19:00</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label>Abholung</label>
-          <select class="form-select" id="a-abholung">
+          </select></div>
+        <div class="form-group"><label for="a-abholdatum">Abholdatum</label><input id="a-abholdatum" type="date" class="form-input"></div>
+        <div class="form-group"><label for="a-abholung">Abholung</label><select class="form-select" id="a-abholung">
             <option value="">—</option>
             <option value="06:00">06:00</option><option value="06:15">06:15</option><option value="06:30">06:30</option><option value="06:45">06:45</option>
             <option value="07:00">07:00</option><option value="07:15">07:15</option><option value="07:30">07:30</option><option value="07:45">07:45</option>
@@ -8796,17 +8931,17 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
             <option value="17:00">17:00</option><option value="17:15">17:15</option><option value="17:30">17:30</option><option value="17:45">17:45</option>
             <option value="18:00">18:00</option><option value="18:15">18:15</option><option value="18:30">18:30</option><option value="18:45">18:45</option>
             <option value="19:00">19:00</option>
-          </select>
-        </div>
+          </select></div>
       </div>
-
-      <!-- Reifenhotel info -->
-      <div id="a-reifenhotel-info" style="display:none;margin-top:4px"></div>
-
+      <div class="ae-checks hide-for-intern hide-for-mech">
+        <label id="ae-arrival" for="a-angekommen"><input id="a-angekommen" type="checkbox">Fahrzeug da</label>
+        <label><input id="a-wartekunde" type="checkbox">Wartekunde</label>
+        <label><input id="a-ersatzwagen" type="checkbox">Ersatzwagen</label>
+      </div>
       <nav class="job-jump hide-for-mech" aria-label="Zum Auftragsabschnitt">
-        <button type="button" data-target="apos-list">Arbeiten</button>
+        <button type="button" data-target="apos-list">Positionen</button>
         <button type="button" data-target="amat-list">Material</button>
-        <button type="button" data-target="a-notizen">Notizen</button>
+        <button type="button" data-target="a-vorlage-select">Checkliste</button>
       </nav>
       <button type="button" id="btn-mehr-optionen" class="hide-for-mech"
         style="width:100%;background:none;border:none;border-top:1px solid var(--border);
@@ -8823,17 +8958,15 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
 
       <div id="mehr-optionen-body" style="display:none;padding-top:8px">
 
-        <!-- Toggles -->
-        <div class="auftrag-toggles" style="margin-bottom:14px">
-          <label class="auftrag-toggle-label toggle-warte" for="a-wartekunde">
-            <input type="checkbox" id="a-wartekunde" />
-            <svg class="icon-svg" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> Wartekunde
-          </label>
-          <label class="auftrag-toggle-label toggle-ersatz" for="a-ersatzwagen">
-            <input type="checkbox" id="a-ersatzwagen" />
-            <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17H3v-4l2-5h12l2 5v4h-2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M9 17h6"/></svg> Ersatzwagen
-          </label>
-        </div>
+      <!-- AUFTRAGSTYP-TOGGLE -->
+      <div class="auftragstyp-toggle hide-for-mech">
+        <button type="button" class="auftragstyp-btn active" id="btn-typ-kunde" onclick="setAuftragstyp('kunde')">
+          Kundenauftrag
+        </button>
+        <button type="button" class="auftragstyp-btn typ-intern" id="btn-typ-intern" onclick="setAuftragstyp('intern')">
+          Interner Auftrag
+        </button>
+      </div>
 
         <!-- Status -->
         <div class="form-group">
@@ -8950,12 +9083,6 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
         <div id="a-checkliste-preview" style="display:none;background:var(--surface2);border:1px solid var(--border);border-radius:5px;padding:12px;margin-top:4px">
           <div style="font-size:11px;color:var(--text-muted);margin-bottom:8px" id="a-checkliste-preview-label"></div>
           <div id="a-checkliste-preview-punkte" style="display:grid;grid-template-columns:1fr 1fr;gap:3px 12px"></div>
-        </div>
-
-        <!-- Notizen -->
-        <div class="form-section-label" style="margin-top:16px">Notizen</div>
-        <div class="form-group">
-          <textarea class="form-textarea" id="a-notizen" placeholder="Intern sichtbar..."></textarea>
         </div>
 
         <!-- Mängel / Empfehlungen -->
@@ -9620,7 +9747,7 @@ function mfsOpen(auftragId) {
 
   // Scroll nach oben
   const body = document.getElementById('mfs-body');
-  if (body) body.scrollTop = 0;
+  if (body) { body.scrollTop = 0; body.removeAttribute('data-mf-job'); }
 
   mfsRender(auftragId);
 
@@ -9648,7 +9775,7 @@ function mfsNextId() {
   if (_mfsAuftragId == null) return null;
   var liste = mechSortAuftraege(mechFilterAuftraege(MECHANIC_SESSION.activeTab));
   var offene = liste.filter(function(a){
-    return a.id !== _mfsAuftragId && mechIstArbeitsauftrag(a);
+    return a.id !== _mfsAuftragId && mechIstArbeitsauftrag(a) && mechStartklar(a);
   });
   if (!offene.length) return null;
   var idx = liste.findIndex(function(a){ return a.id === _mfsAuftragId; });
@@ -9660,9 +9787,28 @@ function mfsNextId() {
 function mfsNaechster() {
   var nid = mfsNextId();
   if (nid == null) { mfsClose(); return; }
-  mechArbeitsauswahl(nid);
+  mfsOpen(nid);
 }
 
+
+function mechFahrzeug(a,fz) {
+  if (fz) return [fz.marke,fz.modell].filter(Boolean).join(' ') || 'Fahrzeug';
+  if (a.auftragstyp==='intern') return a.internObjekt || 'Interner Auftrag';
+  const car=a.schnellinfo&&stKurzinfo(a.schnellinfo).car;
+  return car ? car+' · vorläufig' : 'Fahrzeug offen';
+}
+function mechReifenInfo(a) {
+  if (!a.fahrzeugId || !a.kundeId || !(a.reifenhotel || /(?:radwechsel|räder|raeder|pneu|reifen|umsteck)/i.test(a.beschreibung||''))) return '';
+  let stock;
+  try { stock=loadReifenlager(); } catch (_) { return '<div class="mf-hint">Reifenlager prüfen</div>'; }
+  if (!Array.isArray(stock)) return '';
+  return stock.filter(r=>r && r.status==='eingelagert' && +r.kundeId===+a.kundeId && +r.fahrzeugId===+a.fahrzeugId)
+    .map(r=>{
+      const grade=rlBewertung(r),slot=r.regal||r.regalManuell;
+      return '<div class="mf-hint">'+esc(stRlName(r))+(slot?' · Lager '+esc(String(slot)):'')+
+        '<br>'+esc(grade.label)+'</div>';
+    }).join('');
+}
 function mfsRender(auftragId) {
   const auftrag = db.auftraege.find(a => a.id === auftragId);
   if (!auftrag) return;
@@ -9691,13 +9837,9 @@ function mfsRender(auftragId) {
   const titleMain = document.getElementById('mfs-title-main');
   const titleSub  = document.getElementById('mfs-title-sub');
   const badge     = document.getElementById('mfs-status-badge');
-  if (titleMain) titleMain.textContent = auftrag.beschreibung || 'Auftrag';
-  if (titleSub) {
-    const p = [];
-    if (fz)    p.push(kz(fz.kennzeichen));
-    if (kunde) p.push(kunde.vorname + ' ' + kunde.nachname);
-    titleSub.textContent = p.join(' · ') || '—';
-  }
+
+  if (titleMain) titleMain.textContent = 'Auftrag '+auftragNr(auftrag);
+  if (titleSub) titleSub.textContent = [auftrag.datum&&formatDateDE(auftrag.datum),auftrag.mechanikerName].filter(Boolean).join(' · ');
   if (badge) {
     const [cls, lbl] = A_STATUS[auftrag.status] || ['badge-gray', auftrag.status];
     badge.className = 'mfs-status-badge badge ' + cls;
@@ -9709,79 +9851,59 @@ function mfsRender(auftragId) {
 
   const laufend   = mechHatLaufendeSession(auftrag);
   const gesamtMs  = mechCalcGesamtzeit(auftrag);
-  const geplanteH = auftrag.geplantH || 0;
-  const geplanteMs = geplanteH * 3600000;
-  const pct = geplanteMs > 0 ? Math.min(100, Math.round(gesamtMs/geplanteMs*100)) : 0;
-  const pctColor = pct < 80 ? '#27ae60' : pct < 100 ? '#e67e22' : '#e74c3c';
 
-  // Zeitauswertung berechnen
-  const gesamtMin = Math.floor(gesamtMs / 60000);
-  const gesamtStd = Math.floor(gesamtMin / 60);
-  const gesamtRest = gesamtMin % 60;
-  const zeitStr = gesamtStd > 0
-    ? gesamtStd + 'h ' + (gesamtRest > 0 ? gesamtRest + 'min' : '')
-    : gesamtMin + ' min';
-  const geplanteMin = geplanteH * 60;
-  const diffMin = gesamtMin - geplanteMin;
-  const istUeber = diffMin > 0;
-  const diffStr = Math.abs(diffMin) >= 60
-    ? Math.floor(Math.abs(diffMin)/60) + 'h ' + (Math.abs(diffMin)%60 > 0 ? Math.abs(diffMin)%60 + 'min' : '')
-    : Math.abs(diffMin) + ' min';
-
-  // ── 1. TIMER ──
-  let h = '<div class="mfs-section">';
-  h += '<div class="mfs-timer-card' + (laufend ? ' running' : '') + '" id="mfs-timer-card" style="border:none;border-radius:0">';
-  h += '<div class="mfs-timer-label">Erfasste Zeit</div>';
-  h += '<div class="mfs-clock' + (laufend ? ' running' : '') + '" id="mfs-clock">' + mechFormatMs(gesamtMs) + '</div>';
+  const open=mechIstArbeitsauftrag(auftrag),ready=mechStartklar(auftrag),act=open&&ready;
+  const stillWorking=laufend||mechIstPausiert(auftrag)||auftrag.status==='in_arbeit'||gesamtMs>0;
+  const pending=(auftrag.checkliste||[]).filter(p=>!p.erledigt).length;
+  const customer=kunde?(kunde.firma||[kunde.vorname,kunde.nachname].filter(Boolean).join(' ')):(auftrag.schnellinfo&&stKurzinfo(auftrag.schnellinfo).name);
+  const timings=[auftrag.ankunft&&'Ankunft '+auftrag.ankunft,auftrag.abholung&&'Abholung '+
+    (auftrag.abholDatum&&auftrag.abholDatum!==auftrag.datum?formatDateDE(auftrag.abholDatum)+' ':'')+auftrag.abholung,
+    auftrag.geplantH>0&&Math.round(auftrag.geplantH*60)+' Min. geplant'].filter(Boolean);
+  let h='<div class="mfs-section mf-job">';
+  h+='<div class="mf-car">'+esc(mechFahrzeug(auftrag,fz))+(fz?.kennzeichen?'<strong>'+esc(kz(fz.kennzeichen))+'</strong>':'')+'</div>';
+  if(customer||auftrag.wartekunde) h+='<div>'+[customer?esc(customer):'',auftrag.wartekunde?'<strong class="mf-wait">Kunde wartet</strong>':''].filter(Boolean).join(' · ')+'</div>';
+  if(timings.length)h+='<div>'+timings.map(t=>'<span style="display:inline-block">'+esc(t)+'</span>').join(' · ')+'</div>';
+  h+='<div class="mf-work">'+esc(auftrag.beschreibung||'Arbeit offen')+'</div>';
+  if(auftrag.notizen) h+='<div class="mf-hint">'+esc(auftrag.notizen)+'</div>';
+  h+=mechReifenInfo(auftrag);
+  h+='<div data-ah-feedback="'+Number(auftragId)+'">'+ahWorkshopFeedback(auftrag)+'</div>';
+  if(auftrag.checkliste.length) {
+    h+='<div class="mf-checks"><strong>Checkliste'+(pending?' · '+pending+' offen':'')+'</strong>';
+    auftrag.checkliste.forEach((item,i)=>{
+      h+='<label class="mf-check"><input type="checkbox" data-ci="'+i+'" '+(item.erledigt?'checked ':'')+(!act?'disabled ':'')+
+        'onchange="mfsToggleChk(this.dataset.ci)"><span>'+esc(item.text)+'</span></label>';
+    });
+    h+='</div>';
+  }
+  if(stillWorking)h+='<div class="mf-time"><span>Arbeitszeit</span><strong id="mfs-clock">'+mechFormatMs(gesamtMs)+'</strong></div>';
+  if(act){
+    h+='<div class="mf-actions">';
+    if(laufend) h+='<button type="button" class="mfs-btn-stop" onclick="mfsTimerStop()">Pause</button>';
+    else h+='<button type="button" class="mfs-btn-start" onclick="mfsTimerStart()">'+(stillWorking?'Fortsetzen':'Start')+'</button>';
+    if(stillWorking) {
+      h+='<button type="button" onclick="ahAskWorkshop('+Number(auftragId)+')">Rückfrage</button>';
+      h+='<button type="button" class="mfs-complete-btn" data-s="fertig" onclick="mfsAbschliessen()"'+(pending?' disabled':'')+'>Fertig</button>';
+    }
+    h+='</div>';
+  }else h+='<strong class="mf-wait">'+(open?'Fahrzeug noch nicht da':auftrag.status==='fertig'?'Zur Abnahme beim Kundendienst':esc(A_STATUS[auftrag.status]?.[1]||auftrag.status))+'</strong>';
   if (mechIstPausiert(auftrag)) {
     h += '<div class="mfs-zeit-state" id="mfs-pause-text">' + esc(mechPauseText(auftrag)) + '</div>';
-    h += '<label class="mfs-zeit-state" for="mfs-pause-grund">Pausengrund (optional)</label><select class="mfs-pause-grund" id="mfs-pause-grund" onchange="mechSetzePausengrund(' + auftragId + ',this.value)">';
+    h += '<select aria-label="Pausengrund (optional)" class="mfs-pause-grund" id="mfs-pause-grund" onchange="mechSetzePausengrund(' + auftragId + ',this.value)">';
     const gruende = [...new Set([auftrag.zeitPause.grund,'Manuell pausiert','Warten auf Ersatzteil','Warten auf Kundenfreigabe','Fahrzeug gewechselt'])];
     h += gruende.map(g => '<option value="' + esc(g) + '"' + (g === auftrag.zeitPause.grund ? ' selected' : '') + '>' + esc(g) + '</option>').join('') + '</select>';
   }
 
-  if (geplanteH > 0) {
-    // Fortschrittsbalken (nur während Arbeit sinnvoll)
-    h += '<div style="margin:10px 0 6px;background:var(--surface2);border-radius:4px;height:8px;overflow:hidden">';
-    h += '<div style="height:100%;width:' + pct + '%;background:' + pctColor + ';border-radius:4px;transition:width .5s"></div></div>';
 
-    // Auswertung: erfasste Zeit vs. geplant
-    if (gesamtMin > 0 && !laufend) {
-      // Fertig — zeige Resultat
-      var resColor = istUeber ? '#e74c3c' : '#27ae60';
-      var resIcon  = istUeber ? '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#e74c3c;flex-shrink:0;vertical-align:middle"></span>' : '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#27ae60;flex-shrink:0;vertical-align:middle"></span>';
-      var resText  = istUeber
-        ? resIcon + ' ' + diffStr + ' mehr als geplant'
-        : resIcon + ' ' + diffStr + ' weniger als geplant';
-      h += '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">';
-      h += '<div style="font-size:12px;font-weight:700;color:' + resColor + '">' + resText + '</div>';
-      h += '<div style="font-size:11px;color:var(--text-muted)">' + zeitStr + ' / ' + geplanteH + 'h geplant</div>';
-      h += '</div>';
-    } else {
-      h += '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">';
-      h += '<div style="font-size:11px;color:var(--text-muted)">' + pct + '% von ' + geplanteH + 'h geplant</div>';
-      // + Zeit Button
-
-      h += '</div>';
-    }
-  } else {
-    // Keine geplante Zeit — zeige erfasste Zeit + + Zeit Button
-    if (gesamtMin > 0) {
-      h += '<div style="font-size:12px;color:var(--text-muted);margin-bottom:10px">' + zeitStr + ' erfasst</div>';
-    } else {
-      h += '<div style="height:8px"></div>';
-    }
-
-  }
-
-  if (mechIstArbeitsauftrag(auftrag)) h += laufend
-    ? '<button class="mfs-btn-stop" onclick="mfsTimerStop()">Ⅱ&nbsp; PAUSIEREN</button>'
-    : '<button class="mfs-btn-start" onclick="mfsTimerStart()">▶&nbsp; ' + (mechIstPausiert(auftrag) ? 'FORTSETZEN' : 'HIER ARBEITEN') + '</button>';
-
+  h+='</div>';
+  const expanded=body.dataset.mfJob===String(auftragId)?new Set([...body.querySelectorAll('details.mf-extra[open]')].map(d=>d.dataset.mfSection)):new Set();
+  body.dataset.mfJob=String(auftragId);
+  const extra=(key,title)=>'<details class="mf-extra" data-mf-section="'+key+'"'+(expanded.has(key)?' open':'')+'><summary>'+title+'</summary>';
+  h+=extra('time','Zeiten und Fahrzeug');
+  if (kunde) h+=kontaktButtons({telefon:kunde.telefon,mobile:kunde.mobile,email:kunde.email});
   // Session-Liste
   const sessions = auftrag.zeiterfassung;
   if (sessions.length) {
-    h += '<div style="margin-top:12px;font-size:11px;color:var(--text-muted)">';
+    h += '<div style="margin-top:12px;font-size:15px;color:var(--text-muted)">';
     sessions.forEach(s => {
       const st = new Date(s.start);
       const sp = s.stop ? new Date(s.stop) : null;
@@ -9793,35 +9915,6 @@ function mfsRender(auftragId) {
     });
     h += '</div>';
   }
-  h += '</div></div>';
-
-  // ── 2. STATUS ──
-  h += '<div class="mfs-section"><div class="mfs-section-body" style="display:flex;gap:8px">';
-  const stMap = !mechIstArbeitsauftrag(auftrag) ? {} : {offen:'Offen', in_arbeit:'In Arbeit', fertig:'Fertig melden'};
-  Object.entries(stMap).forEach(([s, l]) => {
-    const active = auftrag.status === s;
-    const col = s==='erledigt' ? (active?'#27ae60':'') : (active?'var(--accent)':'');
-    h += '<button data-s="' + s + '" onclick="mfsSetStatus(this.dataset.s)" style="flex:1;padding:10px 4px;border-radius:8px;border:1px solid ' + (active ? col : 'var(--border)') + ';background:' + (active ? col+'18' : 'var(--surface2)') + ';color:' + (active ? col : 'var(--text-muted)') + ';font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">' + l + '</button>';
-  });
-  h += '</div></div>';
-
-  // ── 3. AUFTRAG-INFOS ──
-  h += '<div class="mfs-section"><div class="mfs-section-hdr">Auftrag</div><div class="mfs-section-body" style="padding:0">';
-  const rows = [];
-  if (fz) {
-    rows.push(['Fahrzeug', '<span style="font-family:monospace;font-weight:700;font-size:14px">' + esc(kz(fz.kennzeichen)) + '</span> ' + esc(fz.marke+' '+fz.modell)]);
-  }
-  if (kunde) rows.push(['Kunde', esc(kunde.vorname+' '+kunde.nachname) + (auftrag.wartekunde ? ' <span style="color:#e74c3c;font-weight:700">· Wartet!</span>' : '')]);
-  if (auftrag.ankunft)  rows.push(['Ankunft',  esc(auftrag.ankunft)+' Uhr']);
-  if (auftrag.abholung) rows.push(['Abholung', esc(auftrag.abholung)+' Uhr']);
-  if (auftrag.notizen)  rows.push(['Notiz', '<span style="color:var(--accent-ink)">' + esc(auftrag.notizen) + '</span>']);
-  rows.forEach(([k2,v]) => {
-    h += '<div style="display:flex;align-items:flex-start;padding:9px 14px;border-bottom:1px solid var(--border);font-size:13px">';
-    h += '<span style="color:var(--text-muted);width:70px;flex-shrink:0;font-size:12px">' + k2 + '</span>';
-    h += '<span style="flex:1">' + v + '</span></div>';
-  });
-  h += '</div></div>';
-
   // ── 3a. NÄCHSTER SERVICE ──
   var fzDetail = fz ? loadFzDetail(fz.id) : null;
   var nsDate   = fzDetail && fzDetail.naechsterService ? fzDetail.naechsterService : null;
@@ -9872,6 +9965,7 @@ function mfsRender(auftragId) {
     h += '</div>';
   }
 
+  h+='</details>';
   // ── 3b. KUNDE INFORMIERT ──
   if(ahAbholbereit(auftrag)){
   var ki = ahKundeBenachrichtigt(auftrag)?auftrag.kundeInformiert:null;
@@ -9951,6 +10045,7 @@ function mfsRender(auftragId) {
   h += '</div></div>';
   }
 
+  h+=extra('parts','Arbeiten und Material');
   // ── 4. POSITIONEN (Arbeit + Material + Diverses) ──
   h += '<div class="mfs-section">';
   h += '<div class="mfs-section-hdr">Positionen <button onclick="mfsAddPos(\'arbeit\')" style="background:var(--accent);color:#fff;border:none;border-radius:4px;padding:3px 10px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit">+ Arbeit</button> <button onclick="mfsAddPos(\'material\')" style="background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:3px 10px;font-size:11px;cursor:pointer;font-family:inherit">+ Material</button></div>';
@@ -9979,26 +10074,7 @@ function mfsRender(auftragId) {
   }
   h += '</div>';
 
-  // ── 5. CHECKLISTE ──
-  h += '<div class="mfs-section">';
-  h += '<div class="mfs-section-hdr">Checkliste</div>';
-  const chk = auftrag.checkliste || [];
-  if (chk.length) {
-    h += '<div>';
-    chk.forEach((item, i) => {
-      h += '<div style="display:flex;align-items:center;padding:10px 14px;border-bottom:1px solid var(--border);gap:12px">';
-      h += '<div style="width:24px;height:24px;border-radius:50%;border:2px solid ' + (item.erledigt ? '#27ae60' : 'var(--border)') + ';background:' + (item.erledigt ? '#27ae60' : 'transparent') + ';display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer" data-ci="' + i + '" onclick="mfsToggleChk(this.dataset.ci)">';
-      h += item.erledigt ? '<svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:#fff;fill:none;stroke-width:3"><polyline points="20 6 9 17 4 12"/></svg>' : '';
-      h += '</div>';
-      h += '<span style="font-size:13px;' + (item.erledigt ? 'color:var(--text-muted);text-decoration:line-through' : '') + '">' + esc(item.text) + '</span>';
-      h += '</div>';
-    });
-    h += '</div>';
-  } else {
-    h += '<div style="padding:14px;font-size:12px;color:var(--text-muted)">Keine Checkliste für diesen Auftrag</div>';
-  }
-  h += '</div>';
-
+  h+='</details>'+extra('photos','Fotos und Dokumente');
   // ── 6. FOTOS ──
   h += '<div class="mfs-section">';
   h += '<div class="mfs-section-hdr">Fotos <label style="background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:3px 10px;font-size:11px;cursor:pointer;position:relative">+ Foto<input type="file" accept="image/*" multiple capture="environment" style="position:absolute;inset:0;opacity:0;cursor:pointer" onchange="mfsAddFotos(this)"></label></div>';
@@ -10063,6 +10139,7 @@ function mfsRender(auftragId) {
   }
   h += '</div>';
 
+  h+='</details>'+extra('km','Kilometer und Reifen');
   // ── 8. KILOMETER ──
   h += '<div class="mfs-section">';
   h += '<div class="mfs-section-hdr">Kilometer</div>';
@@ -10144,6 +10221,7 @@ function mfsRender(auftragId) {
   h += '</div>';
   h += '</div>';
 
+  h+='</details>'+extra('notes','Bericht und Unterschrift');
   // ── 10. NOTIZEN + MIC ──
 
   const notizVal = (auftrag.mechNotizen||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -10183,16 +10261,13 @@ function mfsRender(auftragId) {
   }
   h += '</div>';
 
-  // ── 12. ABSCHLIESSEN ──
-  if (mechIstArbeitsauftrag(auftrag)) {
-    h += '<button class="mfs-complete-btn" onclick="mfsAbschliessen()">✓ Fertig melden — Abnahme durch Chef</button>';
-  } else {
-    h += '<div style="text-align:center;padding:16px;color:#27ae60;font-weight:700;font-size:14px;background:rgba(39,174,96,0.08);border-radius:10px">' + (auftrag.status==='fertig'?'Wartet auf Chefabnahme':'✓ Auftrag abgeschlossen') + '</div>';
-  }
 
+  h+='</details>';
   body.innerHTML = h;
   mfsDocsInitDrop();
-  mfsSigInit();
+  const notes=body.querySelector('[data-mf-section="notes"]');
+  if(notes.open)mfsSigInit();
+  notes.addEventListener('toggle',()=>{if(notes.open)mfsSigInit();});
 
   // Notiz Autosave
   const notizEl = document.getElementById('mfs-notiz');
@@ -10325,7 +10400,7 @@ function mfsAddPos(typ) {
 // ── Checkliste Toggle ──
 function mfsToggleChk(idx) {
   const a = db.auftraege.find(x => x.id === _mfsAuftragId);
-  if (!a || !a.checkliste[idx]) return;
+  if (!mechIstArbeitsauftrag(a) || !mechStartklar(a) || !a.checkliste[idx]) return;
   a.checkliste[idx].erledigt = !a.checkliste[idx].erledigt;
   a.updatedAt = new Date().toISOString();
   saveDb();
@@ -10708,7 +10783,7 @@ function ahKundenauftrag(a){
   return !!a&&!a.geloescht&&a.auftragstyp!=='intern'&&a.typ!=='intern'&&!['offerte','storniert'].includes(a.status);
 }
 function ahAbholbereit(a){
-  return ahKundenauftrag(a)&&!a.schnellinfo&&!a.abgeholtAm&&['freigegeben','erledigt','fakturiert'].includes(a.status)&&!mechHatLaufendeSession(a);
+  return ahKundenauftrag(a)&&!a.schnellinfo&&!a.abgeholtAm&&(!a.werkstattFragen?.length||!ahPendingQuestions(a).length)&&(!a.checkliste?.length||!ahStillChecking(a))&&['freigegeben','erledigt','fakturiert'].includes(a.status)&&!mechHatLaufendeSession(a);
 }
 function ahKundeBenachrichtigt(a){
   const ki=a?.kundeInformiert;
@@ -11106,7 +11181,8 @@ function mfsBstToggleModal(matId) {
 }
 
 async function mfsTimerStart() {
-  if (await mechStarteArbeit(_mfsAuftragId)) mfsRender(_mfsAuftragId);
+  const id=_mfsAuftragId;
+  if (await mechStarteArbeit(id) && _mfsAuftragId===id) mfsRender(id);
 }
 
 async function mfsTimerStop() {
@@ -11118,6 +11194,8 @@ function mfsSetStatus(status) {
   if (!a) return;
   if (status==='fertig'||status==='erledigt') return mfsAbschliessen();
   if (!mechIstArbeitsauftrag(a)) return;
+  if(status==='in_arbeit')return mfsTimerStart();
+  if(mechHatLaufendeSession(a))return;
   a.status = status;
   a.updatedAt = new Date().toISOString();
   saveDb();
@@ -11143,16 +11221,14 @@ function mfsSaveNotiz() {
 
 function mfsAbschliessen() {
   const a = db.auftraege.find(x => x.id === _mfsAuftragId);
-  if (!mechIstArbeitsauftrag(a)) return;
-  // Timer stoppen falls läuft
-  const laufende = (a.zeiterfassung || []).find(s => !s.stop);
-  if (laufende) laufende.stop = new Date().toISOString();
+  if (!mechDarfMelden(a)) return;
+  const previous={status:a.status,updatedAt:a.updatedAt};
   a.status = a.auftragstyp==='intern' ? 'erledigt' : 'fertig';
   a.updatedAt = new Date().toISOString();
   // Notiz speichern
   const notizEl = document.getElementById('mfs-notiz');
   if (notizEl) a.mechNotizen = notizEl.value;
-  saveDb();
+  if(saveDb()===false){ Object.assign(a,previous);return; }
   mfsRender(_mfsAuftragId);
 }
 
@@ -12403,10 +12479,9 @@ function openModal(type, editId=null, mechMode=false, preselectedDatum=null){
 
   // Unterschrift-Canvas initialisieren wenn Auftrag-Modal öffnet
   if (type === 'auftrag') {
-    setTimeout(function() {
-      var existingAuftrag = editId != null ? db.auftraege.find(x => x.id === editId) : null;
-      aSigLoad(existingAuftrag);
-    }, 100);
+    modalEl.querySelector('.modal').scrollTop=0;
+    aSigClear();
+    aSigLoad(editId==null?null:db.auftraege.find(x=>x.id===editId));
   }
 
   // Mechaniker-Modus: CSS-Klasse setzen + Banner einfuegen + Positionen aufklappen
@@ -12507,6 +12582,11 @@ function prepAuftragModalMech(editId, mechMode, preselectedDatum) {
     statusSel.disabled=!mechIstArbeitsauftrag(auftrag);
     statusSel.addEventListener('change', function() {
       if(!mechIstArbeitsauftrag(auftrag))return;
+      if(this.value==='in_arbeit'){this.value=auftrag.status;return void mechTimerStart(auftrag.id);}
+      if(['fertig','erledigt','freigegeben','fakturiert'].includes(this.value)){
+        if(!mechDarfMelden(auftrag)){this.value=auftrag.status;return;}
+        this.value=auftrag.auftragstyp==='intern'?'erledigt':'fertig';
+      }
       auftrag.status = this.value;
       saveDb();
       renderAuftraege && renderAuftraege();
@@ -12622,7 +12702,7 @@ document.getElementById('btn-save-rechnung')?.addEventListener('click',saveRechn
     if(!target)return;
     if(body.style.display==='none')btn.click();
     target.scrollIntoView({block:'center'});
-    if(target.id==='a-notizen')target.focus({preventScroll:true});
+    
   });
   btn.addEventListener('click', () => {
     const open = body.style.display !== 'none';
@@ -12639,8 +12719,8 @@ document.getElementById('btn-save-rechnung')?.addEventListener('click',saveRechn
   function updateAbholung() {
     const abh = el('a-abholung');
     if (!abh) return;
+    el('a-abholdatum').disabled=wk.checked;
     if (wk.checked) {
-      abh.value = '';
       abh.disabled = true;
       abh.style.opacity = '0.35';
       abh.style.pointerEvents = 'none';
@@ -13007,6 +13087,7 @@ function offertZuAuftrag(auftragId) {
 }
 
 function openRechnungFromAuftrag(auftragId) {
+  if(ahBlockRelease(db.auftraege.find(a=>a.id===auftragId)))return;
   if(db.auftraege.find(a=>a.id===auftragId)?.schnellinfo){showToast('Zuerst Kundendaten ergänzen.','warning');return;}
   openModal('rechnung');
   setTimeout(() => {
@@ -13954,7 +14035,7 @@ function aKundeComboboxInit() {
     if (clear) clear.style.display = kid ? 'block' : 'none';
     input.style.borderColor = '';
     closeDD();
-    if (kid) onAKundeSelected(kid);
+    onAKundeSelected(kid||null,null);
   }
 
   function moveFocus(dir) {
@@ -13968,7 +14049,7 @@ function aKundeComboboxInit() {
 
   input.addEventListener('focus', () => openDD());
   input.addEventListener('input', () => {
-    _aKundeVal = null; hidden.value = '';
+    _aKundeVal = null; hidden.value = '';onAKundeSelected(null,null);
     if (clear) clear.style.display = input.value ? 'block' : 'none';
     renderDD(input.value); dd.classList.add('open');
   });
@@ -15277,7 +15358,80 @@ el('btn-add-apos')?.addEventListener('click', () => {
 });
 
 let _editAuftragId=null;
+function aeIdentity(){
+   const order=db.auftraege.find(x=>x.id===_editAuftragId);
+   const guest=order?.schnellinfo?stKurzinfo(order.schnellinfo):null;
+   const k=db.kunden.find(x=>x.id===Number(val('a-kunde')));
+   const f=db.fahrzeuge.find(x=>x.id===Number(val('a-fahrzeug'))&&x.kundeId===k?.id);
+   el('ae-name').textContent=k?(k.firma||[k.vorname,k.nachname].filter(Boolean).join(' ')):(guest?.name||'Kunde und Fahrzeug');
+   el('ae-car').textContent=f?[kz(f.kennzeichen||''),f.marke,f.modell].filter(Boolean).join(' '):
+     guest?[guest.car,guest.phone,!guest.car&&!guest.phone?order.schnellinfo:''].filter(Boolean).join(' · '):k?'Kein Fahrzeug':'';
+   el('ae-action').textContent=k&&f?'Ändern':'Zuordnen';
+ }
+function aeWorkers(name){
+   const select=el('a-mechaniker');
+   const names=loadMechanikerListe(val('a-datum')||isoDate(0));
+   select.replaceChildren(new Option('Zuteilen …',''));
+   names.forEach(n=>select.add(new Option(n,n)));
+   if(name&&!names.includes(name))select.add(new Option(name+' · prüfen',name));
+   select.value=name||'';
+ }
+function aeInit(job){
+   const date=val('a-datum');
+   const typeSwitch=el('btn-typ-kunde').closest('.auftragstyp-toggle');
+   if(job)el('mehr-optionen-body').prepend(typeSwitch);
+   else el('ae-contact').before(typeSwitch);
+   const pickup=el('a-abholdatum');
+   pickup.min=date;
+   pickup.value=job?.abholDatum||date;
+   el('ae-contact').open=!job;
+   el('ae-client-label').textContent=job?.schnellinfo?'Kunde (optional)':'Kunde *';
+   aeIdentity();
+   aeWorkers(job?.mechanikerName);
+   const admin=CURRENT_PROFILE?.rolle==='admin'||!ahSyncUsesCloud();
+   el('a-mechaniker').disabled=!admin||!!(job&&mechHatLaufendeSession(job));
+   el('ae-arrival').hidden=!admin||!!job?.abgeholtAm||!!(job&&(!ahKundenauftrag(job)||!mechIstArbeitsauftrag(job)));
+   el('a-angekommen').checked=!!job?.eingetroffenAm;
+   el('a-angekommen').disabled=!!job&&mechHatLaufendeSession(job);
+   // Bestehende Zeiten auch ausserhalb des Auswahlrasters verlustfrei erhalten.
+   for(const [id,value,label] of [['a-ankunft',job?.ankunft],['a-abholung',job?.abholung],
+     ['a-geplant',job?.geplantH>0?Number(job.geplantH).toFixed(2):'',job?.geplantH+' h']]){
+     const field=el(id);
+     for(const e of field.querySelectorAll('[data-ae-extra]'))e.remove();
+     if(value&&![...field.options].some(o=>o.value===value)){
+       const extra=new Option(label||value,value);
+       extra.dataset.aeExtra='';
+       field.add(extra);
+     }
+     field.value=value||'';
+   }
+   if(job)el('modal-auftrag-title').textContent='Auftrag '+auftragNr(job);
+   const template=el('btn-vorlage-laden');
+   template.dataset.geladeneVorlageId='';
+   template.textContent='Laden';
+   template.style.color='';
+   el('mehr-optionen-body').style.display='none';
+   el('mehr-optionen-icon').style.transform='';
+   el('auftrag-ki-box').open=false;
+   el('a-status').dataset.aeInitial=val('a-status');
+   el('a-mechaniker').dataset.aeInitial=job?.mechanikerName||'';
+   el('a-angekommen').defaultChecked=!!job?.eingetroffenAm;
+   aeSnapshot=null;
+   if(job){
+     _apos.forEach(p=>syncApos(p._id));
+     const form=aeDraft();
+     form.abholDatum=val('a-abholdatum')||form.datum;
+     aeSnapshot=JSON.parse(JSON.stringify({job,form}));
+   }
+ }
+function aeChangeDay(previous,day){
+   const pickup=el('a-abholdatum');
+   pickup.min=day;
+   if(!pickup.value||pickup.value===previous||pickup.value<day)pickup.value=day;
+   aeWorkers(val('a-mechaniker'));
+ }
 function prepAuftragModal(editId, vorDatum=null){
+  ahQ.bind(editId);
   stErgaenzen(editId==null?null:db.auftraege.find(x=>x.id===editId));
   _editAuftragId = editId != null ? editId : null;
   renderAdminKundeInformieren(null);
@@ -15287,6 +15441,7 @@ function prepAuftragModal(editId, vorDatum=null){
   _apos=[]; _aposCounter=0;
   if(editId!=null){
     const a=db.auftraege.find(x=>x.id===editId); if(!a)return;
+    aKundeComboboxSet(null);
     aKundeComboboxSet(a.kundeId);
     loadInternFields(a);
     onAKundeSelected(a.kundeId,a.fahrzeugId||null,true);
@@ -15343,6 +15498,7 @@ function prepAuftragModal(editId, vorDatum=null){
         _ddisp.innerHTML = '<span class="datum-placeholder">Datum wählen &rsaquo;</span>';
       }
     }
+    el('a-reifenhotel-info').style.display='none';
     el('a-fahrzeug').innerHTML='<option value="">-- Kein Fahrzeug --</option>';
     aKundeComboboxSet(null);
     // Warnboxen zurücksetzen
@@ -15368,19 +15524,7 @@ function prepAuftragModal(editId, vorDatum=null){
   // Katalog-Dropdowns anzeigen
   setTimeout(renderAmatKatalog, 50);
 
-  // Mehr-Optionen aufklappen wenn optionale Felder gesetzt sind
-  setTimeout(() => {
-    const hasOptional = val('a-ankunft') || val('a-abholung') || val('a-mfkdatum') ||
-      el('a-wartekunde')?.checked || el('a-ersatzwagen')?.checked || val('a-notizen');
-    if (hasOptional) {
-      const body = el('mehr-optionen-body');
-      const icon = el('mehr-optionen-icon');
-      const btn  = el('btn-mehr-optionen');
-      if (body) body.style.display = 'block';
-      if (icon) icon.style.transform = 'rotate(180deg)';
-      if (btn)  btn.style.color = 'var(--text-muted)';
-    }
-  }, 80);
+  aeInit(editId==null?null:db.auftraege.find(a=>a.id===editId));
 }
 
 // ============================================================
@@ -15567,7 +15711,7 @@ function renderFzInfo(fahrzeugId) {
 // Fahrzeug-Dropdown: Info-Box bei Auswahl
 (function(){
   const sel = el('a-fahrzeug');
-  if (sel) sel.addEventListener('change', () => renderFzInfo(sel.value));
+  if (sel) sel.addEventListener('change', () => {renderFzInfo(sel.value);aeIdentity();});
 })();
 // a-kunde hidden input: Fahrzeug-Dropdown und Rabatt aktualisieren
 // wird von aKundeComboboxInit() aufgerufen wenn Kunde gewählt wird
@@ -15608,6 +15752,7 @@ function onAKundeSelected(kundeId,selectedVehicle=undefined,loadingOrder=false) 
   const currentFzVal = el('a-fahrzeug')?.value;
   if (fzBox && !currentFzVal) fzBox.style.display = 'none';
 
+  aeIdentity();
   // Reifenhotel: eingelagerte Sätze dieses Kunden anzeigen
   renderReifenhotelInfo(kundeId);
 }
@@ -15759,16 +15904,59 @@ function validatePositionen(posArr, context){
   }
 })();
 
-function saveAuftrag(){
-  const editId=_editId.auftrag, isEdit=editId!=null;
-  if(!validateFields([{id:'a-kunde',check:v=>!!v&&v!='',msg:'Bitte Kunden w\u00e4hlen'}]))return;
-  _apos.forEach(p=>syncApos(p._id));
-  if(_apos.length&&!validatePositionen(_apos,'auftrag')){
-    showToast('Bitte Menge und Preis bei allen Positionen korrekt eingeben.','warning');
-    return;
-  }
-  const now=new Date().toISOString();
-  const positionen=_apos.map(p=>({ typ:p.typ, beschreibung:p.beschreibung, menge:p.menge, preis:p.preis, rabatt:p.rabatt||0, zwischensumme:posZwischensumme(p.menge,p.preis,p.rabatt||0) }));
+function aeCanSave(current){
+   const internal=val('a-auftragstyp')==='intern';
+   const client=Number(val('a-kunde')),vehicle=Number(val('a-fahrzeug'));
+   if(!internal){
+     const guest=current?.schnellinfo&&!client&&!vehicle&&!val('a-kunde-search');
+     const invalidVehicle=vehicle&&!db.fahrzeuge.some(f=>f.id===vehicle&&f.kundeId===client&&!f.geloescht&&f.status!=='inaktiv');
+     if(!guest&&(!client||!db.kunden.some(k=>k.id===client&&!k.geloescht)||invalidVehicle||(current?.schnellinfo&&!vehicle))){
+       el('ae-contact').open=true;
+       el(client?'a-fahrzeug':'a-kunde-search').focus();
+       showToast(client?'Bitte ein Fahrzeug dieses Kunden wählen.':'Bitte Kunden wählen.','warning');
+       return false;
+     }
+   }
+   if(current&&mechHatLaufendeSession(current)&&!el('a-mechaniker').disabled&&val('a-mechaniker')!==el('a-mechaniker').dataset.aeInitial){
+     showToast('Arbeit läuft. Bitte direkt in der Werkstatt weitergeben.','warning');return false;
+   }
+   const day=val('a-datum'),until=val('a-abholdatum')||day;
+   if(!el('a-wartekunde').checked&&day&&(until<day||(day===until&&val('a-abholung')&&val('a-ankunft')>val('a-abholung')))){
+     el(until<day?'a-abholdatum':'a-abholung').focus();
+     showToast('Die Abholung liegt vor der Ankunft.','warning');
+     return false;
+   }
+   return true;
+ }
+function aeUpdate(fields,current,now){
+   if(current&&fields.status===el('a-status').dataset.aeInitial)fields.status=current.status;
+   const newWait=fields.wartekunde&&!current?.wartekunde;
+   if(newWait)fields.abholung='';
+   fields.abholDatum=newWait?fields.datum:val('a-abholdatum')||fields.datum;
+   if((CURRENT_PROFILE?.rolle==='admin'||!ahSyncUsesCloud())&&!_mechMode){
+     if(!el('a-mechaniker').disabled){
+       const next=fields.auftragstyp==='intern'?fields.internMech:val('a-mechaniker');
+       if(next!==el('a-mechaniker').dataset.aeInitial)fields.mechanikerName=next;
+     }
+     const arrived=el('a-angekommen');
+     if(fields.auftragstyp!=='intern'&&!el('ae-arrival').hidden&&!arrived.disabled&&arrived.checked!==arrived.defaultChecked){
+       if(el('a-angekommen').checked)fields.eingetroffenAm=current?.eingetroffenAm||now;
+       else if(current?.eingetroffenAm)fields.eingetroffenAm=null;
+     }
+   }
+   const id=Number(el('btn-vorlage-laden').dataset.geladeneVorlageId);
+   const template=id&&(db.vorlagen||[]).find(x=>x.id===id);
+   if(template){
+     const list=[...(current?.checkliste||[])];
+     for(const p of template.punkte){
+       if(!list.some(c=>c.text===p.text))list.push({id:Date.now()+Math.random(),text:p.text,erledigt:false});
+     }
+     fields.checkliste=list;
+   }
+ }
+let aeSnapshot=null;
+function aeDraft(){
+  const positionen=_apos.filter(p=>p.beschreibung?.trim()||p.preis).map(p=>({ typ:p.typ, beschreibung:p.beschreibung, menge:p.menge, preis:p.preis, rabatt:p.rabatt||0, zwischensumme:posZwischensumme(p.menge,p.preis,p.rabatt||0) }));
   const kosten=positionen.reduce((s,p)=>s+p.zwischensumme,0);
   const _erWagen=el('a-ersatzwagen'); const _reHotel=el('a-reifenhotel'); const _warteK=el('a-wartekunde');
   // Beschreibung automatisch aus Positionen zusammenstellen
@@ -15779,24 +15967,69 @@ function saveAuftrag(){
   const _divArr = _adiv
     .filter(p => p.beschreibung && p.beschreibung.trim())
     .map(p => ({ typ: 'diverses', beschreibung: p.beschreibung, menge: p.menge, preis: p.preis, zwischensumme: posZwischensumme(p.menge, p.preis, 0) }));
-  const _beschreibungAuto = positionen
+  const _beschreibungAuto = val('a-beschreibung') || positionen
     .filter(p => p.beschreibung && p.beschreibung.trim())
     .map(p => p.beschreibung.trim())
     .concat(_matArr.map(p => p.beschreibung.trim()))
     .slice(0, 3)
-    .join(', ') || val('a-beschreibung') || 'Auftrag';
-  // Hidden-Feld aktualisieren (fuer renderAuftraege / Mechanikerbereich)
-  const _descEl = el('a-beschreibung'); if (_descEl) _descEl.value = _beschreibungAuto;
+    .join(', ') || 'Auftrag';
   const _auftragstyp = val('a-auftragstyp') || 'kunde';
   const _internObjekt = val('a-intern-objekt');
   const _internMech   = val('a-intern-mech');
   const _beschrFinal  = _auftragstyp === 'intern' ? (_internObjekt || 'Interner Auftrag') : _beschreibungAuto;
-  const fields={auftragstyp:_auftragstyp,internObjekt:_internObjekt,internMech:_internMech,kundeId:_auftragstyp==='intern'?null:parseInt(val('a-kunde')),fahrzeugId:_auftragstyp==='intern'?null:parseInt(val('a-fahrzeug'))||null,beschreibung:_beschrFinal,notizen:val('a-notizen'),maengel:[..._aMaengel],datum:val('a-datum'),status:val('a-status'),positionen,kosten,material:_matArr,diverses:_divArr,geplantH:parseFloat(val('a-geplant'))||0,ankunft:val('a-ankunft'),abholung:val('a-abholung'),mfkDatum:val('a-mfkdatum'),mfkZeit:val('a-mfkzeit'),ersatzwagen:_erWagen?_erWagen.checked:false,reifenhotel:_reHotel?_reHotel.checked:false,wartekunde:_warteK?_warteK.checked:false};
+  const fields={auftragstyp:_auftragstyp,internObjekt:_internObjekt,internMech:_internMech,kundeId:_auftragstyp==='intern'?null:parseInt(val('a-kunde'))||null,fahrzeugId:_auftragstyp==='intern'?null:parseInt(val('a-fahrzeug'))||null,beschreibung:_beschrFinal,notizen:val('a-notizen'),maengel:[..._aMaengel],datum:val('a-datum'),status:val('a-status'),positionen,kosten,material:_matArr,diverses:_divArr,geplantH:parseFloat(val('a-geplant'))||0,ankunft:val('a-ankunft'),abholung:val('a-abholung'),mfkDatum:val('a-mfkdatum'),mfkZeit:val('a-mfkzeit'),ersatzwagen:_erWagen?_erWagen.checked:false,reifenhotel:_reHotel?_reHotel.checked:false,wartekunde:_warteK?_warteK.checked:false};
+  return fields;
+}
+function aeMerge(current,fields){
+   if(!current)return true;
+   const base=aeSnapshot;
+   const warn=label=>{
+     showToast(label+' wurde inzwischen geändert. Eingaben kopieren und Auftrag neu öffnen.','warning');
+     return false;
+   };
+   if(!base||base.job.id!==current.id)return warn('Auftrag');
+   const same=(a,b)=>JSON.stringify(a??null)===JSON.stringify(b??null);
+   const remote=k=>!same(base.job[k],current[k]);
+   const local=k=>Object.hasOwn(fields,k)&&!same(base.form[k],fields[k])&&!same(current[k],fields[k]);
+   if(['auftragstyp','kundeId','fahrzeugId','schnellinfo'].some(remote))return warn('Zuordnung');
+   if(remote('status')&&['freigegeben','fakturiert','erledigt','storniert'].includes(current.status))return warn('Status');
+   if(fields.kundeUnterschrift&&(remote('kundeUnterschrift')||remote('kundeUnterschriftDatum')))return warn('Unterschrift');
+   for(const [label,...keys] of [
+     ['Arbeitsauftrag','beschreibung','internObjekt'],
+     ['Werkstatthinweis','notizen'],
+     ['Positionenliste','positionen','kosten'],
+     ['Materialliste','material'],['Diverses','diverses'],['Mängelliste','maengel'],
+     ['Termin','datum','abholDatum','ankunft','abholung','wartekunde','ersatzwagen'],
+     ['MFK-Termin','mfkDatum','mfkZeit'],['Auftragsdauer','geplantH'],
+     ['Zuteilung','mechanikerName','internMech'],['Ankunft','eingetroffenAm'],
+     ['Status','status'],['Reifenlager','reifenhotel']
+   ]){
+     if(!keys.some(remote))continue;
+     if(keys.some(local))return warn(label);
+     for(const key of keys)fields[key]=current[key];
+   }
+   return true;
+ }
+function saveAuftrag(){
+  const editId=_editId.auftrag, isEdit=editId!=null;
+  const current=isEdit?db.auftraege.find(a=>a.id===editId):null;
+  if(isEdit&&(!current||current.geloescht)){showToast('Auftrag nicht mehr verfügbar.','warning');return;}
+  if(!aeCanSave(current))return;
+  _apos.forEach(p=>syncApos(p._id));
+  if(_apos.length&&!validatePositionen(_apos,'auftrag')){
+    showToast('Bitte Menge und Preis bei allen Positionen korrekt eingeben.','warning');
+    return;
+  }
+  const now=new Date().toISOString();
+  const fields=aeDraft();
+  aeUpdate(fields,current,now);
   // Unterschrift Kunde — mit try/catch für iOS Canvas SecurityError
   try {
     if (_aSigData) {
-      fields.kundeUnterschrift      = _aSigData;
-      fields.kundeUnterschriftDatum = now;
+      if(_aSigData!==aeSnapshot?.job?.kundeUnterschrift&&_aSigData!==current?.kundeUnterschrift){
+        fields.kundeUnterschrift=_aSigData;
+        fields.kundeUnterschriftDatum=now;
+      }
     } else {
       // Versuche direkt vom Canvas falls _aSigData noch nicht gesetzt
       var _sigCanvas = el('a-sig-canvas');
@@ -15808,43 +16041,38 @@ function saveAuftrag(){
   } catch(e) {
     // iOS SecurityError — Unterschrift überspringen, Auftrag trotzdem speichern
   }
+  if(!aeMerge(current,fields))return;
   if(_editId.auftrag!=null){
     const a=db.auftraege.find(x=>x.id===_editId.auftrag);
     if(a){
-      if(a.schnellinfo){
-        if(!fields.kundeId||!db.fahrzeuge.some(f=>f.id===fields.fahrzeugId&&f.kundeId===fields.kundeId&&!f.geloescht&&f.status!=='inaktiv')){
-          showToast('Bitte Kunden und zugehöriges Fahrzeug auswählen.','warning');return;
-        }
-        if(!positionen.length&&!_matArr.length&&!_divArr.length)fields.beschreibung=val('st-correct-work')||fields.beschreibung;
+      if(a.schnellinfo&&fields.kundeId&&fields.fahrzeugId){
+        fields.terminnotiz=a.schnellinfo;
         fields.schnellinfo=null;
       }
       if(!a.schnellinfo&&((a.kundeId??null)!==fields.kundeId||(a.fahrzeugId??null)!==fields.fahrzeugId)){
-        fields.eingetroffenAm=null;fields.abgeholtAm=null;fields.kundeInformiert=null;
+        if(a.kundeId!==fields.kundeId||a.fahrzeugId)fields.eingetroffenAm=null;
+        fields.abgeholtAm=null;fields.kundeInformiert=null;
       }else if(['offen','geplant','in_arbeit','fertig','offerte'].includes(fields.status)&&fields.status!==a.status){
         fields.abgeholtAm=null;fields.kundeInformiert=null;
       }
+      if(['erledigt','freigegeben','fakturiert'].includes(fields.status)&&ahBlockRelease({...a,...fields}))return;
+      if(fields.status==='fertig'&&ahStillChecking({...a,...fields})){showToast('Die Checkliste ist noch offen.','warning');return;}
       Object.assign(a,fields,{updatedAt:now});
     }
   }
   else {
-    // Checkliste aus Vorlage übernehmen falls gewählt
-    const vlBtn = el('btn-vorlage-laden');
-    const vlId = vlBtn ? parseInt(vlBtn.dataset.geladeneVorlageId) : 0;
-    const vorlage = vlId ? (db.vorlagen||[]).find(x => x.id === vlId) : null;
-    const checkliste = vorlage
-      ? vorlage.punkte.map(p => ({ id: Date.now() + Math.random(), text: p.text, erledigt: false }))
-      : [];
+    const checkliste=fields.checkliste||[];
     db.auftraege.push({id:nextId('a'),createdAt:now,updatedAt:now,...fields,checkliste,mechFotos:[],mechNotizen:''});
   }
-  saveDb();
+  if(saveDb()===false)return;
 
   // Mängel als offene Punkte am Fahrzeug speichern
   const _savedAuf = isEdit
     ? db.auftraege.find(x => x.id === editId)
     : db.auftraege[db.auftraege.length - 1];
-  if (_savedAuf && _savedAuf.fahrzeugId && _aMaengel.length) {
+  if (_savedAuf && _savedAuf.fahrzeugId && _savedAuf.maengel?.length) {
     const fzPts = loadFzPunkte(_savedAuf.fahrzeugId);
-    _aMaengel.forEach(m => {
+    _savedAuf.maengel.forEach(m => {
       // Nicht doppelt eintragen (selber Text + gleicher Auftrag)
       const exists = fzPts.find(p => p.text === m.text && p.auftragId === _savedAuf.id);
       if (!exists) {
@@ -15954,12 +16182,290 @@ function ahJobLines(a){
   }
   return {rows,missing:!rows.length||rows.some(p=>p.missing),cents:rows.reduce((v,p)=>v+p.cents,0)};
 }
+// Werkstattfragen bleiben am Auftrag, unabhängig von der laufenden Arbeitszeit.
+function ahQuestions(a){
+  const rows=Array.isArray(a?.werkstattFragen)?a.werkstattFragen.filter(q=>q&&typeof q.id==='string'):[];
+  // Bereits vor Einführung der Rückfragen pausierte Aufträge bleiben sichtbar.
+  if(rows.length||a?.zeitPause?.grund!=='Warten auf Kundenfreigabe'||!mechIstPausiert(a))return rows;
+  const p=a.zeitPause;
+  return [{id:'pause-'+a.id+'-'+p.start,status:'offen',am:p.start,von:p.mechanikerName||a.mechanikerName||'Werkstatt',
+    text:a.mechNotizen?.trim().slice(-600)||'Bitte Kundenfreigabe mit der Werkstatt klären.'}];
+}
+function ahQuestionPending(q){return !['zugesagt','abgelehnt'].includes(q.status);}
+function ahPendingQuestions(a){return ahQuestions(a).filter(ahQuestionPending);}
+function ahStillChecking(a){return (a?.checkliste||[]).some(c=>c&&!c.erledigt&&c.text?.trim());}
+function ahBlockRelease(a){
+  const issue=ahPendingQuestions(a).length?'Bitte zuerst die Rückfrage der Werkstatt klären.':
+    ahStillChecking(a)?'Die Checkliste ist noch offen. Bitte in der Werkstatt abschliessen.':'';
+  if(issue)showToast(issue,'warning');
+  return !!issue;
+}
+function ahWorkshopFeedback(a){return ahQ.feedback(a);}
+function ahAskWorkshop(id){ahQ.ask(Number(id));}
+
+const ahQ=(()=>{
+  const dialog=()=>el('ahq-dialog');
+  const admin=()=>CURRENT_PROFILE?.rolle==='admin';
+  const byId=id=>db.auftraege.find(a=>a.id===id&&!a.geloescht);
+  const actor=()=>[CURRENT_PROFILE?.vorname,CURRENT_PROFILE?.nachname].filter(Boolean).join(' ')||(admin()?'Kundendienst':'Werkstatt');
+  const safePic=src=>typeof src==='string'&&/^data:image\/(?:jpeg|png|webp);base64,[a-z0-9+/]+=*$/i.test(src);
+  const when=s=>s&&Number.isFinite(Date.parse(s))?new Date(s).toLocaleString('de-CH',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
+  const label=q=>({zugesagt:'Kunde stimmt zu',abgelehnt:'Kunde lehnt ab',offen:'Rückfrage offen',nicht_erreicht:'Nicht erreicht · Rückfrage offen'})[q.status]||'Rückfrage offen';
+  const context=a=>{
+    const v=db.fahrzeuge.find(f=>f.id===a.fahrzeugId);
+    const k=db.kunden.find(k=>k.id===a.kundeId);
+    const temp=a.schnellinfo?stKurzinfo(a.schnellinfo):null;
+    const car=[v?.marke,v?.modell,v?.kennzeichen].filter(Boolean).join(' ')||temp?.car||a.internObjekt||auftragNr(a);
+    const name=k?.firma||[k?.vorname,k?.nachname].filter(Boolean).join(' ')||temp?.name||'';
+    const tel=String(k?.mobile||k?.telefon||temp?.phone||'').replace(/[^+0-9]/g,'');
+    return {car,name,tel,title:(a.wartekunde?'Kunde wartet · ':'')+car};
+  };
+  const canAsk=a=>mechIstArbeitsauftrag(a)&&(admin()||CURRENT_PROFILE?.rolle==='mechaniker'&&
+    mechGleicherMechaniker(mechArbeitsIdentitaet(a),mechIdentitaet(a.mechanikerName)));
+  const active=a=>a&&!a.geloescht&&!['storniert','fakturiert'].includes(a.status);
+  let speech=null;
+  function stopVoice(){
+    if(speech){speech.onend=speech.onerror=speech.onresult=null;try{speech.abort();}catch{}speech=null;}
+  }
+  function close(){
+    stopVoice();
+    const d=dialog();
+    if(d.open)d.close();
+    d.replaceChildren();
+  }
+  function open(title,contents){
+    const d=dialog();
+    stopVoice();
+    d.innerHTML='<form><div class="ahq-title"><h2 id="ahq-head">'+esc(title)+'</h2><button type="button" aria-label="Schliessen" data-dismiss>×</button></div>'+
+      contents+'<p role="status" aria-live="polite"></p></form>';
+    d.onclose=()=>{if(!d.open)close();};
+    const form=d.querySelector('form');
+    form.querySelector('[data-dismiss]').onclick=close;
+    form.onsubmit=e=>e.preventDefault();
+    if(!d.open)d.showModal();
+    d.scrollTop=0;
+    return form;
+  }
+  function feedback(a){
+    const rows=ahQuestions(a);
+    if(!rows.length)return '';
+    return rows.slice().reverse().sort((x,y)=>Number(ahQuestionPending(y))-Number(ahQuestionPending(x))).map(q=>{
+      const pending=ahQuestionPending(q);
+      const action=admin()&&pending?'Kundenentscheid':safePic(q.foto)?'Foto ansehen':'';
+      return '<div class="ahq-feedback'+(pending?' ahq-pending':'')+'"><strong>'+esc(label(q))+'</strong>'+
+        '<div>'+esc(q.text||'Foto der Werkstatt')+'</div>'+
+        (q.antwort?'<div class="ahq-answer">'+esc(q.antwort)+'</div>':'')+
+        '<span class="ahq-small">'+esc([q.von,when(q.am),q.durch,when(q.entschiedenAm||q.versuchAm)].filter(Boolean).join(' · '))+'</span>'+
+        (action?'<button type="button" data-ahq="'+Number(a.id)+'" data-question="'+esc(q.id)+'">'+action+'</button>':'')+'</div>';
+    }).join('');
+  }
+  function overview(){
+    if(!admin())return '';
+    const jobs=db.auftraege.filter(active).sort((a,b)=>Number(!!b.wartekunde)-Number(!!a.wartekunde));
+    const pending=jobs.filter(a=>ahPendingQuestions(a).length);
+    const done=jobs.filter(a=>a.status==='fertig'&&!ahPendingQuestions(a).length);
+    const button=(arr,waiting)=>{
+      if(!arr.length)return '';
+      const a=arr[0],q=ahPendingQuestions(a)[0],n=arr.length;
+      const info=waiting?(q.status==='nicht_erreicht'?'Nicht erreicht · ':'')+(q.text||'Foto ansehen'):a.beschreibung;
+      const caption=waiting?(n===1?'Rückfrage':n+' Aufträge mit Rückfragen'):(n===1?'Zur Abnahme':n+' zur Abnahme');
+      return '<button type="button" '+(waiting?'class="ahq-pending" data-ahq="'+a.id+'" data-question="'+esc(q.id)+'"':'data-ahq-review="'+a.id+'"')+
+        '><span><b>'+caption+'</b><small>'+esc([context(a).title,info].filter(Boolean).join(' · '))+'</small></span>'+icn('forward','',19)+'</button>';
+    };
+    return button(pending,true)+button(done,false);
+  }
+  function refresh(){
+    const area=el('ahq-alerts');
+    if(area&&el('page-dashboard')?.classList.contains('active')){
+      const html=overview();
+      if(area.ahqLast!==html){area.innerHTML=html;area.ahqLast=html;}
+    }
+    const target=el('ahq-editor');
+    if(target){
+      const a=byId(Number(target.dataset.jobId));
+      target.innerHTML=admin()&&a?feedback(a):'';
+    }
+    for(const node of document.querySelectorAll('#mech-fullscreen [data-ah-feedback]')){
+      const a=byId(Number(node.dataset.ahFeedback));
+      if(a&&node.innerHTML!==feedback(a))node.innerHTML=feedback(a);
+    }
+  }
+  function bind(id){
+    const target=el('ahq-editor');
+    if(!target)return;
+    target.dataset.jobId=id||'';
+    target.innerHTML=id&&admin()?feedback(byId(Number(id))):'';
+  }
+  // Bei mehreren offenen Aufträgen bleibt jeder Eintrag direkt erreichbar.
+  function choose(id,qId,review){
+    const a=byId(id);
+    if(!a)return;
+    if(!admin()){if(!review)detail(id,qId);return;}
+    const rows=db.auftraege.filter(j=>active(j)&&(review?j.status==='fertig'&&!ahPendingQuestions(j).length:ahPendingQuestions(j).length))
+      .sort((x,y)=>Number(!!y.wartekunde)-Number(!!x.wartekunde));
+    if(rows.length<=1&&(!rows.length||review||ahPendingQuestions(a).length===1)){
+      if(review)ahSheet.open(id);else detail(id,qId);
+      return;
+    }
+    const form=open(review?'Zur Abnahme':'Offene Rückfragen',rows.flatMap(j=>(review?[null]:ahPendingQuestions(j)).map(q=>
+      '<button type="button" data-entry="'+j.id+'" data-question="'+esc(q?.id||'')+'"><span>'+esc([context(j).title,q?.status==='nicht_erreicht'?'Nicht erreicht':'',q?(q.text||'Foto'):j.beschreibung].filter(Boolean).join(' · '))+'</span></button>'
+    )).join(''));
+    form.onclick=e=>{
+      const b=e.target.closest('[data-entry]');if(!b)return;
+      if(review){close();ahSheet.open(Number(b.dataset.entry));}else detail(Number(b.dataset.entry),b.dataset.question);
+    };
+  }
+  function keepPause(a){
+    if(a.werkstattFragen?.length||!mechIstPausiert(a))return true;
+    if(canAsk(a)&&setRows(a,ahQuestions(a)))return true;
+    showToast('Offene Kundenfreigabe konnte nicht gesichert werden. Bitte Abgleich prüfen.','warning');
+    return false;
+  }
+  function setRows(a,rows){
+    if(ahSyncUsesCloud()&&(AH_SYNC.phase!=='ready'||AH_SYNC.conflict||AH_SYNC.storageError))return false;
+    const prev=a.werkstattFragen,stamp=a.updatedAt;
+    a.werkstattFragen=rows;
+    a.updatedAt=new Date().toISOString();
+    if(saveDb()===false){
+      if(prev===undefined)delete a.werkstattFragen;else a.werkstattFragen=prev;
+      a.updatedAt=stamp;return false;
+    }
+    return true;
+  }
+  async function finish(form,text){
+    const epoch=AH_SYNC.epoch;
+    close();refresh();
+    if(ahSyncUsesCloud()){
+      try{await ahSyncFlush();}
+      catch{if(epoch===AH_SYNC.epoch)showToast('Abgleich ausstehend. Die andere Seite sieht die Meldung noch nicht.','warning');return;}
+      if(epoch!==AH_SYNC.epoch)return;
+    }
+    showToast(text,'success');
+  }
+  function ask(id){
+    const a=byId(id);
+    if(!canAsk(a)){showToast('Bitte zuerst den eigenen Auftrag auswählen.','warning');return;}
+    const voice=window.SpeechRecognition||window.webkitSpeechRecognition;
+    const form=open('Rückfrage', '<p><b>'+esc(context(a).title)+'</b></p>'+
+      '<label>Was soll der Kundendienst klären?<textarea name="frage" maxlength="1200" placeholder="z. B. Bremsbeläge vorne ersetzen?"></textarea></label>'+
+      '<div class="ahq-actions">'+(voice?'<button type="button" data-voice>Diktieren</button>':'')+
+      '<button type="button" data-pic>Foto hinzufügen</button><input type="file" accept="image/*" hidden></div>'+
+      '<img hidden alt="Foto zum Befund"><button type="button" data-remove hidden>Foto entfernen</button>'+
+      '<button class="ahq-main" type="submit">An Kundendienst senden</button>'+
+      '<p>Die Zeiterfassung bleibt unverändert.</p>');
+    const status=form.querySelector('[role=status]'),input=form.querySelector('input'),img=form.querySelector('img');
+    const submit=form.querySelector('[type=submit]'),remove=form.querySelector('[data-remove]'),dict=form.querySelector('[data-voice]');
+    const field=form.elements.frage;
+    if(dict)dict.onclick=()=>{
+      if(speech){speech.stop();return;}
+      try{
+        speech=new voice();speech.lang='de-CH';speech.interimResults=false;
+        speech.onresult=e=>{field.value=(field.value+' '+e.results[0][0].transcript).trim().slice(0,1200);};
+        speech.onerror=()=>status.textContent='Diktat nicht verfügbar. Bitte Text oder Foto verwenden.';
+        speech.onend=()=>{speech=null;dict.textContent='Diktieren';};
+        speech.start();dict.textContent='Diktat beenden';
+      }catch{stopVoice();status.textContent='Diktat nicht verfügbar. Bitte Text oder Foto verwenden.';}
+    };
+    form.querySelector('[data-pic]').onclick=()=>input.click();
+    remove.onclick=()=>{img.removeAttribute('src');img.hidden=remove.hidden=true;input.value='';};
+    input.onchange=async()=>{
+      const file=input.files?.[0];
+      if(!file)return;
+      status.textContent='Foto wird vorbereitet …';submit.disabled=true;
+      try{
+        if(!file.type.startsWith('image/')||file.size>25*1024*1024)throw Error();
+        const pic=await fotoKomprimieren(file);
+        if(!safePic(pic)||pic.length>750000)throw Error();
+        img.src=pic;img.hidden=remove.hidden=false;status.textContent='';
+      }catch{remove.click();status.textContent='Foto nicht lesbar. Bitte ein neues Bild wählen.';}
+      finally{submit.disabled=false;}
+    };
+    const epoch=AH_SYNC.epoch;
+    form.onsubmit=e=>{
+      e.preventDefault();
+      if(submit.disabled||!form.isConnected)return;
+      const job=byId(id);
+      if(epoch!==AH_SYNC.epoch||!canAsk(job)){status.textContent='Auftrag geändert. Bitte neu öffnen.';return;}
+      const text=field.value.trim(),foto=img.hidden?null:img.src;
+      if(!text&&!foto){status.textContent='Bitte Frage eingeben oder Foto hinzufügen.';field.focus();return;}
+      const q={id:crypto.randomUUID(),am:new Date().toISOString(),von:actor(),status:'offen',text,foto};
+      if(!setRows(job,[...ahQuestions(job),q])){status.textContent='Speichern nicht möglich. Bitte den Abgleich prüfen.';return;}
+      void finish(form,'Rückfrage an Kundendienst übergeben');
+    };
+  }
+  function detail(id,qid){
+    const a=byId(id),q=ahQuestions(a).find(x=>x.id===qid);
+    if(!a||!q){showToast('Die Rückfrage wurde geändert. Bitte neu öffnen.','warning');return;}
+    const {name,tel,title}=context(a),decide=admin()&&ahQuestionPending(q)&&active(a);
+    const form=open('Rückfrage · '+auftragNr(a),
+      '<p><b>'+esc(title)+'</b>'+(name?'<br>'+esc(name):'')+'</p>'+
+      '<p class="ahq-brief">'+esc(q.text||'Foto der Werkstatt')+'<br><b>'+esc(q.von||'Werkstatt')+' · '+when(q.am)+'</b></p>'+
+      (safePic(q.foto)?'<img alt="Werkstattfoto" src="'+q.foto+'">':'')+
+      (q.status!=='offen'?'<p>'+esc(label(q))+' · '+when(q.entschiedenAm||q.versuchAm)+(q.antwort?'<br>'+esc(q.antwort):'')+'</p>':'')+
+      (decide?
+        (tel?'<a href="tel:'+tel+'">'+icn('telefon','',18)+' '+esc(tel)+' anrufen</a>':'')+
+        '<label>Antwort an die Werkstatt<textarea name="antwort" maxlength="600" placeholder="Vereinbarte Arbeiten, Preis oder Hinweis"></textarea></label>'+
+        '<div class="ahq-actions"><button type="button" data-answer="nicht_erreicht">Nicht erreicht</button>'+
+        '<button type="button" data-answer="abgelehnt">Abgelehnt</button></div>'+
+        '<button type="button" class="ahq-main" data-answer="zugesagt">Kundenzusage festhalten</button>':''));
+    const epoch=AH_SYNC.epoch;
+    if(!decide)return;
+    form.onclick=e=>{
+      const status=e.target.closest('[data-answer]')?.dataset.answer;
+      if(!status||!form.isConnected)return;
+      const job=byId(id),rows=ahQuestions(job),latest=rows.find(x=>x.id===qid);
+      const error=form.querySelector('[role=status]');
+      if(epoch!==AH_SYNC.epoch||!active(job)||!admin()||!latest||!ahQuestionPending(latest)||!ahSyncEqual(latest,q)){
+        error.textContent='Der Stand hat sich geändert. Bitte neu öffnen.';return;
+      }
+      const antwort=form.elements.antwort.value.trim();
+      if(status==='zugesagt'&&!antwort){
+        error.textContent='Was genau hat der Kunde freigegeben?';form.elements.antwort.focus();return;
+      }
+      const timestamp=new Date().toISOString();
+      const update={...latest,antwort,status,durch:actor()};
+      if(status==='nicht_erreicht')update.versuchAm=timestamp;
+      else update.entschiedenAm=timestamp;
+      // Zusatzarbeit nach der Abgabe erneut einplanen, ohne die Uhr zu starten.
+      const old=job.status;
+      if(status==='zugesagt'&&old==='fertig')job.status='geplant';
+      if(!setRows(job,rows.map(item=>item.id===qid?update:item))){
+        job.status=old;error.textContent='Speichern nicht möglich. Bitte Abgleich prüfen.';return;
+      }
+      void finish(form,status==='nicht_erreicht'?'Rückfrage bleibt offen':old==='fertig'&&status==='zugesagt'?'Zurück an die Werkstatt':'Antwort bei der Werkstatt');
+    };
+  }
+  document.addEventListener('click',event=>{
+    const b=event.target.closest('[data-ahq],[data-ahq-review]');
+    if(!b)return;
+    event.preventDefault();
+    const {ahq,ahqReview,question}=b.dataset;
+    if(b.closest('#ahq-alerts'))choose(Number(ahq||ahqReview),question,!!ahqReview);
+    else detail(Number(ahq),question);
+  },true);
+  function reset(){
+    close();bind(null);
+    const area=el('ahq-alerts');
+    if(area){area.replaceChildren();area.ahqLast='';}
+  }
+  function recordWaiting(a){
+    if(!canAsk(a))return false;
+    const q={id:crypto.randomUUID(),text:a.mechNotizen?.trim().slice(-600)||'Bitte Kundenfreigabe mit der Werkstatt klären.',von:actor(),am:new Date().toISOString(),status:'offen'};
+    return setRows(a,[...ahQuestions(a),q]);
+  }
+  return {ask,feedback,bind,refresh,reset,detail,keepPause,recordWaiting};
+})();
+
 function ahApproveJob(a){
   if(!a||a.geloescht||a.status!=='fertig'||CURRENT_PROFILE?.rolle!=='admin'||AH_SYNC.phase!=='ready')return;
   if(mechHatLaufendeSession(a)){showToast('Bitte zuerst die Zeiterfassung beenden.','warning');return;}
+  if(ahBlockRelease(a))return;
+  if(a.schnellinfo){showToast('Zuerst Kunde und Fahrzeug zuordnen.','warning');return;}
+  const prev={status:a.status,updatedAt:a.updatedAt,freigegebenAt:a.freigegebenAt};
   a.status='freigegeben';
   a.freigegebenAt=a.updatedAt=new Date().toISOString();
-  saveDb();renderDashHeute();renderDashboard();renderAuftraege();
+  if(saveDb()===false){Object.assign(a,prev);showToast('Freigabe nicht gespeichert. Bitte Abgleich prüfen.','warning');return;}
+  renderDashHeute();renderDashboard();renderAuftraege();
 }
 // Freigabe und Werkstattstatus bleiben unabhängig. Ausschliesslich die Vorschau wird geteilt.
 const ahApproval=(()=>{
@@ -16992,7 +17498,7 @@ const ahSheet=(()=>{
     const tools=costs||parts?`<details class="ahs-extra"${expanded?' open':''}><summary>${costs&&parts?'Kosten und Teile':costs?'Kosten und Kalkulation':'Teile und Bestellung'}</summary>
       <div class="ahs-tools">${costs}${parts}</div></details>`:'';
     const next=r?btn('receipt','Rechnung öffnen',true):ahCanInvoice(a)?btn('bill','Rechnung erstellen',true):
-      a.status==='fertig'?btn('approve','Auftrag freigeben',true):a.status==='offerte'?btn('convert','In Auftrag umwandeln',true):'';
+      a.status==='fertig'&&!guest&&!ahPendingQuestions(a).length&&!ahStillChecking(a)?btn('approve','Auftrag freigeben',true):a.status==='offerte'?btn('convert','In Auftrag umwandeln',true):'';
     const edit=btn('edit',guest?'Kunde & Fahrzeug zuordnen':a.status==='offerte'?'Offerte bearbeiten':'Auftrag bearbeiten',!next);
     const title=internal?'Interner Auftrag':a.status==='offerte'?'Offerte':'Auftrag';
     const dial=String(phone).replace(/[^+0-9]/g,'');
@@ -17025,6 +17531,7 @@ const ahSheet=(()=>{
             <div class="ahs-controls">${ahServiceAktionen(a)}${btn('work','Werkstatt öffnen',false,'mechaniker')}${next?edit:''}</div>
           </div>
         </section>
+        ${ahWorkshopFeedback(a)}
         ${note('Notizen',a.notizen)}
         ${card('Positionen · CHF exkl. MwSt',renderRows+total)}
         ${r?card('Rechnung',esc(rechnungNr(r))+' · CHF '+chf(r.total)+' inkl. MwSt · '+esc(r.status)):''}
@@ -17180,6 +17687,7 @@ function ahInvoiceKey(a){
 }
 function ahCanInvoice(a){
   return !!a && !a.schnellinfo && !a.geloescht && a.auftragstyp!=='intern' && ['erledigt','freigegeben'].includes(a.status)
+    && (!a.werkstattFragen?.length||!ahPendingQuestions(a).length) && (!a.checkliste?.length||!ahStillChecking(a))
     && !db.rechnungen.some(r=>r.auftragId===a.id && r.status!=='storniert');
 }
 function ahBillSnapshot(a){
@@ -18204,12 +18712,16 @@ let _st = {
 // Die Originalzeile bleibt bis zur Zuordnung am Termin, getrennt vom Rechnungstext.
 function stKurzinfo(raw){
   const line=String(raw||'').trim().replace(/\s+/g,' ');
-  const hit=/(?:^|\s)((?:\+41|0041|0)(?:[\s()./-]*\d){9})(?!\d)/.exec(line);
-  const name=hit?line.slice(0,hit.index).trim():'';
-  const rest=hit?line.slice(hit.index+hit[0].length).trim():line;
-  const job=rest.search(/\b(?:radwechsel|räder|raeder|reifen|pneu|service|wartung|ölwechsel|oelwechsel|mfk|brems|inspektion|klima|zahnriemen|reparatur|kontrolle|wintercheck|diagnose|batterie|licht|motor)/i);
-  const car=hit&&job<0&&/^(?:bmw|audi|mercedes|ford|vw|volkswagen|opel|fiat|skoda|škoda|toyota|seat|renault|volvo|peugeot|hyundai|suzuki|kia|porsche|tesla)\s+\S+$/i.test(rest)?rest:job>0?rest.slice(0,job).trim():'';
-  return {name,phone:hit?'+41'+hit[1].replace(/\D/g,'').slice(-9):'',car,work:car&&car===rest?'':rest.slice(Math.max(0,job)).trim()};
+  const hit=/(?:^|[\s,;])((?:\+41|0041|0)(?:[\s()./-]*\d){9})(?!\d)/.exec(line);
+  const clean=s=>s.replace(/^[\s,;]+|[\s,;]+$/g,'');
+  const name=hit?clean(line.slice(0,hit.index)):'';
+  const rest=hit?clean(line.slice(hit.index+hit[0].length)):line;
+  // Unbekannte Angaben bleiben vollständig in der Arbeit. Nur klare Fahrzeugangaben abtrennen.
+  const job=rest.search(/(?:^|[\s,;])(?:radwechsel|räder|raeder|sommer(?:räder|reifen)|winter(?:räder|reifen)|reifen|pneu|(?:kleiner |grosser )?service|wartung|ölwechsel|oelwechsel|mfk|brems|inspektion|klima|zahnriemen|reparatur|kontrolle|wintercheck|diagnose|batterie|licht|motor)/i);
+  const prefix=clean(job<0?rest:rest.slice(0,job));
+  const car=/^(?:(?:bmw|audi|mercedes(?:-benz)?|ford|vw|volkswagen|opel|fiat|skoda|škoda|toyota|seat|renault|volvo|peugeot|hyundai|suzuki|kia|porsche|tesla|mini|dacia|cupra|honda|nissan|mazda|alfa romeo|citroën|citroen|smart|mitsubishi|subaru)\s+[\p{L}\d.-]+(?:\s+[\p{L}\d.-]+){0,2}|(?:ag|ai|ar|be|bl|bs|fr|ge|gl|gr|ju|lu|ne|nw|ow|sg|sh|so|sz|tg|ti|ur|vd|vs|zg|zh)[ -]?\d{1,6})$/iu.test(prefix)?prefix:'';
+  const work=car?(job<0?'':clean(rest.slice(job))):rest;
+  return {name,phone:hit?'+41'+hit[1].replace(/\D/g,'').slice(-9):'',car,work};
 }
 function stTreffer(phone){
   if(!phone)return [];
@@ -18222,14 +18734,55 @@ function stVorschau(){
   const field=el('st-work'),box=el('st-preview');
   if(!box||!field)return;
   const q=stKurzinfo(field.value),matches=stTreffer(q.phone);
-  box.textContent=[q.name,q.phone,q.car,q.work].filter(Boolean).join(' · ');
+  box.textContent=[q.name,q.phone,q.car].filter(Boolean).join(' · ');
   if(matches.length)box.textContent+='\nNummer vorhanden · '+matches.map(k=>k.firma||[k.vorname,k.nachname].join(' ')).join(', ');
+  box.hidden=!box.textContent;
 }
-function stOhneKunde(){
+function stDefaults(text){
+  const waiting=/(?:^|[\s,;])(?:kunde\s+)?(?:wartet|wartekunde)(?: vor ort)?[.!\s]*$/i;
+  const waits=waiting.test(text)&&!/(?:nicht|kein|keine|niemand)\s+(?:warte|kunde)|ersatzwagen|mietwagen/i.test(text);
+  const work=(waits?text.replace(waiting,''):text).replace(/[,;.!\s]+$/,'').trim();
+  return {waits,description:waits?work:text,hours:/^(?:radwechsel|r(?:ä|ae)derwechsel|(?:sommer|winter)?r(?:ä|ae)der (?:montieren|wechseln))$/i.test(work)?'0.50':''};
+}
+function stSuggest(){
+  const raw=el('st-work').value.trim();
+  const suggestion=stDefaults(_st.gast?stKurzinfo(raw).work:raw);
+  const duration=el('st-duration');
+  if(!_st.durationEdited){
+    duration.value=_st.dauer=suggestion.hours;
+    el('st-duration-label').textContent=suggestion.hours?'Dauer (Vorschlag)':'Dauer';
+  }
+  // Eine erfasste Abholzeit oder eine bewusste Auswahl hat immer Vorrang.
+  if(!_st.waitEdited&&!el('st-abholung').value&&_st.datum===_st.abholDatum&&!_st.ersatzwagen){
+    _st.wartekunde=suggestion.waits;
+    el('st-toggle-warte').setAttribute('aria-pressed',String(_st.wartekunde));
+    el('st-content').querySelector('.st-pickup').hidden=_st.wartekunde;
+  }
+  const picks=el('st-picks');
+  if(picks)picks.hidden=!!raw;
+  stBalance();
+}
+function stOhneKunde(direct=false){
+  const input=el('st-suche').value.trim(),quick=el('st-quick');
+  if(direct&&(!input||!quick||quick.hidden))return;
+  if(quick&&!quick.hidden)_st.ankunft=stZeitNorm(el('st-ankunft').value);
   _st.gast=true;_st.kundeId=null;_st.fahrzeugId=null;_st.kundeName='Kunde später zuordnen';
   _st.ersatzwagen=false;_st.ersatzwagenFzId=null;
-  _st.beschreibung=el('st-suche').value.trim()||_st.gastText||'';
-  stStep(1);
+  _st.beschreibung=input;
+  if(direct){
+    _st.step=1;stRender();stStep(2);
+  }else stStep(1);
+}
+function stQuickNote(q,hasMatch){
+  const box=el('st-quick'),buttons=el('st-btn-row'),guest=el('st-guest');
+  const show=!hasMatch&&!!q.phone&&!!q.name&&!!q.work&&!_st.gastText&&!_st.beschreibung&&!_st.ersatzwagen&&!_st.abholung&&!_st.waitEdited&&!_st.durationEdited;
+  guest.textContent=show?'Weitere Angaben':'Ohne Kundendaten fortfahren';
+  box.hidden=!show;
+  buttons.replaceChildren();
+  if(!show)return;
+  const suggestion=stDefaults(q.work);
+  el('st-quick-info').textContent=[q.name,q.car,suggestion.description,suggestion.waits?'Kunde wartet':'',suggestion.hours?'30 Min. vorgeschlagen':''].filter(Boolean).join(' · ');
+  buttons.innerHTML='<button type="button" class="st-btn-save" onclick="stOhneKunde(true)">Als Gasttermin speichern</button>';
 }
 function stErgaenzen(a){
   const box=el('st-zuordnung');
@@ -18240,10 +18793,6 @@ function stErgaenzen(a){
   const label=document.createElement('strong');
   label.textContent='Kundendaten ergänzen';
   box.append(label,document.createElement('br'),document.createTextNode(a.schnellinfo));
-  const work=document.createElement('input');
-  work.id='st-correct-work';work.className='form-input';work.value=a.beschreibung||'';
-  work.setAttribute('aria-label','Arbeit');work.placeholder='Arbeit';
-  box.append(document.createElement('br'),document.createTextNode('Arbeit'),work);
   const add=(title,fn)=>{
     const b=document.createElement('button');
     b.type='button';b.className='btn btn-secondary';b.textContent=title;b.onclick=fn;
@@ -18441,6 +18990,10 @@ function stRender() {
     btnRow.replaceChildren();
     content.innerHTML=`<label for="st-suche">Kunde, Kontrollschild oder Kurznotiz</label>
       <input id="st-suche" class="search-input" type="search" enterkeyhint="search" placeholder="Name, BL 123456 oder ganze Notiz" autocomplete="off" value="${esc(_st.search||'')}">
+      <div id="st-quick" hidden>
+        <div id="st-quick-info" aria-live="polite"></div>
+        <div class="st-fields"><label for="st-ankunft">Ankunft · ${esc(formatDateDE(_st.datum))}</label>${stTimeField('ankunft','Ankunftszeit')}</div>
+      </div>
       <button type="button" id="st-guest" class="btn btn-secondary" style="width:100%;min-height:46px;margin-top:8px" onclick="stOhneKunde()">Ohne Kundendaten fortfahren</button>
       <div class="st-kunde-list" id="st-kunde-list"></div>`;
     const inp=el('st-suche');
@@ -18450,9 +19003,11 @@ function stRender() {
       stFilterKunden();
     };
     inp.onkeydown=e=>{
-      if(e.key==='Enter'&&!e.isComposing&&stKurzinfo(inp.value).phone){e.preventDefault();stOhneKunde();return;}
+      if(e.key!=='Enter'||e.isComposing)return;
+      e.preventDefault();
       const items=el('st-kunde-list').querySelectorAll('.st-kunde-item');
-      if(e.key==='Enter'&&!e.isComposing&&items.length===1){e.preventDefault();items[0].click();}
+      if(items.length===1&&(!stKurzinfo(inp.value).phone||items[0].dataset.phoneHit))items[0].click();
+      else if(!items.length&&inp.value.trim())stOhneKunde();
     };
     stFilterKunden();
     inp.focus();inp.select();
@@ -18468,9 +19023,10 @@ function stRender() {
   if(cars.length)h+=stCarPicker(cars);
   if(!_st.gast)h+='<div id="st-rl-box" aria-live="polite"></div>';
   h+=`<div class="st-work" id="st-beschr-wrap"><label for="st-work">${_st.gast?'Name, Telefon, Fahrzeug und Arbeit *':'Arbeit *'}</label>
-      <textarea class="form-input st-beschr-zeile" rows="1" required id="st-work" placeholder="z. B. Service und Radwechsel" oninput="stResizeWork(this);_st.gast?stVorschau():stRlHinweise()">${esc(_st.beschreibung||'')}</textarea></div>
-    ${_st.gast?'<div id="st-preview" aria-live="polite" style="white-space:pre-line;overflow-wrap:anywhere;color:var(--accent-ink)"></div>':''}
-    <div class="st-hours"><label for="st-duration">Dauer</label><select class="form-select" id="st-duration">${el('a-geplant').innerHTML}</select>
+      <textarea class="form-input st-beschr-zeile" rows="1" required id="st-work" placeholder="z. B. Service und Radwechsel" oninput="stResizeWork(this);stSuggest();_st.gast?stVorschau():stRlHinweise()">${esc(_st.beschreibung||'')}</textarea></div>
+    ${_st.gast?'<div id="st-preview" aria-live="polite"></div>':''}
+    ${_st.gast?'':'<div id="st-picks" hidden></div>'}
+    <div class="st-hours"><label id="st-duration-label" for="st-duration">Dauer</label><select class="form-select" id="st-duration">${el('a-geplant').innerHTML}</select>
       <output id="st-balance" for="st-duration" aria-live="polite"></output></div>
     <div class="st-date-heading"><label for="st-datum-btn">Ankunft *</label>
       <button class="st-link at-week-pick" type="button" onclick="openCalPickerST('datum')">${icn('calendar')} Kalender</button></div>
@@ -18508,8 +19064,25 @@ function stRender() {
   stBindCarPicker('st-fz');
   stBindCarPicker('st-ew-fz');
   el('st-duration').value=_st.dauer||'';
-  el('st-duration').onchange=stBalance;
-  stBalance();
+  el('st-duration').onchange=()=>{
+    _st.durationEdited=true;_st.dauer=el('st-duration').value;
+    el('st-duration-label').textContent='Dauer';stBalance();
+  };
+  const picks=el('st-picks');
+  if(picks){
+    const services=APOS_SUGGESTIONS_ARBEIT.filter(item=>['Kleiner Service','Ölwechsel'].includes(item.name));
+    for(const title of ['Radwechsel',...services.map(item=>item.name)]){
+      const b=document.createElement('button');
+      b.type='button';b.textContent=title;
+      b.onclick=()=>{
+        const work=el('st-work');
+        work.value=title;
+        work.dispatchEvent(new Event('input',{bubbles:true}));
+      };
+      picks.append(b);
+    }
+  }
+  stSuggest();
   if(_st.gast){
     el('st-work').placeholder='Muster Peter 079 000 00 00 BMW X5 Radwechsel';
     stVorschau();
@@ -18522,8 +19095,17 @@ function stRender() {
 function stToggle(field) {
   stSyncFelder();
   _st[field]=!_st[field];
+  if(field==='ersatzwagen'&&_st.ersatzwagen&&_st.wartekunde){
+    _st.waitEdited=true;_st.wartekunde=false;
+    if(_st.pickup){
+      _st.abholDatum=_st.pickup.datum>_st.datum?_st.pickup.datum:_st.datum;
+      _st.abholung=_st.pickup.zeit;
+    }
+  }
   if(field==='wartekunde'){
+    _st.waitEdited=true;
     if(_st.wartekunde){
+      _st.ersatzwagen=false;
       _st.pickup={datum:_st.abholDatum,zeit:_st.abholung};
       _st.abholDatum=_st.datum;_st.abholung='';
     }else if(_st.pickup){
@@ -18541,23 +19123,36 @@ function stToggle(field) {
 function stFilterKunden() {
   const list=el('st-kunde-list'),q=(el('st-suche')?.value||'').toLowerCase().trim();
   if(!list)return;
-  if(!q){list.replaceChildren();return;}
+  const parsed=stKurzinfo(el('st-suche').value);
+  if(!q){list.replaceChildren();stQuickNote(parsed,false);return;}
+  const numbers=new Set(stTreffer(parsed.phone).map(k=>k.id));
+  const names=(parsed.name||q).toLowerCase().split(/\s+/);
   const norm=s=>String(s||'').toLowerCase().replace(/[\s.\-·]/g,'');
-  const plate=norm(q),found=new Set(),exact=new Set();
+  const plate=norm(parsed.car||q),found=new Set(),exact=new Set();
   for(const f of db.fahrzeuge){
     if(f.geloescht||f.status==='inaktiv')continue;
     const p=norm(f.kennzeichen);
     if(plate&&p.includes(plate))found.add(f.kundeId);
     if(plate&&p===plate)exact.add(f.kundeId);
   }
-  const people=db.kunden.filter(k=>!k.geloescht&&(found.has(k.id)||[k.vorname,k.nachname,k.firma].filter(Boolean).join(' ').toLowerCase().includes(q)))
-    .sort((a,b)=>Number(exact.has(b.id))-Number(exact.has(a.id))).slice(0,8);
+  const people=db.kunden.filter(k=>{
+    if(k.geloescht||k.status==='inaktiv')return false;
+    if(numbers.has(k.id)||found.has(k.id))return true;
+    const full=[k.vorname,k.nachname,k.firma].filter(Boolean).join(' ').toLowerCase();
+    return names.every(part=>full.includes(part));
+  }).sort((a,b)=>Number(numbers.has(b.id))-Number(numbers.has(a.id))||
+      Number(exact.has(b.id))-Number(exact.has(a.id))).slice(0,8);
   list.replaceChildren();
-  if(!people.length){list.innerHTML='<div style="padding:14px;font-size:16px">Kein Kunde gefunden</div>';return;}
+  stQuickNote(parsed,people.length>0);
+  if(!people.length){
+    if(el('st-quick').hidden)list.innerHTML='<div style="padding:14px;font-size:16px">Kein Kunde gefunden</div>';
+    return;
+  }
   for(const k of people) {
     const cars=stCustomerCars(k.id);
     const matching=plate?cars.filter(f=>norm(f.kennzeichen)===plate):[];
-    const car=cars.length===1?cars[0]:matching.length===1?matching[0]:null;
+    const car=matching.length===1?matching[0]:
+      cars.length===1&&(!parsed.car||norm([cars[0].marke,cars[0].modell].join(' '))===plate)?cars[0]:null;
     const name=k.firma||[k.vorname,k.nachname].filter(Boolean).join(' ');
     const vehicles=car?[kz(car.kennzeichen),car.marke,car.modell].filter(Boolean).join(' '):
       cars.map(f=>kz(f.kennzeichen)||f.modell).filter(Boolean).join(' · ');
@@ -18566,9 +19161,13 @@ function stFilterKunden() {
     b.type='button';b.className='st-kunde-item'+(matching.length===1?' at-direct':'');
     b.dataset.kid=k.id;
     b.innerHTML=`<span><span class="st-kunde-name">${esc(name)}</span>
-      ${[vehicles,address].filter(Boolean).map(s=>'<span class="st-kunde-sub">'+esc(s)+'</span>').join('')}</span>
+      ${[numbers.has(k.id)?'Telefon stimmt überein':'',vehicles,address].filter(Boolean).map(s=>'<span class="st-kunde-sub">'+esc(s)+'</span>').join('')}</span>
       <span class="st-next-icon" aria-hidden="true">›</span>`;
-    b.onclick=()=>stChooseCustomer(k,car);
+    if(numbers.has(k.id))b.dataset.phoneHit='true';
+    b.onclick=()=>{
+      if(parsed.phone&&parsed.work&&!_st.beschreibung)_st.beschreibung=parsed.work;
+      stChooseCustomer(k,car);
+    };
     list.appendChild(b);
   }
 }
@@ -18976,7 +19575,7 @@ async function stSave() {
     abholung:     _st.abholung,
       wartekunde:   _st.wartekunde || false,
       ersatzwagen:  _st.ersatzwagen || false,
-    beschreibung: _st.gast?(stKurzinfo(_st.beschreibung).work||'Termin'):_st.beschreibung || 'Termin',
+    beschreibung: stDefaults(_st.gast?stKurzinfo(_st.beschreibung).work:_st.beschreibung).description||'Termin',
     status:       'geplant',
     geplantH:Number(_st.dauer)||0,
     ...(_st.gast?{schnellinfo:_st.beschreibung}:{}),
@@ -19998,11 +20597,11 @@ function ahFinanceData(source){
   }
   for(const a of source.auftraege){
     if(a.geloescht||a.auftragstyp==='intern'||['storniert','fakturiert'].includes(a.status)||charged.has(a.id))continue;
-    const g=['erledigt','freigegeben'].includes(a.status)?groups.unbilled:a.status==='fertig'?groups.check:
-      a.status==='offerte'?groups.quotes:a.zeitPause?.grund==='Warten auf Kundenfreigabe'?groups.waiting:null;
+    const g=ahPendingQuestions(a).length?groups.waiting:['erledigt','freigegeben'].includes(a.status)?groups.unbilled:a.status==='fertig'?groups.check:
+      a.status==='offerte'?groups.quotes:a.zeitPause?.grund==='Warten auf Kundenfreigabe'&&!ahQuestions(a).length?groups.waiting:null;
     if(!g)continue;
     const {cents,missing}=ahJobLines(a);
-    add(g,{...names(a,customers.get(a.kundeId)),id:a.id,ref:auftragNr(a),due:a.datum||'',text:a.beschreibung||'',cents,missing});
+    add(g,{...names(a,customers.get(a.kundeId)),id:a.id,ref:auftragNr(a),due:a.datum||'',text:ahPendingQuestions(a)[0]?.text||a.beschreibung||'',cents,missing});
   }
   for(const g of Object.values(groups))g.rows.sort((x,y)=>(x.due||'9999').localeCompare(y.due||'9999')||x.id-y.id);
   return groups;
@@ -20205,6 +20804,7 @@ const ahToday=(()=>{
     const pending=AH_SYNC.storageError||AH_SYNC.outbox.length||AH_SYNC.conflict||AH_SYNC.error;
     const birthday=maGeburtstagHeute(day);
     paint('ahd-greeting',birthday);
+    ahQ.refresh();
     paint('at-today',`<div class="at-day"><h1>Heute</h1><p>${esc(label)}</p></div>
       <div class="at-tools"><button type="button" data-at-new><span aria-hidden="true">+</span> Termin</button><button type="button" data-at-call>${icon('call',19)} Notiz</button></div>`);
     workload(day);
@@ -20250,7 +20850,7 @@ const ahToday=(()=>{
     }
     if(!b.hasAttribute('data-at-job'))return;
     const a=db.auftraege.find(a=>a.id===Number(b.dataset.atJob)&&valid(a));
-    if(a)ahSheet.open(a.id);else render();
+    if(a)calOpenJob(a.id,!mechIstArbeitsauftrag(a));else render();
   };
   const dlg=el('at-find'),q=el('at-q'),results=el('at-results');
   const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
@@ -23285,6 +23885,8 @@ function mechSortAuftraege(list) {
     const sb = MECH_STATUS_ORDER[b.status] ?? 5;
     const live=Number(mechHatLaufendeSession(b))-Number(mechHatLaufendeSession(a));
     if(live)return live;
+    const ready=Number(mechStartklar(b))-Number(mechStartklar(a));
+    if(ready)return ready;
     if (sa !== sb) return sa - sb;
     // Bei gleicher Priorität zuerst den frühesten Termin des Tages zeigen.
     return (a.datum||'').localeCompare(b.datum||'')||
@@ -23329,17 +23931,13 @@ function mechCardHTML(auftrag,first=false) {
   const istAbgeschlossen = ['fertig','freigegeben','erledigt','fakturiert'].includes(auftrag.status);
   const istInArbeit      = mechHatLaufendeSession(auftrag);
   const istFakturiert    = auftrag.status === 'fakturiert';
-  const fzName = fz ? esc(fz.marke + (fz.modell ? ' ' + fz.modell : '')) : 'Kein Fahrzeug';
+  const fzName=esc(mechFahrzeug(auftrag,fz));
   const kennzeichen = fz ? `<span class="mech-card-plate">${esc(ahToday.plate(fz))}</span>` : '';
   const kundeName = kunde ? esc(
     kunde.kundenArt === 'firma' && kunde.firma
       ? kunde.firma + (kunde.vorname||kunde.nachname ? ' / '+kunde.vorname+' '+kunde.nachname : '')
       : kunde.vorname + ' ' + kunde.nachname
   ) : '';
-  const kundeKontaktBtns = kunde
-    ? kontaktButtons({telefon:kunde.telefon, mobile:kunde.mobile, email:kunde.email})
-    : '';
-
   // Datum-Anzeige (nur wenn nicht heute)
   const datumBadge = auftrag.datum && auftrag.datum !== isoDate(0)
     ? `<span class="mech-meta-item"><span class="mech-meta-icon"><svg class="icon-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span>${formatDateDE(auftrag.datum)}</span>`
@@ -23376,7 +23974,7 @@ function mechCardHTML(auftrag,first=false) {
   if (auftrag.ersatzwagen) specialBadges += `<span class="mech-sbadge mech-sbadge-ersatz"><svg class="icon-svg" viewBox="0 0 24 24"><rect x="1" y="3" width="15" height="13" rx="2"/><path d="M16 8h4l3 5v4h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg> Ersatzwagen</span>`;
   if (auftrag.reifenhotel) specialBadges += `<span class="mech-sbadge mech-sbadge-reifen">&#9679; Reifenhotel</span>`;
   if (auftrag.wartekunde || (auftrag.ankunft && auftrag.ankunft.toLowerCase().includes('wartet')))
-                          specialBadges += `<span class="mech-sbadge mech-sbadge-wartet"><svg class="icon-svg" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> Wartekunde</span>`;
+                          specialBadges += `<span class="mech-sbadge mech-sbadge-wartet"><svg class="icon-svg" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> Kunde wartet</span>`;
 
   // Filter: bei Team-Ansicht Mechaniker-Name zeigen
   const mechName = MECHANIC_SESSION.mechFilter === 'team' && auftrag.mechanikerName
@@ -23391,16 +23989,15 @@ function mechCardHTML(auftrag,first=false) {
     .join('');
 
   // Kosten / Positionen
+  const ready=mechStartklar(auftrag);
   const posCount = (auftrag.positionen || []).length;
   const posBadge = posCount > 0 ? `<span class="mech-badge-flag">${icn('auftraege')} ${posCount} Pos.</span>` : '';
-  const kostenBadge = auftrag.kosten > 0 ? `<span class="mech-badge-flag">CHF ${chf(auftrag.kosten)}</span>` : '';
-
   return `
     <div class="mech-card${first?' at-first':''}${mechIstPausiert(auftrag)?' mech-work-paused':''}" data-id="${auftrag.id}" data-status="${esc(auftrag.status)}"
          data-fakturiert="${istFakturiert ? 1 : 0}"
          role="button" tabindex="0" aria-label="Auftrag ${auftrag.id}: ${esc(auftrag.beschreibung)}">
       <div class="mech-card-inner" style="position:relative">
-        ${first?ahToday.nextWork(auftrag):''}
+        ${first&&ready?ahToday.nextWork(auftrag):''}
         <!-- Kopf: Fahrzeug + Weitergabe -->
         <div class="mech-card-top">
           <div>
@@ -23424,15 +24021,18 @@ function mechCardHTML(auftrag,first=false) {
           </div>
         </div>
 
+        <!-- Sonderbadges: MFK, Ersatzwagen, Reifenhotel -->
+        ${specialBadges ? `<div class="mech-special-badges">${specialBadges}</div>` : ''}
+
         <!-- Beschreibung -->
         <div class="mech-card-desc">
           <span style="font-size:10px;color:var(--text-muted);font-family:'IBM Plex Mono',monospace;margin-bottom:3px;display:block">${auftragNr(auftrag)}</span>
-          <strong>${esc(auftrag.beschreibung)}</strong>
-          ${auftrag.notizen ? `<br><span style="font-size:11px;font-weight:400">${esc(auftrag.notizen)}</span>` : ''}
+          <strong class="mf-work">${esc(auftrag.beschreibung)}</strong>
+          ${auftrag.notizen ? `<div class="mf-hint">${esc(auftrag.notizen)}</div>` : ''}
         </div>
 
         <!-- Zeit: Geplant / Tatsächlich + Ankunft/Abholung -->
-        <div class="mech-card-times${first&&(!auftrag.ankunft||timeToMin(auftrag.ankunft)!=null)&&(!auftrag.abholung||timeToMin(auftrag.abholung)!=null)?' at-timed':''}">
+        <div class="mech-card-times${first&&ready&&(!auftrag.ankunft||timeToMin(auftrag.ankunft)!=null)&&(!auftrag.abholung||timeToMin(auftrag.abholung)!=null)?' at-timed':''}">
           <div>
             ${geplantH>0?`<div>Geplant <strong>${geplantH} h</strong></div>`:''}
             ${tatsStr}
@@ -23448,21 +24048,20 @@ function mechCardHTML(auftrag,first=false) {
           ${kundeName ? `<span class="mech-meta-item"><span class="mech-meta-icon">${icn('kunden')}</span>${kundeName}</span>` : ''}
           ${datumBadge}
         </div>
-        ${kundeKontaktBtns ? `<div class="wl-kontakt">${kundeKontaktBtns}</div>` : ''}
+        ${mechReifenInfo(auftrag)}
+        <div data-ah-feedback="${Number(auftrag.id)}">${ahWorkshopFeedback(auftrag)}</div>
 
         <!-- Status-Badges + Kosten -->
         <div class="mech-card-tags">
           ${first?'':mechIstPausiert(auftrag) ? '<span class="mech-badge-neutral">Ⅱ Pausiert</span>' : auftrag.status==='in_arbeit'&&!istInArbeit ? '<span class="mech-badge-neutral">Keine Uhr läuft</span>' : mechStatusBadge(auftrag.status)}
           ${posBadge}
-          ${kostenBadge}
+          
           ${zeitBadge}
         </div>
 
         ${mechIstPausiert(auftrag) ? `<div class="mech-work-pause">${esc(mechPauseText(auftrag))}</div>` : ''}
-        ${mechIstArbeitsauftrag(auftrag) ? `<div class="mech-work-actions"><button type="button" class="mech-work-action" data-work-action="details" data-work-id="${Number(auftrag.id)}">Details</button><button type="button" class="mech-work-action mech-work-primary" data-work-action="${istInArbeit?'pause':'work'}" data-work-id="${Number(auftrag.id)}">${istInArbeit?'Pausieren':mechIstPausiert(auftrag)?'Fortsetzen':'Arbeit starten'}</button></div>` : ''}
-
-        <!-- Sonderbadges: MFK, Ersatzwagen, Reifenhotel -->
-        ${specialBadges ? `<div class="mech-special-badges">${specialBadges}</div>` : ''}
+        ${mechIstArbeitsauftrag(auftrag)&&!ready?'<div class="mf-queued">Fahrzeug noch nicht da</div>':''}
+        ${mechIstArbeitsauftrag(auftrag)&&ready ? `<div class="mech-work-actions"><button type="button" class="mech-work-action" data-work-action="details" data-work-id="${Number(auftrag.id)}">Details</button><button type="button" class="mech-work-action mech-work-primary" data-work-action="${istInArbeit?'pause':'work'}" data-work-id="${Number(auftrag.id)}">${istInArbeit?'Pause':mechIstPausiert(auftrag)?'Fortsetzen':'Start'}</button></div>` : ''}
 
         <!-- Fakturiert-Label -->
         ${istFakturiert ? `<div class="mech-fakturiert-badge">&#10003;${icn('check')} Fakturiert</div>` : ''}
@@ -23833,6 +24432,25 @@ function mechIstArbeitsauftrag(a) {
   return !!a && !a.geloescht && ['offen','geplant','in_arbeit'].includes(a.status);
 }
 
+
+function mechStartklar(a) {
+  // Nicht terminierte Werkstattaufträge dürfen weiter direkt bearbeitet werden.
+  return !!(a && (!a.datum || a.auftragstyp==='intern' || a.typ==='intern' || a.eingetroffenAm ||
+    a.status==='in_arbeit' || mechHatLaufendeSession(a) || mechIstPausiert(a) || (a.zeiterfassung||[]).some(s=>s.start)));
+}
+function mechDarfMelden(a) {
+  if (!mechIstArbeitsauftrag(a)) return false;
+  if(a.zeitPause?.grund==='Warten auf Kundenfreigabe'&&!ahQ.keepPause(a))return false;
+  if (!mechStartklar(a)) {
+    showToast('Der Kundendienst muss die Ankunft bestätigen.','warning');
+    return false;
+  }
+  if ((a.checkliste||[]).some(p=>!p.erledigt)) {
+    showToast('Bitte offene Kontrollen zuerst abschliessen.','warning');
+    return false;
+  }
+  return true;
+}
 function mechIdentitaet(name) {
   name = (name || '').trim();
   let personal = [];
@@ -23933,6 +24551,11 @@ function mechStarteArbeit(id) {
     showToast('Nur offene Aufträge können gestartet werden.', 'warning');
     return false;
   }
+  if (!mechStartklar(a)) {
+    showToast('Der Kundendienst muss die Ankunft bestätigen.','warning');
+    return false;
+  }
+  if(a.zeitPause?.grund==='Warten auf Kundenfreigabe'&&!ahQ.keepPause(a))return false;
   const person = mechArbeitsIdentitaet(a);
   if (typeof ahSyncUsesCloud==='function' && ahSyncUsesCloud()) return ahSyncTime('start',id,{p_mechanic_name:person.mechanikerName});
   if (!person.mechanikerName) {
@@ -23995,6 +24618,7 @@ function mechUebergebeAuftrag(a, name) {
 function mechSetzePausengrund(id, grund) {
   const a = db.auftraege.find(x => x.id === id);
   if (!a || !mechIstPausiert(a) || !['Manuell pausiert','Warten auf Ersatzteil','Warten auf Kundenfreigabe','Fahrzeug gewechselt','Auftrag weitergegeben'].includes(grund)) return;
+  if(grund==='Warten auf Kundenfreigabe'&&!ahPendingQuestions(a).length&&!ahQ.recordWaiting(a))return;
   if (typeof ahSyncUsesCloud==='function' && ahSyncUsesCloud()) return ahSyncTime('reason',id,{p_reason:grund,p_mechanic_name:mechArbeitsIdentitaet(a).mechanikerName});
   mechZeitTransaktion(merken => {
     merken(a);
@@ -25099,6 +25723,8 @@ function mechSetStatusDrawer(id, newStatus) {
   const auftrag = db.auftraege.find(a => a.id === id);
   if (!auftrag) return;
   if(!mechIstArbeitsauftrag(auftrag)) return;
+  if(newStatus==='in_arbeit')return mechArbeitsauswahl(id);
+  if(['fertig','erledigt','fakturiert'].includes(newStatus)&&!mechDarfMelden(auftrag))return;
   if(newStatus==='erledigt'&&auftrag.auftragstyp!=='intern')newStatus='fertig';
   auftrag.status = newStatus;
   auftrag.updatedAt = new Date().toISOString();
@@ -25311,25 +25937,7 @@ function mechOpenMenu(auftragId, event) {
 
   const dropdown = el('mech-dropdown');
 
-  // Status-Optionen: nur die anderen Status anbieten
-  const ALLE_STATUS = [
-    { key: 'offen',     label: 'Offen' },
-    { key: 'geplant',   label: 'Geplant' },
-    { key: 'in_arbeit', label: 'In Arbeit' },
-    { key: 'erledigt',  label: 'Fertig melden' },
-  ];
-  const statusOptionen = ALLE_STATUS
-    .filter(s => mechIstArbeitsauftrag(auftrag) && s.key !== auftrag.status)
-    .map(s => `<button class="mech-dropdown-item" onclick="mechSetStatus(${auftragId},'${s.key}')">
-      <span class="mech-dropdown-icon"><svg class="icon-svg" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>${s.label}
-    </button>`)
-    .join('');
-
   dropdown.innerHTML = `
-    <div class="mech-dropdown-section">
-      <div class="mech-dropdown-label">Status setzen</div>
-      ${statusOptionen}
-    </div>
     <div class="mech-dropdown-section">
       <div class="mech-dropdown-label">Auftrag</div>
       <button class="mech-dropdown-item" onclick="mechOpenDrawer(${auftragId});mechCloseMenu()">
@@ -25384,6 +25992,8 @@ function mechSetStatus(id, newStatus) {
   const auftrag = db.auftraege.find(a => a.id === id);
   if (!auftrag) return;
   if(!mechIstArbeitsauftrag(auftrag)) return;
+  if(newStatus==='in_arbeit')return mechArbeitsauswahl(id);
+  if(['fertig','erledigt','fakturiert'].includes(newStatus)&&!mechDarfMelden(auftrag))return;
   if(newStatus==='erledigt'&&auftrag.auftragstyp!=='intern')newStatus='fertig';
   auftrag.status = newStatus;
   // Laufende Session stoppen wenn Auftrag als erledigt markiert wird
@@ -25420,7 +26030,8 @@ function mechDuplicate(id) {
     // Alle Arrays explizit tief kopieren -- flacher Spread wuerde Referenzen teilen
     // Zeiterfassung, Fotos und Notizen bewusst zuruecksetzen (gehoeren zum Original)
     positionen:    (src.positionen || []).map(p => ({ ...p })),
-    checkliste:    (src.checkliste || []).map(c => ({ ...c })),
+    checkliste:    (src.checkliste || []).map(c => ({ ...c, erledigt:false })),
+    werkstattFragen: [],terminnotiz:null,
     zeiterfassung: [],
     zeitPause:     null,
     mechFotos:     [],
@@ -28716,7 +29327,7 @@ function wpRow(job){
     <div class="wp-work">${esc(summary)}${sub(info)}${more.length?`<details><summary>+ ${more.length} weitere</summary>${more.map(sub).join('')}</details>`:''}</div>
     <div class="wp-duration${missing?' wp-alert':''}">${h}${pickup&&duration?sub('am '+shortDate(a.datum)):''}</div>
     <div class="wp-car${car?'':' wp-none'}">${car?`<span>${icn('ersatzwagen','',17)}${esc(car.warning&&!car.plate?'Ersatzwagen':car.label)}</span>${car.plate?`<small>${plate(car.plate)}</small>`:''}${car.warning?`<small class="wp-alert">${esc(car.warning)}</small>`:''}`:'–'}</div>
-    <div class="wp-status"><span class="${tone}">${esc(label)}</span>${sub(mech)}</div>
+    <div class="wp-status">${ahPendingQuestions(a).length?'<button type="button" class="ahq-mark" data-wp="reply">Rückfrage</button>':'<span class="'+tone+'">'+esc(label)+'</span>'}${sub(mech)}</div>
     ${ahSyncUsesCloud()
       ? `<button type="button" class="wp-row-action" data-wp="actions" aria-label="Weitere Aktionen, ${esc(customer)}" aria-haspopup="dialog" title="Weitere Aktionen">${icn('mehr','',22)}</button>`
       : `<button type="button" class="wp-row-action" data-wp="edit" aria-label="Auftrag bearbeiten, ${esc(customer)}" title="Bearbeiten">${icn('edit','',17)}</button>`}
@@ -29070,6 +29681,10 @@ function wpInit(){
       case 'detail':return openTagAnsicht(day);
       case 'week':wpState.classic=true;return renderKalender();
     }
+    if(row&&data.wp==='reply'){
+      const id=Number(row.dataset.job),q=ahPendingQuestions(db.auftraege.find(a=>a.id===id))[0];
+      if(q)ahQ.detail(id,q.id);return;
+    }
     if(row)calOpenJob(Number(row.dataset.job),data.wp==='actions');
   };
 }
@@ -29405,7 +30020,7 @@ function calPickSelectDate(isoDate) {
   // Das bereits ausgefüllte Formular wieder einblenden, ohne die Eingaben zurückzusetzen.
   el('modal-auftrag')?.classList.add('open');
   const hidden=el('a-datum'), display=el('a-datum-display');
-  if(hidden) hidden.value=isoDate;
+  if(hidden){const old=hidden.value;hidden.value=isoDate;aeChangeDay(old,isoDate);}
   if(display) display.textContent=new Date(isoDate+'T12:00:00').toLocaleDateString('de-CH',{weekday:'short'})+', '+formatDateDE(isoDate);
 }
 
@@ -34366,6 +34981,7 @@ function ahSyncApply(snapshot) {
   calRefreshOpenDay();
   if(el('schnelltermin-overlay')?.classList.contains('open'))stBalance();
   ahSheet.render();
+  ahQ.refresh();
   if(el('modal-rechnung')?.classList.contains('open'))ahCheckDraft();
   if (active && active.id==='page-auftraege') renderAuftraege();
   if (active && active.id==='page-verkauf') ahSales.sync();
@@ -34603,6 +35219,7 @@ async function ahSyncConnect() {
   } catch(error) {if(epoch===AH_SYNC.epoch){AH_SYNC.phase='error';AH_SYNC.error=ahSyncMessage(error);ahSyncShowSetup(AH_SYNC.error);}}
 }
 function ahSyncDisconnect(clearData=false) {
+  ahQ.reset();
   el('modal-tag-ansicht')?.remove();
   _calPickActive=false;
   _calPickMode='auftrag';
