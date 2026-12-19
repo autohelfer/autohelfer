@@ -6244,6 +6244,67 @@ button {touch-action:manipulation}
 #page-reifenlager [data-rl-row-id] :is(div:first-child,div:last-child) {flex-wrap:wrap;min-width:0}
 #page-reifenlager [data-rl-row-id]>div:first-child {gap:6px}
 #rl-search-result {padding-bottom:10px}
+/* Werkstattcheck und auftragsübergreifende Bestellliste */
+#page-dashboard #ahd-prep {position:relative;margin:0 0 16px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:15px;overflow-wrap:anywhere}
+#page-dashboard #ahd-prep[hidden],#page-dashboard.ahd-editing #ahd-prep {display:none}
+#page-dashboard #ahd-prep button,#bm-parts button {min-height:44px;max-width:100%;padding:8px 12px;font:600 15px/1.3 var(--at-font,system-ui);border-radius:10px;cursor:pointer;background:var(--surface2);color:var(--accent-ink);border:none;overflow-wrap:anywhere}
+#page-dashboard #ahd-prep summary,#bm-parts summary {list-style:none;cursor:pointer;min-height:44px}
+#page-dashboard #ahd-prep summary::-webkit-details-marker,#bm-parts summary::-webkit-details-marker {display:none}
+#page-dashboard #ahd-prep svg,#bm-parts summary svg {width:20px;height:20px;flex:none}
+#page-dashboard #ahd-prep details[open]>summary svg,#bm-parts details[open]>summary svg {transform:rotate(180deg)}
+#page-dashboard #ahd-prep>details>summary {display:grid;align-items:center;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 9px;padding:10px 88px 10px 15px;min-height:64px}
+#page-dashboard #ahd-prep>details>summary span:nth-child(3) {grid-column:2;grid-row:2;color:var(--text-muted);font-size:14px}
+#page-dashboard #ahd-prep>details>summary svg {grid-row:1/3;grid-column:3}
+#page-dashboard #ahd-prep .bm-day {display:none}
+@media(min-width:600px){#page-dashboard #ahd-prep .bm-day {display:inline}#page-dashboard #ahd-prep .bm-short {display:none}}
+#page-dashboard #ahd-prep .bm-dot {width:11px;height:11px;border-radius:50%;background:var(--text-muted)}
+#page-dashboard #ahd-prep[data-state=ok] .bm-dot {background:var(--ok)}
+#page-dashboard #ahd-prep[data-state=warn] .bm-dot {background:var(--accent)}
+#page-dashboard #ahd-prep>button {position:absolute;right:8px;top:10px}
+#page-dashboard #ahd-prep .bm-content {padding:0 12px 8px}
+#page-dashboard #ahd-prep .bm-total,#page-dashboard #ahd-prep .bm-done summary,#page-dashboard #ahd-prep .bm-job {border-top:1px solid var(--border);display:flex;gap:6px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:7px 0;font-size:15px}
+#page-dashboard #ahd-prep .bm-done summary {color:var(--ok);font-weight:600}
+#page-dashboard #ahd-prep .bm-job>button {color:var(--text);background:transparent;text-align:left;padding-left:2px}
+#page-dashboard #ahd-prep .bm-job>div {display:flex;gap:6px;flex-wrap:wrap}
+#page-dashboard #ahd-prep button.bm-risk,#bm-parts .bm-risk {color:var(--danger)}
+#bm-parts {box-sizing:border-box;width:min(690px,calc(100% - 20px));max-width:none;max-height:90vh;max-height:90dvh;margin:auto;padding:0 0 env(safe-area-inset-bottom);border:1px solid var(--border);border-radius:18px;background:var(--surface);color:var(--text);overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere;font:400 16px/1.4 var(--at-font,system-ui)}
+#bm-parts::backdrop {background:rgba(12,19,32,.46)}
+#bm-parts header {position:sticky;top:0;z-index:1;padding:10px 12px 6px;border-bottom:1px solid var(--border);background:var(--surface)}
+#bm-parts :is(.bm-row,.bm-actions,.bm-tabs) {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px}
+#bm-parts .bm-tabs {margin:8px 0 4px}
+#bm-parts .bm-tabs button {flex:1 1 0;padding:7px 3px;font-size:14px}
+#bm-parts :is([data-bm=refresh],[data-bm=job],[data-bm=csv],[data-bm=all]) {background:transparent;padding:6px 3px}
+#bm-parts button[aria-pressed=true],#bm-parts [data-bm=receive] {background:var(--accent);color:#17130b}
+#bm-parts button:disabled {opacity:.6;cursor:default}
+#bm-parts h2,#bm-parts h3 {font-size:20px;letter-spacing:-.02em;font-weight:700;color:var(--text);margin:0}
+#bm-parts h3 {font-size:17px}
+#bm-parts :is(small,p,[role=status],.bm-line summary span span) {display:block;color:var(--text-muted);font-size:14px;line-height:1.4}
+#bm-parts .bm-line summary span span.bm-risk {color:var(--danger)}
+#bm-parts .bm-line summary span span.bm-ok {color:var(--ok)}
+#bm-parts .bm-line summary span span.bm-warn,#bm-parts [role=status] {color:var(--accent-ink)}
+#bm-parts .bm-list {padding:0 12px 10px}
+#bm-parts section>.bm-row {padding:14px 0 8px}
+#bm-parts .bm-line {border:1px solid var(--border);border-radius:13px;margin:0 0 8px;min-width:0}
+#bm-parts summary {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px}
+#bm-parts summary>span {min-width:0;display:grid;gap:4px}
+#bm-parts .bm-fields {display:grid;gap:12px;grid-template-columns:minmax(0,1fr);padding:0 12px 12px}
+#bm-parts .bm-fields>* {grid-column:1/-1;min-width:0}
+#bm-parts .bm-fields label {display:grid;grid-template-columns:minmax(0,1fr);gap:5px;font-size:15px;font-weight:600;color:var(--text)}
+#bm-parts .bm-fields input {display:block;width:100%;max-width:100%;min-width:0;height:46px;margin:0;box-sizing:border-box;padding:0 10px;border-radius:10px;background:var(--surface2);border:1px solid var(--border);color:var(--text);font:400 16px/1.2 var(--at-font,system-ui)}
+#bm-parts .bm-fields input[type=date] {padding-block:11px}
+#bm-parts .bm-fields input::-webkit-date-and-time-value {text-align:left;min-width:0}
+#bm-parts .bm-actions button {flex:1 1 auto}
+#bm-parts .bm-actions [data-bm=receive] {flex-basis:100%}
+@media(min-width:600px){
+  #bm-parts .bm-fields {grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  #bm-parts .bm-fields label {grid-column:auto}
+  #bm-parts .bm-list,#bm-parts header {padding-inline:20px}
+  #page-dashboard #ahd-prep>details>summary {min-height:56px;grid-template-columns:auto minmax(0,1fr) auto auto;gap:10px;padding-left:19px;font-size:17px}
+  #page-dashboard #ahd-prep>details>summary :is(span:nth-child(3),svg) {grid-column:auto;grid-row:auto;font-size:15px}
+  #page-dashboard #ahd-prep>button {top:6px}
+}
+@media(max-height:540px){#bm-parts header {position:static}}
+
 /* Reifenservice: eigene kompakte Kachel, unabhängig von den persönlichen Rasterpositionen. */
 #page-dashboard #ahd-tires {position:relative;border:1px solid var(--border);background:var(--surface);border-radius:15px;margin-bottom:16px;overflow-wrap:anywhere}
 #page-dashboard #ahd-tires[hidden],#page-dashboard.ahd-editing #ahd-tires {display:none}
@@ -8672,6 +8733,7 @@ main.main>.topbar {padding-inline:var(--ui-inset)}
         <div id="ahd-greeting"></div>
         <section id="ahq-alerts" aria-live="polite" aria-label="Rückmeldungen der Werkstatt"></section>
         <section id="ahd-tires" aria-label="Reifenservice heute" hidden></section>
+        <section id="ahd-prep" aria-label="Bereit für morgen?" hidden></section>
         <div id="ahd-grid">
           <section class="ahd-panel" id="ahd-orders" data-ahd-widget="orders" data-title="Aufträge heute" data-default="1"></section>
           <section class="ahd-panel" id="ahd-calls" data-ahd-widget="calls" data-title="To-Dos" data-default="1">
@@ -9522,6 +9584,7 @@ main.main>.topbar {padding-inline:var(--ui-inset)}
 <dialog id="ah-pilot" aria-label="Pilotzugang"></dialog>
 <dialog id="ah-bank" aria-label="Bankabgleich prüfen"></dialog>
 <dialog id="ah-call-form" aria-label="Rückruf erfassen"></dialog>
+<dialog id="bm-parts" aria-label="Ersatzteile und Bestellungen"></dialog>
 <dialog id="ah-parts" aria-label="Ersatzteile importieren"></dialog>
 <dialog id="ac-move" aria-labelledby="ac-title"></dialog>
 <dialog id="ahq-dialog" aria-labelledby="ahq-head"></dialog>
@@ -10768,8 +10831,8 @@ function mfsRender(auftragId) {
     allPos.forEach((p, i) => {
       const zs = p.zwischensumme != null ? p.zwischensumme : p.menge * p.preis;
       const src = p._src;
-      var bst = (src==='mat' && p.bestellStatus) ? p.bestellStatus : null;
-      var matIdx = src==='mat' ? (auftrag.material||[]).findIndex(function(m){ return m===p || (m.beschreibung===p.beschreibung && m.preis===p.preis); }) : -1;
+      var matIdx = src==='mat' ? i-(auftrag.positionen||[]).length : -1;
+      var bst = matIdx>=0 ? bmPart(auftrag,'material',matIdx)?.bestellStatus : null;
       h += '<div style="display:flex;align-items:center;padding:9px 14px;border-bottom:1px solid var(--border);gap:8px">';
       h += '<div style="flex:1;min-width:0">';
       h += '<div style="font-size:12px;font-weight:500">' + esc(p.beschreibung) + '</div>';
@@ -11767,8 +11830,8 @@ function mfsBstToggle(matIdx) {
   var idx = parseInt(matIdx);
   var mat = a.material[idx];
   if (!mat) return;
-  var current = mat.bestellStatus || 'offen';
-  mat.bestellStatus = BSTATUS_NEXT[current] || 'offen';
+  var current = bmPart(a,'material',idx).bestellStatus;
+  bmSet(a,'material',idx,BSTATUS_NEXT[current]||'offen');
   a.updatedAt = new Date().toISOString();
   saveDb();
   mfsRender(_mfsAuftragId);
@@ -11885,13 +11948,15 @@ function offenNeu() {
 function mfsBstToggleModal(matId) {
   var p = _amat.find(function(x){ return x._id === matId; });
   if (!p) return;
-  var current = p.bestellStatus || 'offen';
-  p.bestellStatus = BSTATUS_NEXT[current] || 'offen';
+  var current = p._bmStatus || p.bestellStatus || 'offen';
+  var next = BSTATUS_NEXT[current] || 'offen';
+  if(p._bmIndex!=null){p._bmChanged=true;p._bmStatus=next;}
+  else p.bestellStatus=next;
   // Badge direkt updaten ohne full re-render
   var btn = document.querySelector('[data-amat-id="' + matId + '"] .amat-bst-badge');
-  var opt = BSTATUS_OPTS.find(function(o){ return o.val === p.bestellStatus; });
+  var opt = BSTATUS_OPTS.find(function(o){ return o.val === next; });
   if (btn && opt) {
-    btn.className = 'amat-bst-badge bst-' + p.bestellStatus;
+    btn.className = 'amat-bst-badge bst-' + next;
     btn.textContent = opt.label;
   }
 }
@@ -15637,7 +15702,7 @@ function addApos(p={}){
   const kundeId = parseInt(val('a-kunde'))||0;
   const k = kundeId ? db.kunden.find(x=>x.id===kundeId) : null;
   const defRab = (k && k.rabatt) ? parseFloat(k.rabatt) : 0;
-  _apos.push({ _id:aposId(), typ:p.typ||'arbeit', beschreibung:p.beschreibung||'', menge:parseFloat(p.menge!=null?p.menge:1), preis:parseFloat(p.preis!=null?p.preis:0), rabatt:p.rabatt!=null?p.rabatt:defRab });
+  _apos.push({ _id:aposId(), _bmIndex:p._bmIndex, typ:p.typ||'arbeit', beschreibung:p.beschreibung||'', menge:parseFloat(p.menge!=null?p.menge:1), preis:parseFloat(p.preis!=null?p.preis:0), rabatt:p.rabatt!=null?p.rabatt:defRab });
   renderApos();
 }
 function removeApos(id){
@@ -15970,7 +16035,7 @@ function amatId() { return ++_amatCounter; }
 
 function addAmat(p = {}) {
   _amat.push({
-    _id: amatId(),
+    _id: amatId(), _bmIndex:p._bmIndex, _bmStatus:p._bmStatus,
     typ: 'material',
     beschreibung:  p.beschreibung  || '',
     artNr:         p.artNr         || '',
@@ -16031,7 +16096,7 @@ function renderAmat() {
     const isEmpty = !p.beschreibung.trim();
     const total = posZwischensumme(isEmpty ? 0 : p.menge, isEmpty ? 0 : p.preis, p.rabatt || 0);
     const totalStr = (!isEmpty && total > 0) ? chf(total) : '';
-    const bst = p.bestellStatus || 'offen';
+    const bst = p._bmStatus || p.bestellStatus || 'offen';
     return `<div class="apos-row${isEmpty ? ' apos-empty' : ''}" data-amat-id="${p._id}">
       <span class="apos-nr">${nr}</span>
       <input aria-label="Material" class="apos-desc" id="amdesc-${p._id}"
@@ -16718,13 +16783,13 @@ function prepAuftragModal(editId, vorDatum=null){
     const erEl=el('a-ersatzwagen'); if(erEl) erEl.checked=!!a.ersatzwagen;
     const reEl=el('a-reifenhotel'); if(reEl) reEl.checked=!!a.reifenhotel;
     const wkEl=el('a-wartekunde');  if(wkEl) wkEl.checked=!!a.wartekunde;
-    (a.positionen||[]).forEach(p=>addApos(p));
+    (a.positionen||[]).forEach((p,i)=>addApos({...p,_bmIndex:i}));
     // Sicherstellen dass immer eine leere Zeile am Ende bereit ist
     if (!_apos.length || _apos[_apos.length-1].beschreibung || _apos[_apos.length-1].preis) {
       addApos({ typ: (_apos[_apos.length-1]?.typ)||'arbeit' });
     }
     _amat = []; _amatCounter = 0;
-    (a.material||[]).forEach(p=>addAmat(p));
+    (a.material||[]).forEach((p,i)=>addAmat({...p,_bmIndex:i,_bmStatus:bmPart(a,'material',i)?.bestellStatus}));
     if (!_amat.length || _amat[_amat.length-1].beschreibung || _amat[_amat.length-1].preis) {
       addAmat({ typ: 'material' });
     }
@@ -17250,10 +17315,19 @@ function aeMerge(current,fields){
      return false;
    };
    if(!base||base.job.id!==current.id)return warn('Auftrag');
+   bmDraft(base.job,fields);
    const same=(a,b)=>JSON.stringify(a??null)===JSON.stringify(b??null);
+   // Unveränderte Angebotszeilen nicht durch die normalisierten Formularwerte ersetzen.
+   if(fields.teileLogistik||base.job.teileLogistik){
+     for(const key of ['material','positionen','diverses']){
+       if(same(fields[key],base.form[key])&&base.job[key]!==undefined)fields[key]=base.job[key];
+     }
+   }
    const remote=k=>!same(base.job[k],current[k]);
    const local=k=>Object.hasOwn(fields,k)&&!same(base.form[k],fields[k])&&!same(current[k],fields[k]);
    if(['auftragstyp','kundeId','fahrzeugId','schnellinfo'].some(remote))return warn('Zuordnung');
+   if((remote('teileLogistik')&&(local('material')||local('positionen')||local('teileLogistik')))||
+      (local('teileLogistik')&&(remote('material')||remote('positionen'))))return warn('Bestellliste');
    if(remote('status')&&['freigegeben','fakturiert','erledigt','storniert'].includes(current.status))return warn('Status');
    if(fields.kundeUnterschrift&&(remote('kundeUnterschrift')||remote('kundeUnterschriftDatum')))return warn('Unterschrift');
    for(const [label,...keys] of [
@@ -17792,7 +17866,7 @@ const ahApproval=(()=>{
     if(dlg.open)dlg.close();
     dlg.replaceChildren();dlg.onclick=null;dlg.onchange=null;
   }
-  function reset(){close();summary.clear();loading++;expanded=false;inbox=[];renderInbox();}
+  function reset(){close();summary.clear();loading++;expanded=false;inbox=[];checked=0;renderInbox();}
   function offerView(o){
     return `<p><strong>${esc(o.company)}</strong><small>Positionen in CHF exkl. MwSt</small></p>`+
       o.lines.map(p=>`<div class="aha-line"><div>${esc(p.label)}<small>${p.qty} × ${chf(p.price)}${p.discount?' · '+p.discount+' % Rabatt':''}</small></div><b>${chf(p.amount)}</b></div>`).join('')+
@@ -17872,7 +17946,8 @@ const ahApproval=(()=>{
         review.push('Die Rechnung weicht von der Kundenfreigabe über CHF '+chf(r.offer.total)+' ab.');
     }
   }
-  let inbox=[],loading=0;
+  let inbox=[],loading=0,checked=0,checkedRevision=-1;
+  const pendingView=()=>checked&&checkedRevision===AH_SYNC.revision&&Date.now()-checked<45000?inbox.map(({job,state})=>({job,state})):null;
   function renderInbox(){
     const root=el('aha-inbox');
     if(!root)return;
@@ -17895,15 +17970,17 @@ const ahApproval=(()=>{
   let expanded=false;
   async function overview(){
     if(!admin())return;
-    const ticket=++loading;
+    const ticket=++loading,revision=AH_SYNC.revision;
     try{
       const rows=await rpc(0,'overview');
       if(ticket!==loading||!admin())return;
-      if(ahSyncEqual(rows,inbox))return;
-      inbox=rows;renderInbox();
-    }catch{if(ticket===loading){inbox=[];renderInbox();}}
+      if(!Array.isArray(rows))throw Error();
+      checked=Date.now();checkedRevision=revision;
+      if(!ahSyncEqual(rows,inbox)){inbox=rows;renderInbox();}
+    }catch{if(ticket===loading){checked=0;inbox=[];renderInbox();}}
+    if(ticket===loading&&admin())bmBoard.render();
   }
-  return {sheet,open,close,reset,refresh,audit,overview};
+  return {sheet,open,close,reset,refresh,audit,overview,pendingView};
 })();
 
 // Deckungsbeitrag auf Nettobasis. Ein fehlender Kosteneintrag ist kein Nullbetrag.
@@ -18586,6 +18663,353 @@ const ahCalls=(()=>{
   return {start,openList,refresh,reset,openCount:()=>!ahSales.allowed()||!ready||stand?null:rows.filter(r=>!r.completed).length};
 })();
 
+// Logistik gehört zum Auftrag, nicht zur vom Kunden freigegebenen Preis- und Materialliste.
+function bmPart(a,src,i){
+  const raw=bmRaw(a,src)[i];
+  if(!raw)return null;
+  const extra=a.teileLogistik?.[src+':'+i];
+  if(!extra)return {...raw,bestellStatus:raw.bestellStatus||'offen'};
+  if(extra.ref!==bmRef(a,raw))return {...raw,bestellStatus:'offen',bmReview:true};
+  return {...raw,bestellStatus:extra.bestellStatus,lieferant:extra.lieferant,lieferDatum:extra.lieferDatum,wareneingang:extra.wareneingang};
+}
+function bmRaw(a,src){
+  if(src==='reifenplanung'){
+    const note=String(a.notizen||'').split('\n').find(s=>/^Reifenplanung · .*Neue Reifen bestellen und Liefertermin prüfen/.test(s));
+    return note?[{beschreibung:'Neue Reifen',hinweis:note}]:[];
+  }
+  return Array.isArray(a[src])?a[src]:[];
+}
+function bmRef(a,p){
+  return JSON.stringify([a.id,a.kundeId,a.fahrzeugId,p.typ||'material',p.artNr||'',p.beschreibung||p.bezeichnung||'',
+    Number(p.menge||1),p.lieferant||'',p.bestellStatus||'offen',p.hinweis||'']);
+}
+function bmSet(a,src,i,status,supplier,eta){
+  const p=bmPart(a,src,i);
+  if(!p)return;
+  const key=src+':'+i;
+  a.teileLogistik={...a.teileLogistik,[key]:{ref:bmRef(a,bmRaw(a,src)[i]),bestellStatus:status,
+    lieferant:supplier??p.lieferant??'',lieferDatum:eta??p.lieferDatum??'',
+    wareneingang:['eingetroffen','verbaut'].includes(status)?p.wareneingang||new Date().toISOString():null}};
+}
+function bmRemoveLine(a,index,source){
+  if(!Number.isInteger(index)||index<0||!a[source]?.[index])return;
+  const rest={};
+  for(const [key,value] of Object.entries(a.teileLogistik||{})){
+    const [src,i]=key.split(':');
+    if(src!==source||Number(i)<index)rest[key]=value;
+    else if(Number(i)>index)rest[src+':'+(i-1)]=value;
+  }
+  if(a.teileLogistik)a.teileLogistik=rest;
+  a[source].splice(index,1);
+}
+// Beim Löschen einer von zwei gleichen Zeilen nur den explizit erhaltenen Eintrag mitnehmen.
+function bmDraft(base,fields){
+  const materials=_amat.filter(p=>p.beschreibung?.trim()),positions=_apos.filter(p=>p.beschreibung?.trim()||p.preis);
+  if(!base.teileLogistik&&!materials.some(p=>p._bmChanged))return;
+  const draft={...base,...fields,teileLogistik:{...base.teileLogistik}};
+  for(const [src,rows] of [['material',materials],['positionen',positions]]){
+    for(const key of Object.keys(draft.teileLogistik))if(key.startsWith(src+':'))delete draft.teileLogistik[key];
+    rows.forEach((p,i)=>{
+      const prev=base.teileLogistik?.[src+':'+p._bmIndex];
+      if(prev)draft.teileLogistik[src+':'+i]=prev;
+      if(!p._bmChanged)return;
+      bmSet(draft,src,i,p._bmStatus);
+    });
+  }
+  if(!ahSyncEqual(base.teileLogistik||{},draft.teileLogistik))fields.teileLogistik=draft.teileLogistik;
+}
+function bmDate(value){
+  if(!/^\d{4}-\d\d-\d\d$/.test(value||''))return '';
+  const d=new Date(value+'T12:00:00Z');
+  return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===value?value:'';
+}
+function bmLines(a,today){
+  if(!mechIstArbeitsauftrag(a))return [];
+  const lines=[],day=bmDate(a.datum);
+  for(const src of ['material','mechMaterial','positionen','reifenplanung']){
+    bmRaw(a,src).forEach((raw,index)=>{
+      if(!raw||(src==='positionen'?raw.typ!=='material':raw.typ&&raw.typ!=='material'))return;
+      const p=bmPart(a,src,index),name=String(p.beschreibung||p.bezeichnung||p.artNr||'').trim();
+      if(!name)return;
+      const status=p.bestellStatus,received=['eingetroffen','verbaut'].includes(status);
+      const eta=bmDate(p.lieferDatum),supplier=String(p.lieferant||'').trim();
+      const risk=p.bmReview?'Zuordnung prüfen':received?'':status==='offen'?'Nicht bestellt':
+        status!=='bestellt'?'Status prüfen':!eta?'Liefertermin fehlt':eta<today?'Lieferung überfällig':
+        day&&eta>day?'Lieferung nach Termin':day&&eta===day?'Lieferung am Termintag':
+        day&&day<=today?'Wareneingang fehlt':'';
+      lines.push({job:a,key:src+':'+index,src,index,name,supplier,status,eta,risk,received,quantity:p.menge,article:p.artNr,arrival:p.wareneingang});
+    });
+  }
+  return lines;
+}
+function bmCheck(jobs,day,today,fleet,tires,approvals){
+  const states=new Map(approvals.map(r=>[Number(r.job),r.state]));
+  const wheels=new Map(tires.map(t=>[t.order.id,t]));
+  return jobs.filter(a=>mechIstArbeitsauftrag(a)&&a.datum===day).map(job=>{
+    const issues=[],add=(kind,text,urgent=false)=>issues.push({kind,text,urgent});
+    const lines=bmLines(job,today).filter(l=>!l.received);
+    if(lines.length){
+      const top=lines.find(l=>l.risk)||lines[0],more=lines.length-1;
+      add('parts','Teile · '+top.name+' · '+(top.risk||'Wareneingang ausstehend')+(more?' (+'+more+')':''),!!top.risk);
+    }
+    const car=wpCar(job,day,fleet);
+    if(car?.warning||job.ersatzwagen&&(!car||car.label==='Zurückgegeben')){
+      add('car','Ersatzwagen · '+(car?.warning||'Nicht reserviert'));
+    }else if(car&&car.label!=='Zurückgegeben'){
+      const issue=fleet.ausgaben.find(r=>r.auftragId===job.id&&!r.zurueck&&r.von<=day&&(!r.bis||r.bis>=day));
+      const until=job.abholDatum>day?job.abholDatum:day;
+      if(!issue||issue.bis&&issue.bis<until||fleet.ausgaben.some(r=>r!==issue&&!r.zurueck&&r.fahrzeugId===issue.fahrzeugId&&
+        (r.bis&&r.bis<today||r.von<=until&&(!r.bis||r.bis>=day))))add('car','Ersatzwagen · Zeitraum und Belegung prüfen');
+    }
+    const state=states.get(job.id);
+    if(state&&state!=='approved')add('approval',({open:'Kundenfreigabe ausstehend',declined:'Kundenfreigabe abgelehnt',
+      expired:'Kundenfreigabe abgelaufen',changed:'Freigabe nach Änderung prüfen'})[state]||'Kundenfreigabe prüfen',true);
+    if(ahPendingQuestions(job).length)add('question',job.zeitPause?.grund==='Warten auf Kundenfreigabe'?'Freigabe mit Werkstatt klären':'Rückfrage der Werkstatt',true);
+    const set=wheels.get(job.id);
+    if(set&&(set.action||!set.ready))add('tires',set.reason?'Radsatz · Zuordnung prüfen':set.action?'Reifenzustand prüfen':'Radsatz bereitstellen',set.action);
+    if(job.schnellinfo)add('job','Kundendaten ergänzen');
+    if(!rlArrival(job.ankunft)&&!wpPositiveHours(job.geplantH))add('job','Annahme und Dauer planen');
+    return {job,issues};
+  }).sort((a,b)=>(rlArrival(a.job.ankunft)||'99').localeCompare(rlArrival(b.job.ankunft)||'99')||a.job.id-b.job.id);
+}
+const bmBoard=(()=>{
+  const tile=el('ahd-prep'),dialog=el('bm-parts');
+  let stamp='',version='',scope=0,view='open',busy=false,generation=0,rows=[],groups=[],afternoon='';
+  const allowed=()=>ahSales.allowed();
+  const synced=()=>allowed()&&!AH_SYNC.error&&!AH_SYNC.storageError&&!AH_SYNC.conflict&&!AH_SYNC.outbox.length&&navigator.onLine!==false;
+  const vehicle=a=>{
+    const f=db.fahrzeuge.find(x=>x.id===a.fahrzeugId&&x.kundeId===a.kundeId&&!x.geloescht);
+    return [f?.marke,f?.modell,f?.kennzeichen].filter(Boolean).join(' ')||a.internObjekt||a.beschreibung||'Auftrag';
+  };
+  const icon=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
+  const btn=(action,title,attrs='')=>`<button type="button" data-bm="${action}" ${attrs}>${esc(title)}</button>`;
+  const message=()=>dialog.querySelector('[role=status]');
+  function close(){
+    generation++;busy=false;scope=0;rows=[];groups=[];version='';
+    if(dialog.open)dialog.close();
+    dialog.replaceChildren();
+  }
+  function reset(){
+    close();stamp='';afternoon='';tile.hidden=true;tile.replaceChildren();delete tile.dataset.state;
+  }
+  function render(){
+    if(!allowed()){if(!tile.hidden||dialog.open)reset();return;}
+    const today=isoDate(0),day=rlNextWorkday(today);
+    const approvals=ahApproval.pendingView(),ready=!!day&&synced()&&rlTodayReady()&&!ahShared.unreviewed&&!!approvals;
+    const key=JSON.stringify([today,AH_SYNC.epoch,AH_SYNC.revision,ahShared.rev('cars'),ahShared.rev('tires'),ready,approvals]);
+    if(dialog.open&&!busy&&version!==listVersion())message().textContent='Bestellliste geändert. Bitte aktualisieren.';
+    if(key===stamp)return;
+    const result=ready?bmCheck(db.auftraege,day,today,loadErsatzwagen(),rlPlanFor(loadReifenlager(),day).items,approvals):[];
+    const problems=result.filter(r=>r.issues.length),count=problems.reduce((n,r)=>n+r.issues.length,0);
+    const done=result.length-problems.length;
+    const dayLabel=day?new Date(day+'T12:00:00').toLocaleDateString('de-CH',{weekday:'long',day:'numeric',month:'numeric'}):'Arbeitstag prüfen';
+    const shortLabel=dayLabel.replace(/^([^,]{2})[^,]+, /,'$1, ');
+    const caption=ready?calAnzahl(result.length)+' · '+(count?count+' offen':result.length?'Alle bereit':'Nichts geplant'):'Abgleich ausstehend';
+    const focused=tile.contains(document.activeElement)?document.activeElement:null;
+    const row=({job,issues})=>`<div class="bm-job" data-job="${Number(job.id)}">
+      ${btn('job',[rlArrival(job.ankunft),vehicle(job),auftragNr(job)].filter(Boolean).join(' · '))}
+      <div>${issues.map(i=>btn(i.kind,i.text+' ›',i.urgent?'class="bm-risk"':'class="bm-warn"')).join('')}</div></div>`;
+    tile.dataset.state=!ready?'wait':count?'warn':'ok';
+    tile.innerHTML=`<details ${tile.querySelector('details')?.open?'open':''}>
+      <summary><span class="bm-dot" aria-hidden="true"></span><strong>Bereit für morgen?</strong>
+        <span><span class="bm-day">${esc(dayLabel)}</span><span class="bm-short">${esc(shortLabel)}</span> · ${esc(caption)}</span>${icon}</summary>
+      <div class="bm-content">${ready?`
+        <div class="bm-total"><span>${done} von ${result.length} bereit${count?' · '+count+(count===1?' offener Punkt':' offene Punkte'):''}</span>${btn('day','Tagesplan ›')}</div>
+        ${problems.map(row).join('')}${done?`<details class="bm-done"><summary>${done} vorbereitet ${icon}</summary>${result.filter(r=>!r.issues.length).map(row).join('')}</details>`:''}`:
+        `<div class="bm-total">Termine, Freigaben und Lager werden geprüft. ${btn('refresh','Aktualisieren')}</div>`}
+      </div></details>${btn('parts','Teile ›','aria-label="Ersatzteile und Bestellungen öffnen"')}`;
+    stamp=key;tile.hidden=false;
+    if(focused){
+      const prev=focused.closest('[data-job]');
+      const target=prev?tile.querySelector(`[data-job="${prev.dataset.job}"] [data-bm="${focused.dataset.bm}"]`):null;
+      (target||tile.querySelector('summary')).focus({preventScroll:true});
+    }
+  }
+  function tick(){
+    if(document.hidden||!allowed())return;
+    const day=isoDate(0);
+    if(new Date().getHours()>=14&&day!==afternoon){
+      afternoon=day;
+      void ahSyncRefresh();void ahApproval.overview();
+    }
+    render();
+  }
+  function reserve(job){
+    const fleet=loadErsatzwagen(),day=job.datum,end=job.abholDatum>day?job.abholDatum:day;
+    const linked=fleet.ausgaben.filter(r=>r.auftragId===job.id&&!r.zurueck);
+    if(!wpFleetReady(fleet)||linked.length>1||linked.some(r=>r.kundeId!==job.kundeId))return showPage('ersatzwagen');
+    if(linked.length){
+      openEwAusgabeModal(linked[0].id);
+      if(el('ew-auftrag').value!==String(job.id))el('ew-auftrag').add(new Option(auftragNr(job),job.id,true,true));
+      return;
+    }
+    if(!job.kundeId)return calOpenJob(job.id);
+    const free=fleet.fahrzeuge.filter(f=>!ewVergeben(f.id,day,end));
+    if(!free.length){showPage('ersatzwagen');return showToast('Kein freier Ersatzwagen für diesen Zeitraum.','warning');}
+    openEwAusgabeModal(null,null,day);
+    const set=(id,value)=>{el(id).value=String(value);};
+    const ids=new Set(free.map(f=>String(f.id)));
+    for(const opt of Array.from(el('ew-fz').options))if(!ids.has(opt.value))opt.remove();
+    el('ew-fz').prepend(new Option('Wagen wählen','',true,true));
+    if(!Array.from(el('ew-auftrag').options).some(o=>o.value===String(job.id)))el('ew-auftrag').add(new Option(auftragNr(job),job.id));
+    set('ew-fz','');set('ew-auftrag',job.id);set('ew-kunde',job.kundeId);set('ew-bis',end);
+  }
+  tile.addEventListener('click',e=>{
+    const b=e.target.closest('[data-bm]');if(!b||!allowed())return;
+    const action=b.dataset.bm,id=Number(b.closest('[data-job]')?.dataset.job);
+    if(action==='refresh'){void ahSyncRefresh();void ahApproval.overview();return;}
+    if(action==='parts')return open(id||0);
+    const day=rlNextWorkday(isoDate(0));
+    if(action==='day')return calJumpToDate(day);
+    const a=db.auftraege.find(x=>x.id===id&&x.datum===day&&mechIstArbeitsauftrag(x));
+    if(!a||!synced())return render();
+    if(action==='approval')return ahApproval.open(id);
+    if(action==='tires')return rlOpenPlan('all','next');
+    if(action==='car')return reserve(a);
+    if(action==='question'&&ahPendingQuestions(a).length)return ahQ.detail(id,ahPendingQuestions(a)[0].id);
+    calOpenJob(id);
+  });
+  // Stempelungen und Notizen dürfen eine geprüfte Lieferung nicht blockieren. Die
+  // Originalzeilen hingegen müssen zwischen Anzeige, Serverabgleich und Klick gleich bleiben.
+  const orderBasis=a=>[a.id,a.kundeId,a.fahrzeugId,a.status,a.datum,a.ankunft,vehicle(a),a.material,a.mechMaterial,
+    bmRaw(a,'positionen').map(p=>p?.typ==='material'?p:null),bmRaw(a,'reifenplanung'),a.teileLogistik];
+  const listVersion=()=>JSON.stringify([isoDate(0),AH_SYNC.epoch,synced(),db.auftraege.filter(a=>mechIstArbeitsauftrag(a)&&(!scope||a.id===scope)&&
+    (a.material?.length||a.mechMaterial?.length||bmRaw(a,'positionen').some(p=>p?.typ==='material')||bmRaw(a,'reifenplanung').length)).map(orderBasis)]);
+  const statusName=x=>BSTATUS_OPTS.find(o=>o.val===x)?.label||'Prüfen';
+  function line(l,i){
+    const a=l.job,day=bmDate(a.datum),planned=l.src==='reifenplanung';
+    const title=[l.quantity!=null?l.quantity+' ×':'',l.name].filter(Boolean).join(' ');
+    const date=day?formatDateDE(day)+' '+rlArrival(a.ankunft):'Ohne Termin';
+    const text=[statusName(l.status),l.eta?'Lieferung '+formatDateDE(l.eta):'',l.arrival?'Eingang '+new Date(l.arrival).toLocaleDateString('de-CH'):''].filter(Boolean).join(' · ');
+    const warning=l.risk&&l.risk!==statusName(l.status)?l.risk:'';
+    const label=planned?'Hinweis aus der Reifenplanung':({material:'Material',mechMaterial:'Werkstatt',positionen:'Position'})[l.src]+' '+(l.index+1);
+    return `<article class="bm-line" data-job="${Number(a.id)}" data-key="${l.key}" data-index="${i}">
+      <details><summary><span><strong>${esc(title)}</strong>
+        <small>${esc([vehicle(a),date,auftragNr(a)].join(' · '))}</small>
+        ${l.article?`<small>${esc(label+' · '+l.article)}</small>`:''}
+        <span class="${l.risk?'bm-risk':l.received?'bm-ok':'bm-warn'}">${esc([text,warning].filter(Boolean).join(' · '))}</span>
+        </span>${icon}</summary>
+        <div class="bm-fields">
+          <div class="bm-row"><small>${esc(l.supplier||(!l.article?label:'Ohne Lieferant'))}</small>${btn('job','Auftrag ›')}</div>
+          ${planned?'<small>Vor einer Bestellung die Materialliste prüfen. Dieser Hinweis ist keine zusätzliche Artikelposition.</small>':''}
+          <label>Lieferant<input name="lieferant" list="bm-vendors" autocomplete="off" maxlength="100" placeholder="Lieferant wählen" value="${esc(l.supplier)}"></label>
+          <label>Lieferdatum<input name="lieferDatum" type="date" value="${esc(l.eta)}"></label>
+          <div class="bm-actions">${btn('save','Speichern')}
+            ${l.status!=='bestellt'?btn('order',l.received?'Wieder auf bestellt':'Als bestellt markieren'):''}
+            ${l.status!=='offen'?btn('reset','Zurück auf offen'):''}
+            ${!l.received?btn('receive','Wareneingang bestätigen'):''}
+          </div>
+        </div>
+      </details></article>`;
+  }
+  function draw(notice=''){
+    if(!allowed())return reset();
+    const today=isoDate(0);
+    version=listVersion();
+    const all=db.auftraege.flatMap(a=>bmLines(a,today));
+    const items=all.filter(l=>!scope||l.job.id===scope);
+    const snapshots=new Map();
+    for(const l of items){
+      if(!snapshots.has(l.job.id))snapshots.set(l.job.id,ahSyncCopy(orderBasis(l.job)));
+      l.before=snapshots.get(l.job.id);
+    }
+    const open=items.filter(l=>!l.received),risk=open.filter(l=>l.risk);
+    const visible=view==='received'?items.filter(l=>l.received):view==='risk'?risk:open;
+    const bySupplier=new Map();
+    visible.sort((a,b)=>Number(!!b.risk)-Number(!!a.risk)||(a.job.datum||'9999').localeCompare(b.job.datum||'9999')||a.job.id-b.job.id);
+    for(const l of visible){
+      const key=l.supplier.replace(/\s+/g,' ').toLocaleLowerCase('de-CH');
+      if(!bySupplier.has(key))bySupplier.set(key,[]);
+      bySupplier.get(key).push(l);
+    }
+    groups=[...bySupplier.values()].sort((a,b)=>Number(b.some(l=>l.risk))-Number(a.some(l=>l.risk))||a[0].supplier.localeCompare(b[0].supplier,'de-CH'));
+    rows=[];
+    const body=groups.map((list,i)=>{
+      const lines=list.map(l=>line(l,rows.push(l)-1)).join('');
+      const csv=list.some(exportable)?btn('csv','Bestellliste CSV',`data-group="${i}"`):'';
+      return `<section><div class="bm-row"><h3>${esc(list[0].supplier||'Ohne Lieferant')} · ${list.length}</h3>${csv}</div>${lines}</section>`;
+    }).join('');
+    const vendors=new Set([...loadLieferanten().map(v=>v.name),...all.map(l=>l.supplier)].filter(Boolean));
+    const tab=(k,title,n)=>btn(k,title+' '+n,`aria-pressed="${k===view}"`);
+    dialog.innerHTML=`<header><div class="bm-row"><h2>Ersatzteile</h2>${btn('close','Schliessen')}</div>
+      <div class="bm-tabs">${tab('open','Offen',open.length)}${tab('risk','Prüfen',risk.length)}${tab('received','Erhalten',items.length-open.length)}</div>
+      <div class="bm-row">${scope?btn('all','Alle Aufträge'):'<small>Alle aktiven Aufträge</small>'}${btn('refresh','Aktualisieren')}</div>
+      <div role="status">${esc(notice||(!synced()?'Abgleich ausstehend. Bitte aktualisieren.':''))}</div></header>
+      <div class="bm-list">${body||`<p>${view==='received'?'Keine bestätigten Wareneingänge.':view==='risk'?'Keine Warnungen.':'Keine offenen Teile.'}</p>`}
+      <p>CSV enthält nur unbestellte Artikel mit Nummer und Menge. Keine Bestellung wird versendet.</p></div>
+      <datalist id="bm-vendors">${Array.from(vendors,v=>`<option value="${esc(v)}"></option>`).join('')}</datalist>`;
+    if(!synced())disable(true);
+  }
+  function exportable(l){
+    return l.status==='offen'&&l.risk!=='Zuordnung prüfen'&&String(l.article||'').trim()&&Number(l.quantity)>0;
+  }
+  function disable(value){
+    for(const b of dialog.querySelectorAll('input,button:not([data-bm="close"]):not([data-bm="refresh"])'))b.disabled=value;
+  }
+  function open(id=0){
+    if(!allowed())return;
+    close();scope=id;view='open';draw();dialog.showModal();dialog.scrollTop=0;
+  }
+  async function update(b,action,row){
+    const ticket=generation,epoch=AH_SYNC.epoch;
+    const same=()=>ticket===generation&&epoch===AH_SYNC.epoch&&dialog.open&&b.isConnected&&allowed();
+    const l=rows[Number(row?.dataset.index)];
+    const date=row?.querySelector('[name=lieferDatum]'),eta=date?.value||'';
+    const supplier=row?.querySelector('[name=lieferant]')?.value.trim()||'';
+    if(date&&(!date.reportValidity()||eta&&!bmDate(eta)))return;
+    busy=true;disable(true);message().textContent='Stand wird geprüft …';
+    try{
+      await ahSyncRefresh();
+      if(!same())return;
+      if(action==='refresh'){draw();return;}
+      if(!synced())throw Error('stale');
+      if(action==='csv'){
+        if(listVersion()!==version)throw Error('stale');
+        const list=groups[Number(b.dataset.group)].filter(exportable);
+        if(!list.length)throw Error('stale');
+        ahParts.download('Bestellliste-'+isoDate(0)+'.csv',[['Artikelnummer','Menge','Lieferant'],...list.map(p=>[p.article,p.quantity,p.supplier])]);
+        message().textContent='Bestellliste erstellt.';return;
+      }
+      const find=()=>db.auftraege.find(a=>a.id===Number(row.dataset.job));
+      const a=find();
+      if(!mechIstArbeitsauftrag(a)||!ahSyncEqual(l.before,orderBasis(a)))throw Error('stale');
+      const status=({order:'bestellt',receive:'eingetroffen',reset:'offen',save:l.status})[action];
+      if(!status||!bmPart(a,l.src,l.index))throw Error('stale');
+      bmSet(a,l.src,l.index,status,supplier,action==='reset'?'':eta);
+      const expected=ahSyncCopy(a.teileLogistik[l.key]);
+      if(saveDb()===false)throw Error();
+      await ahSyncFlush();
+      if(!same())return;
+      const saved=find();
+      if(!synced()||!mechIstArbeitsauftrag(saved)||!ahSyncEqual(saved.teileLogistik?.[l.key],expected)||
+        bmPart(saved,l.src,l.index)?.bestellStatus!==status||bmPart(saved,l.src,l.index)?.bmReview)throw Error();
+      const scroll=dialog.scrollTop;
+      draw(action==='receive'?'Wareneingang bestätigt.':statusName(status)+' · Gespeichert.');
+      dialog.scrollTop=scroll;render();
+    }catch(error){
+      if(same())message().textContent=error.message==='stale'?'Stand geändert. Bitte Liste aktualisieren.':'Änderung nicht bestätigt. Bitte Abgleich und Auftrag prüfen.';
+    }finally{
+      if(generation===ticket){busy=false;disable(!synced());}
+    }
+  }
+  dialog.addEventListener('close',()=>{if(!dialog.open)close();});
+  dialog.addEventListener('click',e=>{
+    const b=e.target.closest('button[data-bm]');if(!b||!allowed())return;
+    const action=b.dataset.bm,row=b.closest('.bm-line');
+    if(action==='close')return close();
+    if(busy)return;
+    if(action==='job'){close();return calOpenJob(Number(row.dataset.job),true);}
+    if(['open','risk','received','all'].includes(action)){
+      if(action==='all')scope=0;else view=action;
+      draw();dialog.scrollTop=0;return;
+    }
+    void update(b,action,row);
+  });
+  window.addEventListener('offline',render);
+  window.addEventListener('online',tick);
+  return {render,reset,tick,open};
+})();
+
 const ahParts=(()=>{
   const dialog=()=>el('ah-parts');
   const norm=s=>String(s??'').toLowerCase().replace(/[^a-z0-9]/g,'');
@@ -18616,8 +19040,8 @@ const ahParts=(()=>{
     const job=()=>db.auftraege.find(x=>x.id===id);
     const a=job();if(!allowed(a)||!ahSales.allowed())return;
     close();const d=dialog(),epoch=AH_SYNC.epoch;
-    const before=ahSyncCopy(a.material||[]),base=JSON.stringify([a.kundeId,a.fahrzeugId,before]);
-    const openLines=before.filter(p=>(!p.bestellStatus||p.bestellStatus==='offen')&&p.artNr&&Number(p.menge)>0);
+    const before=ahSyncCopy(a.material||[]),base=JSON.stringify([a.kundeId,a.fahrzeugId,before,a.teileLogistik]);
+    const openLines=before.map((_,i)=>bmPart(a,'material',i)).filter(p=>p&&!p.bmReview&&p.bestellStatus==='offen'&&p.artNr&&Number(p.menge)>0);
     d.innerHTML=`<header><h2>Ersatzteile · ${esc(auftragNr(a))}</h2><button type="button" id="ahp-close" class="btn btn-secondary">Schliessen</button></header>
       <p>${openLines.length} offene Artikel mit Nummer. Die Bestellliste enthält nur Artikelnummer, Stückzahl und Lieferant. Sie löst keine Bestellung aus.</p>
       <button type="button" class="btn btn-secondary" id="ahp-download" ${openLines.length?'':'disabled'}>Bestellliste herunterladen</button>
@@ -18629,7 +19053,7 @@ const ahParts=(()=>{
     d.onclose=()=>{if(!d.open)close();};d.showModal();
     const file=el('ahp-file'),map=el('ahp-map'),preview=el('ahp-preview'),name=el('ahp-name'),msg=d.querySelector('[role=status]');
     const same=()=>file.isConnected&&epoch===AH_SYNC.epoch&&ahSales.allowed();
-    const unchanged=()=>same()&&allowed(job())&&base===JSON.stringify([job().kundeId,job().fahrzeugId,job().material||[]]);
+    const unchanged=()=>same()&&allowed(job())&&base===JSON.stringify([job().kundeId,job().fahrzeugId,job().material||[],job().teileLogistik]);
     el('ahp-close').onclick=close;
     el('ahp-download').onclick=()=>{
       if(!unchanged()){msg.textContent='Auftrag geändert. Bitte erneut öffnen.';return;}
@@ -18706,7 +19130,7 @@ const ahParts=(()=>{
       };
     }
   }
-  return {open,close,allowed};
+  return {open,close,allowed,download};
 })();
 
 const ahSheet=(()=>{
@@ -22256,6 +22680,7 @@ const ahToday=(()=>{
       (el(id).querySelector(':scope > .ahd-view')||el(id)).replaceChildren();
     host.hidden=true;
     el('ahd-tires').replaceChildren();el('ahd-tires').hidden=true;
+    bmBoard.reset();
     el('at-search').hidden=true;
     for(const b of more)b.hidden=true;
     el('at-find').close();el('at-results').replaceChildren();el('at-q').value='';
@@ -22328,7 +22753,7 @@ const ahToday=(()=>{
     const pending=AH_SYNC.storageError||AH_SYNC.outbox.length||AH_SYNC.conflict||AH_SYNC.error;
     const birthday=maGeburtstagHeute(day);
     paint('ahd-greeting',birthday);
-    rlServiceTile();
+    rlServiceTile();bmBoard.render();
     ahQ.refresh();
     paint('at-today',`<div class="at-day"><h1>Heute</h1><p>${esc(label)}</p></div>
       <div class="at-tools"><button type="button" data-at-new><span aria-hidden="true">+</span> Termin</button><button type="button" data-at-call>${icon('call',19)} Notiz</button></div>`);
@@ -22426,6 +22851,7 @@ const ahToday=(()=>{
   dlg.onclose=()=>{results.replaceChildren();q.value='';};
   let localDay=isoDate(0);
   function refreshDate(){
+    bmBoard.tick();
     if(document.hidden||localDay===isoDate(0))return;
     if(wpState.day===localDay){wpState.day='';_calWeekOffset=0;}
     localDay=isoDate(0);
@@ -26659,7 +27085,7 @@ function mechRenderDrawerContent(id) {
       const aid = parseInt(btn.dataset.matAid);
       const a = db.auftraege.find(x => x.id === aid);
       if (!a || !a.mechMaterial) return;
-      a.mechMaterial.splice(idx, 1);
+      bmRemoveLine(a,idx,'mechMaterial');
       a.updatedAt = new Date().toISOString();
       saveDb();
       mechRenderDrawerContent(aid);
@@ -26678,12 +27104,10 @@ function mechRenderDrawerContent(id) {
 function mechRenderAmatHTML(auftrag, id) {
   // Kombiniert: vom Berater erfasstes Material (auftrag.material)
   //           + vom Mechaniker hinzugefuegtes (auftrag.mechMaterial)
-  const beraterMat = (auftrag.material || []).filter(m => m.beschreibung);
-  const mechMat    = (auftrag.mechMaterial || []);
-  const alle       = [
-    ...beraterMat.map((m, i) => ({ ...m, _src: 'berater', _idx: i })),
-    ...mechMat.map((m, i)    => ({ ...m, _src: 'mech',    _idx: i })),
-  ];
+  const alle=['material','mechMaterial'].flatMap(src=>bmRaw(auftrag,src).map((p,i)=>({
+    ...bmPart(auftrag,src,i),beschreibung:p?.beschreibung||p?.bezeichnung||p?.artNr,
+    _src:src==='material'?'berater':'mech',_idx:i
+  })).filter(m=>m.beschreibung));
 
   if (!alle.length) {
     return '<div style="font-size:12px;color:var(--text-subtle);padding:6px 0">Noch kein Material erfasst.</div>';
@@ -26712,13 +27136,8 @@ function mechSetBestellStatus(auftragId, key, newStatus) {
   if (!a) return;
   const [src, idxStr] = key.split(':');
   const idx = parseInt(idxStr);
-  if (src === 'berater') {
-    if (!a.material) a.material = [];
-    if (a.material[idx]) a.material[idx].bestellStatus = newStatus;
-  } else {
-    if (!a.mechMaterial) a.mechMaterial = [];
-    if (a.mechMaterial[idx]) a.mechMaterial[idx].bestellStatus = newStatus;
-  }
+  if(!BSTATUS_OPTS.some(o=>o.val===newStatus))return;
+  bmSet(a,src==='berater'?'material':'mechMaterial',idx,newStatus);
   saveDb();
   // Badge im Header aktualisieren (optional: re-render)
 }
@@ -26752,7 +27171,7 @@ function mechAddMat(auftragId) {
 function mechDelMechMat(auftragId, idx) {
   const a = db.auftraege.find(x => x.id === auftragId);
   if (!a || !a.mechMaterial) return;
-  a.mechMaterial.splice(idx, 1);
+  bmRemoveLine(a,idx,'mechMaterial');
   saveDb();
   const listeEl = el('mech-amat-liste-' + auftragId);
   if (listeEl) listeEl.innerHTML = mechRenderAmatHTML(a, auftragId);
@@ -26914,7 +27333,7 @@ function mechAddArbeitspos(auftragId) {
 function mechDelArbeitspos(auftragId, idx) {
   const a = db.auftraege.find(x => x.id === auftragId);
   if (!a || !a.positionen) return;
-  a.positionen.splice(idx, 1);
+  bmRemoveLine(a,idx,'positionen');
   saveDb();
   const listeEl = el('mech-arbeit-liste-' + auftragId);
   if (listeEl) listeEl.innerHTML = mechRenderArbeitsposHTML(a, auftragId);
@@ -27554,6 +27973,15 @@ function mechDuplicate(id) {
     mechFotos:     [],
     mechNotizen:   '',
   };
+  delete kopie.teileLogistik;
+  for(const src of ['material','mechMaterial','positionen']){
+    if(!Array.isArray(kopie[src]))continue;
+    kopie[src]=kopie[src].map(p=>{
+      if(src==='positionen'&&p.typ!=='material')return p;
+      const {lieferDatum,wareneingang,...copy}=p;
+      return {...copy,bestellStatus:'offen'};
+    });
+  }
   delete kopie.reifenwechsel;
   delete kopie.reifenOfferte;
   db.auftraege.push(kopie);
@@ -29353,6 +29781,7 @@ const ahShared=(()=>{
       stRlRefresh();rlRefreshToday();
       if(el('page-dashboard')?.classList.contains('active'))rlServiceTile();
     }
+    if((k==='tires'||k==='cars')&&el('page-dashboard')?.classList.contains('active'))bmBoard.render();
     const page=spec[k][0],root=el('page-'+page);
     if(!root?.classList.contains('active')||!allowed(k))return;
     if(changed&&!(root.contains(document.activeElement)&&document.activeElement.matches('input,textarea,select')))RENDER_FNS[page]?.();
@@ -33003,11 +33432,11 @@ function rlServiceTile(){
     target?.focus({preventScroll:true});
   }
 }
-function rlOpenPlan(filter){
+function rlOpenPlan(filter,mode='today'){
   if(!ahSales.allowed()||!rlTodayReady())return;
   const panel=el('reifenlager-content');
   panel.replaceChildren();
-  panel.dataset.rlMode='today';panel.dataset.rlFilter=filter;
+  panel.dataset.rlMode=mode;panel.dataset.rlFilter=filter;
   showPage('reifenlager');
 }
 async function rlTogglePrep(button,item,day,version){
@@ -37026,7 +37455,9 @@ function ahSyncApply(snapshot) {
   if (key===AH_SYNC.appliedKey) {ahSyncRenderStatus();return;}
   AH_SYNC.appliedKey=key;
   AH_SYNC.server=ahSyncCopy(snapshot.data);
+  const revisionChanged=AH_SYNC.revision!==snapshot.revision;
   AH_SYNC.revision=snapshot.revision;
+  if(revisionChanged&&ahSales.allowed()&&el('page-dashboard').classList.contains('active'))void ahApproval.overview();
   const merged=ahSyncOverlay(snapshot.data,AH_SYNC.outbox);
   const previousTime=_mfsAuftragId==null?'':JSON.stringify(db.auftraege.find(a=>a.id===_mfsAuftragId));
   for (const kind of ['kunden','fahrzeuge','auftraege']) db[kind]=ahSyncReplaceRows(db[kind]||[],merged[kind]||[]);

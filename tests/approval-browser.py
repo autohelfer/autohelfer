@@ -48,7 +48,9 @@ try:
 
         admin.set_viewport_size({'width':390,'height':850})
         admin.evaluate("""async()=>{
-          Object.assign(db.auftraege[0],{mechNotizen:'Interne Notiz',ersatzwagen:true,material:[{beschreibung:'Wischer',preis:40,menge:1}]});
+          const day=rlNextWorkday(isoDate(0));
+          Object.assign(db.auftraege[0],{datum:day,abholDatum:day,ankunft:'08:00',mechNotizen:'Interne Notiz',ersatzwagen:true,
+            material:[{beschreibung:'Wischer',preis:40,menge:1}]});
           saveDb();await ahSyncFlush();ahSheet.open(1);
         }""")
         panel=admin.locator('#ah-approval')
@@ -87,6 +89,7 @@ try:
         guest.on('pageerror',lambda error:errors.append(str(error)))
         guest.goto(link)
         guest.get_by_text('Arbeiten prüfen').wait_for()
+        admin.wait_for_function("el('ahd-prep').querySelector('[data-job] [data-bm=approval]')")
         visible=guest.locator('body').inner_text()
         assert 'Wischer' in visible and '197.50' in visible and '213.50' in visible,visible
         assert 'Meier' not in visible and 'Interne Notiz' not in visible and 'BL123' not in visible
@@ -104,6 +107,21 @@ try:
         assert 'Vom Kunden freigegeben' in admin.locator('#aha-inbox').text_content()
         panel.locator('[data-approval=close]').click()
         assert 'Vom Kunden freigegeben' in admin.locator('#ah-sheet').inner_text()
+        admin.evaluate("ahSheet.close()")
+        prep=admin.locator('#ahd-prep')
+        prep.locator('summary').first.click()
+        prep.locator('[data-bm=approval]').wait_for(state='detached')
+        prep.locator('[data-job="1"] [data-bm=parts]').click()
+        receipt=admin.locator('#bm-parts')
+        receipt.locator('summary').click()
+        receipt.locator('[name=lieferant]').fill('Testlieferant')
+        receipt.locator('[data-bm=receive]').click()
+        receipt.get_by_text('Wareneingang bestätigt.',exact=True).wait_for()
+        receipt.locator('[data-bm=close]').click()
+        prep.locator('[data-job="1"] [data-bm=car]').wait_for()
+        assert not prep.locator('[data-job="1"] [data-bm=parts]').count()
+        assert admin.evaluate("ahApproval.pendingView().some(r=>r.job===1&&r.state==='approved')")
+        admin.evaluate('ahSheet.open(1)')
         guest.reload()
         guest.get_by_text('Arbeiten freigegeben').wait_for()
         assert guest.locator('button').count()==0

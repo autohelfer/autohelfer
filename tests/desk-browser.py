@@ -80,7 +80,7 @@ try:
         phone.wait_for_function("!AA.isOpen")
         phone.locator('#st-suche').fill('BL 123450')
         phone.locator('.st-kunde-item').first.click()
-        assert phone.locator('.st-btn-save').is_visible()
+        assert phone.locator('#st-save').is_visible()
         assert phone.locator('#st-ew-fz').input_value()=='1'
         assert phone.evaluate("_st.datum==='2029-04-12'&&_st.abholDatum==='2029-04-14'&&db.auftraege.length===4")
         phone.evaluate("stClose()")

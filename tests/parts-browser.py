@@ -85,7 +85,13 @@ try:
         admin.locator('[data-sheet=edit]').click()
         admin.wait_for_function("_amat.some(p=>p.artNr==='001258') && val('a-fahrzeug')==='1'")
         admin.evaluate("mfsBstToggleModal(_amat.find(p=>p.artNr==='001258')._id);saveAuftrag()")
-        mechanic.wait_for_function("db.auftraege[0].material[0]?.bestellStatus==='bestellt'")
+        mechanic.wait_for_function("bmPart(db.auftraege[0],'material',0)?.bestellStatus==='bestellt'")
+        assert mechanic.evaluate("db.auftraege[0].material[0]") == line  # Grundlage der Kundenfreigabe bleibt gleich
+        assert mechanic.evaluate("""()=>{
+          const html=document.createElement('div');
+          html.innerHTML=mechRenderAmatHTML(db.auftraege[0],1);
+          return html.querySelector('select').value==='bestellt';
+        }""")
         assert mechanic.evaluate("db.auftraege[0].material[0].artNr==='001258' && db.auftraege[0].material[0].lieferant==='Testlieferant'")
         admin.evaluate("openModal('auftrag');aKundeComboboxSet(1);onAKundeSelected(1);setVal('a-notizen','Test Neubuchung');saveAuftrag()")
         mechanic.wait_for_function("db.auftraege.length===5 && db.auftraege.some(a=>a.notizen==='Test Neubuchung' && a.kundeId===1)")
