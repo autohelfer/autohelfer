@@ -8498,6 +8498,27 @@ main.main>.topbar {padding-inline:var(--ui-inset)}
 #modal-auftrag.rv-quote #amat-tbody .amat-bst-badge {width:100%;text-align:center;padding:5px;letter-spacing:normal;overflow-wrap:anywhere}
 #modal-auftrag.rv-quote #amat-tbody .apos-total:not(:empty)::before {content:none}
 </style>
+<style id="st-tire-style">
+#schnelltermin-overlay #st-tire-plan {margin-top:10px;border:1px solid var(--border);background:var(--surface2);border-radius:13px;min-width:0;overflow-wrap:anywhere}
+#schnelltermin-overlay #st-tire-plan [hidden],#schnelltermin-overlay :is(#st-tire-plan,#st-tire-hint)[hidden] {display:none!important}
+#st-tire-plan summary {display:grid;grid-template-columns:minmax(0,1fr) auto 18px;align-items:center;gap:9px;padding:10px 12px;min-height:50px;list-style:none;cursor:pointer;font-size:16px;line-height:1.3}
+#st-tire-plan summary::-webkit-details-marker {display:none}
+#st-tire-plan summary svg {width:18px;height:18px}
+#st-tire-plan[open] summary svg {transform:rotate(180deg)}
+#st-tire-plan #st-tire-time {color:var(--accent-ink);background:var(--accent-dim);padding:5px 9px;border-radius:9px;font-size:16px}
+#st-tire-plan :is(#st-tire-line,#st-tire-breakdown,.st-tire-check span) {display:block;font-size:14px;font-weight:500;color:var(--text-muted);margin-top:3px;line-height:1.4}
+#st-tire-plan .st-tire-body {background:var(--surface);padding:12px;border-radius:0 0 13px 13px;border-top:1px solid var(--border)}
+#st-tire-plan .st-tire-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(165px,100%),1fr));gap:8px}
+#schnelltermin-overlay #st-tire-plan label {font-size:15px;margin:0;min-width:0}
+#schnelltermin-overlay #st-tire-plan select {margin:5px 0;min-height:44px;font-size:16px!important;padding:0 8px!important;line-height:normal}
+#schnelltermin-overlay #st-tire-plan :is(.st-tire-check,.st-tire-more) {display:flex;align-items:center;gap:9px;min-height:45px;cursor:pointer}
+#schnelltermin-overlay #st-tire-plan .st-tire-check input {flex:none;margin:0;width:21px;height:21px;min-height:0;padding:0;accent-color:var(--accent)}
+#st-tire-plan .st-tire-check span {margin:0 0 0 auto;white-space:nowrap}
+#schnelltermin-overlay #st-tire-extra {max-width:142px;margin-left:auto!important}
+#schnelltermin-overlay #st-tire-hint {margin-top:6px;color:var(--text-muted);font-size:15px;line-height:1.35}
+#schnelltermin-overlay #st-tire-hint.st-tire-warn {color:var(--accent-ink);font-weight:600}
+#schnelltermin-overlay #st-content:has(#st-tire-plan:not([hidden])) #st-duration {padding-block:0!important;line-height:normal}
+</style>
 </head>
 <body>
 
@@ -19986,20 +20007,204 @@ function stVorschau(){
   if(matches.length)box.textContent+='\nNummer vorhanden · '+matches.map(k=>k.firma||[k.vorname,k.nachname].join(' ')).join(', ');
   box.hidden=!box.textContent;
 }
+// Zeiten in Minuten. Die Reifenplanung schreibt weder Material noch Lagerbewegungen.
+function stTireIntent(work){
+  const text=String(work||'').toLowerCase().replaceAll('ä','ae').replace(/\s+/g,' ').trim();
+  // Eine ausdrückliche Absage der Beschaffung ist keine Absage des Radwechsels.
+  const requested=text.replace(/\b(?:ohne|kein(?:e|en|er)?|nicht) (?:\d+ )?(?:neue[nsr]? )?(?:sommer|winter|ganzjahres|allwetter)?(?:reifen|pneus?)\b(?: bestellen)?/g,' ');
+  const parts=rlMountParts(requested);
+  if(!parts.some(p=>!/\b(?:kein(?:e|en|er)?|nicht|abgesagt|entfaellt|storniert)\b/.test(p)))return null;
+  const delivery=/\b(?:mitgebracht\w*|mitbringen|bringt\b.*\bmit|kundeneigen\w*)\b/.test(requested);
+  const stored=/\b(?:eingelagert\w*|aus (?:dem )?lager|reifenhotel|lagerraeder)\b/.test(requested);
+  const order=/\b(?:sommer|winter|ganzjahres|allwetter)?(?:reifen|pneus?) (?:bestellen|bestellung nötig)\b/.test(requested);
+  const fresh=/\bneue[nsr]? (?:sommer|winter|ganzjahres|allwetter)?(?:reifen|pneus?)\b/.test(requested);
+  const loose=/\b(?:lose[nr]? (?:reifen|pneus?)|ohne felgen|(?:auf|um)ziehen|(?:reifen|pneu)montage|reifen de- und montieren)\b/.test(text);
+  const wheels=/\b(?:komplettraedern?|mit felgen)\b/.test(text);
+  const balance=/\b(?:ohne|kein[e]?|nicht) (?:aus)?wucht/.test(text)?false:/\b(?:aus)?wucht/.test(text)?true:null;
+  // Bei weiteren Arbeiten ist die Reifenzeit nur ein Teil des Termins.
+  const rest=requested.replace(/\b(?:komplett|sommer|winter|ganzjahres|allwetter)?(?:rad|raedern?|reifen|pneus?)(?:wechsel|montage|tausch)?\b/g,' ')
+    .replace(/\b(?:montieren|montage|mont|montiert|wechseln?|umstecken|aufziehen|umziehen|aufstecken|tausch(?:en)?|de|(?:aus)?wuchten|(?:aus)?wuchtung|bestellen|bestellt|bestellung|nötig|neue[nsr]?|lose[nr]?|felgen|lager|reifenhotel|eingelagert\w*|mitgebracht\w*|mitbringen|bringt|kunde|kundin|kundeneigen\w*|inkl|und|mit|ohne|kein[e]?|aus|dem|ab|bis|material|st[üu]ck)\b/g,' ')
+    .replace(/[\s0-9.,+&/();:"'–-]/g,'');
+  // Bei «Radwechsel, Motoröl mitgebracht» ist die Herkunft der Räder weiter offen.
+  const tires='(?:komplett|sommer|winter|allwetter|ganzjahres)?(?:raedern?|reifen|pneus?)';
+  const specific=new RegExp('\\b(?:'+tires+' (?:mitgebracht|mitbringen|mit)|(?:mitgebracht|kundeneigen)\\w* '+tires+')\\b');
+  const brought=delivery&&(!rest||specific.test(requested))&&!/\b(?:nicht|keine?) mitgebracht/.test(requested);
+  return {source:brought?'brought':stored?'stock':'auto',kind:loose?'reifen':wheels?'komplett':'auto',
+    mixed:!!rest,order,fresh,balance,conflict:brought&&stored||loose&&wheels};
+}
+function stTireCalc(intent,choice={},stock={}){
+  const explicit=choice.source&&choice.source!=='auto'?choice.source:intent.source;
+  const source=explicit!=='auto'?explicit:stock.row?'stock':'auto';
+  const row=source==='stock'?stock.row:null;
+  const kind=choice.kind&&choice.kind!=='auto'?choice.kind:intent.kind!=='auto'?intent.kind:row?.umfang||'auto';
+  const order=choice.order??intent.order;
+  const fitting=kind==='reifen'||order||intent.fresh;
+  const balance=choice.balance??intent.balance??fitting;
+  const extra=[15,30,45,60,90].includes(choice.extra)?choice.extra:0;
+  const base=fitting?45:30,handling=source==='stock'?15:0;
+  const minutes=base+handling+(balance?15:0)+extra;
+  const hours=intent.mixed?'':(minutes/60).toFixed(2);
+  const mismatch=!!row&&['komplett','reifen'].includes(row.umfang)&&row.umfang!==kind;
+  const conflict=mismatch||intent.conflict||intent.source!=='auto'&&source!==intent.source||
+    intent.kind!=='auto'&&kind!==intent.kind||intent.balance!=null&&balance!==intent.balance||intent.order&&!order;
+  const review=source!=='brought'&&(!!stock.review||source==='stock'&&!row||
+    !!row&&(!['komplett','reifen'].includes(row.umfang)||row.umfang!==kind));
+  const hint=mismatch?'Zuordnung prüfen · Ausführung stimmt nicht mit dem Lager überein':
+    conflict?'Arbeit und Auswahl widersprechen sich':review?'Zuordnung prüfen':
+    row&&stock.action&&!order?'Handlungsbedarf · Bestellung prüfen':order?'Liefertermin prüfen':'';
+  const origin=source==='brought'?'Mitgebracht':source==='stock'?'Eingelagert':'Herkunft offen';
+  const type=kind==='reifen'?'Lose Reifen':kind==='komplett'?'Kompletträder':'Ausführung offen';
+  const steps=[(fitting?'Reifenmontage':'Radwechsel')+' '+base+' Min.',handling?'Lager +15 Min.':'',
+    balance?'Auswuchten +15 Min.':'',extra?'Zusatz +'+extra+' Min.':''].filter(Boolean);
+  const notes=[source!=='auto'&&origin,kind!=='auto'&&type,balance?'Auswuchten':(choice.balance===false||intent.balance===false?'Ohne Auswuchten':''),
+    order?'Neue Reifen bestellen und Liefertermin prüfen':'',extra?'Zusatzzeit '+extra+' Min.':'',review?'Zuordnung prüfen':''].filter(Boolean);
+  return {source,kind,order,balance,extra,minutes,hours,hint,conflict,review,origin,type,steps,
+    note:notes.length?'Reifenplanung · '+notes.join(' · '):''};
+}
+// Nur ein eindeutiger, zum aktuellen Fahrzeug passender Lagerbestand darf Zeiten beeinflussen.
+function stTireStock(rows,orders,vehicles,customers,kid,fid,day,work){
+  if(!Array.isArray(rows))return {review:!!fid};
+  if(!fid||!kid)return {review:rows.some(r=>r.kundeId===kid)};
+  if(!rows.length)return {};
+  const draft={id:-1,kundeId:kid,fahrzeugId:fid,datum:day,beschreibung:work,status:'geplant'};
+  const plan=rlWorkPlan(rows,[...orders,draft],vehicles,customers,day);
+  const item=plan.items.find(i=>i.order===draft);
+  const row=item?.sets.length===1?item.sets[0]:null;
+  if(!row||item.reason||!Number.isSafeInteger(row.id)||row.id<=0||row.fahrzeugId!==fid||row.kundeId!==kid)return {review:true};
+  return {row,action:item.grade?.state==='action'||[row.ptVL,row.ptVR,row.ptHL,row.ptHR].some(v=>{
+    const depth=rlProfilwert(v);return depth!==null&&depth<3;
+  })};
+}
 function stDefaults(text){
   const waiting=/(?:^|[\s,;])(?:kunde\s+)?(?:wartet|wartekunde)(?: vor ort)?[.!\s]*$/i;
   const waits=waiting.test(text)&&!/(?:nicht|kein|keine|niemand)\s+(?:warte|kunde)|ersatzwagen|mietwagen/i.test(text);
   const work=(waits?text.replace(waiting,''):text).replace(/[,;.!\s]+$/,'').trim();
-  return {waits,description:waits?work:text,hours:/^(?:radwechsel|r(?:ä|ae)derwechsel|(?:sommer|winter)?r(?:ä|ae)der (?:montieren|wechseln))$/i.test(work)?'0.50':''};
+  const tires=stTireIntent(work);
+  return {waits,description:waits?work:text,tires,hours:tires?stTireCalc(tires).hours:''};
+}
+function stTireHTML(){
+  return `<details id="st-tire-plan" hidden>
+    <summary><span><strong>Reifenplanung</strong><span id="st-tire-line"></span></span>
+      <b id="st-tire-time"></b>${stRlIcon('expand')}</summary>
+    <div class="st-tire-body">
+      <div class="st-tire-grid">
+        <label>Herkunft<select class="form-select" id="st-tire-source">
+          <option value="auto">Automatisch</option><option value="stock">Eingelagert</option><option value="brought">Mitgebracht</option>
+        </select></label>
+        <label>Ausführung<select class="form-select" id="st-tire-kind">
+          <option value="auto">Automatisch</option><option value="komplett">Kompletträder</option><option value="reifen">Lose Reifen</option>
+        </select></label>
+      </div>
+      <label class="st-tire-check"><input type="checkbox" id="st-tire-balance">Auswuchten <span>+15 Min.</span></label>
+      <label class="st-tire-check"><input type="checkbox" id="st-tire-order">Neue Reifen bestellen</label>
+      <label class="st-tire-more">Zusatzzeit<select class="form-select" id="st-tire-extra">
+        <option value="0">Keine</option>${[15,30,45,60,90].map(n=>`<option value="${n}">+${n} Min.</option>`).join('')}
+      </select></label>
+      <div id="st-tire-breakdown"></div>
+      <button type="button" class="st-link" id="st-tire-auto" hidden>Vorschlag übernehmen</button>
+    </div>
+  </details><div id="st-tire-hint" role="status" hidden></div>`;
+}
+function stTireBind(){
+  const panel=el('st-tire-plan');
+  panel.open=!!_st.tireChoice?.expanded;
+  panel.ontoggle=()=>{if(panel.isConnected&&_st.tireChoice)_st.tireChoice.expanded=panel.open;};
+  panel.onchange=e=>{
+    if(!_st.tireChoice)return;
+    const field=e.target,key=field.id.slice('st-tire-'.length);
+    _st.tireChoice[key]=field.type==='checkbox'?field.checked:key==='extra'?Number(field.value):field.value;
+    stTireUpdate();
+    stRlHinweise();
+    stBalance();
+  };
+  el('st-tire-auto').onclick=()=>{
+    _st.durationEdited=false;
+    stTireUpdate();
+    stBalance();
+  };
+}
+function stTireUpdate(suggestion){
+  const panel=el('st-tire-plan'),hint=el('st-tire-hint'),duration=el('st-duration');
+  if(!panel||!duration)return;
+  const raw=el('st-work').value.trim();
+  const work=suggestion||stDefaults(_st.gast?stKurzinfo(raw).work:raw);
+  const scope=[_st.kundeId,_st.fahrzeugId,!!_st.gast].join('/');
+  const intent=work.tires;
+  if(!intent||_st.tireChoice?.scope!==scope){
+    _st.tireChoice=intent?{scope}:null;
+    panel.open=false;
+  }
+  panel.hidden=!intent;
+  _st.tirePlan=null;
+  hint.hidden=true;
+  let proposed=work.hours;
+  if(intent){
+    const choice=_st.tireChoice;
+    const rows=el('st-rl-box')?.tireRows;
+    const stock=_st.gast?{}:stTireStock(rows,db.auftraege,db.fahrzeuge,db.kunden,_st.kundeId,_st.fahrzeugId,_st.datum,work.description);
+    const plan=stTireCalc(intent,choice,stock);
+    plan.set=plan.source==='stock'&&stock.row?rlSetIdentity(stock.row):null;
+    _st.tirePlan=plan;
+    proposed=plan.hours;
+    el('st-tire-source').value=choice.source||'auto';
+    el('st-tire-kind').value=choice.kind||'auto';
+    el('st-tire-balance').checked=plan.balance;
+    el('st-tire-order').checked=plan.order;
+    el('st-tire-extra').value=String(plan.extra);
+    el('st-tire-auto').hidden=!_st.durationEdited||!proposed;
+    el('st-tire-line').textContent=[plan.origin,plan.type,plan.balance?'Auswuchten':'',plan.order?'Bestellung':''].filter(Boolean).join(' · ');
+    el('st-tire-time').textContent=plan.minutes+' Min.';
+    el('st-tire-breakdown').textContent=plan.steps.join(' · ')+(plan.order?' · Nur Bestellhinweis, keine Bestellung.':'');
+    const notice=[plan.hint,intent.mixed?(_st.durationEdited&&_st.dauer?'Nur Reifenzeit · Gesamtdauer manuell gewählt':'Nur Reifenzeit · Gesamtdauer wählen'):
+      _st.durationEdited?'Dauer manuell gewählt':''].filter(Boolean).join(' · ');
+    hint.textContent=notice;
+    hint.hidden=!notice;
+    hint.classList.toggle('st-tire-warn',!!plan.hint);
+  }
+  const hours=_st.durationEdited?_st.dauer:proposed;
+  // Das normale Raster enthält über zwei Stunden nicht alle Viertelstunden.
+  for(const opt of duration.querySelectorAll('[data-tire]'))if(opt.value!==hours)opt.remove();
+  if(hours&&![...duration.options].some(opt=>opt.value===hours)){
+    const minutes=Math.round(Number(hours)*60);
+    const opt=new Option(Math.floor(minutes/60)+':'+String(minutes%60).padStart(2,'0')+' h',hours);
+    opt.dataset.tire='';
+    duration.add(opt,[...duration.options].find(o=>Number(o.value)>Number(hours))||null);
+  }
+  duration.value=_st.dauer=hours||'';
+  el('st-duration-label').textContent=intent?.mixed?'Gesamtdauer':!_st.durationEdited&&hours?'Dauer (Vorschlag)':'Dauer';
+}
+// Nur ein Vorschlag. Ein geänderter Bestand darf keine unbemerkte Neuberechnung beim Speichern auslösen.
+async function stTireCheck(){
+  const draft=_st;
+  if(draft.tirePlan.conflict){
+    el('st-tire-plan').open=true;
+    el('st-tire-plan').scrollIntoView({block:'nearest'});
+    showToast('Bitte die Angaben zur Reifenarbeit prüfen.','warning');return false;
+  }
+  if(draft.gast||!draft.fahrzeugId||draft.tirePlan.source==='brought'||!ahSyncUsesCloud()||!ahSales.allowed())return true;
+  const signature=()=>JSON.stringify([draft.tirePlan,draft.datum,draft.kundeId,draft.fahrzeugId,draft.dauer,
+    draft.mechanikerName,draft.wartekunde,draft.ersatzwagen,draft.ersatzwagenFzId,draft.abholDatum,
+    el('st-work')?.value,el('st-ankunft')?.value,el('st-abholung')?.value]);
+  const before=signature(),epoch=AH_SYNC.epoch;
+  draft.saving=true;
+  try{await ahSyncRefresh();}finally{draft.saving=false;}
+  if(draft!==_st||epoch!==AH_SYNC.epoch||!el('schnelltermin-overlay').classList.contains('open')||draft.step!==1)return false;
+  stRlRefresh();
+  stTireUpdate();
+  stBalance();
+  if(!db.kunden.some(k=>k.id===draft.kundeId&&!k.geloescht&&k.status!=='inaktiv')){
+    showToast('Kundenzuordnung hat sich geändert. Bitte erneut wählen.','warning');return false;
+  }
+  if(!rlTodayReady()||signature()!==before){
+    showToast(rlTodayReady()?'Reifenplanung geändert. Bitte erneut prüfen.':'Lager und Termine zuerst abgleichen.','warning');
+    return false;
+  }
+  return true;
 }
 function stSuggest(){
   const raw=el('st-work').value.trim();
   const suggestion=stDefaults(_st.gast?stKurzinfo(raw).work:raw);
-  const duration=el('st-duration');
-  if(!_st.durationEdited){
-    duration.value=_st.dauer=suggestion.hours;
-    el('st-duration-label').textContent=suggestion.hours?'Dauer (Vorschlag)':'Dauer';
-  }
+  stTireUpdate(suggestion);
   // Eine erfasste Abholzeit oder eine bewusste Auswahl hat immer Vorrang.
   if(!_st.waitEdited&&!el('st-abholung').value&&_st.datum===_st.abholDatum&&!_st.ersatzwagen){
     _st.wartekunde=suggestion.waits;
@@ -20066,7 +20271,7 @@ function stQuickNote(q,hasMatch){
   buttons.replaceChildren();
   if(!show)return;
   const suggestion=stDefaults(q.work);
-  el('st-quick-info').textContent=[q.name,q.car,suggestion.description,suggestion.waits?'Kunde wartet':'',suggestion.hours?'30 Min. vorgeschlagen':''].filter(Boolean).join(' · ');
+  el('st-quick-info').textContent=[q.name,q.car,suggestion.description,suggestion.waits?'Kunde wartet':'',suggestion.hours?Math.round(Number(suggestion.hours)*60)+' Min. vorgeschlagen':''].filter(Boolean).join(' · ');
   stSaveButtons(true);
   stTeamRefresh();
 }
@@ -20313,6 +20518,7 @@ function stRender() {
       <textarea class="form-input st-beschr-zeile" rows="1" required id="st-work" placeholder="z. B. Service und Radwechsel" oninput="stResizeWork(this);stSuggest();_st.gast?stVorschau():stRlHinweise()">${esc(_st.beschreibung||'')}</textarea></div>
     ${_st.gast?'<div id="st-preview" aria-live="polite"></div>':''}
     ${_st.gast?'':'<div id="st-picks" hidden></div>'}
+    ${stTireHTML()}
     <div class="st-hours"><label id="st-duration-label" for="st-duration">Dauer</label><select class="form-select" id="st-duration">${el('a-geplant').innerHTML}</select>
       <output id="st-balance" for="st-duration" aria-live="polite"></output></div>
     ${stTeamHTML()}
@@ -20353,10 +20559,10 @@ function stRender() {
   content.innerHTML=h;
   stBindCarPicker('st-fz');
   stBindCarPicker('st-ew-fz');
-  el('st-duration').value=_st.dauer||'';
+  stTireBind();
   el('st-duration').onchange=()=>{
     _st.durationEdited=true;_st.dauer=el('st-duration').value;
-    el('st-duration-label').textContent='Dauer';stBalance();
+    stTireUpdate();stBalance();
   };
   const picks=el('st-picks');
   if(picks){
@@ -20567,7 +20773,9 @@ function stRlHinweise() {
   let changed=false;
   for(const node of document.querySelectorAll('#st-rl-box .str-set')){
     const hint=node.querySelector('.str-tip');
-    const value=stRlTip(node.dataset.season,node.dataset.kind,work.value,_st.datum);
+    const plan=_st.tirePlan;
+    const unrelated=plan?.source==='brought'||plan?.set&&String(plan.set[0])!==node.dataset.id;
+    const value=unrelated?'':stRlTip(node.dataset.season,plan?.set&&plan.kind==='reifen'?'':node.dataset.kind,work.value,_st.datum);
     if(hint.textContent===value)continue;
     hint.textContent=value;hint.hidden=!value;changed=true;
   }
@@ -20604,7 +20812,13 @@ function stRlRefresh() {
   const validCar=!!fid&&db.fahrzeuge.some(f=>f.id===fid&&f.kundeId===kid&&!f.geloescht&&f.status!=='inaktiv');
   // Keine erneute Kopie der Lagerfotos bei gleichbleibender Revision.
   const key=[kid,fid,validCar,ready,ahShared.rev('tires'),isoDate(0)].join('/');
-  if(cloud&&box.dataset.version===key)return;
+  if(cloud&&box.dataset.version===key){
+    if(box.tireRevision!==AH_SYNC.revision&&_st.tirePlan){
+      box.tireRevision=AH_SYNC.revision;
+      stTireUpdate();stRlHinweise();stBalance();
+    }
+    return;
+  }
   const keep=new Set(Array.from(box.querySelectorAll('details[open]'),d=>d.dataset.id));
   const focused=box.contains(document.activeElement)?document.activeElement.closest('details')?.dataset.id:null;
   const field=el('st-content')?.contains(document.activeElement)?document.activeElement:null;
@@ -20614,12 +20828,18 @@ function stRlRefresh() {
       rows=cloud?loadReifenlager():JSON.parse(ahStorage.getItem(RL_KEY)||'[]');
     }catch{rows=null;}
   }
+  // Nur planungsrelevante Sätze ohne Fotos bis zur nächsten Lagerrevision merken.
+  box.tireRows=Array.isArray(rows)?rows.filter(r=>r&&r.status==='eingelagert'&&
+    ((fid&&Number(r.fahrzeugId)===fid)||(!Number(r.fahrzeugId)&&Number(r.kundeId)===kid)))
+    .map(({foto,...r})=>r):null;
+  box.tireRevision=AH_SYNC.revision;
   box.innerHTML=stRlBoxHTML(rows,kid,fid,validCar);
   box.dataset.version=key;
   for(const d of box.querySelectorAll('details')){
     if(keep.has(d.dataset.id))d.open=true;
     if(d.dataset.id===focused)d.querySelector('summary')?.focus({preventScroll:true});
   }
+  if(_st.tirePlan){stTireUpdate();stBalance();}
   stRlHinweise();
   if(field?.isConnected&&field.matches('input,textarea,select'))field.scrollIntoView({block:'nearest'});
 }
@@ -20817,7 +21037,7 @@ function stStep(to,move=false) {
       return;
     }
   }
-  if(to===0)_st.mechanikerName='';
+  if(to===0){_st.mechanikerName='';_st.tireChoice=null;_st.tirePlan=null;}
   _st.step = to;
   stRender();
   // Nur beim Schrittwechsel fokussieren, sonst springt die Tastatur bei Datumsänderungen.
@@ -20831,6 +21051,7 @@ function stStep(to,move=false) {
 async function stSave(move=false) {
   if(_st.saving)return;
   if ((!_st.kundeId&&!_st.gast) || !_st.datum) return;
+  if(_st.tirePlan&&!await stTireCheck())return;
   // Die Zuordnung kann sich seit dem Öffnen auf einem anderen Gerät geändert haben.
   if(_st.fahrzeugId!=null&&!stCustomerCars(_st.kundeId).some(f=>f.id===_st.fahrzeugId)){
     stRender();return;
@@ -20857,6 +21078,10 @@ async function stSave(move=false) {
   // Auftrag mit diesem hier.
   const id  = nextId('a');
 
+  const work=stDefaults(_st.gast?stKurzinfo(_st.beschreibung).work:_st.beschreibung).description||'Termin';
+  // Das bestehende Lager und der digitale Abschluss lesen die Herkunft aus der Arbeit.
+  const external=_st.tirePlan?.source==='brought'&&!/\bmitgebracht\b/i.test(work);
+  const suffix=_st.tirePlan?.kind==='reifen'?' · Reifen mitgebracht':' · Räder mitgebracht';
   const auftrag = {
     id,
     kundeId:      _st.kundeId,
@@ -20867,7 +21092,7 @@ async function stSave(move=false) {
     abholung:     _st.abholung,
       wartekunde:   _st.wartekunde || false,
       ersatzwagen:  _st.ersatzwagen || false,
-    beschreibung: stDefaults(_st.gast?stKurzinfo(_st.beschreibung).work:_st.beschreibung).description||'Termin',
+    beschreibung: external?work+suffix:work,
     status:       'geplant',
     geplantH:Number(_st.dauer)||0,
     ...(_st.gast?{schnellinfo:_st.beschreibung}:{}),
@@ -20876,7 +21101,7 @@ async function stSave(move=false) {
     positionen:   [],
     material:     [],
     diverses:     [],
-    notizen:      '',
+    notizen:      _st.tirePlan?.note||'',
     kosten:       0,
     createdAt:    now,
     updatedAt:    now,
@@ -32654,6 +32879,9 @@ function rlTodayMatches(rows,orders,vehicles,customers,day) {
     if(!a||a.geloescht||a.auftragstyp==='intern'||a.typ==='intern'||a.datum!==day||
       !['offen','geplant','in_arbeit'].includes(a.status))continue;
     const work=[a.beschreibung,...(Array.isArray(a.positionen)?a.positionen:[]).filter(p=>p?.typ==='arbeit').map(p=>p.beschreibung)].map(norm).join('\n');
+    // Nur ein ausdrücklich mitgebrachter Satz entfällt auf der Bereitstellungsliste.
+    if(!a.reifenhotel&&(/ · (?:Räder|Reifen) mitgebracht$/.test(a.beschreibung||'')||
+      /^Reifenplanung · Mitgebracht\b/.test(a.notizen||'')&&/\bmitgebracht\b/.test(work)))continue;
     const mounting=rlMountParts(work).filter(part=>!/\bneue[nsr]?\b/.test(part));
     const storageOnly=!mounting.length&&/einlager|auslager|demont|abmont/.test(work);
     if(!mounting.length&&(!a.reifenhotel||storageOnly))continue;
