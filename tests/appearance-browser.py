@@ -114,21 +114,19 @@ try:
         assert orders.locator('[data-at-job]:visible').count()==3
         orders.locator('[data-ahd-all]').click()
         assert orders.locator('[data-at-job]:visible').count()==4
-        orders.locator('[data-at-job]').first.click()
-        admin.locator('#ah-sheet[open]').wait_for()
-        admin.keyboard.press('Escape')
-        admin.locator('.at-header [data-ah-theme]').click()
-        admin.locator('#at-nav-calendar').click()
-        assert admin.locator('#page-dashboard').get_attribute('data-ahd-view')=='calendar'
-        assert admin.locator('#wp-plan').is_visible()
-        assert admin.locator('#wp-plan .wp-day').count()==7
-        assert admin.locator('#wp-plan [aria-current="date"]').get_attribute('aria-pressed')=='true'
         def check_direct_order(trigger):
             trigger.click()
             admin.locator('#modal-auftrag.open').wait_for()
             assert admin.evaluate('_editId.auftrag')==1
             assert not admin.locator('#ah-sheet[open]').count()
             admin.locator('#btn-close-auftrag').click()
+        check_direct_order(orders.locator('[data-at-job]').first)
+        admin.locator('.at-header [data-ah-theme]').click()
+        admin.locator('#at-nav-calendar').click()
+        assert admin.locator('#page-dashboard').get_attribute('data-ahd-view')=='calendar'
+        assert admin.locator('#wp-plan').is_visible()
+        assert admin.locator('#wp-plan .wp-day').count()==7
+        assert admin.locator('#wp-plan [aria-current="date"]').get_attribute('aria-pressed')=='true'
         job=admin.locator('#wp-plan .wp-row[data-job="1"]')
         check_direct_order(job.locator('.wp-work'))
         job.locator('[data-wp=actions]').click()
@@ -202,15 +200,15 @@ try:
         assert admin.locator('#st-abholdatum-btn').input_value()==when
         assert admin.locator('.st-beschr-zeile').first.input_value()=='Testtermin'
         admin.locator('#st-ankunft').fill('2561')
-        admin.locator('.st-btn-save').click()
+        admin.locator('#st-save').click()
         assert admin.locator('#st-ankunft').get_attribute('aria-invalid')=='true'
         admin.locator('#st-ankunft').fill('915')
         admin.locator('#st-abholung').fill('900')
-        admin.locator('.st-btn-save').click()
+        admin.locator('#st-save').click()
         assert admin.locator('#st-abholung').get_attribute('aria-invalid')=='true'
         assert admin.evaluate('db.auftraege.length')==4
         admin.locator('#st-abholung').fill('1100')
-        admin.locator('.st-btn-save').click()
+        admin.locator('#st-save').click()
         admin.wait_for_function("!AH_SYNC.outbox.length&&db.auftraege.length===5&&!AH_SYNC.error")
         mechanic.wait_for_function("db.auftraege.length===5")
         assert mechanic.evaluate("db.auftraege.some(a=>a.beschreibung==='Testtermin'&&a.datum===isoDate(3)&&a.ankunft==='09:15'&&a.abholung==='11:00')")
@@ -260,6 +258,24 @@ try:
         admin.evaluate("db.auftraege=[];ahToday.render()")
         assert 'Heute sind keine Termine geplant.' in orders.inner_text()
         assert not orders.locator('[data-at-job]').count()
+        # Ältere Formulare müssen dieselbe Lesbarkeit und Touchfläche bieten.
+        for width in (320,390,768,1366):
+            admin.set_viewport_size(dict(width=width,height=800))
+            admin.evaluate("openModal('kunde')")
+            admin.locator('#k-art-firma').click()
+            assert admin.locator('#modal-kunde.open').evaluate("""dialog => {
+                const title = dialog.querySelector('h2');
+                const tel = dialog.querySelector('#k-asp-tel');
+                const label = tel.closest('.form-group').querySelector('label');
+                const save = dialog.querySelector('#btn-save-kunde');
+                const size = el => parseFloat(getComputedStyle(el).fontSize);
+                const body = dialog.querySelector('.modal-body');
+                return [title,tel,label,save].every(el => el.offsetWidth > 0 &&
+                    getComputedStyle(el).fontFamily === getComputedStyle(title).fontFamily) &&
+                    size(title) >= 20 && size(tel) >= 16 && size(label) >= 15 && size(save) >= 16 &&
+                    tel.offsetHeight >= 44 && save.offsetHeight >= 44 && body.scrollWidth <= body.clientWidth + 1;
+            }"""),width
+            admin.locator('#btn-close-kunde-x').click()
         assert not errors,errors
         browser.close()
         print('Hell und Dunkel, beide Rollen, Zeit und Status, Schnelltermin, Suche und 4 Breiten geprüft')

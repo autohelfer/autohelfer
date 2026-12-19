@@ -47,6 +47,19 @@ try:
         assert admin.evaluate('db.auftraege.length')==mechanic.evaluate('db.auftraege.length')==4
         results.append('Erstimport und neuer Browser laden denselben Bestand; alter lokaler Bestand bleibt erhalten')
 
+        # Der Kundendienst meldet die drei Fahrzeuge im Auftragsblatt als eingetroffen.
+        assert mechanic.locator('.mech-card .mf-queued').count()==2
+        assert mechanic.locator('[data-work-action="work"]').count()==0
+        for job in (1,2,3):
+            admin.evaluate('id=>ahSheet.open(id)',job)
+            admin.locator('dialog[open] [data-sheet="arrival"][aria-pressed="false"]').click()
+            admin.locator('dialog[open] [data-sheet="arrival"][aria-pressed="true"]').wait_for()
+            admin.locator('dialog[open] footer [data-sheet="close"]').click()
+            admin.evaluate('async()=>await ahSyncFlush()')
+        mechanic.wait_for_function('db.auftraege.slice(0,3).every(a=>a.eingetroffenAm && mechStartklar(a))')
+        assert mechanic.locator('[data-work-action="work"]').count()==2
+        results.append('Start wird nach der Ankunftsbestätigung durch den Kundendienst freigeschaltet')
+
         admin.evaluate("ahToday.openView('work')")
         mechanic.locator('[data-work-action="work"][data-work-id="1"]').click()
         admin.wait_for_function('mechHatLaufendeSession(db.auftraege.find(a=>a.id===1))')

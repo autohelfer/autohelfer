@@ -84,7 +84,7 @@ try:
             page.locator('#st-change-customer').click()
             page.evaluate("db.fahrzeuge[0].kennzeichen='BL123450'")
             plate.fill('BL123452');first.click()
-            assert page.locator('.st-btn-save').is_visible()
+            assert page.locator('#st-save').is_visible()
             assert page.locator('#st-fz').input_value()=='3'
             page.locator('#schnelltermin-overlay .btn-close-x').click()
         # Compare a list and its counter using purely in-memory invoices.

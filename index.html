@@ -7948,6 +7948,305 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
 }
 </style>
 
+<style id="ah-crm-ui" media="screen">
+/* Autohelfer · Bedienoberfläche. Gemeinsam für Kundendienst und Werkstatt.
+   Keine Regeln für Druckseiten. Raster von Kalender und Widgets bleiben eigenständig. */
+:is(main.main, aside.sidebar, #login-screen, #mobile-bottombar, #mehr-sheet,
+    .modal-overlay[id^="modal-"], #ah-new-loaner, #teilzahl-overlay, #schnelltermin-overlay,
+    dialog[id^="ah-"], #ahq-dialog, #ac-move, #at-find, #aa-panel, #ah-sync-setup,
+    #mech-drawer, #mech-fullscreen) {
+  --ui-body:16px;
+  --ui-label:15px;
+  --ui-meta:14px;
+  --ui-section:20px;
+  --ui-title:24px;
+  --ui-touch:44px;
+  --ui-field:48px;
+  --ui-radius:12px;
+  --ui-inset:clamp(16px, 2vw, 24px);
+  font-family:var(--at-font);
+  font-size:var(--ui-body);
+
+  /* Auch ältere, per JS aufgebaute Bedienelemente und Inline-Beschriftungen. */
+  & :is(button,input,textarea,select,h1,h2,h3,.nav-item,.form-section-label,.section-title,
+        .fz-detail-kennzeichen,.datum-placeholder,.totals-val,[style*="font-family"]) {
+    font-family:var(--at-font)!important;
+  }
+  & :is(small,.field-error,.form-hint,.form-label,.table-info,.section-label,.badge,.empty-state p,
+        [style*="font-size:8px"],[style*="font-size: 8px"],[style*="font-size:9px"],[style*="font-size: 9px"],
+        [style*="font-size:10px"],[style*="font-size: 10px"],[style*="font-size:11px"],[style*="font-size: 11px"],
+        [style*="font-size:12px"],[style*="font-size: 12px"],[style*="font-size:13px"],[style*="font-size: 13px"]) {
+    font-size:var(--ui-meta)!important;
+    line-height:1.35;
+    letter-spacing:normal!important;
+    text-transform:none!important;
+  }
+  & :is(.form-group label,.form-label,label.form-label) {
+    font-size:var(--ui-label)!important;
+    line-height:1.35;
+    letter-spacing:normal!important;
+    text-transform:none!important;
+    font-weight:600;
+  }
+  & .form-group>label:first-child {margin-bottom:8px;color:var(--text)}
+  & .form-section-label {
+    font-size:var(--ui-body)!important;
+    color:var(--text);
+    line-height:1.35;
+    font-weight:700;
+    letter-spacing:normal!important;
+    text-transform:none!important;
+    margin-block:20px 12px;
+    padding-bottom:8px;
+  }
+  & :is(.form-group,.phone-wrap,.phone-number,.form-row>*,.form-row-3>*) {min-width:0}
+  & :is(.form-input,.form-select,.form-textarea,.phone-prefix,.phone-number,
+        .search-input,.kunde-search-input,#r-auftrag-search) {
+    min-height:var(--ui-field);
+    min-width:0;
+    max-width:100%;
+    box-sizing:border-box;
+    font-size:var(--ui-body)!important;
+    line-height:1.3;
+    border-radius:var(--ui-radius);
+  }
+  & :is(input:not([type=checkbox],[type=radio],[type=file],[type=range],[type=color]),select,textarea):focus-visible {
+    outline:2px solid var(--blue)!important;
+    outline-offset:1px;
+  }
+  & :is(.btn,button.btn-icon,.btn-add-pos,.lief-chip,.btn-ew-fz-edit,.aa-quick-btn,.back-btn,.cbtn) {
+    font-size:var(--ui-label)!important;
+    font-weight:600;
+    min-height:var(--ui-touch);
+    max-width:100%;
+    line-height:1.25;
+    letter-spacing:normal;
+    white-space:normal;
+    justify-content:center;
+    border-radius:var(--ui-radius);
+    gap:8px;
+  }
+  & :is(.btn.btn-primary,.modal-actions>.btn) {
+    font-size:var(--ui-body)!important;
+    padding:10px 16px;
+    min-height:var(--ui-field);
+  }
+  & :is(.btn-icon,.btn-ew-fz-edit,.btn-close-x) {min-width:var(--ui-touch);padding-inline:6px}
+  & :is(.btn,.btn-icon,.back-btn)>.icon-svg {width:18px;height:18px;flex:none;stroke-width:1.75}
+}
+
+/* Gleiche Seitenränder für Menü, Kopfzeile und Inhalt. */
+aside.sidebar .nav-item {min-height:44px;gap:8px;font-size:15px;padding:8px 10px;border-radius:12px}
+#at-side-calendar.nav-item {width:calc(100% - 20px)}
+aside.sidebar .nav-icon svg {width:18px;height:18px;stroke-width:1.75}
+aside.sidebar .nav-group-label {font-size:14px;font-weight:600;letter-spacing:0;line-height:1.35;padding:16px 20px 6px}
+aside.sidebar #sidebar-user-info {font-size:14px!important;letter-spacing:0!important}
+aside.sidebar .sidebar-footer :is(button,#btn-logout) {min-height:44px;font-size:15px!important;border-radius:12px!important}
+#mobile-bottombar :is(button,#btn-assistent-bar) .mob-label {font-size:14px;line-height:1.2}
+#mehr-sheet .mehr-item {font-size:16px;gap:8px;border-radius:12px}
+#login-screen>div:first-child label {font-size:15px!important}
+#login-screen :is(#login-btn,#ah-pilot-login,input) {font-size:16px!important;border-radius:12px!important;min-height:48px}
+#login-screen>div:first-child>div:last-child {font-size:14px!important;letter-spacing:normal!important}
+main.main>.topbar #topbar-title {min-width:0;font-size:20px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+main.main>.topbar #topbar-actions {gap:8px}
+#topbar-actions .btn {margin-right:0!important}
+main.main>.content {padding:0}
+#btn-topbar-home {min-height:44px;min-width:44px;justify-content:center;padding:0!important}
+main.main>.topbar {padding-inline:var(--ui-inset)}
+@media(min-width:701px){
+  main.main>.content>.page[id^="page-"]:not(#page-dashboard),
+  #page-dashboard #ahd-home,#page-dashboard #ahd-calendar {padding:20px var(--ui-inset) 96px}
+}
+@media(max-width:700px){
+  main.main>.content>.page[id^="page-"] {padding:16px var(--ui-inset) calc(96px + env(safe-area-inset-bottom))}
+  main.main>.topbar #topbar-title {font-size:18px}
+}
+@media(max-width:369px){
+  #mobile-bottombar :is(#at-nav-dashboard,#btn-mehr) {flex-grow:.78}
+  #mobile-bottombar #btn-assistent-bar {flex-grow:1.2}
+  main.main {--ui-inset:12px}
+}
+
+/* Bei zwei Aktionen darf die Kopfzeile auf kleinen Geräten wachsen. */
+@media(max-width:460px){
+  main.main:has(#page-auftraege.active)>.topbar {height:auto;min-height:56px;padding-block:6px;gap:6px;flex-wrap:wrap}
+  main.main:has(#page-auftraege.active) #topbar-title {flex:1 0 auto!important}
+  main.main:has(#page-auftraege.active) #topbar-actions {flex:1 1 255px;min-width:0;flex-wrap:nowrap}
+  #topbar-actions>.btn {padding-inline:8px;flex:auto}
+}
+@media(max-width:460px), (min-width:701px) and (max-width:840px){
+  main.main:has(#page-auftraege.active) #topbar-actions .btn {padding:8px 6px;min-height:44px;gap:4px;flex:1 0 auto}
+}
+@media(min-width:701px) and (max-width:840px){
+  main.main>.topbar {padding-inline:10px;gap:6px}
+  main.main>.topbar .at-header {margin:0}
+  main.main>.topbar #topbar-actions {flex-wrap:nowrap}
+  #topbar-actions>.btn {padding:4px 8px;min-height:44px;gap:4px}
+  #topbar-actions #btn-new-rechnung {max-width:140px;padding-inline:6px}
+}
+
+/* Einheitliche Dialogtitel, Formularspalten und Abschlusszeilen. Die Auftragsmaske
+   behält ihre kompakte, feststehende Aktionsleiste. */
+:is(.modal-overlay[id^="modal-"],#ah-new-loaner):not(#modal-auftrag) {
+  & .modal-header {padding:12px var(--ui-inset);gap:12px}
+  & .modal-header h2 {
+    font-size:var(--ui-section)!important;
+    line-height:1.25;
+    font-weight:750;
+    text-transform:none;
+    letter-spacing:-.02em;
+    overflow-wrap:anywhere;
+  }
+  & .modal-header :is(.btn-close-x,button[aria-label="Schliessen"],.btn-secondary:not(:has(svg))) {
+    min-width:44px;
+    min-height:44px;
+    flex-shrink:0;
+    border-radius:12px;
+    font-size:20px!important;
+    line-height:1;
+    padding:6px!important;
+    border:1px solid var(--border);
+    background:var(--surface2);
+    color:var(--text-muted);
+  }
+  & .modal-body {padding:16px var(--ui-inset)}
+  & .modal-body>.form-section-label:first-child {margin-top:0}
+  & .kunde-search-clear {right:2px;width:44px;height:44px}
+  & .kunde-search-input {padding-right:46px}
+  & .modal-actions {
+    padding:12px var(--ui-inset) calc(12px + env(safe-area-inset-bottom,0px));
+    flex-wrap:wrap;
+    align-items:center;
+    gap:8px;
+  }
+  & .modal-actions>.btn {font-size:var(--ui-body)!important;min-height:48px;min-width:0;padding:10px 14px}
+  & .phone-wrap>.phone-prefix {border-radius:12px 0 0 12px;flex:0 0 64px}
+  & .phone-wrap>.phone-number {border-radius:0 12px 12px 0;flex:1 1 0}
+  & :is(.totals-label,.totals-val,.totals-row) {font-size:var(--ui-label);font-variant-numeric:tabular-nums}
+  & .total-final {font-size:18px}
+}
+#modal-vorlage .modal>:is(.form-group,.form-section-label,#vl-punkte-liste,#btn-vl-add-punkt) {margin-inline:var(--ui-inset)}
+#modal-vorlage .modal-header+.form-group {margin-top:16px}
+#modal-vorlage #btn-vl-add-punkt {width:auto;margin-bottom:16px}
+@media(max-width:520px){
+  :is(#modal-kunde,#modal-fahrzeug,#modal-fz-info,#modal-diagnose) :is(.form-row,.form-row-3) {
+    grid-template-columns:minmax(0,1fr)!important;
+    gap:0;
+  }
+  :is(#modal-kunde,#modal-fahrzeug,#modal-fz-info,#modal-diagnose) :is(.form-row,.form-row-3)>.form-group {margin-bottom:16px}
+  #modal-service-erinn .se-row {flex-direction:column;align-items:stretch!important}
+  #modal-rechnung .modal-actions>.btn {flex:1 1 auto}
+}
+
+/* Fachbereiche mit eigenen Listen, Karten und Aktionsleisten. */
+:is(#page-verkauf,#page-mechaniker,#mech-fullscreen) h1 {font-size:var(--ui-title);font-weight:750;line-height:1.2;letter-spacing:-.03em}
+:is(main.main>.content>.page,#mech-drawer,#ah-sheet,#ahq-dialog,#ri-actions) :is(.section-title,header h2) {font-size:var(--ui-section);line-height:1.25;letter-spacing:-.02em;font-weight:700}
+#page-dashboard #ahd-home .ahd-title,#page-verkauf h2,#page-ersatzwagen h2 {font-size:20px;line-height:1.25;font-weight:700;letter-spacing:-.02em}
+#page-dashboard #wp-plan button {min-height:44px}
+#page-dashboard #wp-plan .wp-row-action {min-width:36px}
+#page-verkauf :is(.vs-tag,.vs-avatar,.vs-tokens button),
+#page-fahrzeug-detail :is(.fz-punkt-prio-dringend,.fz-punkt-prio-normal),
+#page-mechaniker .mech-fakturiert-badge,#mech-fullscreen .mech-fakturiert-badge,
+#modal-auftrag .amat-art,#ah-sheet h3 {font-size:14px!important;line-height:1.35;letter-spacing:0;text-transform:none}
+#page-fahrzeug-detail .fz-punkt-text,#page-team #team-msg-list>.empty-state,#page-mechaniker .mech-empty p {font-size:16px;line-height:1.4}
+#page-verkauf .vs-tokens button,#aa-panel.ah-desk #aa-header :is(#aa-close,#ah-speak),#aa-panel.ah-desk .aa-quick-btn,#page-rechnungen [data-ri-filter] {min-height:44px;min-width:44px}
+#mech-card-list .mech-card-desc>span:first-child {font-size:15px!important;line-height:1.35}
+.at-person #mech-filter-btn,#mech-filter-label {font-family:var(--at-font)!important;font-size:16px!important}
+:is(#modal-auftrag,#modal-rechnung) :is(.pos-input,.pos-select) {font-size:16px!important;font-variant-numeric:tabular-nums;min-height:44px}
+#page-rechnungen .ri-quick,#page-auftraege .auftragstyp-btn {min-height:44px;font-size:15px;font-weight:600}
+
+/* Status und Auswahl verwenden die Kontrastfarben des jeweiligen Modus. */
+#modal-auftrag .auftragstyp-btn.active {background:var(--accent-dim);color:var(--accent-ink);box-shadow:inset 0 0 0 1px var(--accent)}
+:is(#page-reifenlager,#modal-reifenlager,#page-team,#page-debitoren,#page-ersatzwagen,#page-fahrzeug-detail,#modal-service-erinn,#modal-maengel,#modal-reifen-verkauf) :is(div,span) {
+  &:is([style*="color:#2ecc71"],[style*="color:#27ae60"]) {color:var(--ok)!important}
+  &[style*="color:#e74c3c"] {color:var(--danger)!important}
+  &:is([style*="color:#e67e22"],[style*="color:var(--accent)"]) {color:var(--accent-ink)!important}
+  &[style*="color:#3498db"] {color:var(--text)!important}
+}
+#page-vorlagen [style*="color:var(--border)"],#ah-export p,#page-auftraege .badge-gray {color:var(--text-muted)!important}
+[data-theme=dark] :is(main.main,.modal-overlay[id^="modal-"]) .btn-danger {color:#192534}
+#page-auftraege .actions .btn.btn-primary {padding-inline:6px;min-height:44px}
+#modal-kunde :is(#k-art-privat,#k-art-firma) {font-size:15px!important;min-width:0;min-height:48px;padding-inline:8px}
+#st-content .st-vhead .st-link {min-height:44px}
+#ahq-dialog [data-dismiss] {min-width:44px}
+#aa-panel.ah-desk #aa-header #ah-speak {font-size:15px}
+#ah-parts #ahp-download {margin-bottom:8px}
+#modal-lief-detail .modal-header {display:grid!important;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 8px;align-items:center!important}
+#modal-lief-detail .modal-header>div:first-child {display:contents}
+#modal-lief-detail .modal-header>div>div {grid-column:1}
+#modal-lief-detail .modal-header>button {grid-column:2;grid-row:1/3}
+#modal-lief-detail .modal-header>div>button {grid-column:3;grid-row:1/3}
+#modal-lief-detail .cbtn {min-height:44px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#page-lieferanten a:is([href^="tel:"],[href^="https://wa.me/"]) {display:inline-flex;align-items:center;justify-content:center;min-height:44px}
+#page-lieferanten a[href^="https://wa.me/"] {min-width:44px;color:var(--ok)!important}
+#page-lieferanten a[href^="https://wa.me/"] svg {width:20px;height:20px}
+
+/* Dichte Tabellen behalten den Platz für Zahlen und Bedienung. */
+#modal-rechnung .pos-table th {font-size:14px;letter-spacing:normal;text-transform:none}
+#modal-rechnung .pos-table .pos-total {font:600 15px/1.35 var(--at-font);font-variant-numeric:tabular-nums}
+#modal-rechnung .form-row {row-gap:0}
+#modal-rechnung .form-row>.form-group {margin-bottom:16px}
+:is(#modal-vorlage,#modal-rechnung) .pos-del {width:44px;height:44px;font-size:20px}
+#modal-rechnung-detail #ki-style-sel,#modal-kap .modal-body input:is(.kap-tag-input,.kap-prod-input) {font-size:16px!important;min-height:44px;border-radius:10px!important}
+#modal-kap .modal-body input:is(.kap-tag-input,.kap-prod-input) {width:56px!important}
+#modal-reifenlager :is(#rl-regal,#rl-breite,#rl-quer,#rl-rad,#rl-lastindex,#rl-speedindex,#rl-breite-h,#rl-rad-h,#rl-quer-h) {padding-inline:6px}
+@media(max-width:850px){
+  #page-vorlagen #kat-edit-form>div {display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 8px!important}
+  #page-vorlagen #kat-edit-form>div>div {grid-column:1/-1;width:100%!important}
+  #page-vorlagen #kat-edit-form .btn {padding-inline:5px;min-height:48px}
+}
+@media(max-width:650px){
+  #modal-rechnung .pos-table tr[data-pid] {grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) 44px;gap:8px}
+  #modal-rechnung .pos-table td::before,#modal-rechnung .pos-table td::after {font-size:14px;line-height:1.4}
+  #modal-kap .table-wrap :is(table,tbody,tr,td) {display:block;width:100%}
+  #modal-kap .table-wrap td:first-child {white-space:normal!important;padding-bottom:0!important}
+  #modal-reifenlager .form-row:has(#rl-regal,#rl-kunde-search) {grid-template-columns:minmax(0,1fr)}
+  #modal-reifenlager div:has(>.form-group>#rl-breite) {grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
+  #modal-reifenlager div:has(>.form-group>#rl-breite)>div:nth-child(2) {display:none}
+  #modal-reifenlager div:has(>.form-group>#rl-speedindex)>.form-group:last-child {grid-column:1/-1}
+}
+@media(max-width:460px){
+  #modal-lief-detail .modal-header>button {grid-column:1/-1;grid-row:3}
+  #ah-parts .ahp-grid {grid-template-columns:minmax(0,1fr)}
+}
+
+#ah-call-form .ahcl-actions {margin-top:12px}
+#ah-call-form .ahcl-editor :is(label+label,small+label) {margin-top:8px}
+@media(max-width:389px){
+  :is(#modal-abwesenheit,#modal-ew-ausgabe) .form-row {grid-template-columns:minmax(0,1fr);row-gap:0}
+  :is(#modal-abwesenheit,#modal-ew-ausgabe) .form-row>.form-group {margin-bottom:16px}
+}
+
+/* Das Unterschriftsfeld bleibt auch im Dunkelmodus weiss. */
+:is(#modal-auftrag,#mech-drawer,#mech-fullscreen) .sig-placeholder {color:#536274;font:500 15px/1.35 var(--at-font)}
+#modal-auftrag .amat-bst-badge.bst-offen {color:var(--text);font-size:14px}
+[data-theme=dark] #modal-auftrag .btn-timer-stop {color:#192534}
+:is(#modal-service-erinn,#modal-reifen-verkauf,#modal-ew-ausgabe,#mech-drawer,#mech-fullscreen) a[href^="https://wa.me/"][style*="background:#25D366" i] {
+  color:#192534!important;
+  min-height:44px;
+  min-width:44px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+}
+
+/* Auf dem Handy steht jede Radposition in einer Zeile, mit Platz für mm und DOT. */
+@media(max-width:520px){
+  #modal-reifenlager div:has(>.form-group>#rl-saison) {grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  #modal-reifenlager .form-group:has(>#rl-umfang) {grid-column:1/-1}
+  #modal-reifenlager div:has(>#rl-pt-vl) {
+    grid-template-columns:auto repeat(2,minmax(0,1fr))!important;
+    grid-template-rows:repeat(5,auto);
+    grid-auto-flow:column;
+  }
+  #modal-reifenlager :is([id^="rl-pt-"],[id^="rl-dot-"],#rl-saison,#rl-felge) {padding-inline:6px}
+}
+#page-verkauf .vs-search input {font-size:16px!important}
+#page-kunden #kunden-tbody tr[style*="opacity:0.5"] {opacity:1!important}
+#page-kunden #kunden-tbody td>span[style*="color:#aaa"] {color:var(--text)!important;background:var(--surface2)!important;border-color:var(--border)!important}
+#page-debitoren #deb-detail a:is([style*="background:#27ae60" i],[style*="background:#25D366" i]) {color:#192534!important;justify-content:center}
+</style>
+
 </head>
 <body>
 
@@ -9846,7 +10145,7 @@ function nextId(t){
 // NAVIGATION
 // ============================================================
 
-const PAGE_TITLES={ verkauf:'Verkauf', dashboard:'Heute', reifenlager:'Reifenlager', kunden:'Kunden', fahrzeuge:'Fahrzeuge', auftraege:'Auftr\u00e4ge', rechnungen:'Rechnungen', mechaniker:'Tagesplanung', ersatzwagen:'Ersatzwagen', team:'Team-Info', mitarbeiter:'Mitarbeiter', lieferanten:'Lieferanten', vorlagen:'Vorlagen', 'fahrzeug-detail':'Fahrzeug Detail', einstellungen:'Einstellungen', debitoren:'' };
+const PAGE_TITLES={ verkauf:'Verkauf', dashboard:'Heute', reifenlager:'Reifenlager', kunden:'Kunden', fahrzeuge:'Fahrzeuge', auftraege:'Auftr\u00e4ge', rechnungen:'Rechnungen', mechaniker:'Tagesplanung', ersatzwagen:'Ersatzwagen', team:'Team-Info', mitarbeiter:'Mitarbeiter', lieferanten:'Lieferanten', vorlagen:'Vorlagen', 'fahrzeug-detail':'Fahrzeug Detail', einstellungen:'Einstellungen', debitoren:'Debitoren' };
 const PAGE_ACTIONS={
 
   kunden:    ()=>'<button class="btn btn-primary" id="btn-new-kunde">+ Neuer Kunde</button>',
@@ -28895,7 +29194,7 @@ function showFahrzeugDetail(fzId, openTab) {
   el('page-fahrzeug-detail').classList.add('active');
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
   document.querySelectorAll('.nav-item[data-page="fahrzeuge"]').forEach(n => n.classList.add('active'));
-  document.querySelectorAll('.mobile-bottombar-item').forEach(n => n.classList.toggle('active', n.dataset.page === 'fahrzeuge'));
+  document.querySelectorAll('.mobile-bottombar-item').forEach(n => n.classList.toggle('active', n.id === 'btn-mehr'));
 
   // Tabs verdrahten
   document.querySelectorAll('[data-fzdtab]').forEach(btn => {
