@@ -157,7 +157,8 @@ try:
             act('confirm-import').click()
             p.locator('#page-verkauf dialog').wait_for(state='hidden')
             assert p.locator('.vs-row').count()==35
-            assert '2’001' in p.locator('#vs-count').inner_text()
+            # Das Schweizer Tausendertrennzeichen variiert je nach Browser und Sprachdaten.
+            assert '2’001' in p.locator('#vs-count').inner_text().replace("'", "’")
             act('next').click()
             p.locator('[name=query]').fill('Person2099')
             assert p.locator('.vs-row').count()==1
