@@ -12,6 +12,9 @@ try:
     fixture=json.load(urllib.request.urlopen(base+'/__test/seed'))
     fixture['data']['auftraege'][0]['beschreibung']='Winterräder montieren'
     fixture['data']['auftraege'][1]['beschreibung']='Radwechsel'
+    fixture['data']['auftraege'][0]['ankunft']='09:30'
+    fixture['data']['auftraege'][2].update(beschreibung='Winterräder montieren',ankunft='11:00')
+    fixture['data']['auftraege'][3].update(beschreibung='Winterräder montieren',ankunft='07:30')
     source={**fixture['data'],'rechnungen':[],'verbrauchsmaterial':[]}
     with sync_playwright() as p:
         browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium'),headless=True,args=['--no-sandbox'])
@@ -36,53 +39,150 @@ try:
         admin=session('admin',True)
         admin.get_by_role('button',name='Daten dieses Geräts übernehmen',exact=True).click()
         admin.wait_for_function("AH_SYNC.phase==='ready' && !!AH_SYNC.channel && ahShared.ready")
-        admin.evaluate("""()=>{const r={kundeId:1,status:'eingelagert',saison:'winter',umfang:'komplett',ptVL:5,ptVR:5,ptHL:5,ptHR:5,datumEin:isoDate(0),pruefDatum:isoDate(0),zustand:'ok',bemerkung:'Test <b>Text</b>'};return saveReifenlager([{...r,id:1,einlagerungsNr:'1001',fahrzeugId:1,regal:'A-01'},{...r,id:2,einlagerungsNr:'1002',fahrzeugId:2,regal:'A-02'},{...r,id:3,einlagerungsNr:'1003',fahrzeugId:2,regal:'A-03',saison:'sommer'},{...r,id:4,einlagerungsNr:'1004',fahrzeugId:3,regal:'A-04'},{...r,id:5,einlagerungsNr:'1005',fahrzeugId:1,status:'ausgegeben'}]);}""")
-        admin.evaluate("showPage('reifenlager')")
-        rows=admin.locator('.rl-row')
-        assert rows.count()==5
-        assert admin.locator('.rl-row[open]').count()==0
-        assert admin.locator('#rl-today').inner_text()=='Heute bereitstellen (3)'
-        admin.locator('#rl-today').click()
-        assert rows.filter(visible=True).count()==3
-        assert admin.locator('.rl-review:visible').count()==2
-        assert '1 zugeordnet' in admin.locator('#rl-today-note').inner_text()
-        entry=admin.locator('[data-rl-row-id="1"]')
-        entry.locator('summary').click()
+        # Das im Test verwendete Datum folgt auch an Feiertagen dem Werkstattkalender.
+        admin.evaluate("""()=>{const a=db.auftraege.find(a=>a.id===4);
+            const next=rlNextWorkday(isoDate(0));
+            if(a.datum!==next){a.datum=next;saveDb();}} """)
+        admin.wait_for_function("!AH_SYNC.outbox.length")
+        assert admin.evaluate("""()=>{const r={kundeId:1,status:'eingelagert',saison:'winter',umfang:'komplett',ptVL:5,ptVR:5,ptHL:5,ptHR:5,datumEin:isoDate(0),pruefDatum:isoDate(0),zustand:'ok',bemerkung:'Test <b>Text</b>'};return saveReifenlager([{...r,id:1,einlagerungsNr:'1001',fahrzeugId:1,regal:'A-01'},{...r,id:2,einlagerungsNr:'1002',fahrzeugId:2,regal:'A-02'},{...r,id:3,einlagerungsNr:'1003',fahrzeugId:2,regal:'A-03',saison:'sommer'},{...r,id:4,einlagerungsNr:'1004',fahrzeugId:3,regal:'A-04',zustand:'nok',handlungsbedarf:'Reifen ersetzen'},{...r,id:5,einlagerungsNr:'1005',fahrzeugId:1,status:'ausgegeben'},{...r,id:6,einlagerungsNr:'1006',fahrzeugId:4,regal:'A-06'}]);}""")
+        tile=admin.locator('#ahd-tires')
+        tile.locator('summary').wait_for()
+        assert tile.is_visible()
+        tile.locator('summary').click()
+        assert tile.locator('details').evaluate('e=>e.open')
+        assert tile.locator('.ahd-rl-metrics b').all_text_contents()==['3','0','3','2'],tile.inner_text()
+        def capture(page,name):
+            where=os.getenv('TEST_ARTIFACT_DIR')
+            if where:
+                Path(where).mkdir(exist_ok=True,parents=True)
+                page.screenshot(path=str(Path(where)/(name+'.png')))
+        for w in (320,390,768,1440):
+            admin.set_viewport_size({'width':w,'height':900})
+            assert admin.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+            capture(admin,'tile-'+str(w))
+        tile.locator('button[data-rl-view="action"]').click()
+        tasks=admin.locator('.rl-task:visible')
+        assert tasks.count()==2
+        assert admin.locator('#rl-progress').input_value()=='action'
+        assert admin.locator('#rl-today').inner_text()=='Heute (3)'
+        assert admin.locator('#rl-next').inner_text()=='Nächster Arbeitstag (1)'
+        assert admin.locator('[data-rl-task="2"] .rl-row').count()==2
+        assert admin.locator('[data-rl-task="2"] .rl-mark').count()==0
+        assert admin.locator('[data-rl-task="3"] .rl-mark').count()==0
+        assert 'Zuordnung prüfen' in admin.locator('[data-rl-task="2"]').inner_text()
+        assert 'Reifen ersetzen' in admin.locator('[data-rl-task="3"]').inner_text()
+        admin.locator('#rl-progress').select_option('all')
+        assert tasks.count()==3
+        assert tasks.evaluate_all('els=>els.map(el=>el.dataset.rlTask)')==['2','1','3']
+        entry=admin.locator('[data-rl-task="1"]')
+        assert entry.locator('.rl-job').get_attribute('aria-expanded')=='false'
+        entry.locator('.rl-job').click()
         assert entry.locator('.btn-rl-edit').is_visible()
         assert 'Test <b>Text</b>' in entry.inner_text()
-        for width in (320,390,768,1024,1440):
+        entry.locator('.rl-job').click()
+        for width in (320,390,768,820,1024,1440):
             admin.set_viewport_size({'width':width,'height':900})
             for theme in ('light','dark'):
                 admin.evaluate('(theme)=>document.documentElement.dataset.theme=theme',theme)
                 assert admin.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),(width,theme)
-                assert entry.locator('summary').evaluate('el=>el.scrollWidth<=el.clientWidth+1'),(width,theme)
-        # Änderungen von einem zweiten Gerät aktualisieren die offene Liste ohne Neuladen.
+                assert entry.locator('.rl-job').evaluate('el=>el.scrollWidth<=el.clientWidth+1'),(width,theme)
+                assert entry.locator('.rl-mark').bounding_box()['height']>=44
+                capture(admin,'board-'+str(width)+'-'+theme)
+        # Lange Bezeichnungen dürfen auch auf dem kleinsten Bildschirm den Haken nicht überdecken.
+        admin.set_viewport_size({'width':320,'height':780})
+        entry.locator('.rl-vehicle').evaluate('e=>e.lastElementChild.textContent="BL 123456 · Beispielunternehmen für Fahrzeugtransporte und Flottenmanagement AG"')
+        assert entry.locator('.rl-vehicle').evaluate('el=>el.getBoundingClientRect().bottom<=el.closest("article").querySelector(".rl-mark").getBoundingClientRect().top')
+        admin.evaluate('renderReifenlager()')
+        admin.set_viewport_size({'width':1440,'height':900})
         second=session('admin')
         second.wait_for_function("AH_SYNC.phase==='ready' && ahShared.ready")
-        second.evaluate("db.auftraege.find(a=>a.id===2).datum=isoDate(1); saveDb()")
-        admin.wait_for_function("document.getElementById('rl-today').textContent.includes('(1)')")
-        assert rows.filter(visible=True).count()==1
+        tile2=second.locator('#ahd-tires')
+        tile2.locator('summary').click()
+        mark=entry.locator('.rl-mark')
+        # Abgewiesenen Schreibvorgang simulieren. Kein grüner Haken ohne Bestätigung.
+        rejected=[]
+        def reject_once(route):
+            data=route.request.post_data_json
+            if data['name']=='ah_shared' and data['args'].get('p_area')=='tires':
+                rejected.append(True)
+                route.fulfill(status=200,json={'data':None,'error':{'message':'AH_SHARED_CHANGED','code':'P0001'}})
+            else:
+                route.continue_()
+        admin.route(base+'/__test/rpc',reject_once)
+        mark.click()
+        admin.wait_for_function("!document.querySelector('.rl-mark').disabled")
+        assert rejected and mark.get_attribute('aria-pressed')=='false'
+        admin.unroute(base+'/__test/rpc',reject_once)
+        mark.click()
+        admin.wait_for_function("document.querySelector('[data-rl-mark=\"1\"]').ariaPressed==='true'")
+        second.wait_for_function("document.querySelector('#ahd-tires .ahd-rl-progress').textContent.includes('1 von 3')")
+        assert tile2.locator('.ahd-rl-metrics b').all_text_contents()==['3','1','2','2']
+        assert admin.evaluate("loadReifenlager().find(r=>r.id===1).status==='eingelagert'")
+        tile2.locator('[data-rl-view="ready"]').click()
+        assert second.locator('.rl-task:visible').count()==1
+        second.locator('.rl-mark:visible').click()
+        admin.wait_for_function("document.querySelector('[data-rl-mark=\"1\"]').ariaPressed==='false'")
+        second.wait_for_function("document.querySelectorAll('.rl-task:not([hidden])').length===0")
+        second.evaluate("showPage('dashboard')")
+        admin.locator('#rl-next').click()
+        assert tasks.count()==1
+        assert tasks.first.get_attribute('data-rl-task')=='4'
+        assert 'A-06' in tasks.inner_text()
+        tasks.locator('.rl-mark').click()
+        second.wait_for_function("loadReifenlager().some(r=>r.id===6 && r.bereitstellung)")
+        assert '0 von 3' in tile2.inner_text()
+        tile2.locator('[data-rl-view="open"]').click()
+        assert second.locator('#rl-progress').input_value()=='open'
+        assert second.locator('.rl-task:visible').count()==3
+        second.evaluate("showPage('dashboard')")
+        admin.reload()
+        admin.wait_for_function("AH_SYNC.phase==='ready' && ahShared.ready")
+        admin.evaluate("showPage('reifenlager')")
+        admin.locator('#rl-next').click()
+        assert tasks.locator('.rl-mark').get_attribute('aria-pressed')=='true'
+        admin.set_viewport_size({'width':390,'height':844})
+        capture(admin,'next-ready')
+        tasks.locator('.rl-job').click()
+        assert tasks.locator('.rl-task-detail').is_visible()
+        assert admin.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+        capture(admin,'next-detail')
+        admin.locator('#rl-today').click()
+        assert tasks.count()==3
+        second.evaluate("db.auftraege.find(a=>a.id===2).datum=isoDate(10); saveDb()")
+        admin.wait_for_function("document.getElementById('rl-today').textContent.includes('(2)')")
+        assert tasks.count()==2
         second.evaluate("db.auftraege.find(a=>a.id===2).datum=isoDate(0); saveDb()")
         admin.wait_for_function("document.getElementById('rl-today').textContent.includes('(3)')")
         admin.evaluate("AH_SYNC.error='Test Offline'; ahSyncRenderStatus()")
         assert admin.locator('#rl-today').is_disabled()
-        assert rows.filter(visible=True).count()==0
+        assert tasks.count()==0
         admin.evaluate("AH_SYNC.error=''; ahSyncRenderStatus()")
-        assert rows.filter(visible=True).count()==3
+        assert tasks.count()==3
+        admin.locator('.rl-filter > details > summary').click()
         admin.locator('#rl-search').fill('A-02')
-        assert rows.filter(visible=True).count()==1
+        assert tasks.count()==1
+        assert 'Zuordnung prüfen' in tasks.first.inner_text()
         admin.locator('#rl-search').fill('no match')
         assert admin.locator('#rl-empty').is_visible()
-        admin.locator('#rl-search').fill('')
+        admin.evaluate("showPage('dashboard')")
+        tile.locator('button[aria-label^="Arbeitsliste"]').click()
+        assert admin.locator('#rl-search').input_value()==''
+        assert tasks.count()==3
         admin.locator('#rl-today').click()
-        assert rows.filter(visible=True).count()==5
-        entry.locator('.btn-rl-edit').click()
+        assert admin.locator('.rl-row:visible').count()==6
+        stock=admin.locator('[data-rl-row-id="1"]')
+        stock.locator('summary').click()
+        stock.locator('.btn-rl-edit').click()
         assert admin.locator('#modal-reifenlager').is_visible()
         mech=session('pascal')
         mech.wait_for_function("AH_SYNC.phase==='ready' && ahShared.ready")
         assert mech.evaluate("loadReifenlager().length===0")
+        assert mech.locator('#ahd-tires').is_hidden()
+        second.evaluate("ahSyncDisconnect(true)")
+        assert second.locator('#ahd-tires').is_hidden()
+        assert second.locator('#ahd-tires').text_content()==''
         assert not errors,errors
-        print('Reifenlager: Filter, Mehrdeutigkeit, Details, Suche, Bearbeiten, 5 Breiten, 2 Themes und Rechte bestanden')
+        print('Reifenservice: Tageswahl, Kachel, Statusfilter, Zählung, Prüfung, Synchronisierung, Rücknahme, 6 Breiten, 2 Themes, Lager und Rechte bestanden')
         browser.close()
 finally:
     server.terminate()

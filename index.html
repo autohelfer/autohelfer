@@ -6244,8 +6244,87 @@ button {touch-action:manipulation}
 #page-reifenlager [data-rl-row-id] :is(div:first-child,div:last-child) {flex-wrap:wrap;min-width:0}
 #page-reifenlager [data-rl-row-id]>div:first-child {gap:6px}
 #rl-search-result {padding-bottom:10px}
+/* Reifenservice: eigene kompakte Kachel, unabhängig von den persönlichen Rasterpositionen. */
+#page-dashboard #ahd-tires {position:relative;border:1px solid var(--border);background:var(--surface);border-radius:15px;margin-bottom:16px;overflow-wrap:anywhere}
+#page-dashboard #ahd-tires[hidden],#page-dashboard.ahd-editing #ahd-tires {display:none}
+#page-dashboard #ahd-tires summary {display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:10px;cursor:pointer;list-style:none;min-height:56px;padding:9px 83px 9px 15px;font-size:17px;font-weight:680}
+#page-dashboard #ahd-tires svg {width:21px;height:21px;flex:none}
+#page-dashboard #ahd-tires details[open] summary svg:last-child {transform:rotate(180deg)}
+#page-dashboard #ahd-tires summary::-webkit-details-marker {display:none}
+#page-dashboard #ahd-tires button {border:0;background:transparent;cursor:pointer;font:600 15px/1.3 var(--at-font);min-height:44px;color:var(--text);border-radius:10px}
+#page-dashboard #ahd-tires button:disabled {cursor:default;opacity:.65}
+#page-dashboard #ahd-tires>button {position:absolute;top:6px;right:8px;padding:0 12px;background:var(--surface2);color:var(--accent-ink)}
+#page-dashboard .ahd-rl-progress {font-size:15px;color:var(--text-muted);font-weight:500}
+#page-dashboard .ahd-rl-metrics {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--border);padding:7px;gap:5px}
+#page-dashboard .ahd-rl-metrics button {display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;padding:7px 11px;min-width:0}
+#page-dashboard .ahd-rl-metrics b {font-size:18px;font-variant-numeric:tabular-nums}
+#page-dashboard .ahd-rl-metrics [data-rl-view=ready] b {color:var(--ok)}
+#page-dashboard .ahd-rl-metrics [data-rl-view=action] b {color:var(--danger)}
+#page-reifenlager .rl-today-bar .btn {min-height:44px;padding:8px 13px;flex:0 1 auto}
+#page-reifenlager .rl-board-head {display:flex;gap:8px 14px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:0 0 12px}
+#page-reifenlager .rl-board-head strong {font-size:17px}
+#page-reifenlager .rl-board-head select {width:auto}
+#page-reifenlager .rl-task[hidden] {display:none}
+#page-reifenlager .rl-task {display:grid;grid-template-columns:minmax(0,1fr);background:var(--surface);border:1px solid var(--border);border-radius:12px;margin:0 0 7px;overflow-wrap:anywhere}
+#page-reifenlager .rl-job {display:grid;grid-area:1/1;font:500 16px/1.3 var(--at-font);text-align:left;color:var(--text);background:transparent;border:0;border-radius:12px;min-width:0;overflow-wrap:anywhere;grid-template-columns:72px minmax(0,1fr) minmax(0,1fr) 22px;gap:10px;align-items:center;min-height:76px;list-style:none;cursor:pointer;padding:12px 14px;font-size:16px}
+#page-reifenlager .rl-job:has(~ .rl-mark) {padding-right:194px}
+
+#page-reifenlager .rl-job[aria-expanded=true] .rl-chevron {transform:rotate(180deg)}
+#page-reifenlager .rl-job .rl-chevron svg {width:20px;height:20px}
+#page-reifenlager .rl-vehicle,#page-reifenlager .rl-pick {display:grid;gap:3px;min-width:0}
+#page-reifenlager .rl-job .rl-sub {font-size:14px}
+#page-reifenlager .rl-job .rl-grade {font-size:15px}
+#page-reifenlager .rl-time {font-size:17px;font-variant-numeric:tabular-nums}
+#page-reifenlager .rl-mark {position:relative;grid-area:1/1;justify-self:end;align-self:center;margin-right:12px;display:inline-flex;align-items:center;justify-content:center;gap:7px;width:166px;min-height:46px;cursor:pointer;font:650 15px/1.25 var(--at-font);border-radius:11px;background:var(--surface2);color:var(--text);border:1px solid var(--border-light)}
+#page-reifenlager .rl-mark[aria-pressed=true] {color:var(--ok);background:var(--soft);border-color:transparent}
+#page-reifenlager .rl-mark:disabled {opacity:.65;cursor:wait}
+#page-reifenlager .rl-mark svg {width:21px;height:21px}
+#page-reifenlager .rl-circle {width:17px;height:17px;border-radius:50%;border:1.75px solid var(--text-muted);flex:none}
+#page-reifenlager .rl-task-detail {grid-area:2/1;padding:12px;border-top:1px solid var(--border)}
+#page-reifenlager .rl-task-detail>.rl-detail {padding:10px 0 0}
+#page-reifenlager .rl-task-heading {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:6px;font-size:15px}
+#page-reifenlager .rl-task-heading p {margin:4px 0 0;color:var(--accent-ink)}
+#page-reifenlager .rl-task :is(button,summary):focus-visible,#page-dashboard #ahd-tires :is(summary,button):focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
+@media(hover:hover){
+ #page-dashboard #ahd-tires button:enabled:hover,#page-reifenlager .rl-job:hover {background:var(--surface2)}
+ #page-reifenlager .rl-mark:enabled:hover {border-color:var(--accent)}
+}
+@media(max-width:1050px){
+ #page-dashboard .ahd-rl-metrics {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:850px){
+ #page-reifenlager .rl-job {grid-template-columns:58px minmax(0,1fr) 20px;gap:6px 9px}
+ #page-reifenlager .rl-job .rl-chevron {grid-area:1/3}
+ #page-reifenlager .rl-job .rl-time {align-self:start}
+ #page-reifenlager .rl-job .rl-pick {grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}
+ #page-reifenlager .rl-job:has(~ .rl-mark) {padding-right:12px}
+ #page-reifenlager .rl-job:has(~ .rl-mark) .rl-pick {padding-right:168px;min-height:46px}
+ #page-reifenlager .rl-mark {width:156px;align-self:end;margin:0 10px 12px 0}
+ #page-reifenlager .rl-job:has(~ .rl-mark) {grid-template-rows:minmax(44px,auto) auto}
+}
+@media(max-width:620px){
+ #page-dashboard #ahd-tires summary {grid-template-columns:auto minmax(0,1fr) auto;gap:2px 8px;padding:10px 77px 10px 12px;font-size:16px}
+ #page-dashboard #ahd-tires .ahd-rl-progress {grid-column:2;grid-row:2;font-size:14px}
+ #page-dashboard #ahd-tires summary svg {grid-row:1/3}
+ #page-dashboard #ahd-tires>button {top:9px}
+ #page-dashboard .ahd-rl-metrics {grid-template-columns:1fr;gap:0}
+ #page-reifenlager .rl-today-bar .btn {padding:7px 4px;min-height:48px}
+ #page-reifenlager .rl-board-head select {width:100%}
+}
+
+
 #page-reifenlager .rl-today-bar {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}
 #page-reifenlager .rl-today-bar button[aria-pressed="true"] {background:var(--accent-dim);border-color:var(--accent);color:var(--accent-ink)}
+#page-reifenlager .rl-occupancy[hidden] {display:none}
+#page-reifenlager .rl-board-controls .rl-today-bar {display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:5px;margin:0 auto;max-width:660px}
+#page-reifenlager .rl-board-controls details input {margin-bottom:8px}
+#page-reifenlager .rl-board-controls details summary {font-size:15px;color:var(--text-muted);padding-block:10px;min-height:44px;cursor:pointer}
+#page-reifenlager .rl-board-controls .btn[data-rl-mode] {padding-inline:10px}
+#page-reifenlager #rl-today-note {font-size:15px;color:var(--text-muted);margin-top:3px}
+@media(max-width:620px){
+ #page-reifenlager .rl-today-bar {display:grid;grid-template-columns:1fr 1fr;gap:5px}
+ #page-reifenlager .rl-board-controls .btn[data-rl-mode] {padding-inline:4px}
+}
 #page-reifenlager .rl-today-note {font-size:14px;color:var(--text-muted);margin:6px 0 12px}
 #page-reifenlager .rl-row {background:var(--surface);border:1px solid var(--border);border-radius:10px;margin-bottom:6px;overflow:hidden}
 #page-reifenlager .rl-row > summary {cursor:pointer;list-style:none;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) 20px;align-items:center;gap:10px;padding:10px 12px;min-height:52px;font-size:14px}
@@ -6260,7 +6339,7 @@ button {touch-action:manipulation}
 #page-reifenlager .rl-grade {font-weight:600;overflow-wrap:anywhere}
 #page-reifenlager .rl-grade[data-state="ok"] {color:var(--green)}
 #page-reifenlager .rl-grade[data-state="check"],#page-reifenlager .rl-review {color:var(--accent-ink);font-weight:600}
-#page-reifenlager .rl-grade[data-state="action"] {color:var(--red)}
+#page-reifenlager .rl-grade[data-state="action"] {color:var(--danger)}
 #page-reifenlager .rl-detail {padding:12px;display:grid;gap:10px;font-size:14px}
 #page-reifenlager .rl-detail dl {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px;margin:0}
 #page-reifenlager .rl-detail dt {color:var(--text-muted);font-size:13px}
@@ -8432,6 +8511,7 @@ main.main>.topbar {padding-inline:var(--ui-inset)}
         <div id="ahd-status" role="status"></div>
         <div id="ahd-greeting"></div>
         <section id="ahq-alerts" aria-live="polite" aria-label="Rückmeldungen der Werkstatt"></section>
+        <section id="ahd-tires" aria-label="Reifenservice heute" hidden></section>
         <div id="ahd-grid">
           <section class="ahd-panel" id="ahd-orders" data-ahd-widget="orders" data-title="Aufträge heute" data-default="1"></section>
           <section class="ahd-panel" id="ahd-calls" data-ahd-widget="calls" data-title="To-Dos" data-default="1">
@@ -21580,6 +21660,7 @@ const ahToday=(()=>{
     for(const id of ['at-capacity','at-shift','at-today','ahd-orders','ahd-work','ahd-week','ahd-waiting','ahd-cash','ahd-bday','ahd-list','ahd-approvals','ahd-greeting'])
       (el(id).querySelector(':scope > .ahd-view')||el(id)).replaceChildren();
     host.hidden=true;
+    el('ahd-tires').replaceChildren();el('ahd-tires').hidden=true;
     el('at-search').hidden=true;
     for(const b of more)b.hidden=true;
     el('at-find').close();el('at-results').replaceChildren();el('at-q').value='';
@@ -21652,6 +21733,7 @@ const ahToday=(()=>{
     const pending=AH_SYNC.storageError||AH_SYNC.outbox.length||AH_SYNC.conflict||AH_SYNC.error;
     const birthday=maGeburtstagHeute(day);
     paint('ahd-greeting',birthday);
+    rlServiceTile();
     ahQ.refresh();
     paint('at-today',`<div class="at-day"><h1>Heute</h1><p>${esc(label)}</p></div>
       <div class="at-tools"><button type="button" data-at-new><span aria-hidden="true">+</span> Termin</button><button type="button" data-at-call>${icon('call',19)} Notiz</button></div>`);
@@ -21687,6 +21769,7 @@ const ahToday=(()=>{
   }
   homeBox.onclick=e=>{
     const b=e.target.closest('button');if(!b||!admin())return;
+    if(b.dataset.rlView)return rlOpenPlan(b.dataset.rlView);
     if(b.dataset.ahdOpen)return openView(b.dataset.ahdOpen);
     if(b.hasAttribute('data-at-shop'))return openView('work');
     if(b.hasAttribute('data-at-birthday'))return showPage('mitarbeiter');
@@ -21751,6 +21834,7 @@ const ahToday=(()=>{
     if(document.hidden||localDay===isoDate(0))return;
     if(wpState.day===localDay){wpState.day='';_calWeekOffset=0;}
     localDay=isoDate(0);
+    rlRefreshToday();
     if(el("page-dashboard").classList.contains("active")){render();renderKalender();}
     if(el("page-mechaniker").classList.contains("active"))renderMechanik();
   }
@@ -28678,7 +28762,10 @@ const ahShared=(()=>{
     showToast(conflicts?'Abweichende Einträge bitte einzeln abgleichen.':'Gerätedaten geprüft.');
   }
   function render(k,changed=false){
-    if(k==='tires'){stRlRefresh();rlRefreshToday();}
+    if(k==='tires'){
+      stRlRefresh();rlRefreshToday();
+      if(el('page-dashboard')?.classList.contains('active'))rlServiceTile();
+    }
     const page=spec[k][0],root=el('page-'+page);
     if(!root?.classList.contains('active')||!allowed(k))return;
     if(changed&&!(root.contains(document.activeElement)&&document.activeElement.matches('input,textarea,select')))RENDER_FNS[page]?.();
@@ -31871,7 +31958,7 @@ function loadReifenlager() {
 function saveReifenlager(data,version) {
   if(typeof ahSyncUsesCloud==='function'&&ahSyncUsesCloud())return ahShared.put('tires',{...ahShared.get('tires'),rows:data,next:Math.max(loadRlCounter(),...data.map(x=>(parseInt(x.einlagerungsNr)||0)+1))},null,version);
   try { ahStorage.setItem(RL_KEY, JSON.stringify(data)); }
-  catch(_e) {}
+  catch(_e) {showToast('Reifenlager konnte nicht gespeichert werden.','warning');return false;}
   return true;
 }
 
@@ -31920,12 +32007,12 @@ function rlTodayMatches(rows,orders,vehicles,customers,day) {
   const seasonRx=/\b(sommer|winter|allwetter|ganzjahres)(?:reifen|raeder|rad|pneus?)(?=\b|montage|wechsel|tausch)/g;
   const add=(r,a,reason)=>{
     const previous=matches.get(r.id);
-    matches.set(r.id,{orders:[...(previous?.orders||[]),a],reason:previous?'Mehrere heutige Aufträge für diesen Satz':reason});
+    matches.set(r.id,{orders:[...(previous?.orders||[]),a],reason:previous?'Mehrere Aufträge für diesen Satz am selben Tag':reason});
   };
   for(const a of orders) {
     if(!a||a.geloescht||a.auftragstyp==='intern'||a.typ==='intern'||a.datum!==day||
       !['offen','geplant','in_arbeit'].includes(a.status))continue;
-    const work=[a.beschreibung,...(a.positionen||[]).filter(p=>p.typ==='arbeit').map(p=>p.beschreibung)].map(norm).join('\n');
+    const work=[a.beschreibung,...(Array.isArray(a.positionen)?a.positionen:[]).filter(p=>p?.typ==='arbeit').map(p=>p.beschreibung)].map(norm).join('\n');
     const parts=work.split(/[\n,+;/&]/);
     const mounting=parts.filter(part=>
       /\b(?:sommer|winter|ganzjahres|allwetter)?(?:rad|raeder|reifen|pneus?)(?=\b|wechsel|montage|tausch)/.test(part)&&
@@ -31945,12 +32032,12 @@ function rlTodayMatches(rows,orders,vehicles,customers,day) {
     const candidates=season?exact.filter(r=>r.saison===season||!['sommer','winter','allwetter'].includes(r.saison)):exact;
     const possible=[...candidates,...uncertain];
     if(!possible.length) {
-      if(a.reifenhotel||exact.length||!valid)issues.push({order:a,reason:'Kein passender eingelagerter Satz gefunden'});
+      issues.push({order:a,reason:!valid?'Kunden- oder Fahrzeugzuordnung unklar':'Kein passender eingelagerter Satz gefunden'});
       continue;
     }
     let reason='';
     if(!valid||uncertain.length)reason='Kunden- oder Fahrzeugzuordnung unklar';
-    else if(!mounting.length||/\b(?:kein(?:e|en|er)?|nicht|neue[nsr]?)\b/.test(work))reason='Montageauftrag nicht eindeutig';
+    else if(!mounting.length||/\b(?:kein(?:e|en|er)?|nicht|neue[nsr]?|mitgebracht|mitbringen|bringt\b.*\bmit)\b/.test(work))reason='Montageauftrag nicht eindeutig';
     else if(seasons.length>1||possible.length>1)reason='Mehrere mögliche Sätze oder Saisons';
     else if(!['sommer','winter','allwetter'].includes(possible[0].saison))reason='Saison fehlt';
     else if(!season&&possible[0].saison!=='allwetter'&&
@@ -31960,12 +32047,169 @@ function rlTodayMatches(rows,orders,vehicles,customers,day) {
   return {matches,issues};
 }
 
+
+function rlNextWorkday(day){
+  const d=new Date(day+'T12:00:00');
+  for(let i=0;i<14;i++){
+    d.setDate(d.getDate()+1);
+    const next=calIsoDate(d),weekday=wpWeekday(next);
+    if(weekday>=1&&weekday<=5)return next;
+  }
+  return '';
+}
+function rlSetIdentity(r){
+  return [r.id,r.einlagerungsNr,r.kundeId,r.fahrzeugId,r.saison,r.umfang,r.regal||r.regalManuell||'',r.datumEin||''];
+}
+function rlPrepKey(order,r){
+  return JSON.stringify([order.id,order.datum,order.kundeId,order.fahrzeugId,...rlSetIdentity(r)]);
+}
+function rlArrival(value){
+  const match=/^([01]?\d|2[0-3])[:.]([0-5]\d)$/.exec(String(value||'').trim());
+  return match?match[1].padStart(2,'0')+'.'+match[2]:'';
+}
+// Die Einheit der Arbeitsliste ist der Termin. Kandidaten bleiben darunter zur Prüfung sichtbar.
+function rlWorkPlan(rows,orders,vehicles,customers,day){
+  const {matches,issues}=rlTodayMatches(rows,orders,vehicles,customers,day);
+  const grouped=new Map();
+  for(const {order,reason} of issues)grouped.set(order,{order,sets:[],reason});
+  for(const r of rows){
+    const match=matches.get(r.id);
+    if(!match)continue;
+    for(const order of match.orders){
+      const item=grouped.get(order)||{order,sets:[],reason:''};
+      item.sets.push(r);
+      if(match.reason)item.reason=match.reason;
+      grouped.set(order,item);
+    }
+  }
+  const items=[...grouped.values()];
+  for(const item of items){
+    const {sets,order}=item;
+    const r=sets.length===1?sets[0]:null;
+    if(!item.reason&&(!r||!order.id))item.reason='Zuordnung unvollständig';
+    if(!item.reason&&r.bereitstellung&&orders.some(a=>a.id!==order.id&&!a.geloescht&&
+      a.datum>=isoDate(0)&&['offen','geplant','in_arbeit'].includes(a.status)&&
+      r.bereitstellung===rlPrepKey(a,r)))item.reason='Bereits für einen anderen Termin bereitgestellt';
+    item.grade=r&&!item.reason?rlBewertung(r):null;
+    item.key=item.grade&&item.grade.state!=='action'?rlPrepKey(order,r):'';
+    item.ready=!!item.key&&r.bereitstellung===item.key;
+    item.action=!!item.reason||item.grade?.state!=='ok';
+    item.time=rlArrival(order.ankunft);
+  }
+  items.sort((a,b)=>(a.time||'99').localeCompare(b.time||'99')||a.order.id-b.order.id);
+  const ready=items.filter(t=>t.ready).length;
+  return {items,matches,counts:{all:items.length,ready,open:items.length-ready,action:items.filter(t=>t.action).length}};
+}
+function rlPlanFor(rows,day){
+  return rlWorkPlan(rows,db.auftraege,db.fahrzeuge,db.kunden,day);
+}
+function rlStatusLabels(){
+  return {all:'Radwechsel',ready:'Bereitgestellt',open:'Noch bereitzustellen',action:'Handlungsbedarf'};
+}
+function rlServiceTile(){
+  const tile=el('ahd-tires');
+  if(!tile)return;
+  if(!ahSales.allowed()){
+    tile.hidden=true;tile.replaceChildren();delete tile.dataset.version;return;
+  }
+  const version=rlTodayVersion();
+  if(!tile.hidden&&tile.dataset.version===version)return;
+  const expanded=tile.querySelector('details')?.open;
+  const focused=tile.contains(document.activeElement)?document.activeElement:null;
+  const counts=rlTodayReady()?rlPlanFor(loadReifenlager(),isoDate(0)).counts:null;
+  const caption=counts?counts.ready+' von '+counts.all+' bereitgestellt':'Abgleich ausstehend';
+  const metrics=Object.entries(rlStatusLabels()).map(([key,name])=>`
+    <button type="button" data-rl-view="${key}" ${counts?'':'disabled'}><span>${name}</span><b>${counts?counts[key]:'–'}</b></button>`).join('');
+  tile.innerHTML=`<details ${expanded?'open':''}>
+    <summary>${stRlIcon('tyre')}<span>Reifenservice heute</span><span class="ahd-rl-progress">${caption}</span>${stRlIcon('expand')}</summary>
+    <div class="ahd-rl-metrics">${metrics}</div>
+    </details><button type="button" data-rl-view="all" aria-label="Arbeitsliste Reifenservice heute öffnen" ${counts?'':'disabled'}>Liste ›</button>`;
+  tile.hidden=false;tile.dataset.version=version;
+  if(focused){
+    const target=focused.tagName==='SUMMARY'?tile.querySelector('summary'):
+      tile.querySelector((focused.closest('.ahd-rl-metrics')?'.ahd-rl-metrics ':':scope > ')+'[data-rl-view="'+focused.dataset.rlView+'"]');
+    target?.focus({preventScroll:true});
+  }
+}
+function rlOpenPlan(filter){
+  if(!ahSales.allowed()||!rlTodayReady())return;
+  const panel=el('reifenlager-content');
+  panel.replaceChildren();
+  panel.dataset.rlMode='today';panel.dataset.rlFilter=filter;
+  showPage('reifenlager');
+}
+async function rlTogglePrep(button,item,day,version){
+  if(button.disabled||!item.key||!button.isConnected)return;
+  const epoch=AH_SYNC.epoch;
+  const stale=()=>!rlTodayReady()||version!==rlTodayVersion();
+  const changed=()=>{showToast('Der Stand hat sich geändert. Bitte den Termin nochmals prüfen.','warning');rlRefreshToday();};
+  if(stale())return changed();
+  button.disabled=true;
+  const previous=button.innerHTML;
+  button.textContent='Speichern …';
+  try{
+    if(ahSyncUsesCloud())await ahSyncRefresh();
+    if(epoch!==AH_SYNC.epoch)return;
+    if(stale())return changed();
+    if(!button.isConnected)return;
+    const rows=loadReifenlager(),rev=ahShared.rev('tires');
+    const fresh=rlPlanFor(rows,day).items.find(t=>t.order.id===item.order.id);
+    if(!fresh||fresh.key!==item.key||fresh.ready!==item.ready)return changed();
+    const r=fresh.sets[0];
+    if(fresh.ready)delete r.bereitstellung;
+    else r.bereitstellung=fresh.key;
+    if(!await saveReifenlager(rows,rev)||epoch!==AH_SYNC.epoch)return;
+    if(!ahSyncUsesCloud())renderReifenlager();
+    rlRefreshToday();
+    const result=rlTodayReady()&&rlPlanFor(loadReifenlager(),day).items.find(t=>t.order.id===item.order.id);
+    if(!result||result.key!==item.key||result.ready===item.ready)return changed();
+    showToast(result.ready?'Radsatz bereitgestellt.':'Bereitstellung zurückgenommen.');
+  }finally{
+    if(button.isConnected){button.disabled=false;button.innerHTML=previous;}
+  }
+}
+
+
+function rlTaskHTML(item,stockRow,open){
+  const a=item.order, r=!item.reason?item.sets[0]:null;
+  const customer=db.kunden.find(k=>k.id===a.kundeId&&!k.geloescht);
+  const vehicle=db.fahrzeuge.find(f=>f.id===a.fahrzeugId&&f.kundeId===a.kundeId&&!f.geloescht);
+  const guest=a.schnellinfo?stKurzinfo(a.schnellinfo):{};
+  const name=customer?.firma||[customer?.vorname,customer?.nachname].filter(Boolean).join(' ')||guest.name||'Kunde offen';
+  const car=[vehicle?.marke,vehicle?.modell].filter(Boolean).join(' ')||guest.car||'Fahrzeug offen';
+  const plate=kz(vehicle?.kennzeichen);
+  const summary=[plate,name].filter(Boolean).join(' · ');
+  const reason=item.reason?'Zuordnung prüfen':item.grade.label;
+  const slot=r?r.regal||r.regalManuell||'Lagerplatz offen':'';
+  const desc=r?stRlName(r):item.sets.length>1?item.sets.length+' mögliche Sätze':'';
+  const state=item.grade?.state||'check';
+  const status=item.ready?'Bereitgestellt':'Offen';
+  const detail=item.reason||'';
+  return `<article class="rl-task" data-rl-task="${esc(a.id)}">
+    <button type="button" class="rl-job" aria-expanded="${open}" aria-controls="rl-info-${esc(a.id)}">
+        <b class="rl-time">${esc(item.time||'Zeit offen')}</b>
+        <span class="rl-vehicle"><strong>${esc(car)}</strong><span class="rl-sub">${esc(summary)}</span></span>
+        <span class="rl-pick">${slot?'<strong>'+esc(slot)+'</strong>':''}<span class="rl-sub">${esc(desc)}</span>
+          ${item.action?`<span class="rl-grade" data-state="${state}">${esc(item.reason?reason:state==='check'?'Reifen prüfen':reason)}</span>`:''}</span>
+        <span class="rl-chevron">${stRlIcon('expand')}</span>
+    </button>
+    <div id="rl-info-${esc(a.id)}" class="rl-task-detail" ${open?'':'hidden'}>
+        <div class="rl-task-heading"><div><strong>Auftrag ${esc(a.id)}</strong> · ${esc(a.beschreibung||'Radwechsel')}
+          ${detail?'<p>'+esc(detail)+'</p>':''}</div>
+          <button class="btn btn-secondary" type="button" data-rl-order="${esc(a.id)}">Auftrag öffnen</button></div>
+        ${item.sets.map(s=>stockRow(s,!!r)).join('')}
+      </div>
+    ${item.key?`<button type="button" class="rl-mark" data-rl-mark="${esc(a.id)}" aria-pressed="${item.ready}" aria-label="${esc(car+' '+plate+' · '+(item.ready?'Bereitstellung zurücknehmen':'Als bereitgestellt markieren'))}">${item.ready?stRlIcon('ok'):'<span class="rl-circle" aria-hidden="true"></span>'}${status}</button>`:''}
+  </article>`;
+}
+
+
 function rlTodayReady() {
   return !ahSyncUsesCloud()||(ahSales.allowed()&&ahShared.ready&&!ahShared.checkLocal('tires')&&
     !AH_SYNC.error&&!AH_SYNC.storageError&&!AH_SYNC.conflict&&!AH_SYNC.outbox.length);
 }
 function rlTodayVersion() {
-  return [isoDate(0),rlTodayReady(),AH_SYNC.revision,ahShared.rev('tires')].join('/');
+  return [isoDate(0),AH_SYNC.epoch,rlTodayReady(),AH_SYNC.revision,ahShared.rev('tires')].join('/');
 }
 function rlRefreshToday() {
   const panel=el('reifenlager-content');
@@ -31987,28 +32231,77 @@ function renderReifenlager() {
   const active=document.activeElement;
   const focusedId=panel.contains(active)&&filterIds.includes(active.id)?active.id:null;
   const cursor=focusedId==='rl-search'?[active.selectionStart,active.selectionEnd]:null;
-  const todayData=todayReady?rlTodayMatches(list,db.auftraege,db.fahrzeuge,db.kunden,isoDate(0)):{matches:new Map(),issues:[]};
-  const {matches,issues}=todayData;
-  const checks=[...matches.values()].filter(m=>m.reason).length;
-  const wasToday=panel.querySelector('#rl-today')?.getAttribute('aria-pressed')==='true';
+  const version=panel.dataset.rlTodayVersion;
+  const mode=panel.dataset.rlMode||'stock',onBoard=mode!=='stock';
+  const today=isoDate(0),next=rlNextWorkday(today),day=mode==='next'?next:today;
+  const empty={items:[],matches:new Map(),counts:{all:0,open:0,ready:0,action:0}};
+  const todayPlan=todayReady?rlPlanFor(list,today):empty;
+  const nextPlan=todayReady?rlPlanFor(list,next):empty;
+  const plan=mode==='next'?nextPlan:todayPlan;
+  const labels=rlStatusLabels();
+  const selected=panel.dataset.rlFilter||'all';
   const opened=new Set(Array.from(panel.querySelectorAll('.rl-row[open]'),d=>d.dataset.rlRowId));
+  const openJobs=new Set(Array.from(panel.querySelectorAll('.rl-job[aria-expanded="true"]'),d=>d.parentNode.dataset.rlTask));
+  const dayLabel=new Date(day+'T12:00:00').toLocaleDateString('de-CH',{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric'});
+  function stockRow(r,onlyDetail=false){
+    const k  = db.kunden.find(x => x.id === r.kundeId);
+    const fz = db.fahrzeuge.find(x => x.id === r.fahrzeugId);
+    const kundeName = k ? (k.kundenArt==='firma'&&k.firma ? k.firma : k.vorname+' '+k.nachname) : '–';
+    const fzText = fz ? `${kz(fz.kennzeichen)} — ${fz.marke||''} ${fz.modell||''}`.trim() : '–';
+    const isEin = r.status === 'eingelagert';
 
+    const info=rlBewertung(r);
+    const match=onBoard?null:todayPlan.matches.get(r.id);
+    const times=match?[...new Set(match.orders.map(a=>a.ankunft||'Ohne Uhrzeit'))].join(' · '):'';
+    const customer=k?kundeName:r.kundeFreitext||kundeName;
+    const car=fz?fzText:r.fahrzeugFreitext||fzText;
+    const detail=`<div class="rl-detail">
+        ${match?`<p><strong>${match.reason?'Zuordnung prüfen – '+esc(match.reason):'Heutiger Auftrag'}</strong><br>${match.orders.map(a=>esc([a.ankunft,'Auftrag '+a.id,a.beschreibung].filter(Boolean).join(' · '))).join('<br>')}</p>`:''}
+        ${stRlDetails(r,info)}
+        <dl><div><dt>Felge</dt><dd>${esc(r.felge==='alu'?'Alu':r.felge==='stahl'?'Stahl':'–')}</dd></div>
+          <div><dt>Last-/Geschwindigkeitsindex</dt><dd>${esc([r.lastindex,r.speedindex].filter(Boolean).join(' / ')||'–')}</dd></div>
+          ${r.runflat||r.nutzfahrzeug?`<div><dt>Eigenschaften</dt><dd>${[r.runflat?'Runflat':'',r.nutzfahrzeug?'C-Reifen':''].filter(Boolean).join(' · ')}</dd></div>`:''}
+          ${!isEin?`<div><dt>Ausgegeben</dt><dd>${esc(r.datumAus?formatDateDE(r.datumAus):'–')} ${esc(r.abgeholtDurch||'')}</dd></div>`:''}
+        </dl>
+        <div class="rl-actions">
+          <button class="btn btn-secondary btn-rl-schein" data-id="${esc(r.id)}">Einlagerungsschein</button>
+          <button class="btn btn-secondary btn-rl-edit" data-id="${esc(r.id)}">Bearbeiten</button>
+          ${isEin?`<button class="btn btn-primary btn-rl-aus" data-id="${esc(r.id)}">Ausgeben</button>`:''}
+        </div>
+      </div>`;
+    if(onlyDetail)return detail;
+    return `
+    <details class="rl-row" data-rl-row-id="${esc(r.id)}" ${opened.has(String(r.id))?'open':''}>
+      <summary>
+        <span class="rl-main"><strong>${esc(customer)}</strong><span class="rl-sub">${esc(car)}</span></span>
+        <span class="rl-slot"><strong>${esc(r.regal||r.regalManuell||'Lager offen')}</strong><span class="rl-sub">Nr. ${esc(r.einlagerungsNr||String(r.id))} · ${esc(stRlName(r))}</span></span>
+        <span class="rl-state">
+          ${isEin?`<span class="rl-grade" data-state="${info.state}">${esc(info.label)}</span>`:'<span class="rl-sub">Ausgegeben</span>'}
+          ${match?`<span class="${match.reason?'rl-review':'rl-sub'}">${esc(times)} · ${match.reason?'Zuordnung prüfen':'Heute'}</span>`:''}
+        </span>
+        <span class="rl-chevron">${stRlIcon('expand')}</span>
+      </summary>
+      ${detail}
+    </details>`;
+  }
+
+  const search='<input class="form-input" type="search" id="rl-search" aria-label="Reifen suchen" placeholder="Name, Kontrollschild, Nr. oder Grösse">';
   panel.innerHTML = `
-    <div class="rl-occupancy">
+    <div class="rl-occupancy" ${onBoard?'hidden':''}>
       <div><strong>${eingelagert.length}</strong> eingelagert · <strong>${frei}</strong> frei</div>
       <button class="btn btn-secondary" id="btn-rl-max" aria-label="Lagerkapazität anpassen">Kapazität ${max}</button>
     </div>
-    <div class="rl-filter">
-      <input class="form-input" type="search" id="rl-search" aria-label="Reifen suchen" placeholder="Name, Kontrollschild, Nr. oder Grösse">
-      <div class="rl-today-bar">
-        <button class="btn btn-secondary" type="button" id="rl-today" aria-pressed="${wasToday}" ${todayReady?'':'disabled'}>Heute bereitstellen (${todayReady?matches.size:'–'})</button>
+    <div class="rl-filter ${onBoard?'rl-board-controls':''}">
+      ${onBoard?'':search}
+      <div class="rl-today-bar" role="group" aria-label="Arbeitsliste auswählen">
+        <button class="btn btn-secondary" type="button" id="rl-today" data-rl-mode="today" aria-pressed="${mode==='today'}" ${todayReady?'':'disabled'}>${onBoard?'Heute':'Heute bereitstellen'} (${todayReady?todayPlan.counts.all:'–'})</button>
+        <button class="btn btn-secondary" type="button" id="rl-next" data-rl-mode="next" aria-pressed="${mode==='next'}" ${todayReady?'':'disabled'}>Nächster Arbeitstag (${todayReady?nextPlan.counts.all:'–'})</button>
+        ${onBoard?'<button type="button" class="btn btn-secondary" data-rl-mode="stock" aria-label="Gesamtes Lager">Lager</button>':''}
       </div>
       ${todayReady?'':'<p class="rl-today-note">Reifenlager und Termine zuerst abgleichen.</p>'}
-      <div id="rl-today-note" class="rl-today-note" hidden>${matches.size-checks} zugeordnet · ${checks} Zuordnung prüfen
-        ${issues.length?'<div>'+issues.map(i=>'<p>'+esc(i.order.ankunft||'Ohne Uhrzeit')+' · Auftrag '+esc(i.order.id)+' – Zuordnung prüfen: '+esc(i.reason)+'</p>').join('')+'</div>':''}
-      </div>
       <details>
-        <summary>Filter und Listen</summary>
+        <summary>${onBoard?'Suche, Filter und Listen':'Filter und Listen'}</summary>
+        ${onBoard?search:''}
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         <select class="form-select" id="rl-filter-status" style="flex:1;min-width:120px;font-size:11px">
           <option value="">Alle Status</option>
@@ -32034,47 +32327,13 @@ function renderReifenlager() {
       <div id="rl-search-result" role="status" style="color:var(--text-muted);margin-top:6px;display:none"></div>
     </div>
 
-    <!-- Liste -->
+    ${onBoard&&todayReady?`<div class="rl-board-head">
+      <div><strong>${esc(dayLabel)}</strong><div id="rl-today-note" role="status">${plan.counts.ready} von ${plan.counts.all} bereitgestellt · ${plan.counts.action} mit Handlungsbedarf</div></div>
+      <select id="rl-progress" aria-label="Bereitstellung filtern" class="form-select">${Object.entries(labels).map(([key,name])=>`<option value="${key}" ${key===selected?'selected':''}>${key==='all'?'Alle Radwechsel':name} (${plan.counts[key]})</option>`).join('')}</select>
+    </div>`:''}
     <div id="rl-liste">
-      ${list.length ? list.map(r => {
-        const k  = db.kunden.find(x => x.id === r.kundeId);
-        const fz = db.fahrzeuge.find(x => x.id === r.fahrzeugId);
-        const kundeName = k ? (k.kundenArt==='firma'&&k.firma ? k.firma : k.vorname+' '+k.nachname) : '–';
-        const fzText = fz ? `${kz(fz.kennzeichen)} — ${fz.marke||''} ${fz.modell||''}`.trim() : '–';
-        const isEin = r.status === 'eingelagert';
-
-        const info=rlBewertung(r);
-        const match=matches.get(r.id);
-        const times=match?[...new Set(match.orders.map(a=>a.ankunft||'Ohne Uhrzeit'))].join(' · '):'';
-        const customer=k?kundeName:r.kundeFreitext||kundeName;
-        const car=fz?fzText:r.fahrzeugFreitext||fzText;
-        return `
-        <details class="rl-row" data-rl-row-id="${esc(r.id)}" ${opened.has(String(r.id))?'open':''}>
-          <summary>
-            <span class="rl-main"><strong>${esc(customer)}</strong><span class="rl-sub">${esc(car)}</span></span>
-            <span class="rl-slot"><strong>${esc(r.regal||r.regalManuell||'Lager offen')}</strong><span class="rl-sub">Nr. ${esc(r.einlagerungsNr||String(r.id))} · ${esc(stRlName(r))}</span></span>
-            <span class="rl-state">
-              ${isEin?`<span class="rl-grade" data-state="${info.state}">${esc(info.label)}</span>`:'<span class="rl-sub">Ausgegeben</span>'}
-              ${match?`<span class="${match.reason?'rl-review':'rl-sub'}">${esc(times)} · ${match.reason?'Zuordnung prüfen':'Heute'}</span>`:''}
-            </span>
-            <span class="rl-chevron">${stRlIcon('expand')}</span>
-          </summary>
-          <div class="rl-detail">
-            ${match?`<p><strong>${match.reason?'Zuordnung prüfen – '+esc(match.reason):'Heutiger Auftrag'}</strong><br>${match.orders.map(a=>esc([a.ankunft,'Auftrag '+a.id,a.beschreibung].filter(Boolean).join(' · '))).join('<br>')}</p>`:''}
-            ${stRlDetails(r,info)}
-            <dl><div><dt>Felge</dt><dd>${esc(r.felge==='alu'?'Alu':r.felge==='stahl'?'Stahl':'–')}</dd></div>
-              <div><dt>Last-/Geschwindigkeitsindex</dt><dd>${esc([r.lastindex,r.speedindex].filter(Boolean).join(' / ')||'–')}</dd></div>
-              ${r.runflat||r.nutzfahrzeug?`<div><dt>Eigenschaften</dt><dd>${[r.runflat?'Runflat':'',r.nutzfahrzeug?'C-Reifen':''].filter(Boolean).join(' · ')}</dd></div>`:''}
-              ${!isEin?`<div><dt>Ausgegeben</dt><dd>${esc(r.datumAus?formatDateDE(r.datumAus):'–')} ${esc(r.abgeholtDurch||'')}</dd></div>`:''}
-            </dl>
-            <div class="rl-actions">
-              <button class="btn btn-secondary btn-rl-schein" data-id="${esc(r.id)}">Einlagerungsschein</button>
-              <button class="btn btn-secondary btn-rl-edit" data-id="${esc(r.id)}">Bearbeiten</button>
-              ${isEin?`<button class="btn btn-primary btn-rl-aus" data-id="${esc(r.id)}">Ausgeben</button>`:''}
-            </div>
-          </div>
-        </details>`;
-      }).join('') : `<div style="padding:32px;text-align:center;color:var(--text-muted);font-size:13px;background:var(--surface);border:1px solid var(--border);border-radius:6px">Noch keine Einlagerungen erfasst.</div>`}
+      ${onBoard?plan.items.map(t=>rlTaskHTML(t,stockRow,openJobs.has(String(t.order.id)))).join(''):
+        list.map(r=>stockRow(r)).join('')}
     </div><div class="rl-empty" id="rl-empty" hidden>Keine passenden Einträge.</div>`;
 
   // Events
@@ -32094,6 +32353,7 @@ function renderReifenlager() {
   });
 
   // Suche + Filter
+  const visibleSets=new Set();
   function rlFilterRun() {
     const q = (el('rl-search')?.value||'').toLowerCase().trim();
     const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
@@ -32101,14 +32361,10 @@ function renderReifenlager() {
     const fSaison = el('rl-filter-saison')?.value || '';
     const fProfil = el('rl-filter-profil')?.value || '';
 
-    const fToday=el('rl-today')?.getAttribute('aria-pressed')==='true';
-    el('rl-today-note').hidden=!fToday;
+    const progress=el('rl-progress')?.value||'all';
     let visible = 0;
-
-    loadReifenlager().forEach(r => {
-      const card = panel.querySelector(`[data-rl-row-id="${r.id}"]`);
-      if (!card) return;
-
+    visibleSets.clear();
+    function rowMatches(r,extra=[]){
       const k  = db.kunden.find(x => x.id === r.kundeId);
       const fz = db.fahrzeuge.find(x => x.id === r.fahrzeugId);
 
@@ -32116,7 +32372,7 @@ function renderReifenlager() {
       const suchfelder = [
         k?.vorname, k?.nachname, k?.firma,
         fz?.kennzeichen, fz?.marke, fz?.modell, fz?.typ,
-        r.einlagerungsNr, r.regal, r.regalManuell,r.kundeFreitext,r.fahrzeugFreitext,
+        ...extra,r.einlagerungsNr, r.regal, r.regalManuell,r.kundeFreitext,r.fahrzeugFreitext,r.saison,
         r.reifenInfo, r.hersteller, r.herstellerH,
         r.breite, r.quer, r.rad,
         r.breiteH, r.querH, r.radH,
@@ -32136,7 +32392,7 @@ function renderReifenlager() {
       // Profiltiefe-Filter
       let profilOk = true;
       if (fProfil) {
-        const pts = [r.ptVL,r.ptVR,r.ptHL,r.ptHR].filter(Boolean).map(parseFloat);
+        const pts = [r.ptVL,r.ptVR,r.ptHL,r.ptHR].map(rlProfilwert).filter(n=>n!==null);
         const ptMin = pts.length ? Math.min(...pts) : null;
         if (ptMin === null) {
           profilOk = false;
@@ -32145,42 +32401,74 @@ function renderReifenlager() {
         else if (fProfil === 'ok')       profilOk = ptMin >= 3;
       }
 
-      const show = textOk && statusOk && saisonOk && profilOk && (!fToday||matches.has(r.id));
-      card.style.display = show ? '' : 'none';
-      if (show) visible++;
-    });
-
-    el('rl-empty').hidden=visible>0||(!list.length&&!fToday);
-    const res = el('rl-search-result');
-    if (res) {
-      const total = loadReifenlager().length;
-      if (tokens.length || fStatus || fSaison || fProfil || fToday) {
-        res.style.display = '';
-        res.textContent = `${visible} von ${total} Einträgen`;
-      } else {
-        res.style.display = 'none';
-      }
+      return textOk&&statusOk&&saisonOk&&profilOk;
     }
+    const cards=el('rl-liste').children;
+    if(onBoard){
+      plan.items.forEach((task,i)=>{
+        const a=task.order;
+        const ok=progress==='all'||(progress==='open'?!task.ready:task[progress]);
+        const extra=[a.ankunft,a.beschreibung,a.id,task.time];
+        const extraText=cards[i].querySelector('.rl-vehicle').textContent;
+        extra.push(extraText);
+        const sets=task.sets.filter(r=>rowMatches(r,extra));
+        const emptyMatch=!task.sets.length&&!fStatus&&!fSaison&&!fProfil&&
+          tokens.every(t=>extra.some(x=>String(x??'').toLowerCase().includes(t)));
+        const show=ok&&(sets.length>0||emptyMatch);
+        cards[i].hidden=!show;
+        if(show){visible++;sets.forEach(r=>visibleSets.add(r.id));}
+      });
+    }else{
+      list.forEach((r,i)=>{
+        const show=rowMatches(r);
+        cards[i].hidden=!show;
+        if(show){visible++;visibleSets.add(r.id);}
+      });
+    }
+    const total=onBoard?plan.items.length:list.length;
+    const emptyMsg=el('rl-empty');
+    emptyMsg.hidden=visible>0||(onBoard&&!todayReady);
+    emptyMsg.textContent=total?'Keine passenden Einträge.':onBoard?'Keine Radwechsel für diesen Tag.':'Noch keine Einlagerungen erfasst.';
+    const res=el('rl-search-result');
+    res.style.display=tokens.length||fStatus||fSaison||fProfil?'':'none';
+    res.textContent=`${visible} von ${total} ${onBoard?'Terminen':'Einträgen'}`;
   }
 
-  el('rl-today')?.addEventListener('click',e=>{
-    const b=e.currentTarget;b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true'));
-    if(panel.dataset.rlTodayVersion!==rlTodayVersion()){renderReifenlager();return;}
-    rlFilterRun();
-  });
+  for(const b of panel.querySelectorAll('[data-rl-mode]'))b.onclick=()=>{
+    panel.dataset.rlMode=b.dataset.rlMode===mode?'stock':b.dataset.rlMode;
+    panel.dataset.rlFilter='all';
+    if(panel.dataset.rlMode!=='stock'){
+      filterIds.forEach(id=>{el(id).value='';});
+      panel.querySelector('.rl-filter > details').open=false;
+    }
+    renderReifenlager();
+    el(b.id||'rl-search')?.focus({preventScroll:true});
+  };
+  if(onBoard){
+    const cards=el('rl-liste').children;
+    plan.items.forEach((item,i)=>{
+      const toggle=cards[i].querySelector('.rl-job');
+      toggle.onclick=()=>{
+        const info=el(toggle.getAttribute('aria-controls'));
+        info.hidden=!info.hidden;
+        toggle.setAttribute('aria-expanded',String(!info.hidden));
+      };
+      const button=cards[i].querySelector('[data-rl-mark]');
+      if(button)button.onclick=()=>rlTogglePrep(button,item,day,version);
+      cards[i].querySelector('[data-rl-order]').onclick=()=>calOpenJob(item.order.id);
+    });
+    el('rl-progress')?.addEventListener('change',event=>{
+      panel.dataset.rlFilter=event.target.value;
+      rlFilterRun();
+    });
+  }
   el('rl-search')?.addEventListener('input', rlFilterRun);
-  el('rl-filter-status')?.addEventListener('change', rlFilterRun);
-  el('rl-filter-saison')?.addEventListener('change', rlFilterRun);
-  el('rl-filter-profil')?.addEventListener('change', rlFilterRun);
+  for(const id of filterIds.slice(1))el(id).addEventListener('change',rlFilterRun);
   el('btn-rl-filter-reset')?.addEventListener('click', () => {
-    if(el('rl-search')) el('rl-search').value = '';
-    if(el('rl-filter-status')) el('rl-filter-status').value = '';
-    if(el('rl-filter-saison')) el('rl-filter-saison').value = '';
-    if(el('rl-filter-profil')) el('rl-filter-profil').value = '';
-    el('rl-today')?.setAttribute('aria-pressed','false');
-    rlFilterRun();
+    filterIds.forEach(id=>{el(id).value='';});
+    panel.dataset.rlMode='stock';panel.dataset.rlFilter='all';
+    renderReifenlager();
   });
-
   filterIds.forEach((id,i)=>{el(id).value=filterValues[i];});
   panel.querySelector('.rl-filter > details').open=!!filterOpen;
   rlFilterRun();
@@ -32189,13 +32477,10 @@ function renderReifenlager() {
     if(cursor)field.setSelectionRange(...cursor);
   }
 
+
   // Export: sichtbare Einträge
   function rlGetVisible() {
-    const all = loadReifenlager();
-    return all.filter(r => {
-      const card = panel.querySelector(`[data-rl-row-id="${r.id}"]`);
-      return card && card.style.display !== 'none';
-    });
+    return loadReifenlager().filter(r=>visibleSets.has(r.id));
   }
 
   function rlExportCsv() {
@@ -32280,6 +32565,7 @@ function renderReifenlager() {
     const name = prompt('Abgeholt durch (Name):','');
     if (name === null) return; // Abbrechen
     r.status = 'ausgegeben';
+    delete r.bereitstellung;
     r.datumAus = isoDate(0);
     r.abgeholtDurch = name.trim();
     if(!await saveReifenlager(list2))return;
@@ -33091,6 +33377,8 @@ function openRlModal(editId = null) {
       // Rückwärtskompatibilität
       reifenInfo:     [el('rl-hersteller').value, el('rl-breite').value, el('rl-quer').value, el('rl-rad').value].filter(Boolean).join(' ') || el('rl-bem').value.trim(),
     };
+    if(r?.bereitstellung&&neu.zustand!=='nok'&&JSON.stringify(rlSetIdentity(r))===JSON.stringify(rlSetIdentity(neu)))
+      neu.bereitstellung=r.bereitstellung;
     const updated = loadReifenlager().filter(x=>x.id!==neu.id);
     updated.unshift(neu);
     if(!await saveReifenlager(updated,sharedVer))return;
