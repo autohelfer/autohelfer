@@ -6244,6 +6244,39 @@ button {touch-action:manipulation}
 #page-reifenlager [data-rl-row-id] :is(div:first-child,div:last-child) {flex-wrap:wrap;min-width:0}
 #page-reifenlager [data-rl-row-id]>div:first-child {gap:6px}
 #rl-search-result {padding-bottom:10px}
+#page-reifenlager .rl-today-bar {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}
+#page-reifenlager .rl-today-bar button[aria-pressed="true"] {background:var(--accent-dim);border-color:var(--accent);color:var(--accent-ink)}
+#page-reifenlager .rl-today-note {font-size:14px;color:var(--text-muted);margin:6px 0 12px}
+#page-reifenlager .rl-row {background:var(--surface);border:1px solid var(--border);border-radius:10px;margin-bottom:6px;overflow:hidden}
+#page-reifenlager .rl-row > summary {cursor:pointer;list-style:none;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) 20px;align-items:center;gap:10px;padding:10px 12px;min-height:52px;font-size:14px}
+#page-reifenlager .rl-row > summary::-webkit-details-marker {display:none}
+#page-reifenlager .rl-row > summary:focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
+#page-reifenlager .rl-main,#page-reifenlager .rl-slot,#page-reifenlager .rl-state {display:grid;gap:2px;min-width:0}
+#page-reifenlager .rl-main strong {font-size:16px;line-height:1.25}
+#page-reifenlager .rl-sub {color:var(--text-muted);font-size:13px;line-height:1.3}
+#page-reifenlager .rl-chevron {width:20px;height:20px;color:var(--text-muted)}
+#page-reifenlager .rl-row[open] .rl-chevron {transform:rotate(180deg)}
+#page-reifenlager .rl-row[open] > summary {border-bottom:1px solid var(--border)}
+#page-reifenlager .rl-grade {font-weight:600;overflow-wrap:anywhere}
+#page-reifenlager .rl-grade[data-state="ok"] {color:var(--green)}
+#page-reifenlager .rl-grade[data-state="check"],#page-reifenlager .rl-review {color:var(--accent-ink);font-weight:600}
+#page-reifenlager .rl-grade[data-state="action"] {color:var(--red)}
+#page-reifenlager .rl-detail {padding:12px;display:grid;gap:10px;font-size:14px}
+#page-reifenlager .rl-detail dl {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px;margin:0}
+#page-reifenlager .rl-detail dt {color:var(--text-muted);font-size:13px}
+#page-reifenlager .rl-detail dd {margin:2px 0 0;overflow-wrap:anywhere}
+#page-reifenlager .rl-detail table {width:100%;font-size:14px;text-align:left}
+#page-reifenlager .rl-detail p {margin:0}
+#page-reifenlager .rl-detail .rl-actions {display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;border-top:1px solid var(--border);padding-top:8px}
+#page-reifenlager .rl-empty {padding:16px;color:var(--text-muted);text-align:center}
+@media(max-width:700px) {
+  #page-reifenlager .rl-row > summary {grid-template-columns:minmax(0,1fr) minmax(0,auto) 20px;gap:5px 8px}
+  #page-reifenlager .rl-main {grid-column:1}
+  #page-reifenlager .rl-slot {grid-column:2;grid-row:1;text-align:right;max-width:100px}
+  #page-reifenlager .rl-state {grid-column:1/3;grid-row:2;display:flex;flex-wrap:wrap;gap:4px 10px}
+  #page-reifenlager .rl-chevron {grid-column:3;grid-row:1/3}
+}
+
 :is(#ah-new-loaner,#modal-ew-fz-konfig) .ew-gear {border:0;padding:0;margin:0 0 16px;min-width:0}
 :is(#ah-new-loaner,#modal-ew-fz-konfig) .ew-gear legend {padding:0;margin-bottom:6px;font-size:16px;font-weight:600}
 :is(#ah-new-loaner,#modal-ew-fz-konfig) .ew-gear div {display:flex;flex-wrap:wrap;gap:6px}
@@ -28645,7 +28678,7 @@ const ahShared=(()=>{
     showToast(conflicts?'Abweichende Einträge bitte einzeln abgleichen.':'Gerätedaten geprüft.');
   }
   function render(k,changed=false){
-    if(k==='tires')stRlRefresh();
+    if(k==='tires'){stRlRefresh();rlRefreshToday();}
     const page=spec[k][0],root=el('page-'+page);
     if(!root?.classList.contains('active')||!allowed(k))return;
     if(changed&&!(root.contains(document.activeElement)&&document.activeElement.matches('input,textarea,select')))RENDER_FNS[page]?.();
@@ -31877,6 +31910,68 @@ function rlMaxPlaetze() {
   return parseInt(ahStorage.getItem('ah_rl_max') || '50');
 }
 
+
+// Nur lesende Zuordnung; nie Lagerdaten oder Aufträge automatisch verändern.
+function rlTodayMatches(rows,orders,vehicles,customers,day) {
+  const stored=rows.filter(r=>r&&r.status==='eingelagert');
+  const matches=new Map(), issues=[];
+  const id=v=>Number.isSafeInteger(Number(v))&&Number(v)>0?Number(v):0;
+  const norm=v=>String(v||'').toLowerCase().replaceAll('ä','ae');
+  const seasonRx=/\b(sommer|winter|allwetter|ganzjahres)(?:reifen|raeder|rad|pneus?)(?=\b|montage|wechsel|tausch)/g;
+  const add=(r,a,reason)=>{
+    const previous=matches.get(r.id);
+    matches.set(r.id,{orders:[...(previous?.orders||[]),a],reason:previous?'Mehrere heutige Aufträge für diesen Satz':reason});
+  };
+  for(const a of orders) {
+    if(!a||a.geloescht||a.auftragstyp==='intern'||a.typ==='intern'||a.datum!==day||
+      !['offen','geplant','in_arbeit'].includes(a.status))continue;
+    const work=[a.beschreibung,...(a.positionen||[]).filter(p=>p.typ==='arbeit').map(p=>p.beschreibung)].map(norm).join('\n');
+    const parts=work.split(/[\n,+;/&]/);
+    const mounting=parts.filter(part=>
+      /\b(?:sommer|winter|ganzjahres|allwetter)?(?:rad|raeder|reifen|pneus?)(?=\b|wechsel|montage|tausch)/.test(part)&&
+      /(?:wechsel|mont(?:\.|ier|age|\b)|umsteck|aufzieh|umzieh|aufsteck|tausch)/.test(part)&&
+      !/\b(?:demont|abmont|neue[nsr]?\b)/.test(part));
+    const storageOnly=!mounting.length&&/einlager|auslager|demont|abmont/.test(work);
+    if(!mounting.length&&(!a.reifenhotel||storageOnly))continue;
+    const kid=id(a.kundeId),fid=id(a.fahrzeugId);
+    const valid=!!kid&&!!fid&&customers.some(k=>id(k.id)===kid&&!k.geloescht&&k.status!=='inaktiv')&&
+      vehicles.some(f=>id(f.id)===fid&&id(f.kundeId)===kid&&!f.geloescht&&f.status!=='inaktiv');
+    const exact=stored.filter(r=>kid&&fid&&id(r.kundeId)===kid&&id(r.fahrzeugId)===fid);
+    const uncertain=stored.filter(r=>!exact.includes(r)&&((fid&&id(r.fahrzeugId)===fid)||
+      (kid&&id(r.kundeId)===kid&&(!id(r.fahrzeugId)||!fid))));
+    const seasons=[...new Set(mounting.flatMap(p=>[...p.matchAll(seasonRx)].map(m=>m[1]==='ganzjahres'?'allwetter':m[1])))];
+    const season=seasons.length===1?seasons[0]:null;
+    // Eine explizite Saison grenzt eindeutig identifizierte Sätze ein; unbekannte Saison bleibt ein Risiko.
+    const candidates=season?exact.filter(r=>r.saison===season||!['sommer','winter','allwetter'].includes(r.saison)):exact;
+    const possible=[...candidates,...uncertain];
+    if(!possible.length) {
+      if(a.reifenhotel||exact.length||!valid)issues.push({order:a,reason:'Kein passender eingelagerter Satz gefunden'});
+      continue;
+    }
+    let reason='';
+    if(!valid||uncertain.length)reason='Kunden- oder Fahrzeugzuordnung unklar';
+    else if(!mounting.length||/\b(?:kein(?:e|en|er)?|nicht|neue[nsr]?)\b/.test(work))reason='Montageauftrag nicht eindeutig';
+    else if(seasons.length>1||possible.length>1)reason='Mehrere mögliche Sätze oder Saisons';
+    else if(!['sommer','winter','allwetter'].includes(possible[0].saison))reason='Saison fehlt';
+    else if(!season&&possible[0].saison!=='allwetter'&&
+      ((Number(day.slice(5,7))>=10||Number(day.slice(5,7))<=3)!==(possible[0].saison==='winter')))reason='Saison im Auftrag bestätigen';
+    for(const r of possible)add(r,a,reason);
+  }
+  return {matches,issues};
+}
+
+function rlTodayReady() {
+  return !ahSyncUsesCloud()||(ahSales.allowed()&&ahShared.ready&&!ahShared.checkLocal('tires')&&
+    !AH_SYNC.error&&!AH_SYNC.storageError&&!AH_SYNC.conflict&&!AH_SYNC.outbox.length);
+}
+function rlTodayVersion() {
+  return [isoDate(0),rlTodayReady(),AH_SYNC.revision,ahShared.rev('tires')].join('/');
+}
+function rlRefreshToday() {
+  const panel=el('reifenlager-content');
+  if(el('page-reifenlager')?.classList.contains('active')&&panel?.querySelector('#rl-today')&&
+    panel.dataset.rlTodayVersion!==rlTodayVersion())renderReifenlager();
+}
 function renderReifenlager() {
   const panel = el('reifenlager-content');
   if (!panel) return;
@@ -31884,6 +31979,19 @@ function renderReifenlager() {
   const eingelagert = list.filter(r => r.status === 'eingelagert');
   const max = rlMaxPlaetze();
   const frei = Math.max(0, max - eingelagert.length);
+  const todayReady=rlTodayReady();
+  panel.dataset.rlTodayVersion=rlTodayVersion();
+  const filterIds=['rl-search','rl-filter-status','rl-filter-saison','rl-filter-profil'];
+  const filterValues=filterIds.map(id=>el(id)?.value||'');
+  const filterOpen=panel.querySelector('.rl-filter > details')?.open;
+  const active=document.activeElement;
+  const focusedId=panel.contains(active)&&filterIds.includes(active.id)?active.id:null;
+  const cursor=focusedId==='rl-search'?[active.selectionStart,active.selectionEnd]:null;
+  const todayData=todayReady?rlTodayMatches(list,db.auftraege,db.fahrzeuge,db.kunden,isoDate(0)):{matches:new Map(),issues:[]};
+  const {matches,issues}=todayData;
+  const checks=[...matches.values()].filter(m=>m.reason).length;
+  const wasToday=panel.querySelector('#rl-today')?.getAttribute('aria-pressed')==='true';
+  const opened=new Set(Array.from(panel.querySelectorAll('.rl-row[open]'),d=>d.dataset.rlRowId));
 
   panel.innerHTML = `
     <div class="rl-occupancy">
@@ -31892,6 +32000,13 @@ function renderReifenlager() {
     </div>
     <div class="rl-filter">
       <input class="form-input" type="search" id="rl-search" aria-label="Reifen suchen" placeholder="Name, Kontrollschild, Nr. oder Grösse">
+      <div class="rl-today-bar">
+        <button class="btn btn-secondary" type="button" id="rl-today" aria-pressed="${wasToday}" ${todayReady?'':'disabled'}>Heute bereitstellen (${todayReady?matches.size:'–'})</button>
+      </div>
+      ${todayReady?'':'<p class="rl-today-note">Reifenlager und Termine zuerst abgleichen.</p>'}
+      <div id="rl-today-note" class="rl-today-note" hidden>${matches.size-checks} zugeordnet · ${checks} Zuordnung prüfen
+        ${issues.length?'<div>'+issues.map(i=>'<p>'+esc(i.order.ankunft||'Ohne Uhrzeit')+' · Auftrag '+esc(i.order.id)+' – Zuordnung prüfen: '+esc(i.reason)+'</p>').join('')+'</div>':''}
+      </div>
       <details>
         <summary>Filter und Listen</summary>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
@@ -31928,86 +32043,39 @@ function renderReifenlager() {
         const fzText = fz ? `${kz(fz.kennzeichen)} — ${fz.marke||''} ${fz.modell||''}`.trim() : '–';
         const isEin = r.status === 'eingelagert';
 
-        const groesse = r.breite && r.quer && r.rad ? `${r.breite}/${r.quer} ${r.rad}` : (r.reifenInfo||'');
-        const groesseH = (!r.groesseSyncHinten && r.breiteH && r.querH && r.radH)
-          ? `${r.breiteH}/${r.querH} ${r.radH}` : null;
-
-        const saisonMap = { sommer:'Sommer', winter:'Winter', allwetter:'Allwetter' };
-        const saisonCol = { sommer:'rgba(232,160,32,.2)', winter:'rgba(41,128,185,.2)', allwetter:'rgba(39,174,96,.2)' };
-        const saisonTxt = { sommer:'var(--accent)', winter:'#3498db', allwetter:'var(--green)' };
-
-        const pts = [r.ptVL,r.ptVR,r.ptHL,r.ptHR].filter(Boolean).map(parseFloat);
-        const ptMin = pts.length ? Math.min(...pts) : null;
-        const ptCol = ptMin === null ? '' : ptMin < 2 ? '#e74c3c' : ptMin < 3 ? '#e67e22' : '#2ecc71';
-
-        const flags = [
-          r.vermessungErforderlich ? `<span style="font-size:9px;background:rgba(231,76,60,.12);color:#e74c3c;border:1px solid rgba(231,76,60,.3);border-radius:3px;padding:1px 6px">Vermessung</span>` : '',
-          r.runflat    ? `<span style="font-size:9px;background:var(--surface3);color:var(--text-muted);border:1px solid var(--border);border-radius:3px;padding:1px 6px">Runflat</span>` : '',
-          r.nutzfahrzeug ? `<span style="font-size:9px;background:var(--surface3);color:var(--text-muted);border:1px solid var(--border);border-radius:3px;padding:1px 6px">C-Reifen</span>` : '',
-        ].filter(Boolean).join('');
-
+        const info=rlBewertung(r);
+        const match=matches.get(r.id);
+        const times=match?[...new Set(match.orders.map(a=>a.ankunft||'Ohne Uhrzeit'))].join(' · '):'';
+        const customer=k?kundeName:r.kundeFreitext||kundeName;
+        const car=fz?fzText:r.fahrzeugFreitext||fzText;
         return `
-        <div data-rl-row-id="${r.id}" style="background:var(--surface);border:1px solid var(--border);border-radius:6px;margin-bottom:8px;overflow:hidden;${!isEin?'':''}">
-          <!-- Kopfzeile -->
-          <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--surface2);border-bottom:1px solid var(--border)">
-            <div style="display:flex;align-items:center;gap:10px">
-              <span style="font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:700;color:var(--accent-ink)">Nr. ${esc(r.einlagerungsNr||String(r.id))}</span>
-              ${r.saison ? `<span style="font-size:10px;background:${saisonCol[r.saison]||'var(--surface3)'};color:${saisonTxt[r.saison]||'var(--text-muted)'};border-radius:3px;padding:2px 7px;font-weight:600">${saisonMap[r.saison]||r.saison}</span>` : ''}
-              ${r.felge ? `<span style="font-size:10px;color:var(--text-muted)">${r.felge==='alu'?'Alu':'Stahl'}</span>` : ''}
-              ${!isEin ? `<span style="font-size:10px;color:var(--text-muted);font-style:italic">Ausgegeben${r.datumAus?' '+formatDateDE(r.datumAus):''}</span>` : ''}
+        <details class="rl-row" data-rl-row-id="${esc(r.id)}" ${opened.has(String(r.id))?'open':''}>
+          <summary>
+            <span class="rl-main"><strong>${esc(customer)}</strong><span class="rl-sub">${esc(car)}</span></span>
+            <span class="rl-slot"><strong>${esc(r.regal||r.regalManuell||'Lager offen')}</strong><span class="rl-sub">Nr. ${esc(r.einlagerungsNr||String(r.id))} · ${esc(stRlName(r))}</span></span>
+            <span class="rl-state">
+              ${isEin?`<span class="rl-grade" data-state="${info.state}">${esc(info.label)}</span>`:'<span class="rl-sub">Ausgegeben</span>'}
+              ${match?`<span class="${match.reason?'rl-review':'rl-sub'}">${esc(times)} · ${match.reason?'Zuordnung prüfen':'Heute'}</span>`:''}
+            </span>
+            <span class="rl-chevron">${stRlIcon('expand')}</span>
+          </summary>
+          <div class="rl-detail">
+            ${match?`<p><strong>${match.reason?'Zuordnung prüfen – '+esc(match.reason):'Heutiger Auftrag'}</strong><br>${match.orders.map(a=>esc([a.ankunft,'Auftrag '+a.id,a.beschreibung].filter(Boolean).join(' · '))).join('<br>')}</p>`:''}
+            ${stRlDetails(r,info)}
+            <dl><div><dt>Felge</dt><dd>${esc(r.felge==='alu'?'Alu':r.felge==='stahl'?'Stahl':'–')}</dd></div>
+              <div><dt>Last-/Geschwindigkeitsindex</dt><dd>${esc([r.lastindex,r.speedindex].filter(Boolean).join(' / ')||'–')}</dd></div>
+              ${r.runflat||r.nutzfahrzeug?`<div><dt>Eigenschaften</dt><dd>${[r.runflat?'Runflat':'',r.nutzfahrzeug?'C-Reifen':''].filter(Boolean).join(' · ')}</dd></div>`:''}
+              ${!isEin?`<div><dt>Ausgegeben</dt><dd>${esc(r.datumAus?formatDateDE(r.datumAus):'–')} ${esc(r.abgeholtDurch||'')}</dd></div>`:''}
+            </dl>
+            <div class="rl-actions">
+              <button class="btn btn-secondary btn-rl-schein" data-id="${esc(r.id)}">Einlagerungsschein</button>
+              <button class="btn btn-secondary btn-rl-edit" data-id="${esc(r.id)}">Bearbeiten</button>
+              ${isEin?`<button class="btn btn-primary btn-rl-aus" data-id="${esc(r.id)}">Ausgeben</button>`:''}
             </div>
-            <div style="font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:700;color:var(--accent-ink)">${esc(r.regal||'–')}</div>
           </div>
-
-          <!-- Inhalt -->
-          <div style="padding:10px 14px;display:grid;grid-template-columns:1fr 1fr;gap:8px 16px">
-
-            <!-- Kunde + Fahrzeug -->
-            <div>
-              <div style="font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-muted);margin-bottom:3px">Kunde</div>
-              <div style="font-size:16px;font-weight:600">${esc(kundeName)}</div>
-              <div style="font-size:11px;color:var(--text-muted);font-family:'IBM Plex Mono',monospace">${esc(fzText)}</div>
-            </div>
-
-            <!-- Reifen -->
-            <div>
-              <div style="font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-muted);margin-bottom:3px">Reifen</div>
-              ${groesse ? `<div style="font-size:12px;font-family:'IBM Plex Mono',monospace">${esc(groesse)}${r.lastindex?` <span style="color:var(--text-muted)">${esc(r.lastindex)}${r.speedindex?r.speedindex:''}</span>`:''}</div>` : ''}
-              ${groesseH ? `<div style="font-size:10px;color:var(--text-muted)">Hinten: ${esc(groesseH)}</div>` : ''}
-              ${r.hersteller ? `<div style="font-size:11px;color:var(--text-muted)">${esc(r.hersteller)}${r.herstellerH&&r.herstellerH!==r.hersteller?' / '+esc(r.herstellerH):''}</div>` : ''}
-            </div>
-
-            <!-- Profiltiefe -->
-            ${pts.length ? `<div>
-              <div style="font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-muted);margin-bottom:3px">Profiltiefe</div>
-              <div style="display:flex;gap:8px">
-                ${[['VL',r.ptVL],['VR',r.ptVR],['HL',r.ptHL],['HR',r.ptHR]].map(([lbl,v])=>{
-                  if(!v) return '';
-                  const n=parseFloat(v);
-                  const c=n<2?'#e74c3c':n<3?'#e67e22':'#2ecc71';
-                  return `<div style="text-align:center"><div style="font-size:9px;color:var(--text-muted)">${lbl}</div><div style="font-size:11px;font-weight:700;color:${c}">${v}</div></div>`;
-                }).join('')}
-              </div>
-            </div>` : '<div></div>'}
-
-            <!-- Datum + Flags -->
-            <div>
-              <div style="font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-muted);margin-bottom:3px">Eingelagert</div>
-              <div style="font-size:11px">${r.datumEin?formatDateDE(r.datumEin):'–'}</div>
-              ${flags ? `<div style="margin-top:5px;display:flex;gap:4px;flex-wrap:wrap">${flags}</div>` : ''}
-            </div>
-
-          </div>
-
-          <!-- Aktionen -->
-          <div style="padding:8px 14px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
-            <button class="btn btn-secondary btn-rl-schein" data-id="${r.id}" style="font-size:11px;padding:4px 12px">Einlagerungsschein</button>
-            <button class="btn btn-secondary btn-rl-edit" data-id="${r.id}" style="font-size:11px;padding:4px 12px">Bearbeiten</button>
-            ${isEin ? `<button class="btn btn-primary btn-rl-aus" data-id="${r.id}" style="font-size:11px;padding:4px 12px">Ausgeben</button>` : ''}
-          </div>
-        </div>`;
+        </details>`;
       }).join('') : `<div style="padding:32px;text-align:center;color:var(--text-muted);font-size:13px;background:var(--surface);border:1px solid var(--border);border-radius:6px">Noch keine Einlagerungen erfasst.</div>`}
-    </div>`;
+    </div><div class="rl-empty" id="rl-empty" hidden>Keine passenden Einträge.</div>`;
 
   // Events
   const btnNeu = el('btn-rl-neu');
@@ -32033,7 +32101,8 @@ function renderReifenlager() {
     const fSaison = el('rl-filter-saison')?.value || '';
     const fProfil = el('rl-filter-profil')?.value || '';
 
-    const cards = panel.querySelectorAll('#rl-liste > div[data-rl-row-id]');
+    const fToday=el('rl-today')?.getAttribute('aria-pressed')==='true';
+    el('rl-today-note').hidden=!fToday;
     let visible = 0;
 
     loadReifenlager().forEach(r => {
@@ -32047,7 +32116,7 @@ function renderReifenlager() {
       const suchfelder = [
         k?.vorname, k?.nachname, k?.firma,
         fz?.kennzeichen, fz?.marke, fz?.modell, fz?.typ,
-        r.einlagerungsNr, r.regal, r.regalManuell,
+        r.einlagerungsNr, r.regal, r.regalManuell,r.kundeFreitext,r.fahrzeugFreitext,
         r.reifenInfo, r.hersteller, r.herstellerH,
         r.breite, r.quer, r.rad,
         r.breiteH, r.querH, r.radH,
@@ -32076,15 +32145,16 @@ function renderReifenlager() {
         else if (fProfil === 'ok')       profilOk = ptMin >= 3;
       }
 
-      const show = textOk && statusOk && saisonOk && profilOk;
+      const show = textOk && statusOk && saisonOk && profilOk && (!fToday||matches.has(r.id));
       card.style.display = show ? '' : 'none';
       if (show) visible++;
     });
 
+    el('rl-empty').hidden=visible>0||(!list.length&&!fToday);
     const res = el('rl-search-result');
     if (res) {
       const total = loadReifenlager().length;
-      if (tokens.length || fStatus || fSaison || fProfil) {
+      if (tokens.length || fStatus || fSaison || fProfil || fToday) {
         res.style.display = '';
         res.textContent = `${visible} von ${total} Einträgen`;
       } else {
@@ -32093,6 +32163,11 @@ function renderReifenlager() {
     }
   }
 
+  el('rl-today')?.addEventListener('click',e=>{
+    const b=e.currentTarget;b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true'));
+    if(panel.dataset.rlTodayVersion!==rlTodayVersion()){renderReifenlager();return;}
+    rlFilterRun();
+  });
   el('rl-search')?.addEventListener('input', rlFilterRun);
   el('rl-filter-status')?.addEventListener('change', rlFilterRun);
   el('rl-filter-saison')?.addEventListener('change', rlFilterRun);
@@ -32102,8 +32177,17 @@ function renderReifenlager() {
     if(el('rl-filter-status')) el('rl-filter-status').value = '';
     if(el('rl-filter-saison')) el('rl-filter-saison').value = '';
     if(el('rl-filter-profil')) el('rl-filter-profil').value = '';
+    el('rl-today')?.setAttribute('aria-pressed','false');
     rlFilterRun();
   });
+
+  filterIds.forEach((id,i)=>{el(id).value=filterValues[i];});
+  panel.querySelector('.rl-filter > details').open=!!filterOpen;
+  rlFilterRun();
+  if(focusedId){
+    const field=el(focusedId);field.focus({preventScroll:true});
+    if(cursor)field.setSelectionRange(...cursor);
+  }
 
   // Export: sichtbare Einträge
   function rlGetVisible() {
@@ -35822,6 +35906,7 @@ function ahSyncStatusText() {
 }
 function ahSyncRenderStatus() {
   stRlRefresh();
+  rlRefreshToday();
   const banner=el('ah-sync-status');
   if (!banner) return;
   banner.hidden=!ahSyncUsesCloud();
