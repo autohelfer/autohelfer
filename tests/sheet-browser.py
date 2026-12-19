@@ -70,6 +70,14 @@ try:
         action("work").click()
         assert admin.locator('#mech-fullscreen').is_visible()
         admin.evaluate("showPage('dashboard');ahSheet.open(1)")
+        # Auch der normale Abschluss setzt die bestätigte Ankunft und den Arbeitsbeginn voraus.
+        action('arrival').click()
+        admin.wait_for_function('!!db.auftraege[0].eingetroffenAm && !AH_SYNC.outbox.length')
+        mechanic.wait_for_function('mechStartklar(db.auftraege[0])')
+        mechanic.evaluate("mfsOpen(1)")
+        mechanic.locator('.mfs-btn-start').click()
+        mechanic.wait_for_function('mechHatLaufendeSession(db.auftraege[0])')
+        admin.wait_for_function('mechHatLaufendeSession(db.auftraege[0])')
         # Während der Chef noch den alten Stand lädt, trifft eine neue Fertigmeldung ein.
         admin.evaluate("""async()=>{
           await AH_SYNC.fetching;
@@ -87,7 +95,6 @@ try:
           void ahSyncRefresh();
           await read;
         }""")
-        mechanic.evaluate("mfsOpen(1)")
         mechanic.locator('.mfs-complete-btn').click()
         mechanic.wait_for_function("db.auftraege[0].status==='fertig' && !AH_SYNC.outbox.length")
         admin.evaluate("AH_SYNC.channel.callback();releaseRead()")

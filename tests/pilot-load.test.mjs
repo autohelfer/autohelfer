@@ -19,7 +19,7 @@ test('Berechtigungen für Werkstatt und Pilotgaragen bleiben beim Upgrade erhalt
   const expected=[
     '_ah_garage','ah_sales_read','ah_sales_save','ah_shared','ah_workshop_command_status',
     'ah_workshop_import','ah_workshop_patch','ah_workshop_reassign','ah_workshop_reserve_ids',
-    'ah_workshop_snapshot','ah_workshop_time','dashboard_layout','meine_garage_id','meine_rolle'
+    'ah_workshop_snapshot','ah_workshop_time','ah_workshop_tire_change','dashboard_layout','meine_garage_id','meine_rolle'
   ];
   assert.deepEqual(core.map(f=>f.proname).sort(),expected);
   for(const name of expected){

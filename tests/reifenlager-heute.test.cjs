@@ -48,3 +48,18 @@ test('Unverknüpfte Gasttermine werden als Prüfung angezeigt, nicht nach Namen 
  const r=run([row],[{...job,kundeId:null,fahrzeugId:null,schnellinfo:'Kunde mit Winterrädern'}]);
  assert.equal(r.matches.size,0);assert.equal(r.issues.length,1);
 });
+
+test('Der Abschluss kennt die Arbeiten aus dem Leistungskatalog und ignoriert Zusätze und Absagen',()=>{
+ vm.runInNewContext(html.slice(html.indexOf('function rwIsChange('),html.indexOf('function rwSummary(')),env);
+ for(const beschreibung of ['Kompletträder montieren bis 18" (inkl. Auswuchtung + Material)','Reifen de- und montieren ab 19"','Pneus aufziehen','Radwechsel','Winterräder montieren + Sommerräder einlagern']){
+   const a={...job,beschreibung:'Service',positionen:[{typ:'arbeit',beschreibung}]};
+   assert.ok(env.rwIsChange(a),beschreibung);
+   assert.equal(run([row],[a]).matches.size,1,beschreibung);
+   assert.ok(!env.rwIsChange({...a,reifenwechsel:{mounted:'winter'}}));
+   assert.ok(!env.rwIsChange({...a,auftragstyp:'intern'}));
+   assert.ok(!env.rwIsChange({...a,positionen:[{typ:'material',beschreibung}]}));
+ }
+ for(const beschreibung of ['Ölwechsel und Reifen prüfen','Kein Radwechsel','Reifenhotel Einlagerung','Aufschlag Montage Runflat-Reifen (pro Reifen)','Räder demontieren','Radlager wechseln']){
+   assert.ok(!env.rwIsChange({...job,beschreibung}),beschreibung);
+ }
+});

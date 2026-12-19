@@ -12,7 +12,8 @@ function section(from,to) {
 }
 const api = {isoDate:()=> '2026-12-16', formatDateDE:day=>day.split('-').reverse().join('.')};
 vm.runInNewContext(section('function esc(s){','function today(){')+
-  section('function rlProfilwert(','function stRlRefresh()'),api);
+  section('function rlProfilwert(','function stRlRefresh()')+
+  section('function rlMountParts(','function rlNextWorkday('),api);
 const {rlBewertung,stRlBoxHTML,stRlTip} = api;
 const set = {id:10,kundeId:1,fahrzeugId:2,status:'eingelagert',saison:'winter',umfang:'komplett',
   ptVL:'4,5',ptVR:5,ptHL:'3.0',ptHR:'4',datumEin:'2026-10-12',zustand:'ok',pruefDatum:'2026-10-12'};

@@ -8357,6 +8357,49 @@ main.main>.topbar {padding-inline:var(--ui-inset)}
 #page-kunden #kunden-tbody tr[style*="opacity:0.5"] {opacity:1!important}
 #page-kunden #kunden-tbody td>span[style*="color:#aaa"] {color:var(--text)!important;background:var(--surface2)!important;border-color:var(--border)!important}
 #page-debitoren #deb-detail a:is([style*="background:#27ae60" i],[style*="background:#25D366" i]) {color:#192534!important;justify-content:center}
+/* Digitaler Reifenwechsel in der Werkstatt */
+#rw-dialog {box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(540px,calc(100vw - 20px));max-width:none;max-height:94vh;max-height:94dvh;padding:0;border:1px solid var(--border);border-radius:21px;overflow:hidden;background:var(--surface);color:var(--text);font:inherit;font-size:16px;line-height:1.4;box-shadow:0 20px 70px #0003;overflow-wrap:anywhere}
+#rw-dialog[open] {display:flex;flex-direction:column}
+#rw-dialog::backdrop {background:rgba(10,18,30,.54)}
+#rw-dialog [hidden] {display:none!important}
+#rw-dialog header,#rw-dialog footer {position:static;display:block;flex:none;background:var(--surface);height:auto;width:100%;padding:14px 18px;border:0}
+#rw-dialog header {border-bottom:1px solid var(--border)}
+#rw-dialog h2 {margin:0 0 2px;font-size:21px;letter-spacing:-.4px;line-height:1.2;color:var(--text)}
+#rw-dialog .rw-muted {color:var(--text-muted);font-size:14px}
+#rw-dialog #rw-scroll {overflow:auto;overscroll-behavior:contain;padding:16px 18px}
+#rw-dialog #rw-scroll:empty {display:none}
+#rw-dialog :is(#rw-fields,#rw-extra) {display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+#rw-dialog #rw-origin {margin-top:-10px}
+#rw-dialog :is(label,legend) {display:block;padding:0;font:inherit;font-size:15px;color:var(--text);font-weight:600;letter-spacing:0;text-transform:none}
+#rw-dialog fieldset {margin:0;padding:0;border:0;min-width:0}
+#rw-dialog :is(input[type=text],select,button,.rw-choice label) {box-sizing:border-box;min-width:0;min-height:46px;border:1px solid var(--border-light);border-radius:12px;background:var(--surface2);color:var(--text);font-family:inherit;font-size:16px;line-height:1.25;padding:10px}
+#rw-dialog :is(input[type=text],select) {display:block;width:100%;font-weight:500;margin-top:5px;text-overflow:ellipsis}
+#rw-dialog :is(input,select,button):focus-visible {outline:2px solid var(--accent);outline-offset:1px}
+#rw-dialog :is(.rw-profile,.rw-choice) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:6px}
+#rw-dialog .rw-profile label {font-size:14px;color:var(--text-muted);font-weight:500}
+#rw-dialog .rw-profile input {font-variant-numeric:tabular-nums;text-align:center;font-weight:600}
+#rw-dialog .rw-choice label {display:flex;align-items:center;justify-content:center;gap:9px;cursor:pointer}
+#rw-dialog .rw-choice input {width:18px;height:18px;margin:0;accent-color:var(--accent)}
+#rw-dialog .rw-choice label:has(:checked) {border-color:var(--accent);background:var(--accent-dim)}
+#rw-dialog .rw-warning,#rw-dialog #rw-error {font-size:15px;padding:10px 12px;margin:0;background:var(--accent-dim);color:var(--accent-ink);border-radius:12px}
+#rw-dialog #rw-low {margin-top:8px}
+#rw-dialog #rw-error {margin:0 14px 8px}
+#rw-dialog #rw-receipt {outline:none}
+#rw-dialog #rw-summary {margin:10px 0;white-space:pre-line;line-height:1.8;background:var(--surface2);border-radius:12px;padding:12px}
+#rw-dialog #rw-receipt p:last-child {margin:10px 0 0}
+#rw-dialog footer {border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:8px}
+#rw-dialog footer button {flex:auto;font-weight:600;font-size:15px;cursor:pointer;white-space:normal}
+#rw-dialog footer .rw-primary {background:var(--accent);color:#192534;border-color:transparent}
+#rw-dialog footer button:disabled {opacity:.65}
+@media (min-width:520px){#rw-dialog .rw-profile {grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:520px){
+  #rw-dialog :is(header,footer,#rw-scroll) {padding:12px}
+  #rw-dialog #rw-confirm {flex-basis:100%}
+}
+@media (max-height:490px){
+  #rw-dialog[open] {display:block;overflow:auto}
+  #rw-dialog #rw-scroll {overflow:visible}
+}
 </style>
 
 </head>
@@ -9356,6 +9399,7 @@ main.main>.topbar {padding-inline:var(--ui-inset)}
 <dialog id="ah-cost" aria-label="Interne Kosten"></dialog>
 <dialog id="ah-message" aria-label="Kundennachricht"></dialog>
 <dialog id="ah-book" aria-label="Terminauswahl"></dialog>
+<dialog id="rw-dialog" aria-labelledby="rw-title"></dialog>
 <dialog id="ah-fleet" aria-label="Kunden und Fahrzeuge importieren"></dialog>
 <dialog id="ah-sub" aria-label="Abos und Zahlungen"></dialog>
 <dialog id="ah-pilot" aria-label="Pilotzugang"></dialog>
@@ -10285,6 +10329,7 @@ let _mfsSpeechLang = 'de-CH';
 let _mfsSpeechObj  = null;
 
 function mfsOpen(auftragId) {
+  rwChange.close();
   const auftrag = db.auftraege.find(a => a.id === auftragId);
   if (!auftrag) return;
   _mfsAuftragId = auftragId;
@@ -10308,6 +10353,7 @@ function mfsOpen(auftragId) {
 }
 
 function mfsClose() {
+  rwChange.close();
   const fs = document.getElementById('mech-fullscreen');
   if (fs) fs.classList.remove('open');
   if (_mfsTimer) { clearInterval(_mfsTimer); _mfsTimer = null; }
@@ -10414,7 +10460,8 @@ function mfsRender(auftragId) {
   if(timings.length)h+='<div>'+timings.map(t=>'<span style="display:inline-block">'+esc(t)+'</span>').join(' · ')+'</div>';
   h+='<div class="mf-work">'+esc(auftrag.beschreibung||'Arbeit offen')+'</div>';
   if(auftrag.notizen) h+='<div class="mf-hint">'+esc(auftrag.notizen)+'</div>';
-  h+=mechReifenInfo(auftrag);
+  if(auftrag.reifenwechsel)h+='<div class="mf-hint">'+esc(rwSummary(auftrag.reifenwechsel)).replaceAll('\n','<br>')+'</div>';
+  else h+=mechReifenInfo(auftrag);
   h+='<div data-ah-feedback="'+Number(auftragId)+'">'+ahWorkshopFeedback(auftrag)+'</div>';
   if(auftrag.checkliste.length) {
     h+='<div class="mf-checks"><strong>Checkliste'+(pending?' · '+pending+' offen':'')+'</strong>';
@@ -11771,9 +11818,228 @@ function mfsSaveNotiz() {
   }
 }
 
+// Digitaler Reifenwechsel beim Werkstattabschluss. Das Lager bleibt beim Kundendienst.
+function rwIsChange(a){
+  if(!a||a.reifenwechsel||a.auftragstyp==='intern'||a.typ==='intern')return false;
+  const work=[a.beschreibung,...(Array.isArray(a.positionen)?a.positionen:[]).filter(p=>p?.typ==='arbeit').map(p=>p.beschreibung)];
+  return rlMountParts(work.join('\n')).some(part=>!/\b(?:kein(?:e|en|er)?|nicht)\b/.test(part));
+}
+function rwSummary(r){
+  if(!r?.mounted)return '';
+  if(r.mounted==='none')return 'Kein Radwechsel durchgeführt · keine Lagerbuchung';
+  const lines=['Montiert · '+stRlName({saison:r.mounted,umfang:r.setId?r.issuedUmfang:'komplett'})+(r.setId?' · Nr. '+(r.issuedNr||r.setId):' · neu oder mitgebracht')];
+  if(r.store==='none')lines.push(r.setId?'Keine Einlagerung':'Keine Lagerbuchung');
+  else {
+    lines.push('Eingelagert · '+stRlName({saison:r.store,umfang:r.umfang})+(r.newNr?' · Nr. '+r.newNr:'')+' · '+r.slot);
+    if(Array.isArray(r.profiles))lines.push(['VL','VR','HL','HR'].map((p,i)=>p+' '+r.profiles[i]).join(' · ')+' mm');
+    lines.push(r.replace?'Ersatz notwendig':'Kein Ersatz'+(Array.isArray(r.profiles)&&!rlProfilOk(r.profiles)?' · Profil prüfen':''));
+  }
+  return lines.join('\n');
+}
+const rwChange=(()=>{
+  let active=null;
+  const dialog=()=>el('rw-dialog');
+  const current=s=>active===s&&s.epoch===AH_SYNC.epoch&&s.id===_mfsAuftragId&&dialog().open;
+  function close(){
+    active=null;
+    const d=dialog();
+    if(d?.open)d.close();
+    d?.replaceChildren();
+  }
+  function message(e){
+    const code=String(e?.message||'');
+    if(/AH_SHARED_SLOT/.test(code))return 'Dieser Lagerplatz ist belegt. Bitte einen anderen Platz wählen.';
+    if(/AH_CONFLICT|AH_TIRE_REVIEW/.test(code))return 'Auftrag oder Lagerbestand hat sich geändert. Bitte die Zuordnung erneut prüfen.';
+    if(/AH_TIRE_CHECK/.test(code))return 'Bitte Ankunft, Freigabe und Checkliste im Auftrag prüfen.';
+    if(/AH_TIRE_INVALID/.test(code))return 'Bitte die Angaben zum Reifenwechsel prüfen.';
+    if(/AH_SHARED_NUMBER/.test(code))return 'Bitte die Einlagerungsnummern im Reifenlager prüfen.';
+    return ahSyncMessage(e);
+  }
+  function error(text){
+    el('rw-error').textContent=text;
+    el('rw-error').hidden=!text;
+  }
+  function lock(s,busy){
+    s.busy=busy;
+    for(const b of dialog().querySelectorAll('button'))b.disabled=busy;
+    el('rw-confirm').textContent=busy?'Wird gespeichert …':'Bestätigen und abschliessen';
+  }
+  function edit(){
+    el('rw-fields').hidden=false;el('rw-receipt').hidden=true;
+    el('rw-back').hidden=true;el('rw-confirm').hidden=true;el('rw-review').hidden=false;
+    error('');el('rw-scroll').scrollTop=0;
+  }
+  function review(s){
+    error('');
+    const source=val('rw-mounted'),store=val('rw-store'),r=s.view.prepared;
+    function missing(id,msg){error(msg);el(id).focus();}
+    if(!source)return missing('rw-mounted','Bitte den montierten Satz angeben.');
+    if(!store)return missing('rw-store','Bitte die Einlagerung angeben.');
+    const data={revision:s.view.revision,stockRev:s.view.stockRev,setId:source==='stock'?r.id:null,
+      mounted:source==='stock'?r.saison:source,store};
+    if(store!=='none'){
+      data.umfang=val('rw-umfang');
+      data.profiles=[];
+      for(const pos of ['vl','vr','hl','hr']){
+        const value=val('rw-'+pos).replace(',','.');
+        if(!/^\d{1,2}(\.\d{1,2})?$/.test(value)||Number(value)>20)
+          return missing('rw-'+pos,'Bitte für '+pos.toUpperCase()+' eine Profiltiefe von 0 bis 20 mm eingeben.');
+        data.profiles.push(value);
+      }
+      const replace=dialog().querySelector('[name="rw-replace"]:checked');
+      if(!replace)return missing('rw-no','Bitte angeben, ob Ersatz notwendig ist.');
+      data.replace=replace.value==='yes';
+      data.slot=val('rw-slot');
+      if(!data.slot)return missing('rw-slot','Bitte den Lagerplatz eintragen.');
+    }
+    s.data=data;
+    el('rw-summary').textContent=rwSummary({...data,issuedNr:r?.einlagerungsNr,issuedUmfang:r?.umfang});
+    el('rw-unchanged').hidden=!!data.setId||store!=='none';
+    el('rw-fields').hidden=true;el('rw-receipt').hidden=false;
+    el('rw-back').hidden=false;el('rw-confirm').hidden=false;el('rw-review').hidden=true;
+    el('rw-scroll').scrollTop=0;el('rw-receipt').focus();
+  }
+  const clean=()=>AH_SYNC.phase==='ready'&&!AH_SYNC.conflict&&!AH_SYNC.storageError&&!AH_SYNC.timeBusy&&!AH_SYNC.outbox.length;
+  async function confirm(s){
+    if(!current(s)||s.busy||!s.data||el('rw-confirm').hidden)return;
+    error('');lock(s,true);
+    const request=ahSyncUuid();
+    try{
+      await ahSyncFlush();
+      if(!current(s))return;
+      const job=db.auftraege.find(a=>a.id===s.id);
+      if(!clean()||!rwIsChange(job)||!mechDarfMelden(job))throw Error('AH_CONFLICT');
+      // Änderungen an anderen Aufträgen sollen die vier Messungen nicht verwerfen.
+      if(AH_SYNC.revision!==s.view.revision){
+        const view=await ahSyncRpc('ah_workshop_tire_change',{p_order_id:s.id});
+        if(!current(s))return;
+        if(!clean()||view.revision!==AH_SYNC.revision||!ahSyncEqual(s.job,AH_SYNC.server.auftraege.find(a=>a.id===s.id))||
+          !ahSyncEqual(view,{...s.view,revision:view.revision}))throw Error('AH_CONFLICT');
+        s.data.revision=view.revision;
+      }
+      let snap;
+      try{
+        snap=await ahSyncRpc('ah_workshop_tire_change',{p_order_id:s.id,p_data:s.data,p_request_id:request});
+        if(!snap?.data)throw Error('AH_NETWORK');
+      }catch(e){
+        if(!current(s))return;
+        if(/^AH_/.test(e.message)&&e.message!=='AH_NETWORK')throw e;
+        // Bei verlorener Antwort niemals einen zweiten Lagerwechsel auslösen.
+        const check=await ahSyncRpc('ah_workshop_command_status',{p_request_id:request}).catch(()=>null);
+        if(!check?.snapshot)throw Error('RW_UNKNOWN');
+        if(!check.applied){ahSyncApply(check.snapshot);throw e;}
+        snap=check.snapshot;
+      }
+      if(!current(s))return;
+      const booked=!!s.data.setId||s.data.store!=='none';
+      close();
+      ahSyncApply(snap);
+      void ahShared.refresh();
+      showToast(booked?'Reifenlager aktualisiert und Auftrag abgeschlossen.':'Auftrag ohne Lagerbuchung abgeschlossen.');
+    }catch(e){
+      if(!current(s))return;
+      lock(s,false);
+      if(/AH_SHARED_SLOT/.test(e.message)){edit();el('rw-slot').focus();}
+      else {
+        el('rw-confirm').hidden=true;el('rw-back').hidden=true;
+        el('rw-refresh').hidden=false;
+        void ahSyncRefresh();
+      }
+      error(e.message==='RW_UNKNOWN'?'Bestätigung ausstehend. Bitte den aktuellen Stand laden.':message(e));
+    }
+  }
+  function render(s,job){
+    const view=s.view,r=view.prepared;
+    const fz=db.fahrzeuge.find(f=>f.id===job.fahrzeugId);
+    const options='<option value="sommer">Sommerräder</option><option value="winter">Winterräder</option><option value="allwetter">Ganzjahresräder</option>';
+    const slot=r?.regal||'';
+    const positions=['Vorne links','Vorne rechts','Hinten links','Hinten rechts'];
+    el('rw-caption').textContent=[mechFahrzeug(job,fz),fz?.kennzeichen&&kz(fz.kennzeichen),'Auftrag '+auftragNr(job)].filter(Boolean).join(' · ');
+    el('rw-scroll').innerHTML=
+      '<div id="rw-fields">'+
+        (view.review?'<p class="rw-warning"><strong>Zuordnung prüfen</strong><br>Bitte die Bereitstellung mit dem Kundendienst klären. Bis dahin ist nur ein Abschluss ohne Lagerbuchung möglich.</p>':'')+
+        '<label>Welche Räder wurden montiert?<select id="rw-mounted"><option value="">Bitte wählen</option>'+
+        (r?'<option value="stock">'+esc(stRlName(r)+' · Nr. '+r.einlagerungsNr+(slot?' · '+slot:''))+'</option>':'')+
+        '<optgroup label="Neu oder mitgebracht">'+options+'</optgroup><option value="none">Kein Wechsel durchgeführt</option></select></label>'+
+        '<div class="rw-muted" id="rw-origin"></div>'+
+        '<label>Was wird neu eingelagert?<select id="rw-store"><option value="">Bitte wählen</option>'+options+
+        '<option value="none">Keine Einlagerung</option></select></label>'+
+        '<div id="rw-extra" hidden><label>Umfang<select id="rw-umfang"><option value="komplett">Kompletträder mit Felgen</option><option value="reifen">Reifen ohne Felgen</option></select></label>'+
+        '<fieldset><legend>Profiltiefe in mm</legend><div class="rw-profile">'+
+          ['vl','vr','hl','hr'].map((pos,i)=>'<label>'+positions[i]+'<input type="text" inputmode="decimal" placeholder="–" maxlength="5" autocomplete="off" id="rw-'+pos+'"></label>').join('')+
+        '</div><div class="rw-warning" id="rw-low" hidden>Profil unter 3 mm. Der Satz wird nicht als montagebereit angezeigt.</div></fieldset>'+
+        '<fieldset><legend>Ist Ersatz notwendig?</legend><div class="rw-choice"><label><input id="rw-no" type="radio" name="rw-replace" value="no">Nein</label><label><input type="radio" name="rw-replace" value="yes">Ja</label></div></fieldset>'+
+        '<label>'+(slot?'Lagerplatz behalten oder ändern':'Neuer Lagerplatz')+'<input type="text" id="rw-slot" maxlength="20" placeholder="z. B. A-01" autocomplete="off" value="'+esc(slot)+'"></label></div></div>'+
+      '<div tabindex="-1" id="rw-receipt" hidden><strong>Angaben prüfen</strong><p id="rw-summary"></p>'+
+      '<p id="rw-unchanged" class="rw-warning">Der Lagerbestand bleibt unverändert.</p>'+
+      '<p class="rw-muted">Mit der Bestätigung wird die Arbeitszeit gestoppt und der Auftrag abgeschlossen.</p></div>';
+    function changed(){
+      error('');
+      const source=val('rw-mounted'),external=source&&source!=='stock',skip=source==='none';
+      const allow=view.canStore&&!skip&&(!r||!external);
+      el('rw-store').disabled=skip;
+      if(skip)setVal('rw-store','none');
+      el('rw-origin').textContent=skip?'Keine Lagerbuchung':external?'Neu oder mitgebracht · keine Lagerausgabe':source==='stock'?'Bereitgestellt · wird aus dem Lager ausgebucht':'';
+      el('rw-origin').hidden=!source;
+      for(const option of el('rw-store').options)option.disabled=!!option.value&&option.value!=='none'&&!allow;
+      if(!allow&&val('rw-store')!=='none')setVal('rw-store','');
+      el('rw-extra').hidden=!val('rw-store')||val('rw-store')==='none';
+      el('rw-low').hidden=!['vl','vr','hl','hr'].some(p=>{const n=rlProfilwert(val('rw-'+p));return n!==null&&n<3;});
+    }
+    el('rw-fields').oninput=changed;
+    el('rw-fields').onchange=changed;
+    changed();edit();
+    el('rw-review').onclick=()=>review(s);
+    el('rw-back').onclick=edit;
+    el('rw-confirm').onclick=()=>confirm(s);
+  }
+  async function open(job){
+    if(active)return;
+    const d=dialog(),s=active={epoch:AH_SYNC.epoch,id:job.id};
+    d.innerHTML='<header><h2 id="rw-title">Reifenwechsel</h2><div class="rw-muted" id="rw-caption">Auftrag und Lager werden geprüft …</div></header>'+
+      '<div id="rw-scroll"></div><div id="rw-error" role="alert" hidden></div><footer>'+
+      '<button type="button" id="rw-cancel">Abbrechen</button><button type="button" id="rw-back" hidden>Ändern</button>'+
+      '<button type="button" id="rw-review" class="rw-primary" hidden>Weiter zur Prüfung</button>'+
+      '<button type="button" id="rw-refresh" class="rw-primary" hidden>Neu laden</button>'+
+      '<button type="button" id="rw-confirm" class="rw-primary" hidden>Bestätigen und abschliessen</button></footer>';
+    d.oncancel=e=>{e.preventDefault();if(!s.busy)close();};
+    el('rw-cancel').onclick=()=>{if(!s.busy)close();};
+    el('rw-refresh').onclick=async()=>{
+      el('rw-refresh').disabled=true;
+      await ahSyncRefresh();
+      if(!current(s))return;
+      const fresh=db.auftraege.find(a=>a.id===s.id);
+      close();
+      if(rwIsChange(fresh)&&mechDarfMelden(fresh))void open(fresh);
+    };
+    d.showModal();
+    try{
+      await ahSyncFlush();
+      if(!current(s))return;
+      if(!clean())throw Error('AH_CONFLICT');
+      const view=await ahSyncRpc('ah_workshop_tire_change',{p_order_id:s.id});
+      if(!current(s))return;
+      if(view.revision!==AH_SYNC.revision)await ahSyncRefresh();
+      if(!current(s))return;
+      const fresh=db.auftraege.find(a=>a.id===s.id);
+      if(!clean()||view.revision!==AH_SYNC.revision||!rwIsChange(fresh)||!mechDarfMelden(fresh))throw Error('AH_CONFLICT');
+      s.view=view;
+      s.job=ahSyncCopy(AH_SYNC.server.auftraege.find(a=>a.id===s.id));
+      render(s,fresh);
+    }catch(e){
+      if(!current(s))return;
+      el('rw-caption').textContent='Reifenwechsel noch offen';
+      error(message(e));el('rw-refresh').hidden=false;
+      void ahSyncRefresh();
+    }
+  }
+  return {open,close};
+})();
+
 function mfsAbschliessen() {
   const a = db.auftraege.find(x => x.id === _mfsAuftragId);
   if (!mechDarfMelden(a)) return;
+  if (rwIsChange(a)&&ahSyncUsesCloud()) return rwChange.open(a);
   const previous={status:a.status,updatedAt:a.updatedAt};
   a.status = a.auftragstyp==='intern' ? 'erledigt' : 'fertig';
   a.updatedAt = new Date().toISOString();
@@ -18407,6 +18673,7 @@ const ahSheet=(()=>{
         ${note('Notizen',a.notizen)}
         ${card('Positionen · CHF exkl. MwSt',renderRows+total)}
         ${r?card('Rechnung',esc(rechnungNr(r))+' · CHF '+chf(r.total)+' inkl. MwSt · '+esc(r.status)):''}
+        ${note('Reifenwechsel',rwSummary(a.reifenwechsel))}
         ${note('Werkstattbericht',a.mechNotizen)}${note('Kontrollen und Mängel',list)}
         ${photos.length?card('Fotos · in der Werkstattansicht vergrössern','<div class="ahs-pics">'+photos.map(src=>'<img alt="Auftragsfoto" loading="lazy" src="'+esc(src)+'">').join('')+'</div>'):''}
         ${tools}
@@ -20124,12 +20391,7 @@ function stRlName(r) {
   return season+'reifen'+(r.umfang==='reifen'?' ohne Felgen':' · Felgen offen');
 }
 function stRlTip(saison,umfang,work,day) {
-  const task=String(work||'').toLowerCase().replaceAll('ä','ae');
-  const mounting=task.split(/[\n,+;/&]/).some(part=>
-    /\b(?:sommer|winter|ganzjahres|allwetter)?(?:rad|raeder|reifen|pneus?)(?=\b|wechsel|montage|tausch)/.test(part)&&
-    /(?:wechsel|mont(?:\.|ier|age|\b)|umsteck|aufzieh|umzieh|aufsteck|tausch)/.test(part)&&
-    !/\b(?:demont|abmont)/.test(part));
-  if(!mounting)return '';
+  if(!rlMountParts(work).length)return '';
   const notes=[];
   if(umfang==='reifen')
     notes.push('Ohne Felgen – zusätzliche Montagezeit einplanen.');
@@ -26969,6 +27231,7 @@ function mechDuplicate(id) {
     mechFotos:     [],
     mechNotizen:   '',
   };
+  delete kopie.reifenwechsel;
   db.auftraege.push(kopie);
   saveDb();
   renderMechanik();
@@ -32013,11 +32276,7 @@ function rlTodayMatches(rows,orders,vehicles,customers,day) {
     if(!a||a.geloescht||a.auftragstyp==='intern'||a.typ==='intern'||a.datum!==day||
       !['offen','geplant','in_arbeit'].includes(a.status))continue;
     const work=[a.beschreibung,...(Array.isArray(a.positionen)?a.positionen:[]).filter(p=>p?.typ==='arbeit').map(p=>p.beschreibung)].map(norm).join('\n');
-    const parts=work.split(/[\n,+;/&]/);
-    const mounting=parts.filter(part=>
-      /\b(?:sommer|winter|ganzjahres|allwetter)?(?:rad|raeder|reifen|pneus?)(?=\b|wechsel|montage|tausch)/.test(part)&&
-      /(?:wechsel|mont(?:\.|ier|age|\b)|umsteck|aufzieh|umzieh|aufsteck|tausch)/.test(part)&&
-      !/\b(?:demont|abmont|neue[nsr]?\b)/.test(part));
+    const mounting=rlMountParts(work).filter(part=>!/\bneue[nsr]?\b/.test(part));
     const storageOnly=!mounting.length&&/einlager|auslager|demont|abmont/.test(work);
     if(!mounting.length&&(!a.reifenhotel||storageOnly))continue;
     const kid=id(a.kundeId),fid=id(a.fahrzeugId);
@@ -32048,6 +32307,13 @@ function rlTodayMatches(rows,orders,vehicles,customers,day) {
 }
 
 
+// Gleiche Arbeitsbezeichnungen für Bereitstellung und Werkstattabschluss.
+function rlMountParts(work){
+  return String(work||'').toLowerCase().replaceAll('ä','ae').split(/[\n,+;/&]/).filter(part=>
+    /\b(?:komplett|sommer|winter|ganzjahres|allwetter)?(?:rad|raeder|reifen|pneus?)(?=\b|wechsel|montage|tausch)/.test(part)&&
+    /(?:rad|raeder|reifen|pneus?|\b)(?:wechsel|mont(?:\.|ier|age|\b)|umsteck|aufzieh|umzieh|aufsteck|tausch)/.test(part)&&
+    !/\b(?:aufschlag|demont|abmont)/.test(part));
+}
 function rlNextWorkday(day){
   const d=new Date(day+'T12:00:00');
   for(let i=0;i<14;i++){
@@ -36410,6 +36676,7 @@ async function ahSyncConnect() {
   } catch(error) {if(epoch===AH_SYNC.epoch){AH_SYNC.phase='error';AH_SYNC.error=ahSyncMessage(error);ahSyncShowSetup(AH_SYNC.error);}}
 }
 function ahSyncDisconnect(clearData=false) {
+  rwChange.close();
   ahQ.reset();
   acPlan.reset();
   el('modal-tag-ansicht')?.remove();
