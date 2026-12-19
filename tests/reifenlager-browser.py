@@ -55,7 +55,7 @@ try:
             where=os.getenv('TEST_ARTIFACT_DIR')
             if where:
                 Path(where).mkdir(exist_ok=True,parents=True)
-                page.screenshot(path=str(Path(where)/(name+'.png')))
+                page.screenshot(path=str(Path(where)/(name+'.png')),animations='disabled')
         for w in (320,390,768,1440):
             admin.set_viewport_size({'width':w,'height':900})
             assert admin.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
@@ -173,7 +173,65 @@ try:
         stock=admin.locator('[data-rl-row-id="1"]')
         stock.locator('summary').click()
         stock.locator('.btn-rl-edit').click()
-        assert admin.locator('#modal-reifenlager').is_visible()
+        editor=admin.locator('#modal-reifenlager')
+        assert editor.is_visible()
+        # Das iPhone-Datumsfeld darf weder aus der Spalte ragen noch die Notiz überdecken.
+        date=admin.evaluate('isoDate(0)')
+        status=editor.locator('#rl-zustand')
+        checked=editor.locator('#rl-pruefdatum')
+        stored=editor.locator('#rl-datum')
+        note=editor.locator('#rl-bem')
+        assert status.input_value()=='ok' and checked.input_value()==stored.input_value()==date
+        for width,height in ((320,568),(390,710),(440,750),(768,1024),(1440,900)):
+            admin.set_viewport_size({'width':width,'height':height})
+            for theme in ('light','dark'):
+                admin.evaluate('(theme)=>document.documentElement.dataset.theme=theme',theme)
+                problems=editor.evaluate("""m=>{
+                    const faults=[], box=e=>e.getBoundingClientRect();
+                    if(m.querySelector('#rl-foto-lbl').getBoundingClientRect().height<44)faults.push('photo');
+                    const voice=document.getElementById('aa-bubble');
+                    if(voice&&box(voice).width>0&&getComputedStyle(voice).visibility==='visible')faults.push('voice');
+                    for(const area of m.querySelectorAll('.modal-body,.modal')){
+                        area.scrollTo({top:area.scrollHeight,behavior:'instant'});
+                        if(area.scrollWidth>area.clientWidth+1)faults.push(area.className);
+                    }
+                    const fields=['rl-zustand','rl-pruefdatum','rl-datum','rl-bem','btn-rl-close','btn-rl-save'].map(id=>m.querySelector('#'+id));
+                    for(const [i,e] of fields.entries()){
+                        const r=box(e);
+                        if(r.left<0 || r.right>innerWidth+1 || r.height<44 || r.width<44)faults.push(e.id);
+                        if(i<4){
+                            const column=box(e.parentElement);
+                            if(r.left<column.left-1 || r.right>column.right+1)faults.push(e.id+' column');
+                            const label=e.labels[0],range=document.createRange();
+                            if(!label){faults.push(e.id+' label');continue;}
+                            range.selectNodeContents(label.firstChild);
+                            const text=range.getBoundingClientRect();
+                            if(text.left<r.left-1 || text.right>r.right+1 || text.bottom>r.top+1)faults.push(e.id+' label');
+                        }else if(r.top<0 || r.bottom>innerHeight+1 || !e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))faults.push(e.id+' footer');
+                        if(i%2===1){
+                            const a=box(fields[i-1]);
+                            if(r.top<a.bottom && (a.right>r.left || Math.abs(r.top-a.top)>1 || Math.abs(r.height-a.height)>1))faults.push(e.id+' overlap');
+                        }
+                    }
+                    return faults;
+                }""")
+                assert not problems,(width,theme,problems)
+                capture(admin,'editor-'+str(width)+'-'+theme)
+        assert checked.input_value()==stored.input_value()==date
+        admin.set_viewport_size({'width':440,'height':750})
+        status.select_option('offen')
+        assert checked.is_hidden()
+        status.select_option('ok')
+        assert checked.is_visible() and checked.input_value()==date
+        note.fill('Alu Winterräder sauber')
+        editor.locator('#btn-rl-close').click()
+        stock.locator('.btn-rl-edit').click()
+        assert note.input_value()=='Test <b>Text</b>'
+        note.fill('Alu Winterräder sauber')
+        editor.locator('#btn-rl-save').click()
+        editor.wait_for(state='hidden')
+        row=admin.evaluate('loadReifenlager().find(r=>r.id===1)')
+        assert row['bemerkung']=='Alu Winterräder sauber' and row['datumEin']==row['pruefDatum']==date
         mech=session('pascal')
         mech.wait_for_function("AH_SYNC.phase==='ready' && ahShared.ready")
         assert mech.evaluate("loadReifenlager().length===0")
@@ -182,7 +240,7 @@ try:
         assert second.locator('#ahd-tires').is_hidden()
         assert second.locator('#ahd-tires').text_content()==''
         assert not errors,errors
-        print('Reifenservice: Tageswahl, Kachel, Statusfilter, Zählung, Prüfung, Synchronisierung, Rücknahme, 6 Breiten, 2 Themes, Lager und Rechte bestanden')
+        print('Reifenservice: Tageswahl, Kachel, Statusfilter, Zählung, Prüfung, Synchronisierung, Rücknahme, Übersicht in 6 Breiten, Formular in 5 Breiten, 2 Themes, Lager und Rechte bestanden')
         browser.close()
 finally:
     server.terminate()

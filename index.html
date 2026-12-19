@@ -7433,8 +7433,40 @@ body.cal-pick-mode #page-dashboard .cal-pick-selected {outline:2px solid var(--a
 
 <style id="rl-review-style">
 #modal-reifenlager .rl-review{padding:15px 20px;border-bottom:2px solid var(--border)}
-#modal-reifenlager .rl-review-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,174px),1fr));gap:10px}
-#modal-reifenlager .rl-review label{display:grid;gap:5px;min-width:0;font:600 15px/1.35 var(--at-font);color:var(--text);letter-spacing:normal;text-transform:none}
+#modal-reifenlager :is(.rl-review-fields,.rl-date-fields) {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start
+}
+#modal-reifenlager .rl-review-fields:has(>label[hidden]) {grid-template-columns:minmax(0,1fr)}
+#modal-reifenlager :is(.rl-review-fields,.rl-date-fields) :is(input,select) {
+  display:block;box-sizing:border-box;min-inline-size:0;inline-size:100%;max-inline-size:100%;
+  height:var(--ui-field);padding-block:0;margin:0
+}
+/* Datumsfelder erhalten in iOS sonst eine eigene Mindestbreite und zusätzliche Höhe. */
+#modal-reifenlager input[type=date] {
+  -webkit-appearance:none;appearance:none;text-align:left;font-variant-numeric:tabular-nums;
+  padding-block:12px;line-height:22px
+}
+#modal-reifenlager input[type=date]::-webkit-date-and-time-value {text-align:left;margin:0}
+#modal-reifenlager #rl-foto-lbl {min-height:var(--ui-touch);max-width:100%}
+body:has(#modal-reifenlager.open) #aa-bubble {visibility:hidden}
+#modal-reifenlager .modal {
+  display:flex;flex-direction:column;max-height:90dvh!important;overflow:hidden
+}
+#modal-reifenlager .modal-body {min-height:0;overflow-y:auto;overscroll-behavior:contain;scroll-padding-block:12px}
+#modal-reifenlager :is(.modal-header,.modal-actions) {flex:none}
+@media(max-width:700px) {
+  #modal-reifenlager {bottom:auto;height:100vh;height:100dvh}
+  #modal-reifenlager .modal {max-height:calc(100dvh - max(12px,env(safe-area-inset-top,0px)))!important}
+}
+@media(max-width:520px) {
+  #modal-reifenlager :is(.rl-review-fields,.rl-date-fields) {grid-template-columns:minmax(0,1fr)}
+  #modal-reifenlager .modal-actions>.btn {flex:1 1 0;padding-inline:6px}
+}
+@media(max-height:420px) {
+  #modal-reifenlager .modal {display:block;overflow-y:auto}
+  #modal-reifenlager .modal-body {overflow:visible}
+}
+#modal-reifenlager .rl-review label{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-content:start;min-width:0;font:600 15px/1.35 var(--at-font);color:var(--text);letter-spacing:normal;text-transform:none}
 #modal-reifenlager .rl-review label[hidden]{display:none}
 #modal-reifenlager .rl-review>label{margin-top:10px}
 #modal-reifenlager .rl-review :is(input,select){width:100%;min-width:0;font-weight:500}
@@ -33349,11 +33381,11 @@ function openRlModal(editId = null) {
         <!-- BLOCK 5: Foto + Datum + Bemerkung -->
         <div style="padding:16px 20px;${r?.status==='ausgegeben'||r?.datumAus?'border-bottom:2px solid var(--border)':''}">
           <div style="font-size:9px;letter-spacing:1.8px;text-transform:uppercase;color:var(--accent-ink);font-weight:700;margin-bottom:10px">Einlagerung &amp; Foto</div>
-          <div class="form-row" style="margin-bottom:10px">
-            <div class="form-group" style="margin:0"><label>Einlagerungsdatum</label>
+          <div class="form-row rl-date-fields" style="margin-bottom:10px">
+            <div class="form-group" style="margin:0"><label for="rl-datum">Einlagerungsdatum</label>
               <input class="form-input" id="rl-datum" type="date" value="${r?.datumEin||isoDate(0)}" />
             </div>
-            <div class="form-group" style="margin:0"><label>Bemerkung</label>
+            <div class="form-group" style="margin:0"><label for="rl-bem">Bemerkung</label>
               <input class="form-input" id="rl-bem" value="${esc(r?.bemerkung||'')}" placeholder="Interne Notiz..." maxlength="200" />
             </div>
           </div>
@@ -33374,11 +33406,11 @@ function openRlModal(editId = null) {
         ${r?.status==='ausgegeben'||r?.datumAus ? `
         <div style="padding:16px 20px;background:rgba(231,76,60,0.05)">
           <div style="font-size:9px;letter-spacing:1.8px;text-transform:uppercase;color:#e74c3c;font-weight:700;margin-bottom:10px">Ausgabe</div>
-          <div class="form-row" style="margin:0">
-            <div class="form-group" style="margin:0"><label>Ausgabedatum</label>
+          <div class="form-row rl-date-fields" style="margin:0">
+            <div class="form-group" style="margin:0"><label for="rl-datum-aus">Ausgabedatum</label>
               <input class="form-input" id="rl-datum-aus" type="date" value="${r?.datumAus||''}" />
             </div>
-            <div class="form-group" style="margin:0"><label>Abgeholt durch</label>
+            <div class="form-group" style="margin:0"><label for="rl-abgeholt-durch">Abgeholt durch</label>
               <input class="form-input" id="rl-abgeholt-durch" value="${esc(r?.abgeholtDurch||'')}" placeholder="Name..." maxlength="80" />
             </div>
           </div>
