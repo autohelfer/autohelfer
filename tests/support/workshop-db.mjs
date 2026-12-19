@@ -26,6 +26,7 @@ const signatures = {
   ah_invoice_commit:{p_request_id:"uuid",p_payload:"jsonb"},
   ah_sales_read:{p_key:'text'},
   ah_sales_save:{p_key:'text',p_rev:'integer',p_data:'jsonb'},
+  ah_vehicle_intake:{p_job:'bigint',p_data:'jsonb',p_request:'uuid'},
   ah_workshop_tire_change:{p_order_id:'bigint',p_data:'jsonb',p_request_id:'uuid'},
   ah_workshop_snapshot:{},
   ah_workshop_command_status:{p_request_id:'uuid'},

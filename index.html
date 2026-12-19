@@ -6828,6 +6828,75 @@ button {touch-action:manipulation}
 }
 @media(min-width:701px){#schnelltermin-overlay .st-panel {border-radius:22px}}
 </style>
+<style id="fa-style">
+#modal-auftrag #ae-intake[hidden] {display:none}
+#modal-auftrag #ae-intake:not([hidden]),#ah-sheet [data-sheet=intake] {min-height:44px;color:var(--accent-ink);border:1px solid var(--border);background:var(--accent-dim);border-radius:10px;font:600 15px/1.25 var(--at-font,system-ui);padding:9px 12px;cursor:pointer}
+#fa-dialog {box-sizing:border-box;width:min(100%,660px);max-width:100%;max-height:96vh;max-height:96dvh;margin:auto;padding:0;border:1px solid var(--border);border-radius:19px;background:var(--surface);color:var(--text);font:400 16px/1.42 var(--at-font,system-ui);overflow:hidden;overflow-wrap:anywhere}
+#fa-dialog[open] {display:flex;flex-direction:column}
+#fa-dialog::backdrop {background:rgba(10,17,30,.52)}
+#fa-dialog header,#fa-dialog footer {padding:14px 16px;flex:none;background:var(--surface)}
+#fa-dialog header {border-bottom:1px solid var(--border)}
+#fa-dialog .fa-heading,#fa-dialog footer {display:flex;align-items:center;justify-content:space-between;gap:10px}
+#fa-dialog footer {flex-wrap:wrap;border-top:1px solid var(--border);padding-bottom:max(14px,env(safe-area-inset-bottom))}
+#fa-dialog [role=status] {flex-basis:100%;font-size:15px;color:var(--accent-ink)}
+#fa-dialog [role=status]:empty {display:none}
+#fa-dialog h2 {font:700 21px/1.24 var(--at-font,system-ui);margin:2px 0 0;letter-spacing:-.45px;outline:none}
+#fa-dialog :is(button,summary,.fa-add) {min-height:44px;border:1px solid transparent;border-radius:11px;padding:9px 13px;color:var(--text);background:var(--surface2);font:600 15px/1.25 var(--at-font,system-ui);letter-spacing:normal;cursor:pointer;white-space:normal;max-width:100%}
+#fa-dialog button:disabled {opacity:.6;cursor:wait}
+#fa-dialog .fa-heading button {font-size:14px;padding:7px 10px;flex:none}
+#fa-dialog .fa-main {background:var(--accent);color:#1b1a15;flex:1;font-size:16px}
+#fa-dialog .fa-danger {color:var(--danger)}
+#fa-dialog .fa-progress {display:flex;gap:5px;margin-top:11px}
+#fa-dialog .fa-progress i {height:4px;background:var(--border);border-radius:4px;flex:1}
+#fa-dialog .fa-progress .fa-complete {background:var(--accent)}
+#fa-dialog .fa-car {margin-top:8px;font-weight:600;font-size:15px}
+#fa-dialog small {display:block;font-size:14px;line-height:1.35;color:var(--text-muted)}
+#fa-dialog p {margin:0;color:var(--text-muted);font-size:15px}
+#fa-dialog .fa-body {min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:16px;scroll-padding:12px}
+#fa-dialog :is(.fa-body,.fa-review,.fa-receipt,.fa-marks)>*+* {margin-top:14px}
+#fa-dialog .fa-brief {background:var(--surface2);border:1px solid var(--border);border-radius:13px;padding:13px 15px}
+#fa-dialog .fa-brief>*+* {margin-top:5px}
+#fa-dialog .fa-entry div {white-space:pre-line}
+#fa-dialog :is(legend,label) {display:block;font-weight:600;font-size:15px;color:var(--text);margin:0;padding:0;min-width:0}
+#fa-dialog :is(input[type=text],textarea) {display:block;box-sizing:border-box;width:100%;min-width:0;min-height:46px;max-width:100%;margin:6px 0 0;border:1px solid var(--border);border-radius:10px;background:var(--surface2);color:var(--text);font:400 16px/1.38 var(--at-font,system-ui);padding:10px 11px}
+#fa-dialog :is(input,textarea):focus-visible {outline:2px solid var(--accent);outline-offset:1px}
+#fa-dialog .fa-fields,#fa-dialog .fa-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#fa-dialog .fa-fields+small {margin-top:7px}
+#fa-dialog :is([data-fa=voice],[data-fa=clear]) {color:var(--accent-ink);margin-top:7px}
+#fa-dialog fieldset {padding:0;border:none;min-width:0;margin-inline:0}
+#fa-dialog .fa-radio {display:flex;align-items:center;gap:9px;min-height:44px;font-weight:450}
+#fa-dialog .fa-radio input {accent-color:var(--accent-ink);width:20px;height:20px;margin:0}
+#fa-dialog .fa-add {position:relative;display:flex;align-items:center;justify-content:center;gap:9px;min-height:82px;border:1px dashed var(--text-muted);color:var(--text-muted);overflow:hidden}
+#fa-dialog .fa-add input {position:absolute;inset:0;width:100%;height:100%;cursor:pointer;opacity:0}
+#fa-dialog .fa-add:focus-within {outline:2px solid var(--accent)}
+#fa-dialog .fa-thumb {position:relative;display:block;min-width:0;min-height:82px;overflow:hidden;padding:0}
+#fa-dialog .fa-thumb img {width:100%;height:105px;object-fit:cover;display:block}
+#fa-dialog .fa-thumb span {display:block;padding:7px 4px;font-size:14px}
+#fa-dialog .fa-image {position:relative;width:fit-content;max-width:100%;margin-inline:auto;cursor:crosshair;touch-action:manipulation}
+#fa-dialog .fa-image img {display:block;width:auto;max-width:100%;height:auto;max-height:43vh;border-radius:10px;pointer-events:none}
+#fa-dialog .fa-pin {position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:2px solid white;background:var(--accent);color:#191a1d;font:700 14px/1 system-ui;pointer-events:none;box-shadow:0 1px 5px #14141488}
+#fa-dialog .fa-marks>div {display:flex;align-items:flex-end;gap:6px}
+#fa-dialog .fa-marks label {flex:1}
+#fa-dialog figure {margin:14px 0}
+#fa-dialog figure .fa-image {cursor:auto}
+#fa-dialog figcaption {font-size:15px;font-weight:650;margin-top:6px}
+#fa-dialog figcaption div {font-weight:400}
+#fa-dialog summary {line-height:1.5}
+#fa-dialog #fa-sign,#fa-dialog .fa-signed {display:block;box-sizing:border-box;width:100%;border-radius:12px;background:white;border:1px solid var(--border);touch-action:none;user-select:none;-webkit-user-select:none;height:auto}
+#fa-dialog #fa-sign {cursor:crosshair}
+#fa-dialog .fa-signed {max-width:400px;touch-action:auto}
+@media(max-width:480px){
+  #fa-dialog {border-radius:16px 16px 0 0;margin:auto auto 0}
+  #fa-dialog .fa-fields {grid-template-columns:minmax(0,1fr)}
+  #fa-dialog .fa-grid {gap:8px}
+}
+@media(max-width:359px){#fa-dialog h2 {font-size:18px}}
+@media(max-height:520px){
+  #fa-dialog header,#fa-dialog footer {padding:6px 12px}
+  #fa-dialog .fa-car,#fa-dialog .fa-progress,#fa-dialog .fa-heading small {display:none}
+  #fa-dialog #fa-sign {max-width:410px}
+}
+</style>
 <style id="ah-order-view">
 #ah-sheet {width:min(680px,100%);font:16px/1.4 var(--at-font)}
 #ah-sheet header,#ah-sheet footer {gap:10px;flex:none;justify-content:space-between}
@@ -9589,6 +9658,7 @@ main.main>.topbar {padding-inline:var(--ui-inset)}
 <dialog id="ac-move" aria-labelledby="ac-title"></dialog>
 <dialog id="ahq-dialog" aria-labelledby="ahq-head"></dialog>
 <dialog id="ah-sheet" aria-labelledby="ahs-title"></dialog>
+<dialog id="fa-dialog" aria-labelledby="fa-title"></dialog>
 <div class="modal-overlay" id="modal-auftrag">
   <div class="modal modal-wide" style="max-width:730px">
     <div class="modal-header" style="display:flex;align-items:center;justify-content:space-between">
@@ -9711,6 +9781,7 @@ main.main>.topbar {padding-inline:var(--ui-inset)}
           </select></div>
       </div>
       <div class="ae-checks hide-for-intern hide-for-mech">
+        <button type="button" id="ae-intake" hidden></button>
         <label id="ae-arrival" for="a-angekommen"><input id="a-angekommen" type="checkbox">Fahrzeug da</label>
         <label><input id="a-wartekunde" type="checkbox">Wartekunde</label>
         <label><input id="a-ersatzwagen" type="checkbox">Ersatzwagen</label>
@@ -10640,6 +10711,7 @@ function mfsRender(auftragId) {
   if(timings.length)h+='<div>'+timings.map(t=>'<span style="display:inline-block">'+esc(t)+'</span>').join(' · ')+'</div>';
   h+='<div class="mf-work">'+esc(auftrag.beschreibung||'Arbeit offen')+'</div>';
   if(auftrag.notizen) h+='<div class="mf-hint">'+esc(auftrag.notizen)+'</div>';
+  if(auftrag.fahrzeugannahme)h+='<div class="mf-hint">'+esc(faSummary(auftrag)).replaceAll('\n','<br>')+'</div>';
   if(auftrag.reifenwechsel)h+='<div class="mf-hint">'+esc(rwSummary(auftrag.reifenwechsel)).replaceAll('\n','<br>')+'</div>';
   else h+=mechReifenInfo(auftrag);
   h+='<div data-ah-feedback="'+Number(auftragId)+'">'+ahWorkshopFeedback(auftrag)+'</div>';
@@ -16733,6 +16805,7 @@ function aeInit(job){
    el('a-mechaniker').dataset.aeInitial=job?.mechanikerName||'';
    el('a-angekommen').defaultChecked=!!job?.eingetroffenAm;
    acPlan.init(job);
+   ahIntake.bind(job);
    aeSnapshot=null;
    if(job){
      _apos.forEach(p=>syncApos(p._id));
@@ -19133,6 +19206,389 @@ const ahParts=(()=>{
   return {open,close,allowed,download};
 })();
 
+// Fahrzeugannahme. Die signierte Fassung liegt ausschliesslich beim einzelnen Auftrag.
+function faLimit(text){
+  const value=String(text??'').trim();
+  if(!value)return null;
+  if(!/^(?:\d{1,6}|\d{1,3}['’ ]\d{3})(?:[.,]\d{1,2})?$/.test(value))return NaN;
+  const [whole,cents='']=value.replace(/['’ ]/g,'').split(/[.,]/);
+  return Number(whole)*100+Number(cents.padEnd(2,'0'));
+}
+function faSummary(a){
+  const p=a?.fahrzeugannahme;
+  if(!p)return '';
+  if(p.job!==a.id||p.kid!==a.kundeId||p.fid!==a.fahrzeugId)return 'Fahrzeugannahme · Zuordnung prüfen';
+  const state={clear:'Keine sichtbaren Schäden',damage:'Vorschäden erfasst',unchecked:'Zustand nicht geprüft'};
+  return [state[p.condition],p.notes,p.wishes&&'Kundenwunsch · '+p.wishes,
+    p.hasLimit?'Kostendach vereinbart · Vor Mehrarbeit Rücksprache halten':''].filter(Boolean).join('\n');
+}
+const ahIntake=(()=>{
+  const dialog=el('fa-dialog'),find=sel=>dialog.querySelector(sel);
+  const sides={front:'Vorne',right:'Rechts',rear:'Hinten',left:'Links',detail:'Detail'};
+  const conditions={clear:'Keine sichtbaren Schäden',damage:'Vorschäden vorhanden',unchecked:'Nicht geprüft'};
+  const btn=(key,text,attrs='')=>`<button type="button" data-fa="${key}" ${attrs}>${esc(text)}</button>`;
+  const msg=text=>{const node=find('[role=status]');if(node)node.textContent=text;};
+  const job=id=>db.auftraege.find(a=>a.id===id&&!a.geloescht);
+  const allowed=a=>ahSales.allowed()&&ahKundenauftrag(a)&&!!a.kundeId&&!!a.fahrzeugId&&!a.schnellinfo&&
+    (!!a.fahrzeugannahme||mechIstArbeitsauftrag(a)&&!a.abgeholtAm);
+  const synced=()=>!AH_SYNC.storageError&&!AH_SYNC.error&&!AH_SYNC.conflict&&!AH_SYNC.outbox.length&&navigator.onLine!==false;
+  const label=a=>a.fahrzeugannahme?'Annahmeprotokoll':'Fahrzeug annehmen';
+  const match=(a,b)=>a&&b&&a.id===b.job&&a.kundeId===b.kid&&a.fahrzeugId===b.fid;
+  const live=s=>s===current&&s.epoch===AH_SYNC.epoch&&ahSales.allowed()&&dialog.open;
+  let current=null;
+  function stopVoice(){
+    const voice=current?.voice;
+    if(!voice)return;
+    current.voice=null;voice.onresult=voice.onerror=voice.onend=null;
+    try{voice.abort();}catch{}
+  }
+  function close(){
+    stopVoice();current=null;
+    if(dialog.open)dialog.close();
+    dialog.replaceChildren();dialog.onclick=dialog.oninput=dialog.onchange=null;
+  }
+  function discard(){
+    if(!current||current.busy)return;
+    if(!current.dirty||confirm('Fahrzeugannahme verwerfen? Die Eingaben sind noch nicht gespeichert.'))close();
+  }
+  dialog.oncancel=e=>{e.preventDefault();discard();};
+  dialog.onclose=()=>{if(!dialog.open)close();};
+  function sync(){
+    const s=current;
+    if(!s)return;
+    const a=job(s.id);
+    if(!live(s)){close();return;}
+    const f=a&&db.fahrzeuge.find(f=>f.id===a.fahrzeugId&&f.kundeId===a.kundeId&&!f.geloescht);
+    if(!f||!match(a,s.owner)||!db.kunden.some(k=>k.id===a.kundeId&&!k.geloescht)||
+        (s.basis?.vin&&f.vin&&s.basis.vin!==f.vin)){
+      close();showToast('Zuordnung geändert. Bitte Fahrzeug und Kunde prüfen.','warning');return;
+    }
+    if(s.busy||s.receipt||!s.basis)return;
+    if(a.fahrzeugannahme)msg('Die Annahme wurde bereits gespeichert. Bitte Protokoll neu öffnen.');
+    else if(!allowed(a))msg('Der Auftrag ist nicht mehr offen.');
+  }
+  function bind(a){
+    const b=el('ae-intake');
+    b.hidden=!a||!allowed(a)||_mechMode;
+    b.textContent=b.hidden?'':label(a);
+    b.onclick=b.hidden?null:()=>{
+      const form=aeDraft();
+      if(!aeSnapshot||aeSnapshot.job.id!==a.id||['kundeId','fahrzeugId','beschreibung','positionen','status','datum','ankunft'].some(k=>!ahSyncEqual(form[k],aeSnapshot.form[k]))||
+        el('a-angekommen').checked!==el('a-angekommen').defaultChecked){
+        showToast('Bitte zuerst die Änderungen am Auftrag speichern.','warning');return;
+      }
+      void open(a.id);
+    };
+  }
+  function shell(s,title,html,footer,tag=''){
+    stopVoice();
+    const b=s.basis;
+    const heading=b?[b.plate,b.vehicle].filter(Boolean).join(' · '):'';
+    dialog.innerHTML=`<header><div class="fa-heading"><div><small>${esc(tag||'Fahrzeugannahme')} · ${esc(auftragNr(job(s.id)))}</small>
+      <h2 id="fa-title" tabindex="-1">${esc(title)}</h2></div>${btn('close','Schliessen')}</div>
+      ${heading?`<div class="fa-car">${esc(heading)}</div>`:''}
+      ${!s.receipt&&b?`<div class="fa-progress" aria-hidden="true">${[1,2,3].map(n=>`<i class="${n<=s.step?'fa-complete':''}"></i>`).join('')}</div>`:''}</header>
+      <div class="fa-body">${html}</div><footer><div role="status" aria-live="polite"></div>${footer}</footer>`;
+    dialog.scrollTop=0;
+    find('#fa-title').focus({preventScroll:true});
+  }
+  function welcome(s){
+    const d=s.data,b=s.basis;
+    s.step=1;
+    const voice=window.SpeechRecognition||window.webkitSpeechRecognition;
+    shell(s,'Auftrag & Wünsche',`
+      <section class="fa-brief"><strong>${esc(b.name)}</strong><div>${esc(b.work||'Arbeit noch offen')}</div>
+        <small>${esc([b.day&&formatDateDE(b.day),b.time].filter(Boolean).join(' · '))}</small></section>
+      <div class="fa-fields">
+        <label>Kilometerstand<input name="km" type="text" autocomplete="off" inputmode="numeric" maxlength="10" placeholder="z. B. 85000" value="${esc(d.km)}"></label>
+        <label>Kostendach in CHF<input name="limit" type="text" autocomplete="off" inputmode="decimal" maxlength="12" placeholder="Keines vereinbart" value="${esc(s.limit)}"></label>
+      </div>
+      <small>Gesamtbetrag inkl. MwSt. Ohne Kostendach bleibt das Feld leer.</small>
+      <label>Kundenwünsche<textarea name="wishes" maxlength="2000" rows="4" placeholder="Was sollen wir prüfen oder erledigen?">${esc(d.wishes)}</textarea></label>
+      ${voice?btn('voice','Diktieren'):'<small>Zum Diktieren das Mikrofon der Tastatur verwenden.</small>'}
+      <small>Bitte den Text vor der Unterschrift gemeinsam prüfen.</small>`,
+      btn('next','Weiter zu den Fotos','class="fa-main"'),'1 von 3');
+  }
+  function dictate(s,b){
+    if(s.voice){try{s.voice.stop();}catch{stopVoice();b.textContent='Diktieren';}return;}
+    const field=find('[name=wishes]');
+    const fallback=()=>{msg('Diktat nicht verfügbar. Tastaturmikrofon verwenden oder Text eingeben.');b.textContent='Diktieren';};
+    try{
+      const voice=s.voice=new (window.SpeechRecognition||window.webkitSpeechRecognition)();
+      voice.lang='de-CH';voice.interimResults=false;
+      voice.onresult=e=>{
+        if(!live(s)||s.voice!==voice||!field.isConnected)return;
+        const words=Array.from(e.results).slice(e.resultIndex||0).map(r=>r[0].transcript).join(' ');
+        field.value=s.data.wishes=(field.value.trim()+' '+words).trim().slice(0,2000);s.dirty=true;
+      };
+      voice.onerror=()=>{if(live(s)&&s.voice===voice){stopVoice();fallback();}};
+      voice.onend=()=>{if(live(s)&&s.voice===voice){s.voice=null;b.textContent='Diktieren';msg('');}};
+      msg('Bitte sprechen …');b.textContent='Diktat beenden';voice.start();
+    }catch{stopVoice();fallback();}
+  }
+  const picker=(side,title)=>`<label class="fa-add"><input data-side="${side}" type="file" accept="image/*" aria-label="${title}">
+    ${icn('camera','',22)}<span>${title}</span></label>`;
+  const photoTitle=(p,i)=>sides[p.side]||'Foto '+(i+1);
+  const number=n=>n===1?'1 Markierung':n+' Markierungen';
+  function thumb(p,i){
+    const title=photoTitle(p,i);
+    return `<button type="button" data-fa="photo" data-index="${i}" class="fa-thumb">
+      <img src="${ahResourceImage(p.src)}" alt="${esc(title)}"><span>${esc(title)}${p.marks.length?' · '+p.marks.length+' markiert':''}</span></button>`;
+  }
+  function walk(s){
+    s.step=2;
+    const d=s.data,pics=d.photos;
+    const slots=Object.keys(sides).slice(0,4).map(side=>{
+      const i=pics.findIndex(p=>p.side===side);
+      return i<0?picker(side,sides[side]):thumb(pics[i],i);
+    });
+    pics.forEach((p,i)=>{if(p.side==='detail')slots.push(thumb(p,i));});
+    if(pics.filter(p=>p.side==='detail').length<4)slots.push(picker('detail','Detailfoto'));
+    shell(s,'Rundgang',`
+      <p>Seite antippen und Foto aufnehmen oder auswählen. Auf dem Foto kannst Du Schäden markieren.</p>
+      <div class="fa-grid">${slots.join('')}</div>
+      <fieldset><legend>Zustand bei Übergabe</legend>${Object.entries(conditions).map(([key,text])=>
+        `<label class="fa-radio"><input name="condition" type="radio" value="${key}" ${d.condition===key?'checked':''}>${text}</label>`).join('')}</fieldset>
+      <label>Hinweise zu Vorschäden<textarea name="notes" maxlength="1500" rows="2" placeholder="z. B. Delle an der linken Tür">${esc(d.notes)}</textarea></label>`,
+      btn('back','Zurück')+btn('next','Prüfen & signieren','class="fa-main"'),'2 von 3');
+  }
+  async function addPhoto(s,input){
+    const file=input.files?.[0],side=input.dataset.side;
+    if(!file||s.busy||s.receipt||s.step!==2)return;
+    const items=s.data.photos;
+    if(!Object.hasOwn(sides,side)||items.length>=8||side!=='detail'&&items.some(p=>p.side===side))return;
+    input.value='';s.busy=true;
+    const controls=dialog.querySelectorAll('button,input,textarea');
+    controls.forEach(node=>node.disabled=true);
+    msg('Foto wird vorbereitet …');
+    let url;
+    try{
+      url=URL.createObjectURL(file);
+      if(file.size>25*1024*1024||!/^image\/(jpeg|jpg|png|webp|heic|heif|avif)$/i.test(file.type))throw Error();
+      const img=new Image();img.src=url;await img.decode();
+      if(!live(s)||!input.isConnected)return;
+      if(!img.naturalWidth||img.naturalWidth*img.naturalHeight>65000000)throw Error();
+      // Immer neu kodieren. Keine Standortdaten, Dateinamen oder Originaldateien übertragen.
+      const c=document.createElement('canvas');
+      let src='';
+      for(const max of [1600,1280,1024,800]){
+        const scale=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
+        c.width=Math.max(1,Math.round(img.naturalWidth*scale));c.height=Math.max(1,Math.round(img.naturalHeight*scale));
+        c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+        src=c.toDataURL('image/jpeg',.79);
+        if(src.length<=480000)break;
+      }
+      c.width=0;c.height=0;
+      if(!src.startsWith('data:image/jpeg;base64,/9j/')||src.length>480000)throw Error();
+      items.push({side,src,marks:[]});s.dirty=true;
+      const scroll=find('.fa-body').scrollTop;walk(s);find('.fa-body').scrollTop=scroll;
+    }catch{if(live(s))msg('Foto nicht lesbar oder zu gross. Bitte ein neues Foto oder ein JPEG bis 25 MB wählen.');}
+    finally{
+      if(url)URL.revokeObjectURL(url);
+      controls.forEach(node=>node.disabled=false);
+      s.busy=false;
+    }
+  }
+  const pins=p=>p.marks.map((m,i)=>`<span class="fa-pin" style="left:${m.x/10}%;top:${m.y/10}%">${i+1}</span>`).join('');
+  function picture(s,i){
+    const p=s.data.photos[i];
+    if(!p)return;
+    s.photo=i;
+    shell(s,photoTitle(p,i),`
+      <p>Auf die beschädigte Stelle tippen, dann den Schaden beschreiben.</p>
+      <div class="fa-image"><img src="${ahResourceImage(p.src)}" alt="${esc(sides[p.side])}"><div>${pins(p)}</div></div>
+      <div class="fa-marks"></div>
+      ${btn('remove','Foto entfernen','class="fa-danger"')}`,
+      btn('done','Fertig','class="fa-main"'),'2 von 3 · Vorschäden');
+    const image=find('.fa-image');
+    function paint(){
+      image.querySelector('div').innerHTML=pins(p);
+      find('.fa-marks').innerHTML=p.marks.map((m,j)=>`<div><label>Markierung ${j+1}
+        <input type="text" name="mark" maxlength="180" data-index="${j}" placeholder="z. B. Kratzer" value="${esc(m.text)}"></label>
+        ${btn('unmark','Entfernen',`data-index="${j}" aria-label="Markierung ${j+1} entfernen"`)}</div>`).join('');
+    }
+    paint();
+    image.onclick=e=>{
+      if(!live(s)||s.receipt||!image.isConnected)return;
+      if(p.marks.length>=12)return msg('Bis zu 12 Markierungen pro Foto möglich.');
+      const r=image.getBoundingClientRect();
+      const pos=n=>Math.max(0,Math.min(1000,Math.round(n*1000)));
+      p.marks.push({x:pos((e.clientX-r.left)/r.width),y:pos((e.clientY-r.top)/r.height),text:''});
+      s.dirty=true;s.data.condition='damage';paint();
+      find('.fa-marks>div:last-child input').focus();
+    };
+  }
+  function review(s){
+    s.step=3;s.ink=0;
+    const p=s.data,b=s.basis;
+    const amount=p.limitCents===null?'Kein Kostendach vereinbart':'CHF '+(p.limitCents/100).toLocaleString('de-CH',{minimumFractionDigits:2,maximumFractionDigits:2})+' inkl. MwSt';
+    const terms=b.terms;
+    const text=(title,value)=>value?`<div class="fa-entry"><small>${title}</small><div>${esc(value)}</div></div>`:'';
+    const photos=p.photos.map((photo,i)=>`<figure>
+      <div class="fa-image"><img alt="${esc(photoTitle(photo,i))}" src="${ahResourceImage(photo.src)}"><div>${pins(photo)}</div></div>
+      <figcaption>${esc(photoTitle(photo,i))}${photo.marks.map((m,j)=>`<div>${j+1} · ${esc(m.text||'Markierte Stelle')}</div>`).join('')}</figcaption></figure>`).join('');
+    const work=[...new Set([b.work,...b.items].filter(Boolean))].join('\n');
+    const who=s.receipt?[p.by,new Date(p.at).toLocaleString('de-CH',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Zurich'})].filter(Boolean).join(' · '):'';
+    const sign=s.receipt?`<img class="fa-signed" alt="Unterschrift zur Annahme" src="${ahResourceImage(p.signature)}">
+        <small>${esc(who)}</small>`:`<canvas id="fa-sign" width="1020" height="360" aria-label="Hier mit Finger oder Stift unterschreiben"></canvas>
+        ${btn('clear','Unterschrift löschen')}`;
+    shell(s,s.receipt?'Annahmeprotokoll':'Prüfen & signieren',`
+      <section class="${s.receipt?'fa-receipt':'fa-review'}">
+        <div class="fa-brief"><strong>${esc(b.name)}</strong><div>${esc([b.day&&formatDateDE(b.day),Number(p.km).toLocaleString('de-CH')+' km'].filter(Boolean).join(' · '))}</div>
+          ${text('Auftrag',work)}${text('Kundenwünsche',p.wishes)}${text('Kostendach',amount)}</div>
+        ${text('Fahrzeugzustand',conditions[p.condition])}${text('Vorschäden',p.notes)}
+        ${photos?`<details ${s.receipt?'open':''}><summary>${p.photos.length} ${p.photos.length===1?'Foto':'Fotos'} · ${number(p.photos.reduce((n,f)=>n+f.marks.length,0))}</summary>${photos}</details>`:'<small>Keine Fotos erfasst</small>'}
+        <strong>Unterschrift der Kundin oder des Kunden</strong><p>${esc(terms)}</p>${sign}
+      </section>`,s.receipt?btn('finish','Fertig','class="fa-main"'):btn('back','Zurück')+btn('save','Annahme bestätigen','class="fa-main"'),
+      s.receipt?'Fahrzeug angenommen':'3 von 3');
+    if(s.receipt)return;
+    const c=find('#fa-sign'),ctx=c.getContext('2d');
+    ctx.lineWidth=6;ctx.strokeStyle='#182337';ctx.lineJoin=ctx.lineCap='round';
+    let id=null,last;
+    function point(e){
+      const r=c.getBoundingClientRect();
+      return [(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height];
+    }
+    c.onpointerdown=e=>{
+      if(s.busy||id!==null||e.button!==0)return;
+      e.preventDefault();c.setPointerCapture(e.pointerId);id=e.pointerId;last=point(e);msg('');
+    };
+    c.onpointermove=e=>{
+      if(s.busy||id!==e.pointerId||!live(s))return;
+      const pt=point(e);
+      ctx.beginPath();ctx.moveTo(...last);ctx.lineTo(...pt);ctx.stroke();
+      s.ink+=Math.hypot(pt[0]-last[0],pt[1]-last[1]);s.dirty=true;last=pt;
+    };
+    c.onpointerup=c.onpointercancel=c.onlostpointercapture=e=>{if(id===e.pointerId)id=null;};
+  }
+  function problem(error){
+    const key=String(error?.message||error);
+    if(/AH_INTAKE_EXISTS|AH_REQUEST_REUSED/.test(key))return 'Die Annahme wurde bereits gespeichert. Bitte Protokoll neu öffnen.';
+    if(/AH_INTAKE_OWNER/.test(key))return 'Zuordnung prüfen. Kunde oder Fahrzeug stimmt nicht mehr überein.';
+    if(/AH_INTAKE_CHANGED|AH_INTAKE_ORDER|AH_ORDER_CLOSED|AH_ADMIN_REQUIRED/.test(key))return 'Auftrag geändert oder nicht mehr offen. Bitte neu öffnen und prüfen.';
+    if(/AH_INTAKE_/.test(key))return 'Angaben nicht übernommen. Bitte Fotos, Eingaben und Unterschrift prüfen.';
+    return 'Keine Bestätigung vom Server. Bitte Verbindung prüfen und nochmals versuchen.';
+  }
+  async function save(s){
+    if(s.ink<22)return msg('Bitte zuerst auf dem weissen Feld unterschreiben.');
+    if(job(s.id)?.fahrzeugannahme&&!s.sent)return msg(problem('AH_INTAKE_EXISTS'));
+    const canvas=find('#fa-sign');
+    const data={...s.data,basis:s.basis,signature:canvas.toDataURL('image/png')};
+    if(data.signature.length>200000)return msg('Die Unterschrift ist zu gross. Bitte löschen und erneut unterschreiben.');
+    s.busy=true;
+    const lock=value=>dialog.querySelectorAll('button').forEach(b=>b.disabled=value);
+    lock(true);msg('Annahme wird gespeichert …');
+    try{
+      await ahSyncRefresh();
+      if(!live(s))return;
+      const a=job(s.id);
+      if(!synced())throw Error();
+      if(!match(a,s.basis))throw Error('AH_INTAKE_OWNER');
+      if(a.fahrzeugannahme&&!s.sent)throw Error('AH_INTAKE_EXISTS');
+      if(!allowed(a))throw Error('AH_ORDER_CLOSED');
+      s.sent=true;
+      const result=await ahSyncRpc('ah_vehicle_intake',{p_job:s.id,p_data:data,p_request:s.request});
+      if(!live(s))return;
+      if(!result?.snapshot||!result.at)throw Error();
+      ahSyncApply(result.snapshot);
+      if(!live(s))return;
+      const saved=job(s.id);
+      if(!match(saved,s.basis)||!saved?.fahrzeugannahme||Date.parse(saved.fahrzeugannahme.at)!==Date.parse(result.at))throw Error('AH_INTAKE_CHANGED');
+      if(el('modal-auftrag').classList.contains('open')&&_editAuftragId===s.id){
+        const arrival=el('a-angekommen');
+        arrival.checked=arrival.defaultChecked=!!saved.eingetroffenAm;
+        bind(saved);
+      }
+      s.receipt=true;s.dirty=false;
+      s.data={...data,at:result.at,by:result.by};
+      review(s);
+    }catch(error){if(live(s))msg(problem(error));}
+    finally{if(live(s)){s.busy=false;lock(false);}}
+  }
+  function next(s){
+    const p=s.data;
+    if(s.step===1){
+      if(s.voice)return msg('Bitte zuerst das Diktat beenden und den Text prüfen.');
+      const km=p.km.trim();
+      if(!/^(?:\d{1,7}|\d{1,3}(?:['’ ]\d{3}){1,2})$/.test(km)||km.replace(/\D/g,'').length>7){
+        find('[name=km]').focus();return msg('Bitte den Kilometerstand als ganze Zahl eingeben.');
+      }
+      p.km=String(Number(km.replace(/\D/g,'')));
+      const limit=faLimit(s.limit);
+      if(Number.isNaN(limit)){find('[name=limit]').focus();return msg('Bitte den CHF-Betrag mit höchstens zwei Nachkommastellen eingeben.');}
+      p.limitCents=limit;p.wishes=p.wishes.trim();walk(s);
+    }else if(s.step===2){
+      if(!p.condition)return msg('Bitte den Zustand bei der Übergabe wählen.');
+      const marks=p.photos.some(pic=>pic.marks.length);
+      if(p.condition!=='damage'&&marks)return msg('Es gibt Markierungen. Bitte Vorschäden auswählen oder Markierungen entfernen.');
+      p.notes=p.notes.trim();
+      if(p.condition==='damage'&&!marks&&!p.notes)return msg('Bitte Vorschaden auf einem Foto markieren oder beschreiben.');
+      review(s);
+    }
+  }
+  function handle(s,e){
+    const b=e.target.closest('button[data-fa]');
+    if(!b||!live(s))return;
+    const action=b.dataset.fa,i=Number(b.dataset.index);
+    if(action==='close'||action==='finish')return discard();
+    if(s.busy||s.receipt)return;
+    if(action==='voice')return dictate(s,b);
+    if(action==='next')return next(s);
+    if(action==='back')return s.step===2?welcome(s):walk(s);
+    if(action==='photo')return picture(s,i);
+    if(action==='done')return walk(s);
+    if(action==='unmark'){
+      s.data.photos[s.photo].marks.splice(i,1);s.dirty=true;picture(s,s.photo);
+    }
+    if(action==='remove'&&confirm('Foto mit allen Markierungen entfernen?')){
+      s.data.photos.splice(s.photo,1);s.dirty=true;walk(s);
+    }
+    if(action==='clear'){
+      const c=find('#fa-sign');c.getContext('2d').clearRect(0,0,c.width,c.height);s.ink=0;msg('');
+    }
+    if(action==='save')void save(s);
+  }
+  async function open(id){
+    const a=job(id);
+    if(!allowed(a))return;
+    close();
+    const s=current={id,owner:{job:id,kid:a.kundeId,fid:a.fahrzeugId},epoch:AH_SYNC.epoch,dirty:false,step:0,request:ahSyncUuid(),limit:''};
+    dialog.showModal();
+    dialog.onclick=e=>handle(s,e);
+    shell(s,'Fahrzeugannahme','<p>Auftrag wird geprüft …</p>','');
+    try{
+      await ahSyncRefresh();
+      if(!live(s))return;
+      if(!synced())throw Error();
+      const {basis,protocol}=await ahSyncRpc('ah_vehicle_intake',{p_job:id});
+      if(!live(s))return;
+      if(!match(job(id),basis)||!match(job(id),s.owner))throw Error('AH_INTAKE_OWNER');
+      s.basis=protocol?.basis||basis;
+      sync();if(!live(s))return;
+      if(protocol){s.receipt=true;s.data=protocol;review(s);return;}
+      s.data={km:basis.km||'',wishes:'',condition:'',notes:'',photos:[],limitCents:null};
+      dialog.oninput=e=>{
+        if(!live(s)||s.busy||s.receipt)return;
+        const {name,value,dataset}=e.target;
+        if(name==='limit')s.limit=value;
+        else if(name==='mark')s.data.photos[s.photo].marks[Number(dataset.index)].text=value;
+        else if(['km','wishes','condition','notes'].includes(name))s.data[name]=value;
+        else return;
+        s.dirty=true;msg('');
+      };
+      dialog.onchange=e=>{
+        if(!live(s)||s.receipt)return;
+        if(e.target.type==='file')void addPhoto(s,e.target);
+        if(e.target.name==='condition'){s.data.condition=e.target.value;s.dirty=true;}
+      };
+      welcome(s);
+    }catch(error){
+      if(live(s))shell(s,'Fahrzeugannahme',`<p>${esc(problem(error))}</p>`,'');
+    }
+  }
+  return {allowed,label,open,close,bind,sync};
+})();
+
 const ahSheet=(()=>{
   let selected=null,timer=null;
   const root=()=>el('ah-sheet');
@@ -19219,10 +19675,11 @@ const ahSheet=(()=>{
           ${client||actions?'<div class="ahs-contact">'+client+(actions?'<div class="ahs-tools">'+actions+'</div>':'')+'</div>':''}
           <div class="ahs-work">
             ${line('mechaniker',shop)}
-            <div class="ahs-controls">${ahServiceAktionen(a)}${btn('work','Werkstatt öffnen',false,'mechaniker')}${next?edit:''}</div>
+            <div class="ahs-controls">${ahServiceAktionen(a)}${ahIntake.allowed(a)?btn('intake',ahIntake.label(a),false,'camera'):''}${btn('work','Werkstatt öffnen',false,'mechaniker')}${next?edit:''}</div>
           </div>
         </section>
         ${ahWorkshopFeedback(a)}
+        ${note('Fahrzeugannahme',faSummary(a))}
         ${note('Notizen',a.notizen)}
         ${card('Positionen · CHF exkl. MwSt',renderRows+total)}
         ${r?card('Rechnung',esc(rechnungNr(r))+' · CHF '+chf(r.total)+' inkl. MwSt · '+esc(r.status)):''}
@@ -19246,6 +19703,7 @@ const ahSheet=(()=>{
     d.onclose=()=>{if(!d.open)close();};
     d.onclick=e=>{
       const action=e.target.closest('[data-sheet]')?.dataset.sheet;if(!action)return;
+      if(action==='intake'){void ahIntake.open(a.id);return;}
       if(action==='parts'){ahParts.open(a.id);return;}
       if(action==='book'){void ahBooking.open(a.id);return;}
       if(action==='message'){void ahMessage.open(a.id);return;}
@@ -27973,6 +28431,8 @@ function mechDuplicate(id) {
     mechFotos:     [],
     mechNotizen:   '',
   };
+  for(const key of ['fahrzeugannahme','kmEingang','kmAusgang','kundeUnterschrift','kundeUnterschriftDatum',
+      'mechUnterschrift','mechUnterschriftDatum','unterschrift','unterschriftDatum'])delete kopie[key];
   delete kopie.teileLogistik;
   for(const src of ['material','mechMaterial','positionen']){
     if(!Array.isArray(kopie[src]))continue;
@@ -37474,6 +37934,7 @@ function ahSyncApply(snapshot) {
   calRefreshOpenDay();
   if(el('schnelltermin-overlay')?.classList.contains('open'))stBalance();
   ahSheet.render();
+  ahIntake.sync();
   ahQ.refresh();
   if(el('modal-rechnung')?.classList.contains('open'))ahCheckDraft();
   if(el('modal-auftrag').classList.contains('open'))acPlan.render();
@@ -37728,7 +38189,7 @@ function ahSyncDisconnect(clearData=false) {
   el('cal-pick-banner')?.classList.remove('active');
   appConfirm.dismiss?.();
   stClose();el('st-content')?.replaceChildren();el('st-btn-row')?.replaceChildren();
-  ahSheet.close();ahApproval.reset();ahCost.reset();ahArchive.reset();
+  ahIntake.close();ahSheet.close();ahApproval.reset();ahCost.reset();ahArchive.reset();
   const flight=el('ah-preflight');if(flight){flight.hidden=true;flight.ahKey=null;flight.replaceChildren();}
   ahMoneySelection='';ahMoneyHidden=false;
   ahToday.reset();ahWidgets.disconnect();ahReviewOpen=false;ahShared.reset();ahBills.reset();ahStorage.garage=null;ahStorage.legacy=false;
