@@ -50,7 +50,9 @@ try:
         admin.set_viewport_size({'width':390,'height':844})
         box=admin.locator('#ah-call')
         admin.wait_for_function('ahCalls.openCount()===0')
-        assert not box.is_visible()
+        # Die leere To-do-Kachel bietet weiterhin das Plus für eine neue Notiz.
+        assert box.is_visible() and box.locator('[data-new-call]').is_visible()
+        assert box.locator('article.ahcl-memo').count()==0
         assert not mechanic.locator('#ah-call').is_visible()
         admin.locator('#btn-assistent-bar').click()
         admin.locator('#aa-input').fill('Hey Autohelfer, Rückruf 079 000 00 01 brucht e Termin für d Pneu')
@@ -117,7 +119,8 @@ try:
         if form.is_visible():
             admin.keyboard.press('Escape')
             form.wait_for(state='hidden')
-        admin.locator('[data-at-call]:visible').first.click()
+        box.locator('[data-new-call]').click()
+        form.locator('#ahcl-contact summary').click()
         form.locator('#ahcl-phone').fill('079 000 00 02')
         form.locator('#ahcl-note').fill('Regulärer Rückruf')
         assert form.locator('[data-color=yellow]').get_attribute('aria-pressed')=='true'
@@ -128,7 +131,7 @@ try:
         admin.wait_for_function('ahCalls.openCount()===2')
         assert box.locator('article.ahcl-memo:visible').count()==1
         assert 'Räder reservieren' in memo.inner_text() and 'Dringend' in memo.inner_text()
-        box.locator('[data-call-list]:visible').click()
+        box.locator('.ahcl-more[data-call-list]:visible').click()
         assert form.locator('article.ahcl-memo').count()==2
         assert 'Regulärer Rückruf' in form.inner_text()
         admin.keyboard.press('Escape')

@@ -6106,7 +6106,60 @@ button {touch-action:manipulation}
 #av-orb::before {inset:-26%;background:radial-gradient(closest-side,#6ab5ff4d,#72dcf822 53%,transparent 97%)}
 #av-orb::after {inset:0;border:1px solid #66a9ff35;opacity:0}
 #av-main {width:clamp(84px,22dvh,172px);max-height:100%;max-width:100%;margin:auto}
-#av-main canvas {filter:drop-shadow(0 10px 15px #2839b51e)}
+
+#aa-bubble[title],#mobile-bottombar #btn-assistent-bar {
+  touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;
+}
+:is(#av-main,#av-desktop,#av-mobile).av-glass::before {
+  content:"";position:absolute;inset:5%;border-radius:50%;pointer-events:none;z-index:-1;
+  background:radial-gradient(ellipse 26% 12% at 29% 20%,#fff,#fff4 65%,transparent),
+    radial-gradient(ellipse 60% 28% at 49% 95%,#ffbc4277,transparent),
+    radial-gradient(ellipse at 67% 0%,#fff6d6 2%,#ffca53 24%,#b75504 40%,#fff6ba 42%,#ffa716 46%,#f7b321 52%,#b95509 54%,#643210 68%,#442211 74%,#ffb43e 91%);
+  box-shadow:inset 0 0 4px #fffd,inset 0 0 10px #ec9229,0 3px 9px #b3651525;
+}
+:is(#av-main,#av-desktop,#av-mobile).av-glass canvas {filter:drop-shadow(0 3px 5px #b365152b)}
+#av-orb #av-main canvas {filter:drop-shadow(0 8px 12px #b3651525)}
+#av-orb::before {background:radial-gradient(closest-side,#e8a02050,#ffc45b26 54%,transparent)}
+#av-orb::after {border-color:#e8a02070}
+:is(#av-main,#av-desktop,#av-mobile) {
+  --ix-ring:transparent;--ix-halo:transparent;
+}
+:is(#aa-bubble,#btn-assistent-bar,#av-orb) .av-glass::after {
+  content:"";position:absolute;inset:1%;border-radius:50%;pointer-events:none;
+  border:1px solid var(--ix-ring);box-shadow:0 0 10px 2px var(--ix-halo);
+}
+:is(#aa-bubble,#btn-assistent-bar,#av-orb) .av-glass[data-ix-signal=news] {
+  --ix-ring:#e8a020;--ix-halo:#f49b1770;
+}
+:is(#aa-bubble,#btn-assistent-bar,#av-orb) .av-glass[data-ix-signal=urgent] {
+  --ix-ring:var(--danger,#cf4436);--ix-halo:#e1373866;
+}
+:is(#aa-bubble,#btn-assistent-bar,#av-orb) .av-glass[data-ix-signal=done] {
+  --ix-ring:var(--ok,#259c58);--ix-halo:#2cba8366;
+}
+#aa-panel:is([data-voice=listening],[data-voice=starting],[data-voice=speaking]) #av-orb #av-main {
+  --ix-ring:#609fff;--ix-halo:#498ffe75;
+}
+#aa-panel[data-voice=thinking] #av-orb #av-main {--ix-ring:#8c67ef;--ix-halo:#8856f365}
+@keyframes ix-lumen {from {opacity:.4} to {opacity:1}}
+@keyframes ix-glide {0%,100% {background-position:0 0} 50% {background-position:0 -6px}}
+@media (prefers-reduced-motion:no-preference) {
+  :is(#aa-bubble,#btn-assistent-bar,#av-orb) .av-glass[data-ix-signal=news]::after {animation:ix-lumen 2.2s ease-in-out infinite alternate}
+  #aa-panel.av-active #av-main:empty::before {animation:ix-glide 2.4s ease-in-out infinite}
+}
+#aa-bubble[title].ix-free,#mobile-bottombar #btn-assistent-bar.ix-free {
+  position:fixed;transition:none;transform:none;left:var(--ix-x)!important;top:var(--ix-y)!important;
+  right:auto!important;bottom:auto!important;box-sizing:border-box;
+  width:54px;height:54px;min-height:54px;padding:4px;
+  color:var(--text);background:var(--surface);border:1px solid var(--border);
+  box-shadow:0 4px 18px #4f320e26;border-radius:50%;z-index:2;cursor:grab;
+}
+#aa-bubble[title].ix-free {z-index:8000}
+#aa-bubble[title].ix-free>:not(#av-desktop),#mobile-bottombar #btn-assistent-bar.ix-free .mob-label {display:none}
+#mobile-bottombar #btn-assistent-bar.ix-free #av-mobile {width:41px}
+#mobile-bottombar #ix-dock {flex-grow:1.2}
+#mobile-bottombar #ix-dock .mob-label {letter-spacing:-.6px}
+
 #av-caption {position:relative;min-width:0}
 #av-state {font:720 26px/1.2 var(--at-font);letter-spacing:-1px;color:var(--text);margin:0 0 5px;overflow-wrap:anywhere}
 #av-notice {font:450 15px/1.45 var(--at-font);letter-spacing:-.2px;color:var(--text-muted);margin:0;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
@@ -8649,6 +8702,104 @@ main.main>.topbar {padding-inline:var(--ui-inset)}
 #schnelltermin-overlay #st-tire-hint.st-tire-warn {color:var(--accent-ink);font-weight:600}
 #schnelltermin-overlay #st-content:has(#st-tire-plan:not([hidden])) #st-duration {padding-block:0!important;line-height:normal}
 </style>
+<style id="ix-styles">
+#ix-panel[hidden],#aa-panel #ix-home[hidden],#aa-panel.ix-enabled #aa-header strong {display:none!important}
+#aa-panel.ix-enabled #ix-home {display:flex;align-items:center;gap:7px;min-width:0;min-height:44px;padding:4px 0;background:none;border:none;color:var(--text);font:700 19px/1.1 var(--at-font);letter-spacing:-.6px;cursor:pointer;margin-right:auto}
+#aa-panel.ix-enabled #ix-home svg {color:var(--accent-ink);flex:none}
+#aa-panel.ix-enabled:not([data-ix-view="chat"]) {width:min(520px,96vw);height:min(814px,94dvh);max-height:94dvh;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);background:color-mix(in srgb,var(--surface) 99%,transparent)}
+#aa-panel.ix-enabled:not([data-ix-view="chat"]) :is(#aa-messages,#av-examples,#aa-quick),
+#aa-panel.ix-enabled:not([data-ix-view="chat"],[data-ix-view="home"]) :is(#av-controls,#av-stage) {display:none!important}
+#aa-panel.ix-enabled[data-ix-view="home"] {height:min(725px,94dvh)}
+#aa-panel.ix-enabled[data-ix-view="home"] #av-stage {flex:0 0 auto;display:flex!important;flex-direction:row;justify-content:flex-start;text-align:left;gap:14px;padding:9px 20px 16px}
+#aa-panel.ix-enabled[data-ix-view="home"] #av-main {width:clamp(68px,11dvh,96px)}
+#aa-panel.ix-enabled[data-ix-view="home"] #av-state {font-size:22px;line-height:1.18;letter-spacing:-.65px}
+#aa-panel.ix-enabled[data-ix-view="home"] #av-notice {font-size:15px}
+#aa-panel.ix-enabled:not([data-ix-view="chat"]) #aa-input-row {margin:8px 16px max(14px,env(safe-area-inset-bottom));flex-shrink:0}
+#aa-panel.ix-enabled:not([data-ix-view="chat"]) #aa-header {padding:10px 16px 6px 20px}
+#ix-panel {overflow:auto;overscroll-behavior:contain;flex:1 1 auto;min-height:0;min-width:0;padding:6px 20px 16px;color:var(--text);font:400 16px/1.4 var(--at-font,system-ui);overflow-wrap:anywhere;scroll-padding-block:10px}
+#ix-panel :is(h2,h3,p) {margin:0;line-height:1.35;letter-spacing:normal;color:var(--text)}
+#ix-panel h2 {font-size:22px;font-weight:710;letter-spacing:-.6px}
+#ix-panel h3 {font-size:17px;font-weight:660;margin:20px 0 9px}
+#ix-panel :is(.ix-hint,small,.ix-legend) {display:block;font-size:14px;line-height:1.35;color:var(--text-muted);font-weight:450;letter-spacing:normal}
+#ix-panel .ix-hint {margin:7px 0 0}
+#ix-panel button {border:none;color:var(--text);font:inherit;background:none;cursor:pointer;text-align:left;min-height:44px;padding:0;white-space:normal}
+#ix-panel :is(button,input,summary):focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
+#ix-panel :is(.ix-grid,.ix-pair) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#ix-panel :is(.ix-tile,.ix-pair>div,article,.ix-compare) {border:1px solid var(--border);background:var(--surface2);border-radius:17px;padding:14px}
+#ix-panel .ix-tile {display:flex;flex-direction:column;gap:3px;min-height:118px;align-items:stretch;justify-content:flex-start}
+#ix-panel .ix-tile span {display:flex;justify-content:space-between;align-items:center;color:var(--accent-ink);margin-bottom:10px}
+#ix-panel .ix-tile span svg:last-child {color:var(--text-muted);transform:scale(.8)}
+#ix-panel .ix-tile b {font:670 17px/1.3 var(--at-font);letter-spacing:-.45px}
+#ix-panel .ix-tile:first-child {background:linear-gradient(145deg,var(--accent-dim),var(--surface2) 95%);border-color:color-mix(in srgb,var(--accent) 58%,var(--border))}
+#ix-panel :is(.ix-row,.ix-item,.ix-tools) {display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%}
+#ix-panel .ix-tools {margin-top:5px}
+#ix-panel .ix-pair strong {display:block;margin-top:4px;letter-spacing:-.4px}
+#ix-panel .ix-link,#ix-panel .ix-context {display:inline-flex;align-items:center;gap:8px;font-size:15px;font-weight:620;color:var(--accent-ink);border-radius:9px;padding:6px 8px}
+#ix-panel .ix-context {margin-bottom:10px;background:var(--accent-dim);padding:8px 12px}
+#ix-panel .ix-search {display:flex;align-items:center;gap:8px;margin:12px 0;padding:0 12px;border-radius:14px;background:var(--surface2);border:1px solid var(--border);color:var(--text-muted)}
+#ix-panel input {font:400 16px/1.25 var(--at-font);box-sizing:border-box;color:var(--text);display:block;width:100%;max-width:100%;min-width:0;padding:8px 2px;border-radius:9px;border:0;background:none;min-height:46px}
+#ix-panel .ix-search svg,#ix-panel .ix-item svg {flex:none}
+#ix-panel :is(.ix-item,.ix-lines .ix-row,details,.ix-row:not(button):not(article *)) {border-bottom:1px solid var(--border);padding:11px 2px}
+#ix-panel .ix-item small {margin-top:3px}
+#ix-panel :is(.ix-tile,.ix-item,.ix-link,.ix-lines button):hover {background:var(--accent-dim)}
+#ix-panel .ix-tabs {display:flex;gap:3px;padding:4px;border-radius:14px;background:var(--surface2);margin:12px 0}
+#ix-panel .ix-tabs button {flex:1;display:block;border-radius:11px;text-align:center;color:var(--text-muted);font-weight:600;font-size:15px}
+#ix-panel .ix-tabs button[aria-pressed=true] {background:var(--surface);color:var(--text);box-shadow:0 1px 6px #12192922}
+#ix-panel .ix-car {height:clamp(200px,31dvh,270px);margin-top:14px;background:radial-gradient(ellipse at center,var(--surface2),transparent 72%)}
+#ix-panel .ix-legend {text-align:center;font-size:13px;margin:5px 0 14px}
+#ix-panel article {margin:9px 0}
+#ix-panel article p {margin:8px 0 0}
+#ix-panel .ix-state {display:inline-flex;gap:6px;align-items:center;font-size:14px;color:var(--text-muted);font-weight:540}
+#ix-panel .ix-state::before {content:"";display:block;height:8px;width:8px;border-radius:50%;background:var(--text-muted);flex:none}
+#ix-panel .ix-state[data-status=ok]::before {background:var(--ok)}
+#ix-panel .ix-state[data-status=due]::before {background:var(--danger)}
+#ix-panel .ix-state[data-status=watch]::before {background:var(--accent)}
+#ix-panel .ix-lines button[aria-pressed=true] b {color:var(--accent-ink)}
+#ix-panel .ix-callout {background:var(--accent-dim);color:var(--accent-ink);font-weight:550;margin:9px 0;padding:12px;border-radius:13px}
+#ix-panel .ix-field {white-space:pre-line;margin:9px 0}
+#ix-panel summary {cursor:pointer;font-weight:600;min-height:44px;padding:8px 0}
+#ix-panel details img {display:block;max-width:100%;height:auto;margin:8px auto;border-radius:12px}
+#ix-panel details.ix-compare {margin-top:16px;padding:10px 14px}
+#ix-panel .ix-compare label {font-size:15px;font-weight:550;display:block;margin-top:10px}
+#ix-panel .ix-compare input {margin:5px 0;border:1px solid var(--border);padding:10px 12px;background:var(--surface)}
+#ix-panel .ix-compare output {display:block;padding:12px 0 4px;font-weight:620}
+@media(max-width:700px){
+  #aa-panel.ix-enabled:not([data-ix-view="chat"]) {width:100%;max-width:100%;bottom:0;right:0;border-radius:25px 25px 0 0}
+  #ix-panel {padding-inline:15px}
+  #ix-panel .ix-tile {padding:11px}
+}
+@media(max-width:370px){
+  #ix-panel {padding-inline:12px}
+  #ix-panel .ix-tile {padding:10px 8px}
+  #ix-panel .ix-tile b {font-size:15px}
+  #ix-panel .ix-link {font-size:14px;padding-inline:3px}
+  #aa-panel.ix-enabled #ix-home {font-size:16px}
+}
+@media(max-height:600px){
+  #aa-panel.ix-enabled[data-ix-view="home"] #av-main {width:44px}
+  #aa-panel.ix-enabled[data-ix-view="home"] #av-stage {padding:2px 16px 8px}
+  #aa-panel.ix-enabled[data-ix-view="home"] #av-state {font-size:17px}
+  #aa-panel.ix-enabled[data-ix-view="home"] #av-notice {font-size:13px}
+  #aa-panel.ix-enabled[data-ix-view="home"] #av-controls {padding:3px 12px}
+  #aa-panel.ix-enabled:not([data-ix-view="chat"]) #aa-input-row {margin-block:4px}
+  #ix-panel .ix-car {height:172px}
+  #aa-panel.ix-enabled:not([data-ix-view="chat"]) {bottom:2dvh}
+}
+#ix-panel .ix-car {position:relative;isolation:isolate;min-width:0;user-select:none;-webkit-user-select:none;container-type:inline-size}
+#ix-panel .ix-car canvas {position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+#ix-panel .ix-car canvas:active {cursor:grabbing}
+#ix-panel .ix-car button.ix-pin {--ix-tone:var(--text-muted);position:absolute;display:flex;align-items:center;justify-content:center;transform:translateX(-50%);gap:5px;margin:0;padding:0 7px;width:max-content;min-width:0;max-width:33.33%;height:32px;min-height:32px;line-height:1.1;border:1px solid var(--border);border-radius:16px;background:var(--surface);color:var(--text);font:600 13px/1.1 var(--at-font,system-ui);letter-spacing:-.2px;white-space:nowrap;box-shadow:0 2px 5px #10172709;cursor:pointer}
+#ix-panel .ix-car button.ix-pin::before {content:"";width:8px;height:8px;border-radius:50%;background:var(--ix-tone);flex:none}
+#ix-panel .ix-car button.ix-pin::after {position:absolute;content:"";inset:-6px 0}
+#ix-panel .ix-car button.ix-pin[data-tone=ok] {--ix-tone:var(--ok)}
+#ix-panel .ix-car button.ix-pin[data-tone=warn] {--ix-tone:var(--accent)}
+#ix-panel .ix-car button.ix-pin[data-tone=bad] {--ix-tone:var(--danger)}
+#ix-panel .ix-car button.ix-pin[aria-pressed=true] {border-color:var(--accent);background:var(--accent-dim);color:var(--accent-ink)}
+#ix-panel .ix-car :is(canvas,button.ix-pin):focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
+@container (max-width:309px){
+  #ix-panel .ix-car button.ix-pin {font-size:12px;padding:0 3px;gap:3px}
+}
+</style>
 </head>
 <body>
 
@@ -10105,6 +10256,7 @@ main.main>.topbar {padding-inline:var(--ui-inset)}
 <div id="aa-panel" class="ah-desk" role="dialog" aria-label="Autohelfer" aria-modal="true" data-voice="idle" tabindex="-1" inert>
   <div id="aa-header">
     <strong>Autohelfer</strong>
+    <button id="ix-home" type="button" hidden aria-label="Intelligence"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><path d="M10 2L7.5 9 1 12l6.5 2.5L10 22l3-7.5 6-2.5-6-3Z"/><path d="M19 1v6m-3-3h6"/></svg>Intelligence</button>
     <button id="ah-speak" aria-pressed="false" title="Antworten vorlesen" onclick="ahDesk.toggleSpeaker()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M11 4 5 9H2v6h3l6 5ZM15 8q4 4 0 8m3-11q7 7 0 14"/></svg> Vorlesen</button>
     <button id="aa-close" type="button" onclick="aaToggle()" class="btn-close-x" aria-label="Schliessen">×</button>
   </div>
@@ -10112,6 +10264,7 @@ main.main>.topbar {padding-inline:var(--ui-inset)}
     <button id="av-orb" type="button" aria-label="Gespräch starten" aria-describedby="av-hint"><span id="av-main" class="av-glass" aria-hidden="true"></span></button>
     <div id="av-caption"><h2 id="av-state" role="status">Autohelfer</h2><p id="av-notice"></p></div>
   </div>
+  <div id="ix-panel" hidden></div>
   <div id="aa-messages" role="log" aria-live="polite"></div>
   <div id="av-controls">
     <button type="button" id="av-toggle" aria-pressed="false" aria-describedby="av-hint">
@@ -18192,7 +18345,7 @@ const ahCost=(()=>{
     };
     show();d.showModal();
   }
-  return {open,close,refresh,render,reset,sheet,calc};
+  return {open,close,refresh,render,reset,sheet,calc,intelligence:a=>admin()?sheetCaption(result(a)):''};
 })();
 
 // Entwürfe werden erst nach Prüfung an die vom Benutzer gewählte App übergeben.
@@ -19499,7 +19652,7 @@ const ahIntake=(()=>{
         arrival.checked=arrival.defaultChecked=!!saved.eingetroffenAm;
         bind(saved);
       }
-      s.receipt=true;s.dirty=false;
+      s.receipt=true;s.dirty=false;ixOrb.signal('done');
       s.data={...data,at:result.at,by:result.by};
       review(s);
     }catch(error){if(live(s))msg(problem(error));}
@@ -19675,7 +19828,7 @@ const ahSheet=(()=>{
           ${client||actions?'<div class="ahs-contact">'+client+(actions?'<div class="ahs-tools">'+actions+'</div>':'')+'</div>':''}
           <div class="ahs-work">
             ${line('mechaniker',shop)}
-            <div class="ahs-controls">${ahServiceAktionen(a)}${ahIntake.allowed(a)?btn('intake',ahIntake.label(a),false,'camera'):''}${btn('work','Werkstatt öffnen',false,'mechaniker')}${next?edit:''}</div>
+            <div class="ahs-controls">${ahServiceAktionen(a)}${contact&&f&&f.kundeId===a.kundeId&&!guest?btn('intelligence','Fahrzeugzwilling',false,'ki'):''}${ahIntake.allowed(a)?btn('intake',ahIntake.label(a),false,'camera'):''}${btn('work','Werkstatt öffnen',false,'mechaniker')}${next?edit:''}</div>
           </div>
         </section>
         ${ahWorkshopFeedback(a)}
@@ -19703,6 +19856,7 @@ const ahSheet=(()=>{
     d.onclose=()=>{if(!d.open)close();};
     d.onclick=e=>{
       const action=e.target.closest('[data-sheet]')?.dataset.sheet;if(!action)return;
+      if(action==='intelligence'){close();aaToggle(a);return;}
       if(action==='intake'){void ahIntake.open(a.id);return;}
       if(action==='parts'){ahParts.open(a.id);return;}
       if(action==='book'){void ahBooking.open(a.id);return;}
@@ -24570,15 +24724,15 @@ const ahOrb=(()=>{
     float depth=-dot(normal,ray);
     vec3 refl=reflect(vec3(0.,0.,-1.),normal);
     float f=pow(1.-normal.z,2.);
-    vec3 indigo=vec3(.098,.065,.41);
-    vec3 azure=vec3(.015,.29,.98);
-    vec3 sea=vec3(.055,.89,.88);
-    vec3 milk=vec3(.98,1.,1.);
-    vec3 ember=vec3(1.,.54,.085);
-    vec3 base=mix(indigo,azure,.51+.48*normal.y);
-    vec3 col=mix(base,vec3(.65,.87,1.),smoothstep(-.18,.99,p.y+.41*p.x));
-    col=mix(col,vec3(.16,.15,.69),.38*smoothstep(.3,.98,p.x));
-    col+=vec3(.32,.17,.17)*glow(length(p-vec2(.36,-.42)),6.);
+    vec3 amber=vec3(1.,.56,.063);
+    vec3 glass=vec3(.14,.071,.033);
+    vec3 honey=vec3(.84,.32,.021);
+    vec3 milk=vec3(1.,.98,.87);
+    vec3 ember=vec3(1.,.83,.39);
+    vec3 col=mix(glass,honey,.5+.48*normal.y);
+    col=mix(col,ember,smoothstep(-.03,.99,p.y+.36*p.x));
+    col=mix(col,glass,.56*smoothstep(.16,.98,p.x));
+    col+=vec3(.35,.18,.05)*glow(length(p-vec2(.36,-.42)),6.);
     // Intersect a refracted ray with twisted translucent membranes inside the sphere.
     for(int i=0;i<7;i++){
       float h=float(i)/6.;
@@ -24589,8 +24743,8 @@ const ahOrb=(()=>{
       float ribbon=v.y+.43-.82*h+twist*(.62+.18*voice)+.05*sin(v.x*7.+3.*h+t)+voice*.15*sin(v.x*8.+4.*t);
       float strand=smoothstep(-.10,.04,ribbon)*(1.-smoothstep(.06,.62,ribbon));
       float warm=smoothstep(.6,1.,h);
-      vec3 tint=mix(azure,sea,.5+.49*sin(v.x*4.+h*7.+t*.67+ear));
-      tint=mix(tint,vec3(.49,.30,1.),smoothstep(-.35,.88,-v.x+.38*cos(t+.22)));
+      vec3 tint=mix(honey,ember,.5+.49*sin(v.x*4.+h*7.+t*.67+ear));
+      tint=mix(tint,amber,smoothstep(-.35,.88,-v.x+.38*cos(t+.22)));
       tint=mix(tint,ember,warm*(.96+.03*voice+.08*sin(t)));
       float lace=pow(.5+.5*cos((ribbon+.013*sin(v.z*13.+t))*172.),4.);
       col=mix(col,tint,(.44+.29*warm)*strand);
@@ -24598,9 +24752,11 @@ const ahOrb=(()=>{
       col+=mix(tint,milk,.42)*(.11+.18*h)*glow(ribbon,2100.);
       col+=mix(tint,milk,.25)*.077*glow(ribbon,56.);
     }
-    vec3 rim=mix(vec3(.29,.72,1.),vec3(1.,.83,.57),.5+.5*sin(t+2.*atan(p.y,p.x)));
+    vec3 rim=mix(amber,milk,.5+.5*sin(t+2.*atan(p.y,p.x)));
     col+=rim*(.39*glow(r-.962,1800.)+.08*f);
-    col=mix(col,vec3(.18,.17,.67),.37*glow(r-.899,440.)*(1.-.6*p.y));
+    col=mix(col,glass,.44*glow(r-.899,440.)*(1.-.6*p.y));
+    col=mix(col,vec3(.12,.55,1.),ear*(.24+.68*f));
+    col=mix(col,vec3(.57,.32,.94),think*(.22+.69*f));
     col+=.28*milk*glow(r-.984,19000.);
     col+=.40*milk*pow(max(0.,dot(refl,normalize(vec3(-.54,.81,.14)))),11.);
     col+=.33*milk*pow(max(0.,dot(refl,normalize(vec3(.65,-.2,-.72)))),18.);
@@ -24671,6 +24827,1160 @@ const ahOrb=(()=>{
   return {sync,set(value){mode=value;if(reduced.matches)sync();},beat(){pulse=1;}};
 })();
 
+
+const ixOrb=(()=>{
+  const phone=el('btn-assistent-bar'),desk=el('aa-bubble');
+  const dock=document.createElement('button');
+  dock.type='button';dock.id='ix-dock';dock.className='mobile-bottombar-item';
+  dock.setAttribute('aria-label','Autohelfer-Kugel zurücksetzen');
+  dock.innerHTML='<span class="mob-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="11" r="7"/><path d="M3 15v5h18v-5"/></svg></span><span class="mob-label">Andocken</span>';
+  dock.onclick=()=>{reset();phone.focus({preventScroll:true});};
+  let gesture=null,free=null,glow='idle',flash;
+  function place(button,x,y){
+    if(free!==button){
+      if(button===phone)phone.before(dock);
+      button.classList.add('ix-free');
+      free=button;
+    }
+    const v=window.visualViewport,x0=v?.offsetLeft||0,y0=v?.offsetTop||0;
+    const maxY=button===phone?Math.min(el('mobile-bottombar').getBoundingClientRect().top,y0+(v?.height||innerHeight)):y0+(v?.height||innerHeight);
+    const clamp=(value,start,end)=>Math.round(Math.max(start+9,Math.min(end-63,value-27)))+'px';
+    button.style.setProperty('--ix-x',clamp(x,x0,x0+(v?.width||innerWidth)));
+    button.style.setProperty('--ix-y',clamp(y,y0,maxY));
+  }
+  function cancel(){
+    if(!gesture)return;
+    clearTimeout(gesture.timer);gesture=null;
+  }
+  function reset(){
+    cancel();dock.remove();
+    if(!free)return;
+    free.classList.remove('ix-free');
+    free.style.removeProperty('--ix-x');free.style.removeProperty('--ix-y');free=null;
+  }
+  for(const button of [phone,desk]){
+    let skip=false,freeTap=false;
+    button.setAttribute('aria-description','Ziehen oder Pfeiltasten zum Verschieben, Pos1 zum Andocken. Gedrückt halten für eine Sprachfrage.');
+    button.addEventListener('contextmenu',e=>e.preventDefault());
+    button.addEventListener('pointerdown',e=>{
+      if(!e.isPrimary||e.button!==0||AA.isOpen)return;
+      skip=false;freeTap=false;cancel();
+      const g=gesture={id:e.pointerId,x:e.clientX,y:e.clientY,epoch:AH_SYNC.epoch};
+      button.setPointerCapture(g.id);
+      g.timer=setTimeout(()=>{
+        if(gesture!==g||g.epoch!==AH_SYNC.epoch||document.hidden||AA.isOpen||
+            button.closest('[inert]')||!button.getClientRects().length||getComputedStyle(button).visibility!=='visible')return;
+        skip=true;cancel();aaToggle();ahDesk.mic();
+      },500);
+    });
+    button.addEventListener('pointermove',e=>{
+      const g=gesture;
+      if(!g||g.id!==e.pointerId||(!skip&&Math.hypot(e.clientX-g.x,e.clientY-g.y)<9))return;
+      clearTimeout(g.timer);skip=true;
+      place(button,e.clientX,e.clientY);
+    });
+    for(const event of ['pointerup','pointercancel','lostpointercapture']){
+      button.addEventListener(event,e=>{
+        if(gesture?.id!==e.pointerId)return;
+        freeTap=event==='pointerup'&&e.pointerType==='touch'&&free===button&&!skip;
+        cancel();
+      });
+    }
+    // Touchend gehört noch zur Kugel. Der synthetische Klick würde sonst
+    // nach dem langen Druck die gerade geöffnete Spracheingabe treffen.
+    button.addEventListener('touchend',e=>{
+      if(!e.cancelable||(!skip&&!freeTap))return;
+      e.preventDefault();
+      // Nach dem Verschieben senden manche Touchgeräte kein click.
+      if(freeTap&&!e.touches.length&&!AA.isOpen){freeTap=false;button.click();}
+    },{passive:false});
+    button.addEventListener('click',e=>{
+      if(skip&&e.detail){skip=false;e.preventDefault();e.stopImmediatePropagation();}
+    },true);
+    button.addEventListener('keydown',e=>{
+      if(e.key==='Home'){e.preventDefault();reset();return;}
+      if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
+      const b=button.getBoundingClientRect();
+      e.preventDefault();
+      place(button,b.left+b.width/2+24*((e.key==='ArrowRight')-(e.key==='ArrowLeft')),
+        b.top+b.height/2+24*((e.key==='ArrowDown')-(e.key==='ArrowUp')));
+    });
+  }
+  function fit(){
+    if(!free)return;
+    if(!free.getClientRects().length)return reset();
+    const box=free.getBoundingClientRect();
+    place(free,box.left+box.width/2,box.top+box.height/2);
+  }
+  window.addEventListener('resize',fit);
+  window.visualViewport?.addEventListener('resize',fit);
+  window.addEventListener('blur',cancel);
+  document.addEventListener('visibilitychange',cancel);
+  function signal(value){
+    clearTimeout(flash);
+    if(value==='done')flash=setTimeout(()=>signal(glow),1350);
+    else glow=value;
+    for(const id of ['av-mobile','av-desktop','av-main'])el(id).dataset.ixSignal=value;
+  }
+  return {signal,reset};
+})();
+
+// IX-DATA-START
+const ixData=(()=>{
+  const zurich=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Zurich'});
+  const rows=x=>Array.isArray(x)?x.filter(v=>v&&typeof v==='object'):[];
+  const id=x=>Number.isSafeInteger(x)&&x>0;
+  const text=x=>typeof x==='string'?x.trim():'';
+  const vin=x=>text(x?.vin).toUpperCase().replace(/\s/g,'');
+  const uniq=x=>[...new Set(x.filter(Boolean))];
+  function date(x){
+    if(typeof x!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(x))return '';
+    const t=Date.parse(x);
+    return Number.isFinite(t)&&new Date(t).toISOString().slice(0,10)===x?x:'';
+  }
+  function mileage(n){
+    if(typeof n==='number')return Number.isSafeInteger(n)&&n>=0&&n<=9999999?n:null;
+    const s=text(n);
+    if(!/^(?:\d{1,7}|\d{1,3}(?:['’ \u00a0\u202f]\d{3}){1,2})$/.test(s))return null;
+    return mileage(Number(s.replace(/\D/g,'')));
+  }
+  function repeated(items){
+    const seen=new Set(),dupes=new Set();
+    for(const x of items){
+      if(seen.has(x.id))dupes.add(x.id);
+      seen.add(x.id);
+    }
+    return dupes;
+  }
+  // Nur Daten des aktuellen Werkstattbestands. Keine Zuordnung über Namen oder Kennzeichen.
+  function build({db,vehicle,today,garage,admin=false,billsReady=true}={}){
+    const result={ok:false,conflict:false,warnings:[],history:[],years:[],readings:[],km:null,annual:null};
+    if(admin!==true)return result;
+    const warn=msg=>{if(!result.warnings.includes(msg))result.warnings.push(msg);};
+    const conflict=()=>{result.conflict=true;warn('Zuordnung prüfen. Uneindeutige Daten bleiben ausgeblendet.');};
+    const g=garage??db?.garage_id??db?.garageId;
+    const local=o=>[o?.garageId,o?.garage_id].every(x=>x==null||x===g);
+    const cars=rows(db?.fahrzeuge),owners=rows(db?.kunden);
+    const matches=cars.filter(f=>f.id===vehicle?.id),f=matches[0],owner=owners.filter(k=>k.id===f?.kundeId);
+    if(!date(today)||!local(db)||!local(vehicle)||matches.length!==1||!id(f.id)||!id(f.kundeId)||
+       f.kundeId!==vehicle.kundeId||vin(f)!==vin(vehicle)||f.geloescht||!local(f)||
+       owner.length!==1||owner[0].geloescht||!local(owner[0])||
+       (vin(f)&&cars.some(v=>v.id!==f.id&&!v.geloescht&&vin(v)===vin(f)))){
+      conflict();return result;
+    }
+    result.ok=true;
+    const financial=billsReady===true;
+    if(!financial)warn('Rechnungsabgleich ausstehend. Kosten folgen nach dem Abgleich.');
+    const jobs=rows(db.auftraege),duplicates=repeated(jobs);
+    const bills=financial?rows(db.rechnungen).filter(b=>!b.geloescht&&b.status!=='storniert'):[];
+    const dupeBills=repeated(bills),linked=new Map(),years=new Map();
+    for(const b of bills){
+      if(!linked.has(b.auftragId))linked.set(b.auftragId,[]);
+      linked.get(b.auftragId).push(b);
+    }
+    function year(day){
+      const y=Number(day.slice(0,4));
+      if(!years.has(y))years.set(y,{year:y,cents:0,count:0,missing:0});
+      return years.get(y);
+    }
+    function assigned(o){
+      return local(o)&&(o?.kundeId==null||o.kundeId===f.kundeId)&&
+        (o?.fahrzeugId==null||o.fahrzeugId===f.id)&&(!vin(o)||!vin(f)||vin(o)===vin(f));
+    }
+    function billMatches(b,a){
+      const s=b.snapshot;
+      return id(b.id)&&!dupeBills.has(b.id)&&b.kundeId===f.kundeId&&assigned(b)&&
+        assigned(s)&&assigned(s?.auftrag)&&assigned(s?.fahrzeug)&&
+        (s?.auftrag?.id==null||s.auftrag.id===a.id)&&(s?.kunde?.id==null||s.kunde.id===f.kundeId)&&
+        (s?.fahrzeug?.id==null||s.fahrzeug.id===f.id);
+    }
+    // Pro Auftrag maximal ein aktiver Beleg. Gesamtbetrag inkl. MwSt, nie Saldo oder Mahngebühren.
+    function invoice(a){
+      if(!financial)return null;
+      const items=linked.get(a.id)||[],b=items[0];
+      if(!b&&a.status!=='fakturiert')return null;
+      if(items.length>1||b&&!billMatches(b,a))conflict();
+      else if(b&&['bezahlt','ausstehend','mahnung'].includes(b.status)&&date(b.datum)&&b.datum<=today&&
+          (typeof b.total==='number'||typeof b.total==='string')&&/^\d+(?:\.\d{1,2})?$/.test(String(b.total))){
+        const cents=Math.round(Number(b.total)*100);
+        if(cents>0&&Number.isSafeInteger(cents)){
+          const y=year(b.datum);
+          y.cents+=cents;y.count++;
+          return {id:b.id,date:b.datum,cost:cents/100};
+        }
+      }
+      year(a.datum).missing++;
+      warn('Kostensumme unvollständig. Rechnungsbelege prüfen.');
+      return null;
+    }
+    let unreliable=false;
+    const invalidKm=()=>{unreliable=true;warn('Kilometerstände oder Messdaten prüfen. Jahresleistung offen.');};
+    function reading(day,km,source){
+      if(km==null)return;
+      if(!date(day)||day>today){invalidKm();return;}
+      result.readings.push({date:day,km,source});
+    }
+    const km=mileage(f.km);
+    if(km!=null&&f.kmDatum)reading(f.kmDatum,km,'Fahrzeugkartei');
+    if(f.kmDatum&&km==null&&text(f.km))invalidKm();
+    for(const a of jobs){
+      if(a.geloescht||a.fahrzeugId!==f.id||a.typ==='intern'||a.auftragstyp==='intern'||a.schnellinfo||
+         ['offerte','storniert'].includes(a.status))continue;
+      const p=a.fahrzeugannahme;
+      if(!id(a.id)||duplicates.has(a.id)||a.kundeId!==f.kundeId||!assigned(a)||
+          (p&&(p.job!==a.id||p.kid!==f.kundeId||p.fid!==f.id||!assigned(p)))){
+        conflict();continue;
+      }
+      const done=['fertig','erledigt','freigegeben','fakturiert'].includes(a.status);
+      if(!done&&!['geplant','offen','in_arbeit'].includes(a.status))continue;
+      if(!date(a.datum)){warn('Auftrag ohne gültiges Datum ausgelassen.');continue;}
+      // Schlüsselübergabe am Vorabend zählt bereits, der zukünftige Termin allein nie.
+      const at=Date.parse(text(p?.at));
+      const arrival=Number.isFinite(at)?zurich.format(at):'';
+      const day=a.datum>today&&arrival&&arrival<=today&&!done?arrival:a.datum;
+      if(day>today)continue;
+      const b=invoice(a);
+      const work=[],parts=[],fitted=[];
+      for(const src of ['positionen','material','mechMaterial']){
+        if(!Array.isArray(a[src]))continue;
+        a[src].forEach((line,i)=>{
+          const name=text(line?.beschreibung)||text(line?.bezeichnung);
+          if(!name)return;
+          if(src==='positionen'&&line.typ!=='material'){
+            if(!line.typ||line.typ==='arbeit')work.push(name);
+          }else if(bmPart(a,src,i)?.bestellStatus==='verbaut')fitted.push(name);
+          else parts.push(name);
+        });
+      }
+      const incoming=mileage(a.kmEingang),outgoing=mileage(a.kmAusgang);
+      const value=outgoing??incoming??mileage(a.km);
+      if(incoming!=null&&outgoing!=null&&outgoing<incoming||text(a.kmEingang)&&incoming==null||text(a.kmAusgang)&&outgoing==null)invalidKm();
+      if(done||a.eingetroffenAm||a.status==='in_arbeit'||p)
+        reading(outgoing==null&&incoming!=null&&arrival?arrival:day,value,outgoing!=null?'Ausgang':incoming!=null?'Eingang':'Auftrag');
+      const intakePhotos=Number.isInteger(p?.count)&&p.count>=0&&p.count<=8?p.count:0;
+      const photos=intakePhotos+(Array.isArray(a.mechFotos)?a.mechFotos.filter(v=>typeof v==='string'&&/^data:image\/(jpeg|png|webp);base64,/i.test(v)).length:0);
+      const damage=p?.condition==='damage'?text(p.notes)||'Vorschäden erfasst':text(p?.notes);
+      result.history.push({id:a.id,date:day,title:text(a.beschreibung)||'Werkstattauftrag',done,
+        work:uniq(work),parts:uniq(parts),fitted:uniq(fitted),defects:uniq(rows(a.maengel).map(m=>text(m.text))),
+        notes:text(a.mechNotizen),damage,photos,intake:!!p,intakePhotos,km:value,
+        clearAt:p?.condition==='clear'&&!damage&&arrival&&arrival<=today?arrival:'',
+        checks:uniq(rows(a.checkliste).filter(c=>c.erledigt===true).map(c=>text(c.text))),
+        cost:b?.cost??null,billId:b?.id??null,billDate:b?.date??null});
+    }
+    result.years=[...years.values()].sort((a,b)=>b.year-a.year).map(({year,cents,count,missing})=>({year,count,missing,cost:count?cents/100:null}));
+    result.history.sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+    // Eine Messung pro Tag. Nicht darstellbare Tagesreihenfolgen nicht hochrechnen.
+    result.readings.sort((a,b)=>b.date.localeCompare(a.date)||b.km-a.km);
+    result.readings=result.readings.filter((r,i,all)=>{
+      if(!i)return true;
+      const prev=all[i-1];
+      if(r.km>prev.km||r.date===prev.date&&r.km!==prev.km)invalidKm();
+      return r.date!==prev.date;
+    });
+    const latest=result.readings[0],first=result.readings.at(-1);
+    result.km=latest?.km??(!f.kmDatum?km:null);
+    if(!latest&&result.km!=null)warn('Kilometerstand aus der Fahrzeugkartei ohne Messdatum.');
+    if(latest&&!unreliable){
+      const days=(Date.parse(latest.date)-Date.parse(first.date))/86400000;
+      if(days>=90)result.annual=Math.round((latest.km-first.km)*365/days);
+    }
+    return result;
+  }
+  return {build};
+})();
+
+// IX-DATA-END
+// IX-FORECAST-START
+// Ausschliesslich Beobachtungen der ausgewählten Fahrzeug-/Halterkombination verwenden.
+// Keine Ferndiagnose: Eine erledigte Arbeit allein belegt keinen aktuellen Bauteilzustand.
+const ixForecast=(()=>{
+  const list=v=>Array.isArray(v)?v.filter(Boolean):[];
+  const valid=d=>typeof d==='string'&&rlGueltigerTag(d);
+  const show=d=>valid(d)?d.split('-').reverse().join('.'):'';
+  const dayMs=86400000;
+  const gap=(a,b)=>(Date.parse(a)-Date.parse(b))/dayMs;
+  const rank={due:3,watch:2,ok:1,unknown:0};
+  const seasons={winter:'Winterreifen',sommer:'Sommerreifen',allwetter:'Ganzjahresreifen'};
+  const pos=['VL','VR','HL','HR'];
+  const systems=[
+    ['engine','Motor',/(?:^|[^a-zäöü])(?:motor(?!fahrzeug)|zahnriemen|steuerkette|zündkerz|turbolader|ölfilter|ölverlust|ölwechsel|wasserpumpe)/i],
+    ['gear','Getriebe',/\b(?:getriebe|kupplung|automatikgetriebe|dsg\b|doppelkupplung|schaltgetriebe)/i],
+    ['brakes','Bremsen',/\b(?:brems|handbrems|feststellbrems|abs\b)/i],
+    ['tyres','Reifen',/\b(?:reifen|pneu|winterreifen|sommerreifen|ganzjahresreifen|allwetterreifen|radwechsel|profiltiefe)/i],
+    ['battery','Batterie',/\b(?:batterie|akku|starterbatterie|antriebsbatterie|hochvoltbatterie|12v[- ]?batterie)/i],
+    ['body','Karosserie',/\b(?:karosserie|carrosserie|stossfänger|lack|rost|delle|beule|kratzer|kotflügel|seitenteil|frontscheibe|tür)/i]
+  ];
+  function budget(years,today,admin,blocked){
+    const empty={m12:null,m24:null,text:'',source:''};
+    if(!admin)return empty;
+    const year=Number(today.slice(0,4));
+    const pair=[year-2,year-1].map(n=>years.find(y=>y.year===n));
+    const source='Erfasste Rechnungen '+(year-2)+' und '+(year-1)+' · inkl. MwSt.';
+    if(blocked||pair.some(y=>!y||!Number.isFinite(y.cost)||y.cost<=0||!y.count||y.missing))
+      return {...empty,source,text:blocked?'Belegzuordnung prüfen.':'Für eine Schätzung braucht es verwertbare Rechnungen aus beiden Jahren.'};
+    const cents=Math.round(pair[0].cost*100)+Math.round(pair[1].cost*100);
+    if(!Number.isSafeInteger(cents))return {...empty,source,text:'Rechnungssummen prüfen.'};
+    return {m12:Math.round(cents/200),m24:Math.round(cents/100),source,
+      text:'Zweijahressumme als Richtwert für 24 Monate, die Hälfte für 12. Einzelreparaturen und fehlende Belege können den Wert verzerren.'};
+  }
+  function serviceJob(h){
+    return [h.title,...list(h.work)].some(t=>typeof t==='string'&&t.split(/[,;+\n]/).some(part=>
+      /(?:^|[^a-zäöü])(?:service|wartung|inspektion|jahresservice|fahrzeugservice|motorölwechsel|ölwechsel|oelwechsel)\b/i.test(part)&&
+      !/(?:klima|getriebe|reifen|bremse|dsg|kein|nicht|abgelehnt|verschoben|offert|empfohlen|wunsch|storniert|entfällt|anzeige|reset|zurücksetz)/i.test(part)));
+  }
+  function schedule(id,vehicle,detail,today,jobs,history){
+    const service=id==='service',field=service?'naechsterService':'naechsteMfk';
+    const title=service?'Service':'MFK';
+    const info=(state,text,source,date='')=>({id,title,state,text,source,date});
+    const past=history.filter(h=>h.done&&(service?serviceJob(h):/\bMFK\b|motorfahrzeugkontrolle/i.test(h.title)));
+    const last=past[0]?.date;
+    const slots=jobs.filter(a=>valid(a.datum)&&['offen','geplant','in_arbeit'].includes(a.status)&&
+      (service?serviceJob({title:a.beschreibung,work:list(a.positionen).filter(p=>p.typ==='arbeit').map(p=>p.beschreibung)}):!!a.mfkDatum))
+      .map(a=>service?a.datum:a.mfkDatum).filter(day=>valid(day)&&day>=today).sort();
+    const dates=[vehicle[field],detail[field]].filter(Boolean);
+    if(slots.length){
+      const date=slots[0];
+      return info(slots.length>1||gap(date,today)<=30||dates.some(d=>d!==date)?'watch':'unknown','Geplant am '+show(date)+(slots.length>1?' · Weitere Termine prüfen':''),
+        'Werkstattauftrag'+(dates.some(d=>d!==date)?' · Abweichenden Karteieintrag prüfen':''),date);
+    }
+    if(dates.length){
+      const date=dates[0],source=vehicle[field]?'Fahrzeugkartei':'Fahrzeugkartei auf diesem Gerät';
+      if(!valid(date)||dates.some(d=>d!==date))return info('watch','Terminangaben prüfen',source);
+      if(last&&last>=date)return info('watch','Erinnerung vom '+show(date)+' aktualisieren','Auftrag am '+show(last));
+      return info(date<=today?'due':gap(date,today)<=30?'watch':'unknown','Vorgemerkt für '+show(date),source,date);
+    }
+    if(!service||!last)return info('unknown','Kein nächster Termin hinterlegt',last?'Letzter Auftrag mit MFK-Bezug · '+show(last):'Fahrzeugkartei');
+    // Die bestehende Service-Erinnerung nutzt zwölf Monate. Nie als Herstellervorgabe ausgeben.
+    const next=String(Number(last.slice(0,4))+1)+last.slice(4);
+    const date=valid(next)?next:next.slice(0,8)+'28';
+    return info(gap(date,today)<=30?'watch':'unknown','Schätzung · '+show(date),
+      'Letzter Servicehinweis '+show(last)+' + 12 Monate gemäss CRM. Herstellerintervall prüfen.',date);
+  }
+  function measurement(row,prefix){
+    const depths=pos.map(p=>rlProfilwert(row[prefix+p]));
+    const usable=depths.filter(d=>d!==null&&d<=20);
+    return {complete:usable.length===4,low:usable.some(d=>d<3),
+      text:usable.length?pos.map((p,i)=>p+' '+(depths[i]!==null&&depths[i]<=20?depths[i]:'–')).join(' · ')+' mm':'Keine Profiltiefen erfasst'};
+  }
+  function wheel(row,local,today){
+    const season=Object.hasOwn(seasons,row.saison)?seasons[row.saison]:'';
+    const title=(season||'Saison offen')+(local?' · Fahrzeug':' · Lager '+(row.einlagerungsNr||row.id));
+    const date=local?row.erfasstAm:row.pruefDatum;
+    const m=measurement(row,local?'profil':'pt');
+    const note=String((local?row.bemerkungen:row.handlungsbedarf)||'').trim();
+    const current=valid(date)&&date<=today&&(!row.datumEin||valid(row.datumEin)&&row.datumEin<=date);
+    const age=Number(today.slice(0,4))-5;
+    const old=local?Number(row.baujahr)>=1900&&Number(row.baujahr)<=age:pos.some(p=>{
+      const dot=String(row['dot'+p]||'');
+      return /^(0[1-9]|[1-4]\d|5[0-3])\d\d$/.test(dot)&&2000+Number(dot.slice(2))<=age;
+    });
+    const verified=!local&&m.complete&&current&&season&&['reifen','komplett'].includes(row.umfang)&&row.zustand==='ok';
+    const state=!local&&(note||row.zustand==='nok')?'due':
+      old||m.low||note?'watch':verified?'ok':local?'unknown':'watch';
+    const hint=state==='ok'?'Montagebereit gemäss Lager':state==='due'?'Handlungsbedarf':
+      !m.complete?'Profil ergänzen':!local?'Montagebereitschaft prüfen':'Fahrzeugeintrag';
+    const text=[hint,m.text,m.low?'Unter 3 mm · Ersatz vor der nächsten Montage prüfen':'',old?'Reifenalter prüfen':'',note].filter(Boolean).join(' · ');
+    return {title,state,text,source:(local?'Kartei auf diesem Gerät':'Reifenlager')+' · '+(current?show(date):'Prüfdatum offen')};
+  }
+  function tyres(rows,vehicle,detail,today,jobs){
+    const stored=rows.filter(r=>!r.geloescht&&r.status==='eingelagert');
+    const exact=stored.filter(r=>r.kundeId===vehicle.kundeId&&r.fahrzeugId===vehicle.id);
+    const problem=stored.some(r=>Number(r.fahrzeugId)===vehicle.id&&!exact.includes(r)||
+      Number(r.kundeId)===vehicle.kundeId&&!Number(r.fahrzeugId))||
+      exact.some(r=>!Number.isSafeInteger(r.id)||r.id<=0||
+        stored.filter(x=>Number(x.id)===r.id||x.einlagerungsNr&&String(x.einlagerungsNr)===String(r.einlagerungsNr)).length!==1||
+        exact.length>1&&(!Object.hasOwn(seasons,r.saison)||exact.filter(x=>x.saison===r.saison).length!==1));
+    const all=problem?[{title:'Reifenlager',state:'watch',text:'Zuordnung prüfen',source:'Radsatz nicht eindeutig'}]:
+      exact.map(r=>wheel(r,false,today));
+    if(detail.reifen)all.push(wheel(detail.reifen,true,today));
+    all.sort((a,b)=>rank[b.state]-rank[a.state]);
+    const current=all[0];
+    // Einlagerungsnummern ändern sich beim Wechsel. Nie allein anhand der Saison
+    // zwei Messungen demselben Reifen zuschreiben oder eine Restlaufzeit behaupten.
+    for(const a of jobs){
+      const rec=a.reifenwechsel;
+      if(!rec||!Object.hasOwn(seasons,rec.store)||!Array.isArray(rec.profiles)||rec.profiles.length!==4||
+        !['fertig','freigegeben','erledigt','fakturiert'].includes(a.status)||!valid(a.datum)||a.datum>today)continue;
+      const m=measurement(Object.fromEntries(pos.map((p,i)=>[p,rec.profiles[i]])),'');
+      if(!m.complete)continue;
+      const stamp=typeof rec.at==='string'&&valid(rec.at.slice(0,10))&&Number.isFinite(Date.parse(rec.at))
+        ?new Date(rec.at).toLocaleDateString('sv-SE',{timeZone:'Europe/Zurich'}):'';
+      if(stamp>today)continue;
+      all.push({title:seasons[rec.store]+' · '+show(stamp||a.datum),state:'unknown',text:m.text+(rec.replace?' · Ersatz vermerkt':''),
+        source:'Messung bei Einlagerung · Auftrag '+a.id+(stamp?'':' · Auftragsdatum')});
+    }
+    return {all,current};
+  }
+  function build({db,vehicle,today,tires,admin,detail={},points=[],garage},data){
+    const empty={parts:[],tyres:[],budget:{m12:null,m24:null,text:'',source:''}};
+    if(!data?.ok||!vehicle?.id||!vehicle.kundeId||!valid(today))return empty;
+    const history=list(data.history).filter(h=>valid(h.date)&&h.date<=today);
+    const previous=list(vehicle.besitzHistory).some(h=>h.bis||h.kundeId!==vehicle.kundeId);
+    const own=admin===true;
+    const g=garage??db?.garage_id??db?.garageId;
+    const vin=x=>String(x?.vin||'').replace(/\s/g,'').toUpperCase();
+    const assigned=x=>x&&[x.garage_id,x.garageId].every(id=>id==null||id===g)&&
+      (x.kundeId==null||x.kundeId===vehicle.kundeId)&&(x.fahrzeugId==null||x.fahrzeugId===vehicle.id)&&
+      (!vin(x)||!vin(vehicle)||vin(x)===vin(vehicle));
+    // Lokale Empfehlungen ohne Halterbezug werden nach einem Wechsel nicht übernommen.
+    const safeDetail=own&&assigned(detail)&&(!previous||detail.kundeId===vehicle.kundeId)?{...detail}:{};
+    const tyre=detail?.reifen;
+    safeDetail.reifen=own&&assigned(detail)&&assigned(tyre)&&(!previous||tyre.kundeId===vehicle.kundeId)?tyre:null;
+    const records=list(db?.auftraege),seen=new Set(),duplicates=new Set();
+    for(const a of records){
+      if(seen.has(a.id))duplicates.add(a.id);
+      seen.add(a.id);
+    }
+    const jobs=records.filter(a=>assigned(a)&&Number.isSafeInteger(a.id)&&a.id>0&&!duplicates.has(a.id)&&
+      !a.geloescht&&!a.schnellinfo&&a.typ!=='intern'&&a.auftragstyp!=='intern'&&
+      a.fahrzeugId===vehicle.id&&a.kundeId===vehicle.kundeId&&a.status!=='storniert'&&a.status!=='offerte'&&
+      (!a.fahrzeugannahme||assigned(a.fahrzeugannahme)&&a.fahrzeugannahme.job===a.id&&a.fahrzeugannahme.fid===vehicle.id&&a.fahrzeugannahme.kid===vehicle.kundeId));
+    const byId=new Set(history.map(h=>h.id));
+    const done=jobs.filter(a=>byId.has(a.id)&&(!a.reifenwechsel||assigned(a.reifenwechsel))).sort((a,b)=>String(b.datum).localeCompare(String(a.datum)));
+    const rows=own?list(tires).filter(r=>[r.garage_id,r.garageId].every(id=>id==null||id===g)&&
+      (!vin(r)||!vin(vehicle)||vin(r)===vin(vehicle))):[];
+    const wheels=tyres(rows,vehicle,safeDetail,today,done);
+    const pending=own?list(points).filter(p=>assigned(p)&&!p.erledigt&&typeof p.text==='string'&&(!p.datum||valid(p.datum)&&p.datum<=today)&&
+      (p.auftragId?byId.has(p.auftragId):!previous||p.kundeId===vehicle.kundeId)).sort((a,b)=>Number(b.prio==='dringend')-Number(a.prio==='dringend')):[];
+    const parts=systems.map(([id,title,pattern])=>{
+      const info=(state,text,source)=>({id,title,state,text,source});
+      const open=pending.find(p=>pattern.test(p.text));
+      const w=id==='tyres'&&wheels.current;
+      if(open&&(!w||w.state!=='due'||open.prio==='dringend'))
+        return info(open.prio==='dringend'?'due':'watch',String(open.text),'Offene Empfehlung auf diesem Gerät'+(valid(open.datum)?' · '+show(open.datum):''));
+      if(w)return info(w.state,w.title+' · '+w.text,w.source);
+      if(id==='tyres'&&wheels.all.length)return info('unknown','Nur frühere Messungen vorhanden','Reifenwechsel · Satzidentität prüfen');
+      for(const h of history){
+        const source='Auftrag '+h.id+' · '+show(h.date);
+        const issue=list(h.defects).find(t=>pattern.test(t));
+        if(issue)return info('watch','Vermerk prüfen · '+issue,source);
+        if(id==='body'&&h.damage)return info('watch','Bei Annahme dokumentiert · '+h.damage,source);
+        if(id==='body'&&valid(h.clearAt))return info(h.clearAt===today?'ok':'unknown',
+          'Keine sichtbaren Schäden bei der Annahme','Annahmeprotokoll vom '+show(h.clearAt));
+        const check=list(h.checks).find(t=>pattern.test(t));
+        if(check)return info('unknown','Checklistenpunkt erledigt · '+check,source);
+        const job=[...list(h.fitted),...list(h.work),h.title].find(t=>t&&pattern.test(t));
+        if(job)return info(h.done?'unknown':'watch',(h.done?'Zuletzt dokumentiert · ':'Auftrag offen · ')+job,source);
+      }
+      return info('unknown','Keine Zustandsprüfung dokumentiert',id==='tyres'?'Fahrzeugkartei und Reifenlager':'Werkstattaufträge');
+    });
+    parts.push(...['service','mfk'].map(id=>schedule(id,vehicle,safeDetail,today,jobs,history)));
+    return {parts,tyres:wheels.all,budget:budget(list(data.years),today,own,data.conflict)};
+  }
+  return {build};
+})();
+
+// IX-FORECAST-END
+// IX-CAR-START
+// Leichtes 3D-Fahrzeugschema. Längen in Metern, x von vorn nach hinten, y nach oben.
+const ixCar=(()=>{
+  const tau=2*Math.PI, sin=Math.sin, cos=Math.cos, clamp=(v,l,h)=>Math.min(h,Math.max(l,v));
+  const names={engine:'Motor',gear:'Getriebe',brakes:'Bremsen',tyres:'Reifen',battery:'Batterie',body:'Karosserie'};
+  const status={ok:'Geprüft',warn:'Prüfen',bad:'Handlungsbedarf',unknown:'Keine Angabe'};
+  const anchors={engine:[-1.69,1,0],gear:[-.59,.6,.78],battery:[-1.15,1.08,.51],body:[.64,1.58,0],brakes:[-1.44,.38,1],tyres:[1.44,.38,1]};
+  // Die Geometrie enthält ausschliesslich ein neutrales Beispielmodell, keine Kundendaten.
+  function geometry(){
+    const mesh=[],side=[-1,1];
+    const face=(tint,...points)=>mesh.push({tint,points});
+    const strip=(tint,a,b)=>{for(let i=1;i<a.length;i++)face(tint,a[i-1],a[i],b[i],b[i-1]);};
+    const join=(a,b,colors)=>colors.forEach((c,i)=>face(c,a[i],b[i],b[i+1],a[i+1]));
+    const ink=0x151c27,metal=0xc4d0da,chrome=0xeaf1f8,steel=0x879bac,glass=0x273a4d;
+    const axles=[-1.44,1.44],r=.38;
+    for(const s of side){
+      // Kotflügel und Schweller
+      const lip=x=>.93+.063*(x+2.32)-.025*Math.abs(x);
+      const ribs=[-2.31,-2.2,-1.89,-.99,-.6,.1,.7,.99,1.89,2.16,2.31];
+      for(const x of axles)for(let k=0;k<=18;k++)ribs.push(x+.434*cos(k*Math.PI/18));
+      let last;
+      for(const x of ribs.sort((a,b)=>a-b)){
+        const h=lip(x),edge=Math.max(0,Math.abs(x)-2.13);
+        const d=Math.abs(Math.abs(x)-1.44),y=d<=.43401?r+Math.sqrt(Math.max(0,.434**2-d**2)):.175+edge*.5;
+        const z=.95-.56*edge,body=[[y,z],[y+.04,z+.012],[y+.067,z],[h-.06,z-.007],[h-.034,z+.005],[h,z-.014],[h+.044,.878-edge*.31]].map(([Y,Z])=>[x,Y,s*Z]);
+        if(last)join(last,body,[ink,steel,metal,0xa5b5c4,chrome,metal]);
+        last=body;
+      }
+      face(ink,[-1,.175,s*.95],[1,.175,s*.95],[1,.261,s*.958],[-1,.261,s*.958]);
+      // Türfugen und bündige Griffe
+      for(const [x,y] of [[-.82,.22],[.32,.22],[1.36,.84]]){
+        const h=lip(x)-.04;
+        face(steel,[x,y,s*.956],[x+.009,y,s*.956],[x+.045,h,s*.956],[x+.034,h,s*.956]);
+        if(x>0)face(ink,[x-.24,h-.054,s*.956],[x-.07,h-.054,s*.956],[x-.076,h-.024,s*.959],[x-.24,h-.024,s*.959]);
+      }
+      // Felgen, Bremsscheiben und Reifen
+      for(const x of axles){
+        const point=(d,z,a)=>[x+d*cos(a),r+d*sin(a),s*z];
+        const ring=(d,z)=>Array.from({length:33},(_,i)=>point(d,z,i*tau/32));
+        const bands=[[.03,.99,chrome],[.055,.992,ink],[.23,.967,steel],[.245,.99,ink],[.267,1,chrome],[.316,1,0x202733],[.362,.987,0x151a23],[.38,.957,0x313947],[.38,.738,ink]];
+        for(let k=1;k<bands.length;k++)strip(bands[k][2],ring(...bands[k-1]),ring(...bands[k]));
+        face(ink,...ring(.04,.99));
+        face(ink,...ring(.38,.738));
+        face(ink,[x-.445,.26,s*.69],[x+.445,.26,s*.69],[x+.445,.852,s*.69],[x-.445,.852,s*.69]);
+        for(let k=0;k<10;k++){
+          const a=k*tau/10;
+          face(metal,point(.049,1,a),point(.049,1,a+.42),point(.25,1,a+.34),point(.25,1,a+.18));
+        }
+      }
+      // Fenster, A-, B- und C-Säule
+      const line=(x,y,z)=>[x,y,s*z];
+      const sill=[line(-1.125,lip(-1.125)+.044,.878),line(2.12,lip(2.12)+.044,.878)];
+      const roof=[line(-.273,1.54,.686),line(1.395,1.54,.686)];
+      strip(metal,sill,roof);
+      const windowPoint=(x,y,bias=0)=>line(x,y,.906-(y-lip(x)-.044)*.42+bias);
+      const a=windowPoint(-.99,1.063),b=windowPoint(-.251,1.492),c=windowPoint(1.383,1.492),d=windowPoint(1.938,1.21);
+      const e=windowPoint(.29,1.12),f=windowPoint(.28,1.492);
+      face(glass,a,b,f,e);face(glass,e,f,c,d);
+      for(const [x,w] of [[.26,.08],[1.203,.04]]){
+        const post=(a,b)=>windowPoint(a,b,.012);
+        face(ink,post(x,1.12+.065*(x-.26)),post(x+w,1.12+.065*(x-.26)),post(x+w+.02,1.492),post(x+.02,1.492));
+      }
+      const m=line(-.86,1.085,.9),n=line(-.69,1.082,1.129),o=line(-.665,1.155,1.105),p=line(-.79,1.151,.933);
+      face(ink,m,n,line(-.78,1.03,1.03));face(metal,m,n,o,line(-.811,1.178,1.03),p);
+      face(glass,n,o,line(-.657,1.168,.943),line(-.674,1.074,.926));
+      // Lampen und Front
+      const X=(x,y,z)=>[x,y,s*z];
+      face(ink,X(-2.316,.635,.474),X(-2.316,.793,.41),X(-2.316,.809,.866),X(-2.316,.714,.872));
+      face(0xf6ffff,X(-2.32,.733,.452),X(-2.32,.79,.437),X(-2.32,.8,.858),X(-2.32,.77,.858));
+      face(ink,X(-2.318,.307,.59),X(-2.318,.549,.56),X(-2.318,.553,.787),X(-2.318,.326,.803));
+      face(0xd42f2c,X(2.318,.826,.52),X(2.318,.983,.451),X(2.318,1.012,.841),X(2.318,.883,.835));
+      const shoulder=x=>line(x,lip(x)+.044,.878-Math.max(0,Math.abs(x)-2.13)*.31);
+      for(const [x1,x2] of [[-2.31,-1.125],[2.12,2.31]]) {
+        const arch=x=>[shoulder(x),line(x,lip(x)+.099,.612),line(x,lip(x)+.11,0)];
+        const nose=x1<0?x1:x2;
+        const [p,q,u]=arch(nose);
+        face(metal,p,q,u,line(nose,lip(nose)-.032,0),line(nose,lip(nose)-.032,.852));
+        join(arch(x1),arch(x2),[metal,0xd6e1ed]);
+      }
+    }
+    const row=(x,y,z)=>side.map(s=>[x,y,s*z]);
+    const screen=(x,y,z)=>[[x,y,z],[x,y+.055,0],[x,y,-z]];
+    for(const [x,y,z,xt,dir] of [[-1.125,1.018,.879,-.273,1],[2.12,1.183,.878,1.395,-1]]){
+      const start=screen(x,y+.011,z),bottom=screen(x+.067*dir,y+.059,z-.014),top=screen(xt-.043*dir,1.51,.689);
+      strip(ink,start,bottom);strip(glass,bottom,top);strip(metal,top,screen(xt,1.54,.686));
+    }
+    strip(0xd5dee6,screen(-.274,1.54,.686),screen(1.396,1.54,.686));
+    strip(glass,screen(-.147,1.557,.57),screen(1.186,1.557,.57));
+    for(const x of [-2.31,2.31]){
+      strip(ink,row(x,.264,.833),row(x,.36,.857));
+      const edge=x<0?.917:1.208;
+      strip(metal,row(x,.344,.857),row(x,edge,.847));
+      strip(metal,screen(x,edge,.839),screen(x,edge+.021,.622));
+      strip(metal,row(x,edge-.024,.629),row(x,edge+.056,.618));
+    }
+    strip(ink,row(-2.321,.33,.414),row(-2.321,.763,.555));
+    for(let i=0;i<6;i++)strip(0x39434e,row(-2.323,.353+i*.061,.408+i*.019),row(-2.323,.374+i*.061,.412+i*.019));
+    for(const s of side)strip(chrome,row(s*2.331,.454,.263),row(s*2.331,.557,.263));
+    strip(0x80191d,row(2.317,.905,.62),row(2.317,.955,.62));
+    strip(ink,row(-2.29,.24,.77),row(2.29,.24,.77));
+    return mesh;
+  }
+  // Eigener Tiefenpuffer für korrekte Verdeckung auch auf Geräten ohne WebGL.
+  function triangle(p,q,r,tint,w,h,depth,image){
+    const [x,y,z]=p, ax=q[0]-x,ay=q[1]-y,az=q[2]-z,bx=r[0]-x,by=r[1]-y,bz=r[2]-z;
+    const det=ax*by-ay*bx;
+    if(Math.abs(det)<.001)return;
+    const nx=(ay*bz-az*by)/det,ny=(az*bx-ax*bz)/det,n=Math.hypot(nx,ny,1);
+    const light=(.45-.32*nx-.84*ny)/n,shine=Math.max(0,(.88-.446*ny-.155*nx)/n)**16;
+    const glass=tint===0x273a4d,paint=tint===0xc4d0da||tint===0xd6e1ed;
+    const b=tint===0xf6ffff?1:.778+.30*light;
+    const white=tint===0x151c27?0:shine*(glass?76:31);
+    const red=(tint>>16)*b+white,green=((tint>>8)&255)*b+white,blue=(tint&255)*b+white;
+    const left=Math.max(0,Math.ceil(Math.min(x,q[0],r[0]))),right=Math.min(w-1,Math.floor(Math.max(x,q[0],r[0])));
+    const top=Math.max(0,Math.ceil(Math.min(y,q[1],r[1]))),end=Math.min(h-1,Math.floor(Math.max(y,q[1],r[1])));
+    const du=by/det,dv=-ay/det;
+    for(let j=top;j<=end;j++){
+      let u=du*(left-x)-(j-y)*bx/det,v=dv*(left-x)+(j-y)*ax/det;
+      for(let i=left;i<=right;i++,u+=du,v+=dv){
+        if(u<-.00001||v<-.00001||u+v>1.00001)continue;
+        const d=z+u*az+v*bz,k=j*w+i;
+        if(d<depth[k])continue;
+        depth[k]=d;
+        let sheen=0;
+        if(glass||paint){
+          const level=p[3]+u*(q[3]-p[3])+v*(r[3]-p[3]);
+          const horizon=level-.034*(p[4]+u*(q[4]-p[4])+v*(r[4]-p[4]));
+          if(glass){
+            const sky=(horizon-1.4)*12;
+            sheen=18/(1+sky*sky)+23*(level-1.24);
+          }else{
+            const ray=(horizon-.966)*10,underside=(horizon-.32)*8;
+            sheen=39/(1+ray*ray)-43/(1+underside*underside)-9;
+          }
+        }
+        image[k*4]=red+sheen;image[k*4+1]=green+sheen;image[k*4+2]=blue+sheen;image[k*4+3]=255;
+      }
+    }
+  }
+  function mount(root,states,active,select){
+    const dom=tag=>document.createElement(tag);
+    const canvas=dom('canvas'),ctx=canvas.getContext('2d'),buffer=dom('canvas'),pixels=buffer.getContext('2d');
+    const mesh=geometry();
+    let yaw=.61,pitch=.35,frame=0,drag=null,depth,image,disposed=false;
+    const pins=Object.keys(names).map(key=>{
+      const btn=dom('button');
+      btn.type='button';btn.dataset.part=key;btn.className='ix-pin';
+      btn.dataset.tone=states[key]||'unknown';
+      btn.setAttribute('aria-label',names[key]+' · '+(status[states[key]]||status.unknown));
+      btn.textContent=names[key];
+      btn.onclick=()=>{set(key);select(key);};
+      return {key,btn,top:['engine','battery','body'].includes(key)};
+    });
+    root.classList.add('ix-car');
+    root.replaceChildren(canvas,...pins.map(p=>p.btn));
+    canvas.tabIndex=0;
+    canvas.setAttribute('aria-label','3D-Schema drehen. Wischen oder Pfeiltasten nutzen. Pos1 für die Ausgangsansicht.');
+    canvas.setAttribute('role','img');
+    function set(key){
+      active=key;
+      for(const p of pins)p.btn.setAttribute('aria-pressed',String(p.key===active));
+      redraw();
+    }
+    function paint(){
+      frame=0;
+      const w=root.clientWidth,h=root.clientHeight;
+      if(!w||!h||disposed||!ctx||!pixels)return;
+      const dpr=drag?1.4:Math.max(2,Math.min(3,devicePixelRatio));
+      const W=Math.round(w*dpr),H=Math.round(h*dpr);
+      if(W!==canvas.width||H!==canvas.height||!depth){
+        canvas.width=buffer.width=W;canvas.height=buffer.height=H;
+        depth=new Float32Array(W*H);
+        image=pixels.createImageData(W,H);
+      }
+      depth.fill(-Infinity);image.data.fill(0);
+      const cy=cos(yaw),sy=sin(yaw),cp=cos(pitch),sp=sin(pitch);
+      const unit=([x,y,z])=>{
+        const rear=z*cy-x*sy;
+        return [x*cy+z*sy,rear*sp-y*cp,rear*cp+y*sp,y,x];
+      };
+      let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
+      const projected=mesh.map(({points,tint})=>{
+        const out=points.map(unit);
+        for(const [x,y] of out){
+          left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);
+        }
+        return {out,tint};
+      });
+      const scale=Math.min(w*.92/(right-left),Math.max(1,h-70)/(bottom-top),w*.256);
+      const ox=(w-scale*(left+right))/2,oy=(h-scale*(top+bottom))/2;
+      function project([x,y,z,level,origin]){
+        return [(x*scale+ox)*dpr,(y*scale+oy)*dpr,z*scale*dpr,level,origin];
+      }
+      for(const {out,tint} of projected){
+        const v=out.map(project);
+        for(let i=2;i<v.length;i++)triangle(v[0],v[i-1],v[i],tint,W,H,depth,image.data);
+      }
+      pixels.putImageData(image,0,0);
+      ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+      const shadow=ctx.createRadialGradient(0,0,.3,0,0,1);
+      shadow.addColorStop(0,'rgba(8,18,36,.55)');shadow.addColorStop(1,'rgba(8,18,36,0)');
+      ctx.save();ctx.transform(cy*scale,-sy*scale*sp,sy*scale,cy*scale*sp,ox,oy);
+      ctx.scale(2.96,1.68);
+      ctx.fillStyle=shadow;ctx.fillRect(-1,-1,2,2);ctx.restore();
+      for(const x of [-1.44,1.44])for(const z of [-.88,.88]){
+        const [px,py]=project(unit([x,0,z]));
+        ctx.save();ctx.translate(px/dpr,py/dpr);ctx.scale(.52*scale,.088*scale);
+        ctx.fillStyle=shadow;ctx.fillRect(-1,-1,2,2);ctx.restore();
+      }
+      ctx.drawImage(buffer,0,0,w,h);
+      for(const p of pins){
+        const [x,y,z]=anchors[p.key];
+        // Von vorn und hinten die Seiten aufteilen, damit die beiden Radpunkte anwählbar bleiben.
+        const endView=Math.abs(cy)<.45;
+        let lateral=cy<0?-z:z;
+        if(endView){
+          if(p.key==='gear')lateral=0;
+          if(p.key===(sy>0?'brakes':'tyres'))lateral*=-1;
+        }
+        const [a,b]=project(unit([x,y,lateral]));
+        p.x=a/dpr;p.y=b/dpr;
+      }
+      const style=getComputedStyle(root);
+      for(const row of [true,false]){
+        const band=pins.filter(p=>p.top===row).sort((a,b)=>a.x-b.x);
+        for(const [i,{key,btn,x,y}] of band.entries()){
+          const target=(i+.5)*w/3,edge=row?31:h-31;
+          btn.style.left=target+'px';
+          btn.style.top=(row?'0':'auto');btn.style.bottom=row?'auto':'0';
+          ctx.beginPath();ctx.moveTo(target,edge);ctx.lineTo(target,edge*.74+y*.26);ctx.lineTo(x,y);
+          ctx.strokeStyle=key===active?style.getPropertyValue('--accent'):'rgba(109,133,163,.84)';
+          ctx.lineWidth=key===active?1.65:1;ctx.stroke();
+          ctx.beginPath();ctx.arc(x,y,key===active?4.3:3.1,0,tau);
+          ctx.fillStyle=getComputedStyle(btn).getPropertyValue('--ix-tone').trim()||'#718096';
+          ctx.fill();ctx.strokeStyle='white';ctx.lineWidth=1.3;ctx.stroke();
+        }
+      }
+    }
+    function redraw(){if(!frame&&!disposed)frame=requestAnimationFrame(paint);}
+    canvas.onpointerdown=e=>{
+      if(drag||!e.isPrimary||e.button!==0)return;
+      canvas.setPointerCapture(e.pointerId);
+      drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw,pitch};
+    };
+    canvas.onpointermove=e=>{
+      if(drag?.id!==e.pointerId||Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5)return;
+      yaw=drag.yaw+(e.clientX-drag.x)*4.35/root.clientWidth;
+      pitch=clamp(drag.pitch+(e.clientY-drag.y)*.007,.10,1.24);redraw();
+    };
+    canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
+      if(e.pointerId!==drag?.id)return;
+      const tap=e.type==='pointerup'&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6;
+      drag=null;redraw();
+      if(tap){
+        const bounds=canvas.getBoundingClientRect();
+        const distance=p=>Math.hypot(e.clientX-bounds.left-p.x,e.clientY-bounds.top-p.y);
+        const nearest=pins.slice().sort((a,b)=>distance(a)-distance(b))[0];
+        if(distance(nearest)<=20)nearest.btn.click();
+      }
+    };
+    canvas.onkeydown=e=>{
+      if(e.key==='ArrowRight')yaw+=tau/24;
+      else if(e.key==='ArrowLeft')yaw-=tau/24;
+      else if(e.key==='ArrowUp')pitch=Math.min(1.24,pitch+.12);
+      else if(e.key==='ArrowDown')pitch=Math.max(.10,pitch-.12);
+      else if(e.key==='Home'){yaw=.61;pitch=.35;}
+      else return;
+      e.preventDefault();redraw();
+    };
+    const observer=new ResizeObserver(redraw);
+    observer.observe(root);set(active);
+    return {set,destroy(){disposed=true;observer.disconnect();cancelAnimationFrame(frame);root.replaceChildren();}};
+  }
+  return {mount};
+})();
+
+// IX-CAR-END
+// IX-HUB-START
+// Die Kugel verwendet ausschliesslich den bereits angemeldeten Werkstattbestand.
+// Keine eigene Kundendatei. Beim Wechsel von Garage, Benutzer oder Fahrzeug wird neu geprüft.
+const ixHub=(()=>{
+  const panel=el('aa-panel'),root=el('ix-panel'),home=el('ix-home');
+  const one=sel=>root.querySelector(sel);
+  const day=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Zurich'}).format(new Date());
+  const number=n=>n.toLocaleString('de-CH');
+  const money=n=>Number.isFinite(n)?'CHF '+n.toLocaleString('de-CH',{minimumFractionDigits:2,maximumFractionDigits:2}):'Offen';
+  const km=n=>Number.isFinite(n)?number(n)+' km':'km offen';
+  const date=d=>rlGueltigerTag(d)?formatDateDE(d):'Datum offen';
+  const name=k=>k?.firma||[k?.vorname,k?.nachname].filter(Boolean).join(' ')||'Name offen';
+  const model=v=>[v.marke,v.modell,v.typ].filter(Boolean).join(' ')||'Fahrzeug';
+  const plate=v=>v.kennzeichen||'Kontrollschild offen';
+  const compact=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g,'');
+  const owner=v=>db.kunden.find(k=>k.id===v.kundeId&&!k.geloescht);
+  const valid=o=>o&&!o.geloescht&&o.status!=='inaktiv'&&[o.garageId,o.garage_id].every(g=>g==null||g===AH_SYNC.garage);
+  const allowed=()=>ahSales.allowed()&&ahStorage.garage===AH_SYNC.garage;
+  const current=()=>allowed()&&!AH_SYNC.storageError&&!AH_SYNC.error&&!AH_SYNC.outbox.length&&!AH_SYNC.conflict;
+  const bills=()=>current()&&ahBills.revision>=0&&!ahBills.pending()&&!ahBills.busy;
+  const btn=(key,label,cls='',attrs='')=>`<button type="button" data-ix="${key}" class="${cls}" ${attrs}>${label}</button>`;
+  const icon=k=>icn(k,'',21);
+  const hint=t=>`<p class="ix-hint">${esc(t)}</p>`;
+  const note=t=>`<p class="ix-callout">${esc(t)}</p>`;
+  const field=(label,value)=>value?`<div class="ix-field"><small>${esc(label)}</small>${esc(value)}</div>`:'';
+  const stat=(title,value)=>`<div><small>${esc(title)}</small><strong>${esc(value)}</strong></div>`;
+  const group=(a,b)=>`<div class="ix-pair">${a}${b}</div>`;
+  const statuses={ok:'Geprüft',watch:'Prüfen',due:'Handlungsbedarf',unknown:'Offen'};
+  const badge=p=>`<span class="ix-state" data-status="${p.state}">${statuses[p.state]}</span>`;
+  const line=p=>`<article><div class="ix-row"><strong>${esc(p.title)}</strong>${badge(p)}</div><p>${esc(p.text)}</p>${hint(p.source)}</article>`;
+  const identity=v=>JSON.stringify([v.id,v.kundeId,v.vin||'',v.kennzeichen||'']);
+  let s=null,car=null,signalKey='';
+  const revision=()=>[day(),AH_SYNC.appliedKey,bills(),ahBills.revision,rlTodayReady(),ahShared.rev('tires')].join('|');
+  function signal(){
+    if(!current()){ixOrb.signal('idle');signalKey='';return;}
+    const key=revision();
+    if(key===signalKey)return;
+    signalKey=key;
+    const urgent=bills()&&db.rechnungen.some(r=>!r.geloescht&&r.status!=='storniert'&&rMahnInfo(r).ueberfaellig);
+    const news=db.auftraege.some(a=>ahKundenauftrag(a)&&['fertig','freigegeben','erledigt'].includes(a.status));
+    ixOrb.signal(urgent?'urgent':news?'news':'idle');
+  }
+  function scoped(){
+    return s&&AA.isOpen&&allowed()&&s.epoch===AH_SYNC.epoch&&s.garage===AH_SYNC.garage&&s.actor===AH_SYNC.actor;
+  }
+  function release(){
+    car?.destroy();car=null;
+    root.replaceChildren();root.onscroll=null;
+  }
+  function reset(){
+    release();s=null;root.hidden=home.hidden=true;
+    panel.removeAttribute('data-ix-view');panel.classList.remove('ix-enabled');
+    el('aa-input').placeholder='Frag Autohelfer …';
+  }
+  // Lesen nur im Namensraum dieser Garage, ohne Rückgriff auf nicht zugeordnete Altdaten.
+  function local(key,empty){
+    if(!allowed())return empty;
+    try{return JSON.parse(localStorage.getItem(ahStorage.prefix+key))||empty;}catch{return empty;}
+  }
+  function list(){
+    const customers=new Map(db.kunden.filter(valid).map(k=>[k.id,k]));
+    return db.fahrzeuge.filter(v=>valid(v)&&Number.isSafeInteger(v.id)&&customers.has(v.kundeId)).map(v=>({v,k:customers.get(v.kundeId)}));
+  }
+  function vehicle(){
+    if(!scoped()||!current()||!s.id)return null;
+    const v=db.fahrzeuge.find(x=>x.id===s.id);
+    return valid(v)&&valid(owner(v))&&s.key===identity(v)?v:null;
+  }
+  function read(v){
+    const ready=rlTodayReady();
+    const input={db,vehicle:v,today:day(),garage:s.garage,admin:true,billsReady:bills(),
+      tires:ready?loadReifenlager():[],detail:local(FZ_DETAIL_STORAGE,{})[v.id]||{},points:local(fzPunkteKey(v.id),[])};
+    const data=ixData.build(input);
+    if(!ready)data.warnings.push('Reifenlager noch nicht abgeglichen. Lagerdaten fehlen.');
+    return {data,...ixForecast.build(input,data)};
+  }
+  function view(key,html){
+    release();s.page=key;s.revision=revision();
+    panel.dataset.ixView=key;
+    root.hidden=false;root.innerHTML=html;root.scrollTop=0;
+    const v=vehicle();
+    el('aa-input').placeholder=v?'Frage zu '+(v.kennzeichen||model(v))+' …':'Frag Autohelfer …';
+    home.title=key==='home'?'Intelligence':'Zur Übersicht';
+    home.setAttribute('aria-label',home.title);
+    if(!panel.contains(document.activeElement)||document.activeElement===panel)panel.focus({preventScroll:true});
+    ahOrb.sync();
+  }
+  function chat(){
+    if(!scoped())return;
+    release();s.page='chat';panel.dataset.ixView='chat';root.hidden=true;home.title='Intelligence öffnen';
+    home.setAttribute('aria-label',home.title);
+    ahOrb.sync();
+  }
+  function clearVehicle(){
+    if(!s)return;
+    s.id=s.key=s.job=s.lastTab=null;s.compare={};
+    el('aa-input').placeholder='Frag Autohelfer …';
+  }
+  function blocked(text='Zuordnung prüfen. Bitte das Fahrzeug erneut auswählen.'){
+    clearVehicle();
+    view('notice',note(text)+btn('home','Zur Übersicht','ix-link'));
+  }
+  function welcome(){
+    if(!scoped())return reset();
+    clearVehicle();s.customer=null;s.query='';s.filter='';s.limit=24;
+    if(!current())return blocked('Der Werkstattabgleich ist offen. Bitte die Verbindung und ausstehende Änderungen prüfen.');
+    const records=list(),n=records.length,now=day();
+    const jobs=db.auftraege.filter(a=>ahKundenauftrag(a)&&a.datum===now);
+    const done=db.auftraege.filter(a=>ahKundenauftrag(a)&&a.status==='fertig').length;
+    const section=document.querySelector('.page.active')?.id;
+    const suggestion={
+      'page-reifenlager':['reifen','reifen','Reifenbedarf prüfen'],
+      'page-auftraege':['office','auftraege','Heutige Aufträge'],
+      'page-rechnungen':['review','rechnungen','Rechnungen prüfen'],
+      'page-debitoren':['receivables','debitoren','Offene Rechnungen'],
+      'page-fahrzeuge':['fleet','fahrzeuge','Fahrzeug suchen'],
+      'page-verkauf':['radar','kunden','Verkaufschancen'],
+      'page-kalender':['space','calendar','Freie Stunden']
+    }[section];
+    const tile=(key,ic,title,copy)=>btn(key,`<span>${icon(ic)}${icon('forward')}</span><b>${esc(title)}</b><small>${esc(copy)}</small>`,'ix-tile');
+    const finance=bills()?ahFinanceData(db):null;
+    const open=finance?.unbilled.rows.length;
+    const sales=records.filter(({v})=>Number(v.km)>180000).length;
+    view('home',`${suggestion?btn(suggestion[0],icon(suggestion[1])+esc(suggestion[2]),'ix-context'):''}
+      <div class="ix-grid">
+        ${tile('fleet','fahrzeuge','Fahrzeuge',number(n)+' aktiv · 3D-Zwilling')}
+        ${tile('radar','kunden','Verkaufsradar',sales?number(sales)+' über 180’000 km':'Kaufwünsche prüfen')}
+        ${tile('business','debitoren','Unternehmen',finance?number(open)+' zu verrechnen':'Rechnungsabgleich')}
+        ${tile('office','ki','Assistent',number(jobs.length)+' Aufträge heute')}
+      </div>
+      <div class="ix-tools">${btn('chat','Chat & Kurzbefehle','ix-link')}${btn('reset','Kugel andocken','ix-link')}</div>
+      ${hint('Kugel ziehen zum Verschieben. Gedrückt halten für eine Sprachfrage.')}`);
+    el('av-notice').textContent=done?done+(done===1?' Auftrag wartet':' Aufträge warten')+' auf Deine Abnahme.':'Was möchtest Du prüfen?';
+    signal();
+  }
+  function fleet(customer=null,filter=''){
+    clearVehicle();s.customer=customer;s.filter=filter;s.limit=24;
+    const k=customer&&db.kunden.find(x=>x.id===customer&&valid(x));
+    if(customer&&!k)return blocked();
+    const title=filter==='reifen'?'Reifenbedarf':k?name(k):'Fahrzeugzwilling';
+    view('fleet',`<h2>${esc(title)}</h2>
+      <label class="ix-search">${icon('search')}<input name="ix-search" aria-label="Fahrzeug suchen" placeholder="Kontrollschild, Name oder Modell" value="${esc(s.query)}" type="search" autocomplete="off"></label>
+      <div class="ix-list"></div>`);
+    search();
+  }
+  function search(){
+    const query=compact(s.query);
+    const actual=s.filter==='reifen'&&rlTodayReady()?new Set(loadReifenlager().filter(r=>r.status==='eingelagert').map(r=>r.fahrzeugId+'/'+r.kundeId)):null;
+    const rows=list().filter(({v,k})=>(!s.customer||s.customer===v.kundeId)&&(!actual||actual.has(v.id+'/'+k.id))&&
+      (!query||[v.kennzeichen,model(v),name(k),v.vin].some(t=>compact(t).includes(query))));
+    const box=one('.ix-list');
+    box.innerHTML=(s.filter==='reifen'&&!actual?note('Reifenlager noch nicht bereit. Alle Fahrzeuge werden angezeigt.'):'')+
+      hint(rows.length===1?'1 Fahrzeug':number(rows.length)+' Fahrzeuge')+
+      rows.slice(0,s.limit).map(({v,k})=>btn('vehicle',`<span><b>${esc(plate(v))}</b> · ${esc(model(v))}<small>${esc(name(k))}</small></span>${icon('forward')}`,'ix-item',`data-id="${v.id}"`)).join('')+
+      (rows.length>s.limit?btn('more','Weitere Fahrzeuge','ix-link'):'')+(s.customer||s.filter?btn('all','Alle Fahrzeuge','ix-link'):'');
+    s.keys=new Map(rows.slice(0,s.limit).map(({v})=>[v.id,identity(v)]));
+  }
+  function pick(id,key,tab='health',job=null){
+    const v=db.fahrzeuge.find(x=>x.id===id);
+    if(!v||!key||key!==identity(v))return blocked();
+    if(s.id!==id){clearVehicle();s.part=null;}
+    s.id=id;s.key=key;s.job=job;
+    show(tab);
+  }
+  function history(d){
+    const item=h=>{
+      const a=db.auftraege.find(x=>x.id===h.id);
+      const photos=Array.isArray(a?.mechFotos)?a.mechFotos.map(ahResourceImage).filter(Boolean):[];
+      return `<details><summary>${esc(date(h.date))} · ${esc(h.title)}<small>${esc([h.done?'Abgeschlossen':'In Bearbeitung',h.km!=null?km(h.km):'',h.cost!=null?money(h.cost):'',h.photos?h.photos+' Fotos':''].filter(Boolean).join(' · '))}</small></summary>
+      ${field('Arbeiten',h.work.join('\n'))}${field('Verbaut',h.fitted.join('\n'))}${field('Material',h.parts.join('\n'))}
+      ${field('Erledigte Prüfpunkte',h.checks.join('\n'))}${field('Mängel',h.defects.join('\n'))}${field('Annahme',h.clearAt?'Keine sichtbaren Schäden am '+date(h.clearAt):h.damage)}${field('Werkstatt',h.notes)}
+      ${photos.length?btn('photos','Werkstattfotos anzeigen','ix-link',`data-job="${h.id}"`):''}
+      ${h.intake?btn('intake','Annahmeprotokoll'+(h.intakePhotos?' · '+h.intakePhotos+' Fotos':''),'ix-link',`data-job="${h.id}"`):''}
+      ${btn('order','Auftrag öffnen','ix-link',`data-job="${h.id}"`)}</details>`;
+    };
+    const latest=d.readings[0],first=d.readings.at(-1);
+    return `<h3>Fahrleistung</h3>${group(stat('Letzter Stand',km(d.km)),stat('Pro Jahr',d.annual==null?'Offen':'≈ '+km(d.annual)))}
+      ${d.annual!=null?hint('Hochgerechnet aus der Differenz vom '+date(first.date)+' bis '+date(latest.date)+'.'):hint('Zwei stimmige Messungen mit mindestens 90 Tagen Abstand erforderlich.')}
+      ${d.readings.length?`<details><summary>Kilometerverlauf · ${d.readings.length}</summary>${d.readings.map(r=>`<div class="ix-row"><span>${esc(date(r.date))}<small>${esc(r.source)}</small></span><b>${esc(km(r.km))}</b></div>`).join('')}</details>`:''}
+      <h3>Werkstattkosten pro Jahr</h3>
+      ${d.years.map(y=>`<div class="ix-row"><span>${y.year} · ${y.count} ${y.count===1?'Rechnung':'Rechnungen'}${y.missing?' · lückenhaft':''}</span><b>${esc(money(y.cost))}</b></div>`).join('')}
+      ${hint(d.years.length?'Zugeordnete Rechnungen inkl. MwSt. nach Belegdatum.':'Keine zugeordneten Rechnungen verfügbar.')}
+      <h3>Werkstattgeschichte</h3>${d.history.length?d.history.map(item).join(''):hint('Noch keine belegten Werkstattaufträge.')}
+      <details><summary>Datenbasis des Zwillings</summary>
+        ${field('Aus dieser Garage',d.history.length+' Aufträge · '+d.readings.length+' datierte Kilometerstände · '+d.years.reduce((n,y)=>n+y.count,0)+' Rechnungen')}
+        ${hint('Einbezogen werden Aufträge des aktuellen Halters. Offerten und Stornos zählen nicht. Fotos aus der Annahme öffnest Du im geschützten Protokoll.')}
+        ${hint('Lokale Termine und Hinweise können je Gerät abweichen. FILAKS-Verkaufslisten bleiben getrennt.')}
+      </details>`;
+  }
+  function comparison(){
+    const fields=[['repair','Anstehende Reparatur'],['keep','Weiterer Unterhalt bisheriges Auto'],['value','Restwert bisheriges Auto nach 24 Monaten'],['price','Kaufpreis Ersatzfahrzeug'],['trade','Eintauschwert heute'],['newCost','Unterhalt Ersatzfahrzeug'],['resale','Restwert Ersatzfahrzeug nach 24 Monaten']];
+    return `<details class="ix-compare"><summary>Reparieren oder wechseln?</summary>
+      ${hint('Vergleich über 24 Monate in CHF. Beträge selbst schätzen, jede Ausgabe nur einmal eintragen. Werte bleiben nur in dieser Ansicht.')}
+      ${fields.map(([k,t])=>`<label>${t}<input name="ix-${k}" type="text" inputmode="decimal" maxlength="12" autocomplete="off" placeholder="CHF" value="${esc(s.compare[k])}"></label>`).join('')}
+      <output aria-live="polite"></output>
+      ${hint('Reparatur plus Unterhalt abzüglich Restwert gegenüber Kaufpreis minus Eintausch plus Unterhalt abzüglich Restwert. Ohne Finanzierung, Versicherung, Energie und Steuern.')}
+      </details>`;
+  }
+  function compare(){
+    const form=one('.ix-compare');
+    const values=[...form.querySelectorAll('input')].map(i=>{
+      const text=i.value.trim();s.compare[i.name.slice(3)]=i.value;
+      return !text?null:faLimit(text);
+    });
+    const [fix,keep,value,price,trade,newCost,resale]=values;
+    const delta=(price-trade+newCost-resale)-(fix+keep-value);
+    form.querySelector('output').textContent=values.some(Number.isNaN)?'Beträge bitte prüfen.':values.includes(null)?'Alle Beträge eintragen, bei Bedarf 0.':
+      delta===0?'Beide Varianten kosten gleich viel.':(delta>0?'Behalten':'Wechseln')+' ist nach diesen Annahmen um '+money(Math.abs(delta)/100)+' günstiger.';
+  }
+  function future(p){
+    const b=p.budget;
+    return `<h3>Service und MFK</h3>${p.parts.slice(6).map(line).join('')}
+      <h3>Reifenbedarf und Messungen</h3>${p.tyres.length?p.tyres.map(line).join(''):hint('Keine eindeutig zugeordneten Reifendaten.')}
+      <h3>Unterhaltsbudget</h3>${group(stat('12 Monate',money(b.m12)),stat('24 Monate',money(b.m24)))}
+      ${hint(b.text)}${hint(b.source)}${comparison()}`;
+  }
+  function show(tab){
+    const v=vehicle();
+    if(!v)return blocked();
+    const p=read(v),d=p.data;
+    if(!d.ok)return blocked();
+    const carParts=p.parts.slice(0,6),alerts=p.parts.filter(t=>['due','watch'].includes(t.state));
+    const title=`<div class="ix-row"><div><small>${esc(plate(v))} · ${esc(km(d.km))}</small><h2>${esc(model(v))}</h2></div>
+      ${btn('list',icon('search'),'ix-link','aria-label="Fahrzeug wechseln"')}</div>`;
+    const tabs=`<div class="ix-tabs">${[['health','Zustand'],['history','Verlauf'],['future','Ausblick']].map(([id,label])=>
+      btn(id,label,'',`aria-pressed="${id===tab}"`)).join('')}</div>`;
+    const overview=()=>`<div class="ix-car"></div>
+      <div class="ix-legend">3D-Schema · Drehen und Bauteil antippen</div>
+      <div id="ix-part" aria-live="polite"></div>
+      <div class="ix-lines">${p.parts.map(x=>btn('part',`<b>${esc(x.title)}</b>${badge(x)}`,'ix-row',`data-key="${x.id}"`)).join('')}</div>
+      ${hint('Die Anzeige beruht auf dokumentierten Angaben. Grau bedeutet, dass eine aktuelle Prüfung fehlt.')}`;
+    const back=s.job?btn('order','Zurück zum Auftrag','ix-link',`data-job="${s.job}"`):'';
+    view(tab,title+tabs+(d.conflict?note('Zuordnung prüfen. Uneindeutige Daten sind ausgeblendet.'):'')+
+      (tab==='health'?overview():tab==='history'?history(d):future(p))+
+      d.warnings.filter(w=>!d.conflict||!w.includes('Zuordnung')).map(hint).join('')+back);
+    if(tab==='future')compare();
+    if(tab==='health'){
+      const active=s.part||alerts.find(a=>a.state==='due')?.id||alerts[0]?.id||carParts.find(a=>a.state==='ok')?.id||'engine';
+      const states=Object.fromEntries(carParts.map(x=>[x.id,({watch:'warn',due:'bad'})[x.state]||x.state]));
+      function select(key,scroll=false){
+        if(!vehicle())return blocked();
+        const item=p.parts.find(x=>x.id===key);
+        if(!item)return;
+        s.part=key;
+        one('#ix-part').innerHTML=line(item);
+        for(const node of root.querySelectorAll('[data-key]'))node.setAttribute('aria-pressed',String(node.dataset.key===key));
+        car?.set(key);
+        if(scroll)one('#ix-part').scrollIntoView({block:'nearest'});
+      }
+      select(active);
+      car=ixCar.mount(one('.ix-car'),states,active,key=>select(key,true));
+      for(const node of root.querySelectorAll('[data-key]'))node.onclick=()=>select(node.dataset.key,true);
+    }
+  }
+  function business(){
+    const fin=bills()?ahFinanceData(db):null;
+    const cards=fin?['unbilled','open','late','check'].map(key=>{
+      const g=fin[key];
+      return `<article><div class="ix-row"><strong>${esc(g.label)} · ${g.rows.length}</strong><b>${g.missing?'Beträge prüfen':esc(money(g.cents/100))}</b></div>${hint(g.caption)}</article>`;
+    }).join(''):note('Rechnungen noch nicht abgeglichen.');
+    view('business','<h2>Unternehmen</h2>'+cards+btn('review','Rechnungskontrolle','ix-link')+btn('receivables','Offene Rechnungen','ix-link'));
+  }
+  function open(job=null){
+    reset();
+    if(!AA.isOpen||!allowed())return;
+    s={epoch:AH_SYNC.epoch,actor:AH_SYNC.actor,garage:AH_SYNC.garage,query:'',compare:{},filter:''};
+    panel.classList.add('ix-enabled');home.hidden=false;
+    if(!current())return welcome();
+    const active=document.querySelector('.page.active')?.id;
+    const a=job||((el('modal-auftrag').classList.contains('open')&&_editAuftragId)?db.auftraege.find(x=>x.id===_editAuftragId):null);
+    if(a){
+      const v=db.fahrzeuge.find(v=>v.id===a.fahrzeugId&&v.kundeId===a.kundeId);
+      if(!v||!ahKundenauftrag(a)||a.schnellinfo)return blocked();
+      return pick(v.id,identity(v),'health',a.id);
+    }
+    if(active==='page-fahrzeug-detail'&&_currentFzId){
+      const v=db.fahrzeuge.find(x=>x.id===_currentFzId);
+      return v?pick(v.id,identity(v)):blocked();
+    }
+    if(active==='page-kunden-detail'&&_currentKundeId)return fleet(_currentKundeId);
+    welcome();
+  }
+  function refresh(){
+    if(!s)return;
+    if(!scoped()){ahDesk.reset();return;}
+    // Ein bestätigter Speichervorgang im bestehenden Assistenten hält die Antwort im Chat sichtbar.
+    if(s.page==='chat'){
+      if(s.id&&current()&&!vehicle())clearVehicle();
+      return;
+    }
+    if(!current()||s.id&&!vehicle()){
+      if(s.page!=='notice')blocked('Daten geändert. Bitte Zuordnung und Abgleich prüfen.');
+      return;
+    }
+    if(s.revision===revision())return;
+    s.revision=revision();
+    if(s.page==='home')welcome();
+    else if(s.page==='fleet')search();
+    else if(s.page==='business')business();
+    else if(['health','history','future'].includes(s.page)){
+      const y=root.scrollTop,focus=document.activeElement;
+      const input=focus?.name?.startsWith('ix-')?focus.name:null;
+      const start=input?focus.selectionStart:null,end=input?focus.selectionEnd:null;
+      const openCompare=one('.ix-compare')?.open;
+      show(s.page);
+      if(openCompare&&one('.ix-compare')){
+        one('.ix-compare').open=true;
+        const next=[...root.querySelectorAll('input')].find(x=>x.name===input);
+        if(next){next.focus({preventScroll:true});next.setSelectionRange(start,end);}
+      }
+      root.scrollTop=y;
+    }
+  }
+  function ask(t){
+    if(!scoped()||!current()||/^(?:telefonnotiz|termin |ruckruf|schreib|whatsapp|notiz|rechnungstext)/.test(t))return '';
+    const v=vehicle();
+    if(!v)return /fahrzeugzwilling|3d.zwilling/.test(t)?'Öffne in Intelligence unter Fahrzeuge zuerst den gewünschten Wagen.':'';
+    const j=s.job&&db.auftraege.find(x=>x.id===s.job&&x.kundeId===v.kundeId&&x.fahrzeugId===v.id&&ahKundenauftrag(x));
+    const past=/werkstattgeschichte|reparaturhistorie|letzte[rns]? (?:arbeit|auftrag|besuch|reparatur)|(?:zuletzt|letztes mal).*(?:gemacht|ersetzt|verbaut|gewechselt|repariert)|(?:wurde|haben wir).*(?:ersetzt|verbaut|repariert|gewechselt)/.test(t);
+    const historyCosts=/jahreskosten|reparaturkosten|werkstattkosten|gekostet|bezahlt/.test(t)&&!/offen|rechnung|unbezahlt|rentabel/.test(t);
+    if(!past&&!historyCosts&&!/kilometer|\bkm\b|service|mfk|brems|reifen|motor|getriebe|batterie|karosserie|carrosserie|fahrzeugzustand|fahrzeugzwilling|fahrleistung|unterhalt|lohnt|wechseln|reparieren|verdien|rentabel|deckungsbeitrag/.test(t))return '';
+    if(/auftrag\s*(?:a[- ]?)?\d|lager|regal|offene rechn|produktivit|termin (?:erstellen|buchen)|umsatz|service.*(?:monat|jahr)/.test(t))return '';
+    const ref=plate(v)+' · ';
+    // Keine Antwort für ein anderes, im Fragetext genanntes Kontrollschild.
+    const reg=t.match(/\b(?:ag|ai|ar|be|bl|bs|fr|ge|gl|gr|ju|lu|ne|nw|ow|sg|sh|so|sz|tg|ti|ur|vd|vs|zg|zh|fl)\s*-?\s*\d(?:[ '’]?\d){0,6}\b/i);
+    if(reg&&compact(reg[0])!==compact(v.kennzeichen))return 'Bitte zuerst das passende Fahrzeug öffnen und die Zuordnung prüfen.';
+    const p=read(v),d=p.data;
+    if(!d.ok)return 'Zuordnung prüfen.';
+    if(historyCosts){
+      if(!bills())return ref+'Rechnungsabgleich offen.';
+      const year=Number(t.match(/\b(?:19|20)\d{2}\b/)?.[0])||Number(day().slice(0,4))-Number(/letztes jahr|letzten jahr|vorjahr/.test(t));
+      const y=d.years.find(item=>item.year===year);
+      if(d.conflict||y?.missing)return ref+'Zuordnung prüfen. Die Kosten sind unvollständig.';
+      return ref+(y?.count?year+' · '+money(y.cost)+' inkl. MwSt. aus '+y.count+(y.count===1?' zugeordneter Rechnung.':' zugeordneten Rechnungen.'):'Für '+year+' fehlen zugeordnete Rechnungen.');
+    }
+    if(past){
+      const part=/ersetzt|verbaut|gewechselt/.test(t);
+      const h=d.history.find(h=>h.done&&(!part||h.fitted.length));
+      if(!h)return ref+(part?'Kein bestätigter Teileverbau erfasst.':'Kein abgeschlossener Auftrag erfasst.');
+      return ref+(part?'Zuletzt verbaut am ':'Letzter abgeschlossener Auftrag am ')+date(h.date)+' · '+(part?h.fitted.join(', '):[...new Set([h.title,...h.work])].join(', '));
+    }
+    if(/verdien|rentabel|deckungsbeitrag/.test(t)&&/auftrag|verdien|rentabel/.test(t)){
+      if(!j)return 'Öffne den Fahrzeugzwilling direkt im gewünschten Auftrag.';
+      if(!bills())return ref+'Rechnungsabgleich offen.';
+      const links=db.rechnungen.filter(r=>r.auftragId===j.id&&!r.geloescht&&r.status!=='storniert');
+      const row=d.history.find(h=>h.id===j.id);
+      if(d.conflict||links.length>1||links.length===1&&links[0].id!==row?.billId)return ref+'Zuordnung prüfen.';
+      return ref+ahCost.intelligence(j);
+    }
+    if(/kilometer|\bkm\b|fahrleistung/.test(t))return ref+km(d.km)+(d.annual==null?'. Jahresleistung noch offen.':'. Hochgerechnet '+km(d.annual)+' pro Jahr.');
+    if(/lohnt|reparieren|unterhalt|wechseln/.test(t)&&!/reifen|bremse/.test(t)){
+      const b=p.budget;
+      return ref+(b.m12==null?b.text:'Grobe Orientierung aus den Rechnungen der beiden Vorjahre, für 12 Monate '+money(b.m12)+', für 24 Monate '+money(b.m24)+'.')+
+        ' Unter Ausblick kannst Du Reparatur, Eintausch und Restwerte vergleichen.';
+    }
+    const match=[['mfk',/mfk/],['service',/service/],['brakes',/brems/],['tyres',/reifen/],['engine',/motor/],['gear',/getriebe/],['battery',/batterie/],['body',/karosserie|carrosserie/]].find(([,re])=>re.test(t));
+    if(match){
+      const part=p.parts.find(x=>x.id===match[0]);
+      if(part)return ref+part.title+' · '+part.text+'. '+part.source;
+    }
+    if(/fahrzeugzustand|fahrzeugzwilling/.test(t)){
+      const items=p.parts.filter(x=>['due','watch'].includes(x.state));
+      return ref+(items.length?'Prüfen · '+items.map(x=>x.title).join(', '):'Keine offenen Hinweise in den erfassten Daten. Das ersetzt keine Prüfung am Fahrzeug.');
+    }
+    return '';
+  }
+  home.onclick=()=>{
+    if(!scoped())return;
+    ahDesk.stopVoice();
+    if(s.page==='chat'&&vehicle())return show(s.lastTab||'health');
+    welcome();
+  };
+  root.oninput=e=>{
+    if(!scoped()||!current())return reset();
+    if(e.target.name==='ix-search'){s.query=e.target.value;s.limit=24;search();}
+    else if(e.target.closest('.ix-compare'))compare();
+  };
+  root.onclick=e=>{
+    const button=e.target.closest('[data-ix]');
+    if(!button||!scoped())return;
+    const key=button.dataset.ix;
+    if(key==='home')return welcome();
+    if(!current())return blocked('Abgleich ausstehend. Bitte erneut öffnen.');
+    if(key==='fleet'||key==='all'){s.query='';return fleet();}
+    if(key==='list')return fleet(s.customer,s.filter);
+    if(key==='reifen')return fleet(null,'reifen');
+    if(key==='more'){s.limit+=24;return search();}
+    if(key==='vehicle'){
+      const id=Number(button.dataset.id);
+      return pick(id,s.keys.get(id),s.filter==='reifen'?'future':'health');
+    }
+    if(['health','history','future'].includes(key))return show(key);
+    if(key==='business')return business();
+    if(key==='radar'){aaToggle();showPage('verkauf');return;}
+    if(key==='chat'){chat();el('aa-input').focus();return;}
+    if(key==='reset'){ixOrb.reset();button.textContent='Kugel angedockt';return;}
+    if(['photos','order','intake'].includes(key)){
+      const v=vehicle(),id=Number(button.dataset.job);
+      if(!v||!Number.isSafeInteger(id))return blocked();
+      const h=read(v).data.history.find(x=>x.id===id);
+      const a=db.auftraege.find(a=>a.id===id&&a.fahrzeugId===v.id&&a.kundeId===v.kundeId&&ahKundenauftrag(a));
+      if(!a||(!h&&!(s.job===id&&key==='order')))return blocked();
+      if(key==='photos'){
+        const box=document.createElement('div');
+        for(const raw of a.mechFotos||[]){
+          const src=ahResourceImage(raw);if(!src)continue;
+          const img=document.createElement('img');img.src=src;img.alt='Werkstattfoto';img.loading='lazy';box.appendChild(img);
+        }
+        button.replaceWith(box);return;
+      }
+      aaToggle();
+      if(key==='intake'&&h?.intake)void ahIntake.open(id);
+      else ahSheet.open(id);
+      return;
+    }
+    const prompt={office:'Tagesplan',review:'Rechnungskontrolle',receivables:'Offene Rechnungen',space:'Freie Stunden heute'}[key];
+    if(prompt)ahDesk.shortcut(prompt);
+  };
+  // Die Ansicht ist rein lesend. Fehlende oder unerwartete Altdaten dürfen den CRM-Abgleich nie stören.
+  function sync(){
+    try{signal();refresh();}
+    catch{reset();ixOrb.signal('idle');}
+  }
+  return {open,reset,ask,sync,voice(){
+    if(scoped()&&s.page!=='chat'){
+      if(['health','history','future'].includes(s.page))s.lastTab=s.page;
+      chat();
+    }
+  }};
+})();
+
+// IX-HUB-END
+
 const ahDesk=(()=>{
   const months=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
   const plain=s=>String(s??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\u00df/g,'ss');
@@ -24706,6 +26016,7 @@ const ahDesk=(()=>{
   const greeting=()=>CURRENT_PROFILE?.vorname?'Grüezi '+CURRENT_PROFILE.vorname:'Grüezi';
   function state(next,notice=''){
     phase=next;panel.dataset.voice=next;
+    if(['starting','listening','thinking','error'].includes(next))ixHub.voice();
     const recording=next==='listening'||next==='starting', active=continuous||recording||next==='speaking';
     panel.classList.toggle('av-active',active);
     panel.classList.toggle('av-used',!!el('aa-messages').childElementCount);
@@ -24736,6 +26047,7 @@ const ahDesk=(()=>{
     continuous=false;release();state(next,notice);
   }
   function reset(){
+    ixHub.reset();ixOrb.reset();ixOrb.signal('idle');
     session++;last=null;speak=false;AA.history=[];AA.isOpen=false;
     el('aa-messages').replaceChildren();input.value='';
     panel.classList.remove('aa-visible','av-used');panel.inert=true;
@@ -25424,6 +26736,8 @@ const ahDesk=(()=>{
       .replace(/\b(?:stund|stunde)\b/g,'stunden');
     const prior=last;
     last=null;
+    const twin=ixHub.ask(t);
+    if(twin){say(twin);return true;}
     if(nextStep(t,prior))return true;
     if(!t||/^(hilfe|was kannst du)\??$/.test(t)){
       say('Probiere «Tagesplan», «Teamübergabe», «Wo liegen die Räder von BL 123456?» oder «Welche Rechnungen sind noch nicht verschickt?». Mit «Rückruf» gefolgt von Nummer und Anliegen kannst du eine Telefonnotiz vorbereiten. Frag mich «Was steht im Büro an?», «Was ist noch nicht verrechnet?», «Wer hat freigegeben?» oder «Deckungsbeitrag im September». Ich finde Aufträge, prüfe Rechnungen und suche freie Stunden. Beispiel für ein Diktat «Notiz zu Auftrag 12, Kunde holt um 16 Uhr ab».');return true;
@@ -25493,7 +26807,7 @@ const ahDesk=(()=>{
 })();
 
 let avPriorFocus=null;
-function aaToggle() {
+function aaToggle(order) {
   const panel=el('aa-panel'),open=!AA.isOpen;
   AA.isOpen=open;
   panel.classList.toggle('aa-visible',open);
@@ -25503,9 +26817,10 @@ function aaToggle() {
   if(open){
     avPriorFocus=document.activeElement;
     panel.focus({preventScroll:true});ahDesk.openVoice();
+    ixHub.open(order?.id&&order?.fahrzeugId?order:null);
     el('aa-messages').scrollTop=el('aa-messages').scrollHeight;
   }else{
-    ahDesk.stopVoice();ahOrb.sync();
+    ixHub.reset();ahDesk.stopVoice();ahOrb.sync();
     if(avPriorFocus?.isConnected)avPriorFocus.focus({preventScroll:true});
     avPriorFocus=null;
   }
@@ -25525,6 +26840,7 @@ el('aa-panel').addEventListener('keydown',e=>{
 ahOrb.sync();
 
 function aaAddMsg(role, text) {
+  if(role==='user')ixHub.voice();
   var msgs = el('aa-messages');
   if (!msgs) return null;
   var div = document.createElement('div');
@@ -37935,6 +39251,7 @@ function ahSyncApply(snapshot) {
   if(el('schnelltermin-overlay')?.classList.contains('open'))stBalance();
   ahSheet.render();
   ahIntake.sync();
+  ixHub.sync();
   ahQ.refresh();
   if(el('modal-rechnung')?.classList.contains('open'))ahCheckDraft();
   if(el('modal-auftrag').classList.contains('open'))acPlan.render();
@@ -38047,8 +39364,9 @@ async function ahSyncRefresh() {
       if (epoch!==AH_SYNC.epoch) return;
       if (snapshot) { if(!AH_SYNC.conflict)AH_SYNC.error=''; ahSyncApply(snapshot); }
       await Promise.all([ahBills.refresh(),ahShared.refresh()]);
+      if(epoch===AH_SYNC.epoch)ixHub.sync();
     } while(epoch===AH_SYNC.epoch && AH_SYNC.refreshAgain && AH_SYNC.phase==='ready');
-  })().catch(error=>{if(epoch===AH_SYNC.epoch){AH_SYNC.error=ahSyncMessage(error);ahSyncRenderStatus();}})
+  })().catch(error=>{if(epoch===AH_SYNC.epoch){AH_SYNC.error=ahSyncMessage(error);ahSyncRenderStatus();ixHub.sync();}})
     .finally(()=>{if(epoch===AH_SYNC.epoch)AH_SYNC.fetching=null;});
   return AH_SYNC.fetching;
 }
