@@ -9085,6 +9085,51 @@ main.main>.topbar {padding-inline:var(--ui-inset)}
 #modal-auftrag #l5-draft summary::after {content:"";display:inline-block;width:7px;height:7px;border-right:1.75px solid currentColor;border-bottom:1.75px solid currentColor;transform:translateY(-3px) rotate(45deg);margin-left:10px}
 #modal-auftrag #l5-draft[open]>summary::after,#modal-auftrag #l5-draft details[open]>summary::after {transform:translateY(1px) rotate(225deg)}
 </style>
+<style id="m51-style">
+#m51-badge[hidden],#m51-recover[hidden],#m51-badge:disabled .m51-action,#m51-intelligence:empty {display:none!important}
+#m51-badge {display:flex;align-items:center;justify-content:center;gap:8px;min-height:36px;flex:none;padding:5px 16px;margin:0;background:var(--surface2);border:0;border-bottom:1px solid var(--border);color:var(--text);font:500 13px/1.25 var(--at-font);cursor:pointer}
+#m51-badge:disabled {opacity:1;cursor:default}
+#m51-badge::before {content:"";width:8px;height:8px;border-radius:50%;background:#239477}
+[data-m51="test"] #m51-badge {background:color-mix(in srgb,#ffb82c 14%,var(--surface))}
+[data-m51="test"] #m51-badge::before {background:#dc8c00}
+#m51-name {font-weight:750}
+#m51-label {color:var(--text-muted)}
+#m51-badge .m51-action {margin-left:6px;text-decoration:underline;text-underline-offset:3px;font-weight:600}
+#m51-intelligence {font-size:11px;letter-spacing:0;padding:4px;background:var(--surface2);border-radius:6px;color:var(--text-muted)}
+#m51-recover {display:block;margin:10px auto;background:transparent;border:0;text-decoration:underline;color:var(--accent-ink);cursor:pointer;padding:10px}
+#m51-dialog {box-sizing:border-box;width:min(500px,calc(100vw - 20px));max-width:none;max-height:90vh;max-height:90dvh;margin:auto;padding:0;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:20px;box-shadow:0 16px 52px #0003;font:400 15px/1.45 var(--at-font)}
+#m51-dialog[open] {display:flex;flex-direction:column}
+#m51-dialog::backdrop {background:rgba(15,23,42,.46)}
+#m51-dialog header,#m51-dialog footer {flex:none;padding:15px 20px}
+#m51-dialog header {border-bottom:1px solid var(--border)}
+#m51-dialog h2 {font-size:21px;line-height:1.2;letter-spacing:-.45px;margin:4px 0 0}
+#m51-dialog h3 {font-size:16px;margin:18px 0 4px}
+#m51-dialog small,#m51-dialog .m51-note,#m51-dialog [data-m51-summary] {display:block;color:var(--text-muted);font-size:13px;line-height:1.4}
+#m51-form {overflow-y:auto;overscroll-behavior:contain;padding:4px 20px 12px;overflow-wrap:anywhere}
+#m51-form p {margin:12px 0}
+#m51-form .m51-choice {display:flex;gap:12px;align-items:flex-start;cursor:pointer;padding:12px 0;margin:0;border-top:1px solid var(--border);color:var(--text);font-size:15px;font-weight:400}
+#m51-form input[type=checkbox] {display:block;flex:none;min-width:0;width:21px;height:21px;padding:0;margin:1px 0;accent-color:var(--accent-ink);cursor:pointer}
+#m51-form select {width:100%;min-width:0;max-width:100%;margin:0 0 10px;font-size:16px}
+#m51-form .m51-list {font-size:14px;margin:0 0 8px 33px}
+#m51-form summary {cursor:pointer;padding:3px 0;color:var(--accent-ink)}
+#m51-warning {padding:8px 14px;background:var(--surface2);font-size:14px;margin:0}
+#m51-dialog footer {display:flex;justify-content:flex-end;gap:8px;border-top:1px solid var(--border)}
+#m51-dialog button {min-height:44px;padding:8px 14px;font:600 15px/1.2 var(--at-font);cursor:pointer;border:1px solid var(--border);border-radius:12px;background:var(--surface2);color:var(--text)}
+#m51-dialog #m51-switch {background:var(--accent);color:#17130a;border-color:transparent}
+#m51-dialog button:disabled {opacity:.5;cursor:default}
+@media(max-width:480px){
+  #m51-badge {min-height:40px;padding:5px 10px}
+  #m51-label {display:none}
+  #m51-dialog header,#m51-dialog footer,#m51-form {padding-left:12px;padding-right:12px}
+  #m51-dialog button {padding:7px 10px;font-size:14px}
+  #m51-dialog h2 {font-size:19px}
+}
+@media(max-width:389px){
+  [data-m51] #aa-panel.ix-enabled #ix-home {display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;gap:2px 6px;text-align:left}
+  [data-m51] #aa-panel.ix-enabled #ix-home svg {grid-row:1/3}
+  [data-m51] #m51-intelligence {grid-column:2;padding:0;background:transparent;font-size:12px}
+}
+</style>
 </head>
 <body>
 
@@ -9102,6 +9147,7 @@ main.main>.topbar {padding-inline:var(--ui-inset)}
     <div class="at-login"><div data-ah-brand></div><button type="button" data-ah-theme aria-label="Dunkelmodus"></button></div>
 
     <!-- Fehler -->
+    <button type="button" id="m51-recover" hidden>Zum Testbetrieb zurück</button>
     <div id="login-error" style="
       display:none;
       background:rgba(231,76,60,0.15);
@@ -9217,6 +9263,7 @@ main.main>.topbar {padding-inline:var(--ui-inset)}
     <div class="at-header"><button id="at-search" type="button" hidden aria-label="Suche"></button><button type="button" data-ah-theme aria-label="Dunkelmodus"></button></div>
   </div>
 
+  <button type="button" id="m51-badge" hidden><span id="m51-name"></span><span id="m51-label"></span><span class="m51-action">Wechseln</span></button>
   <div class="content">
 
     <!-- DASHBOARD -->
@@ -9684,6 +9731,13 @@ main.main>.topbar {padding-inline:var(--ui-inset)}
 
   </div>
 </main>
+
+<dialog id="m51-dialog" aria-labelledby="m51-title">
+  <header><small id="m51-current"></small><h2 id="m51-title"></h2></header>
+  <div id="m51-form"></div>
+  <p id="m51-warning" role="alert" hidden></p>
+  <footer><button id="m51-cancel" type="button">Abbrechen</button><button id="m51-switch" type="button">Wechseln</button></footer>
+</dialog>
 
 <!-- MODAL VORLAGE BEARBEITEN -->
 <div class="modal-overlay" id="modal-vorlage">
@@ -10542,7 +10596,7 @@ main.main>.topbar {padding-inline:var(--ui-inset)}
 <div id="aa-panel" class="ah-desk" role="dialog" aria-label="Autohelfer" aria-modal="true" data-voice="idle" tabindex="-1" inert>
   <div id="aa-header">
     <strong>Autohelfer</strong>
-    <button id="ix-home" type="button" hidden aria-label="Intelligence"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><path d="M10 2L7.5 9 1 12l6.5 2.5L10 22l3-7.5 6-2.5-6-3Z"/><path d="M19 1v6m-3-3h6"/></svg>Intelligence</button>
+    <button id="ix-home" type="button" hidden aria-label="Intelligence"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><path d="M10 2L7.5 9 1 12l6.5 2.5L10 22l3-7.5 6-2.5-6-3Z"/><path d="M19 1v6m-3-3h6"/></svg>Intelligence<span id="m51-intelligence"></span></button>
     <button id="ah-speak" aria-pressed="false" title="Antworten vorlesen" onclick="ahDesk.toggleSpeaker()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M11 4 5 9H2v6h3l6 5ZM15 8q4 4 0 8m3-11q7 7 0 14"/></svg> Vorlesen</button>
     <button id="aa-close" type="button" onclick="aaToggle()" class="btn-close-x" aria-label="Schliessen">×</button>
   </div>
@@ -10890,16 +10944,23 @@ const MAHNSTUFE_LABEL = {
 // ============================================================
 
 const ahStorage={
-  garage:null,legacy:false,
+  garage:null,_legacy:false,
+  get live(){return typeof this.garage==='string'&&this.garage.startsWith('live-');},
+  get legacy(){return this._legacy&&!this.live;},
+  set legacy(v){this._legacy=v===true;},
   get prefix(){return 'ah_garage:'+this.garage+':';},
   getItem(k){
-    if(!this.garage)return null;
+    if(!this.garage||String(k).startsWith('ah_garage:'))return null;
     const stored=localStorage.getItem(this.prefix+k);
     return stored===null && this.legacy?localStorage.getItem(k):stored;
   },
   setItem(k,v){if(this.garage)localStorage.setItem(this.prefix+k,v);},
   removeItem(k){if(this.garage)localStorage.setItem(this.prefix+k,'');},
-  keys(){return Object.keys(localStorage).flatMap(k=>k.startsWith(this.prefix)?[k.slice(this.prefix.length)]:this.legacy?[k]:[]);}
+  keys(){
+    if(!this.garage)return [];
+    return Object.keys(localStorage).flatMap(k=>k.startsWith(this.prefix)?[k.slice(this.prefix.length)]:
+      this.legacy&&!k.startsWith('ah_garage:')?[k]:[]);
+  }
 };
 const STORAGE_KEY='autohelfer_v4';
 const EMPTY_DB={ kunden:[], fahrzeuge:[], auftraege:[], rechnungen:[], verbrauchsmaterial:[], _c:{k:0,f:0,a:0,r:0} };
@@ -10973,7 +11034,7 @@ function saveDb(){
     (db.auftraege || []).forEach(a => {
       if (!mechIstArbeitsauftrag(a)) mechHalteZeitAn(a, zeitpunkt, 'Auftrag abgeschlossen');
     });
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+    (typeof ahStorage==='undefined'?localStorage:ahStorage).setItem(STORAGE_KEY, JSON.stringify(db));
     document.dispatchEvent(new Event('ah-zeitstand-gespeichert'));
     return true;
   } catch(e) {
@@ -23513,12 +23574,17 @@ const ahToday=(()=>{
       b.innerHTML=icon(dark?'sun':'moon',22);
     }
   }
+  const themeKey=()=>ahStorage.live?ahStorage.prefix+'autohelfer:theme':'autohelfer:theme';
+  function refreshTheme(){
+    try{applyTheme(localStorage.getItem(themeKey()));}
+    catch{if(ahStorage.live)applyTheme('light');}
+  }
   function toggleTheme(){
     applyTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
-    try{localStorage.setItem('autohelfer:theme',document.documentElement.dataset.theme);}
+    try{localStorage.setItem(themeKey(),document.documentElement.dataset.theme);}
     catch{showToast('Ansicht für diese Sitzung geändert.','info');}
   }
-  window.addEventListener('storage',e=>{if(e.key==='autohelfer:theme')applyTheme(e.newValue);});
+  window.addEventListener('storage',e=>{if(e.key===themeKey())applyTheme(e.newValue);});
   document.querySelectorAll('[data-ah-theme]').forEach(b=>b.onclick=toggleTheme);
   applyTheme(document.documentElement.dataset.theme);
   document.querySelectorAll('[data-ah-brand]').forEach(node=>node.innerHTML=brand());
@@ -23793,7 +23859,7 @@ const ahToday=(()=>{
   }
   document.addEventListener("visibilitychange",refreshDate);
   setInterval(refreshDate,60000);
-  return {render,calendar,reset,mechanic,nextWork,plate,home,openView};
+  return {render,calendar,reset,mechanic,nextWork,plate,home,openView,refreshTheme};
 })();
 
 let ahMoneySelection='',ahMoneyHidden=false;
@@ -28920,7 +28986,7 @@ const ixHub=(()=>{
     const v=vehicle();
     el('aa-input').placeholder=v?'Frage zu '+(v.kennzeichen||model(v))+' …':'Frag Autohelfer …';
     home.title=key==='home'?'Intelligence':'Zur Übersicht';
-    home.setAttribute('aria-label',home.title);
+    home.setAttribute('aria-label',home.title+(home.dataset.mode?' · '+home.dataset.mode:''));
     if(!panel.contains(document.activeElement)||document.activeElement===panel)panel.focus({preventScroll:true});
     ahOrb.sync();
   }
@@ -28929,7 +28995,7 @@ const ixHub=(()=>{
     s.chief=null;s.learn=null;
     if(s.radar){s.radar=null;root.replaceChildren();}
     release();s.page='chat';panel.dataset.ixView='chat';root.hidden=true;home.title='Intelligence öffnen';
-    home.setAttribute('aria-label',home.title);
+    home.setAttribute('aria-label',home.title+(home.dataset.mode?' · '+home.dataset.mode:''));
     ahOrb.sync();
   }
   function clearVehicle(){
@@ -34773,6 +34839,7 @@ const ahArchive=(()=>{
 })();
 
 function appBackup() {
+  if(!ahStorage.garage)return;
   // Alle localStorage Keys — vollständige Liste
   const keys = [
     'autohelfer_v4',        // Hauptdatenbank (Kunden, Fahrzeuge, Aufträge, Rechnungen)
@@ -34801,20 +34868,19 @@ function appBackup() {
     if (v) daten[k] = v;
   });
 
-  // Restore-Script: stellt Daten wieder her wenn autohelfer_v4 leer ist
-  const restoreScript = '<script id="ah-backup-restore">(' +
-    'function(){' +
-    'var d=' + JSON.stringify(daten) + ';' +
-    'if(!localStorage.getItem("autohelfer_v4")){' +   // Fix: v4 statt v2
-    'Object.keys(d).forEach(function(k){localStorage.setItem(k,d[k]);});' +
-    'console.log("autohelfer: Backup wiederhergestellt (" + Object.keys(d).length + " Keys)");' +
-    '}' +
-    '})();' +
-    '<\/script>';
+  // Lokale Sicherungen dürfen nur zum gespeicherten Garagenschlüssel zurückkehren.
+  const payload=JSON.stringify([ahStorage.prefix,daten]).replace(/</g,'\\u003c');
+  const restoreScript='<script id="ah-backup-restore">('+
+    'function(){var packed='+payload+',prefix=packed[0],d=packed[1];'+
+    'if(!localStorage.getItem(prefix+"autohelfer_v4")){'+
+    'Object.keys(d).forEach(function(k){if(localStorage.getItem(prefix+k)===null)localStorage.setItem(prefix+k,d[k]);});'+
+    '}})();<\/script>';
 
   // Aktuelles HTML mit eingebettetem Restore-Script
   const html = document.documentElement.outerHTML;
-  const finalHtml = html.replace('</body>', restoreScript + '</body>');
+  const end=html.lastIndexOf('</body>');
+  if(end<0)return showToast('Die lokale Sicherung konnte nicht erstellt werden.','warning');
+  const finalHtml=html.slice(0,end)+restoreScript+html.slice(end);
 
   // Download
   const blob = new Blob([finalHtml], { type: 'text/html;charset=utf-8' });
@@ -35781,7 +35847,7 @@ function generatePdfRechnung(rechnungId,archiveRecord=null) {
 
     if(archiveRecord)return fullDoc;
     // In sessionStorage ablegen (kein URI-Limit)
-    try { sessionStorage.setItem('ah_print_doc', fullDoc); } catch(e) {}
+    if(!ahStorage.live)try { sessionStorage.setItem('ah_print_doc', fullDoc); } catch(e) {}
 
     // Overlay mit Iframe — zeigt Rechnung direkt an, kein neues Fenster nötig
     let printOverlay = document.getElementById('print-overlay');
@@ -36131,7 +36197,7 @@ const ahShared=(()=>{
     for(const id of ['modal-lief-detail','modal-lief-edit','modal-ew-fz-konfig','modal-ew-ausgabe','modal-ew-rueckgabe','modal-reifenlager','modal-team-msg','ah-new-loaner','modal-mitarbeiter','modal-abwesenheit','modal-anwesenheit-tag'])el(id)?.remove();
   }
   function legacy(k){
-    if(!allowed(k)||CURRENT_PROFILE.rolle!=='admin')return;
+    if(ahStorage.live||!allowed(k)||CURRENT_PROFILE.rolle!=='admin')return;
     const key=spec[k][1],raw=ahStorage.getItem(key);
     if(!raw)return;
     const v=JSON.parse(raw);
@@ -36316,7 +36382,7 @@ const ahShared=(()=>{
     for(const k of areas)obj[spec[k][1]]=get(k);
     return {areas:obj,versions:{...seen},checked:healthy};
   }
-  return {start,refresh,put,rev,get,view,reset,addCar,archive,get ready(){return healthy;},checkLocal:k=>k in imports,get unreviewed(){return 'cars' in imports;}};
+  return {start,refresh,put,rev,get,view,reset,addCar,archive,get busy(){return pending.size>0;},get ready(){return healthy;},checkLocal:k=>k in imports,get unreviewed(){return 'cars' in imports;}};
 })();
 
 const TEAM_STORAGE = 'ah_team_msgs';
@@ -38432,6 +38498,12 @@ function saveMechKap(data,version) {
 
 // Standard-Kapazität falls kein Eintrag
 function mechKapDefault() {
+  if(typeof ahStorage!=='undefined'&&ahStorage.live){
+    try{
+      const standard=m51Prefs.hours(ahStorage.getItem('m51_workhours'));
+      if(standard)return standard;
+    }catch{}
+  }
   return { produktivitaet: 80, tage: {1:8.5,2:8.5,3:8.5,4:8.5,5:7.5,6:0} };
 }
 
@@ -41119,6 +41191,7 @@ function loadLieferanten() {
   try {
     const saved = JSON.parse(ahStorage.getItem(LIEF_KEY) || 'null');
     if (saved) return saved;
+    if(ahStorage.live)return [];
     // Demo-Daten beim ersten Mal laden
     const demo = [{"id": 1, "name": "Hostettler AG", "telefon": "+41 61 333 44 55", "kategorie": "Autoersatzteile", "adresse": "", "web": "", "aspName": "", "aspTel": "", "aspEmail": "", "bemerkung": "", "fotos": [], "docs": []}, {"id": 2, "name": "Lorch AG", "telefon": "+41 61 666 77 88", "kategorie": "Autoersatzteile", "adresse": "", "web": "", "aspName": "", "aspTel": "", "aspEmail": "", "bemerkung": "", "fotos": [], "docs": []}, {"id": 3, "name": "Derendinger AG", "telefon": "+41 61 456 78 90", "kategorie": "Autoersatzteile", "adresse": "", "web": "", "aspName": "", "aspTel": "", "aspEmail": "", "bemerkung": "", "fotos": [], "docs": []}, {"id": 4, "name": "Weckerle AG", "telefon": "+41 61 333 44 66", "kategorie": "Verbrauchsmaterial", "adresse": "", "web": "", "aspName": "", "aspTel": "", "aspEmail": "", "bemerkung": "", "fotos": [], "docs": []}, {"id": 5, "name": "Berner AG", "telefon": "+41 61 555 66 77", "kategorie": "Verbrauchsmaterial", "adresse": "", "web": "", "aspName": "", "aspTel": "", "aspEmail": "", "bemerkung": "", "fotos": [], "docs": []}];
     saveLieferanten(demo);
@@ -41428,8 +41501,7 @@ document.querySelectorAll('.mobile-bottombar-item[data-page]').forEach(btn => {
 
 const DEMO_DATA = {"kunden":[{"id":1,"vorname":"Marco","nachname":"Keller","firma":"","strasse":"Hauptstrasse 14","plz":"4132","ort":"Muttenz","telefon":"+41 61 461 12 34","mobile":"+41 79 234 56 78","email":"marco.keller@gmail.com","bemerkungen":"Stammkunde seit 2019","createdAt":"2024-01-10T08:00:00Z","updatedAt":"2024-01-10T08:00:00Z"},{"id":2,"vorname":"Sandra","nachname":"Meier","firma":"","strasse":"Birkenweg 7","plz":"4133","ort":"Pratteln","telefon":"+41 61 821 44 55","mobile":"+41 76 345 67 89","email":"sandra.meier@bluewin.ch","bemerkungen":"Bevorzugt Abholung nach 17:00","createdAt":"2024-02-15T09:00:00Z","updatedAt":"2024-02-15T09:00:00Z"},{"id":3,"vorname":"Thomas","nachname":"Frei","firma":"Frei Transporte GmbH","strasse":"Industriestrasse 33","plz":"4127","ort":"Birsfelden","telefon":"+41 61 312 77 00","mobile":"+41 79 456 78 90","email":"t.frei@frei-transporte.ch","bemerkungen":"Flottenvertrag 3 Fahrzeuge","createdAt":"2024-03-01T10:00:00Z","updatedAt":"2024-03-01T10:00:00Z"},{"id":4,"vorname":"Daniela","nachname":"Brunner","firma":"","strasse":"Gartenstrasse 22","plz":"4054","ort":"Basel","telefon":"+41 61 302 88 99","mobile":"+41 76 567 89 01","email":"d.brunner@hispeed.ch","bemerkungen":"","createdAt":"2024-03-15T08:00:00Z","updatedAt":"2024-03-15T08:00:00Z"},{"id":5,"vorname":"Roberto","nachname":"Conti","firma":"Conti Bau AG","strasse":"Bauernweg 5","plz":"4144","ort":"Arlesheim","telefon":"+41 61 701 33 44","mobile":"+41 79 678 90 12","email":"r.conti@contibau.ch","bemerkungen":"Bezahlt nur per Rechnung (30 Tage netto)","createdAt":"2024-04-01T09:00:00Z","updatedAt":"2024-04-01T09:00:00Z"},{"id":6,"vorname":"Monika","nachname":"Steinmann","firma":"","strasse":"Rebgasse 18","plz":"4102","ort":"Binningen","telefon":"+41 61 421 55 66","mobile":"+41 76 789 01 23","email":"monika.steinmann@gmail.com","bemerkungen":"MFK faellig","createdAt":"2024-04-10T08:00:00Z","updatedAt":"2024-04-10T08:00:00Z"},{"id":7,"vorname":"Patrick","nachname":"Zahner","firma":"","strasse":"Austrasse 9","plz":"4153","ort":"Reinach BL","telefon":"+41 61 711 22 33","mobile":"+41 79 890 12 34","email":"p.zahner@yahoo.com","bemerkungen":"","createdAt":"2024-05-01T08:00:00Z","updatedAt":"2024-05-01T08:00:00Z"},{"id":8,"vorname":"Ursula","nachname":"Widmer","firma":"Widmer Catering AG","strasse":"Rheinstrasse 44","plz":"4310","ort":"Rheinfelden","telefon":"+41 61 836 11 22","mobile":"+41 76 901 23 45","email":"info@widmer-catering.ch","bemerkungen":"2 Lieferwagen im Reifenhotel","createdAt":"2024-05-20T09:00:00Z","updatedAt":"2024-05-20T09:00:00Z"},{"id":9,"vorname":"Kevin","nachname":"Bärtschi","firma":"","strasse":"Feldweg 3","plz":"4107","ort":"Ettingen","telefon":"+41 61 721 66 77","mobile":"+41 79 012 34 56","email":"k.baertschi@gmx.ch","bemerkungen":"Jung, zahlt bar","createdAt":"2024-06-01T08:00:00Z","updatedAt":"2024-06-01T08:00:00Z"},{"id":10,"vorname":"Nadia","nachname":"Rossetti","firma":"Rossetti Immobilien GmbH","strasse":"Lindenallee 12","plz":"4125","ort":"Riehen","telefon":"+41 61 641 88 00","mobile":"+41 76 123 45 67","email":"n.rossetti@rossetti-immo.ch","bemerkungen":"Firmenwagen, Rechnung auf Firma","createdAt":"2024-06-15T09:00:00Z","updatedAt":"2024-06-15T09:00:00Z"}],"fahrzeuge":[{"id":1,"kennzeichen":"BL123456","vin":"WVWZZZ1JZYW123456","typengenehmigung":"1AJ2 65","stammnummer":"123.456.789","marke":"VW","modell":"Golf 7","typ":"Comfortline","farbe":"Silber","erstzulassung":"2019-03-15","treibstoff":"benzin","getriebe":"manuell","km":"87500","kmDatum":"2026-04-29","motor":"1.4 TSI 125 PS","bemerkungen":"","kundeId":1,"createdAt":"2024-01-10T08:00:00Z","updatedAt":"2024-01-10T08:00:00Z"},{"id":2,"kennzeichen":"BL234567","vin":"WAUZZZ8K9AA234567","typengenehmigung":"1BK4 22","stammnummer":"234.567.890","marke":"Audi","modell":"A4 Avant","typ":"S-Line","farbe":"Schwarz","erstzulassung":"2017-06-08","treibstoff":"diesel","getriebe":"automat","km":"124000","kmDatum":"2026-04-29","motor":"2.0 TDI 150 PS","bemerkungen":"Zahnriemen gewechselt 2023","kundeId":1,"createdAt":"2024-01-10T08:10:00Z","updatedAt":"2024-01-10T08:10:00Z"},{"id":3,"kennzeichen":"BL345678","vin":"WBAFG61000L345678","typengenehmigung":"1CG8 53","stammnummer":"345.678.901","marke":"BMW","modell":"X5","typ":"xDrive20d","farbe":"Weiss","erstzulassung":"2020-09-22","treibstoff":"diesel","getriebe":"automat","km":"63200","kmDatum":"2026-04-29","motor":"2.0d 190 PS","bemerkungen":"Ersatzwagen bei Service","kundeId":2,"createdAt":"2024-02-15T09:00:00Z","updatedAt":"2024-02-15T09:00:00Z"},{"id":4,"kennzeichen":"BL456789","vin":"VF3YCTMFC12947331","typengenehmigung":"2AH3 11","stammnummer":"456.789.012","marke":"Peugeot","modell":"Boxer","typ":"335-130FL Nr. 1","farbe":"Weiss","erstzulassung":"2015-02-10","treibstoff":"diesel","getriebe":"manuell","km":"196072","kmDatum":"2026-04-29","motor":"2.2 HDI 130 PS","bemerkungen":"Hauptfahrzeug Frei Transporte","kundeId":3,"createdAt":"2024-03-01T10:00:00Z","updatedAt":"2024-03-01T10:00:00Z"},{"id":5,"kennzeichen":"BL567890","vin":"VF3YCTMFC12847220","typengenehmigung":"2AH3 11","stammnummer":"456.789.013","marke":"Peugeot","modell":"Boxer","typ":"335-130FL Nr. 2","farbe":"Weiss","erstzulassung":"2016-04-05","treibstoff":"diesel","getriebe":"manuell","km":"178400","kmDatum":"2026-04-29","motor":"2.2 HDI 130 PS","bemerkungen":"","kundeId":3,"createdAt":"2024-03-01T10:05:00Z","updatedAt":"2024-03-01T10:05:00Z"},{"id":6,"kennzeichen":"BL678901","vin":"TMBZZZ3VZ12678901","typengenehmigung":"1MJ2 65","stammnummer":"567.890.123","marke":"Skoda","modell":"Octavia","typ":"Ambition","farbe":"Graphit","erstzulassung":"2018-11-20","treibstoff":"benzin","getriebe":"manuell","km":"98300","kmDatum":"2026-04-29","motor":"1.5 TSI 150 PS","bemerkungen":"","kundeId":4,"createdAt":"2024-03-15T08:00:00Z","updatedAt":"2024-03-15T08:00:00Z"},{"id":7,"kennzeichen":"BL789012","vin":"WDB9066321S789012","typengenehmigung":"1CF8 68","stammnummer":"678.901.234","marke":"Mercedes","modell":"Sprinter","typ":"316 CDI","farbe":"Weiss","erstzulassung":"2021-01-14","treibstoff":"diesel","getriebe":"automat","km":"54700","kmDatum":"2026-04-29","motor":"2.1 CDI 163 PS","bemerkungen":"Reifenhotel Winter","kundeId":5,"createdAt":"2024-04-01T09:00:00Z","updatedAt":"2024-04-01T09:00:00Z"},{"id":8,"kennzeichen":"BL890123","vin":"JTDKN3DU0D3890123","typengenehmigung":"3AB5 44","stammnummer":"789.012.345","marke":"Toyota","modell":"Yaris","typ":"Sol","farbe":"Rot","erstzulassung":"2013-07-03","treibstoff":"hybrid","getriebe":"automat","km":"141200","kmDatum":"2026-04-29","motor":"1.5 Hybrid 100 PS","bemerkungen":"MFK Aug 2026","kundeId":6,"createdAt":"2024-04-10T08:00:00Z","updatedAt":"2024-04-10T08:00:00Z"},{"id":9,"kennzeichen":"BL901234","vin":"WAUZZZ4G0GN901234","typengenehmigung":"1BF6 29","stammnummer":"890.123.456","marke":"Audi","modell":"A3","typ":"Sport","farbe":"Blau","erstzulassung":"2016-09-18","treibstoff":"benzin","getriebe":"manuell","km":"112600","kmDatum":"2026-04-29","motor":"2.0 TFSI 190 PS","bemerkungen":"","kundeId":7,"createdAt":"2024-05-01T08:00:00Z","updatedAt":"2024-05-01T08:00:00Z"},{"id":10,"kennzeichen":"BL012345","vin":"WDF90700312012345","typengenehmigung":"1CH7 14","stammnummer":"901.234.567","marke":"Mercedes","modell":"Vito","typ":"116 CDI","farbe":"Silber","erstzulassung":"2019-05-27","treibstoff":"diesel","getriebe":"automat","km":"88900","kmDatum":"2026-04-29","motor":"2.1 CDI 163 PS","bemerkungen":"Reifenhotel belegt","kundeId":8,"createdAt":"2024-05-20T09:00:00Z","updatedAt":"2024-05-20T09:00:00Z"},{"id":11,"kennzeichen":"BL111222","vin":"WDF90700312011111","typengenehmigung":"1CH7 14","stammnummer":"901.234.568","marke":"Mercedes","modell":"Vito","typ":"114 CDI","farbe":"Silber","erstzulassung":"2019-08-12","treibstoff":"diesel","getriebe":"automat","km":"76300","kmDatum":"2026-04-29","motor":"2.1 CDI 136 PS","bemerkungen":"Reifenhotel belegt","kundeId":8,"createdAt":"2024-05-20T09:05:00Z","updatedAt":"2024-05-20T09:05:00Z"},{"id":12,"kennzeichen":"BL333444","vin":"WVWZZZ6RZHY333444","typengenehmigung":"1AK1 95","stammnummer":"012.345.678","marke":"VW","modell":"Polo","typ":"Highline","farbe":"Orange","erstzulassung":"2017-04-30","treibstoff":"benzin","getriebe":"manuell","km":"67800","kmDatum":"2026-04-29","motor":"1.0 TSI 95 PS","bemerkungen":"","kundeId":9,"createdAt":"2024-06-01T08:00:00Z","updatedAt":"2024-06-01T08:00:00Z"},{"id":13,"kennzeichen":"BL555666","vin":"W1KZF6BB2MA555666","typengenehmigung":"1CL9 77","stammnummer":"135.791.357","marke":"Mercedes","modell":"GLC 220d","typ":"AMG Line","farbe":"Schwarz","erstzulassung":"2021-03-08","treibstoff":"diesel","getriebe":"automat","km":"41300","kmDatum":"2026-04-29","motor":"2.0 CDI 194 PS","bemerkungen":"Firmenwagen","kundeId":10,"createdAt":"2024-06-15T09:00:00Z","updatedAt":"2024-06-15T09:00:00Z"}],"auftraege":[{"id":1,"kundeId":1,"fahrzeugId":1,"beschreibung":"Grosser Service inkl. Räder montieren","notizen":"Winterräder auf Sommerräder, Ölfilter, Luftfilter, Innenraumfilter wechseln","datum":"2026-04-10","status":"in_arbeit","geplantH":2.5,"ankunft":"08:15","abholung":"13:00","mfkZeit":"","mechanikerName":"Pascal Runser","ersatzwagen":false,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Grosser Service","menge":2,"preis":175,"zwischensumme":350}],"kosten":440,"zeiterfassung":[{"start":"2026-04-10T08:20:00.000Z","stop":"2026-04-10T10:45:00.000Z"},{"start":"2026-04-10T11:15:00.000Z"}],"checkliste":[{"id":1001,"text":"Ölstand prüfen","erledigt":true},{"id":1002,"text":"Reifendruck prüfen","erledigt":true},{"id":1003,"text":"Bremsen visuell prüfen","erledigt":false}],"mechFotos":[],"mechNotizen":"Bremsbeläge vorne ca. 40% — Kunde informiert","createdAt":"2026-04-10T07:00:00Z","updatedAt":"2026-04-10T11:15:00Z","material":[{"typ":"material","beschreibung":"Motoröl 5W-30 5L","menge":1,"preis":48,"zwischensumme":48},{"typ":"material","beschreibung":"Ölfilter VW","menge":1,"preis":18,"zwischensumme":18},{"typ":"material","beschreibung":"Luftfilter","menge":1,"preis":24,"zwischensumme":24}]},{"id":2,"kundeId":2,"fahrzeugId":3,"beschreibung":"MFK Bereitstellung inkl. Vorführung","notizen":"MFK 13:40 Uhr, Ersatzwagen BMW 320d ausgegeben","datum":"2026-04-10","status":"fakturiert","geplantH":3.0,"ankunft":"09:00","abholung":"15:00","mfkZeit":"13:40","mechanikerName":"Pascal Runser","ersatzwagen":true,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"MFK Bereitstellung / Vorführung","menge":1.5,"preis":175,"zwischensumme":262.5}],"kosten":307.5,"zeiterfassung":[{"start":"2026-04-10T09:05:00.000Z","stop":"2026-04-10T11:20:00.000Z"},{"start":"2026-04-10T12:00:00.000Z","stop":"2026-04-10T13:35:00.000Z"}],"checkliste":[{"id":2001,"text":"Lichttest komplett","erledigt":true},{"id":2002,"text":"Bremsen testen","erledigt":true},{"id":2003,"text":"Abgasmessung","erledigt":true},{"id":2004,"text":"Scheibenwaschanlage auffüllen","erledigt":true}],"mechFotos":[],"mechNotizen":"Alles bestanden, MFK bis 2027","createdAt":"2026-04-10T07:00:00Z","updatedAt":"2026-04-10T14:30:00Z","material":[{"typ":"material","beschreibung":"Abgastest / Gebühren","menge":1,"preis":45,"zwischensumme":45}]},{"id":3,"kundeId":3,"fahrzeugId":4,"beschreibung":"Reifen montieren (Sommerreifen)","notizen":"Kunde wartet vor Ort","datum":"2026-04-10","status":"offen","geplantH":1.0,"ankunft":"10:05","abholung":"","mfkZeit":"","mechanikerName":"Ruben Da Costa Ventura","ersatzwagen":false,"reifenhotel":true,"wartekunde":true,"positionen":[{"typ":"arbeit","beschreibung":"Räder montieren + auswuchten (4×)","menge":1,"preis":80,"zwischensumme":80}],"kosten":80,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-10T07:30:00Z","updatedAt":"2026-04-10T10:00:00Z","material":[]},{"id":4,"kundeId":3,"fahrzeugId":5,"beschreibung":"Schloss Hecktüre instandgestellt","notizen":"Schloss klemmt seit Wochen","datum":"2026-04-10","status":"erledigt","geplantH":1.5,"ankunft":"07:30","abholung":"11:00","mfkZeit":"","mechanikerName":"Ruben Da Costa Ventura","ersatzwagen":false,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Schloss Hecktüre instandgestellt","menge":2.5,"preis":175,"zwischensumme":437.5}],"kosten":452.5,"zeiterfassung":[{"start":"2026-04-10T07:35:00.000Z","stop":"2026-04-10T10:25:00.000Z"}],"checkliste":[{"id":4001,"text":"Funktion Schloss testen","erledigt":true},{"id":4002,"text":"Zentralverriegelung prüfen","erledigt":true}],"mechFotos":[],"mechNotizen":"Mechanismus war stark korrodiert, Austausch nötig — länger als geplant","createdAt":"2026-04-10T07:00:00Z","updatedAt":"2026-04-10T10:30:00Z","material":[{"typ":"material","beschreibung":"Klein- und Verbrauchsmaterial","menge":1,"preis":15,"zwischensumme":15}],"geloescht":true,"geloeschtAm":"2026-04-11T09:15:00Z","geloeschtVon":"Benutzer"},{"id":5,"kundeId":4,"fahrzeugId":6,"beschreibung":"Kleiner Service + Klimaservice","notizen":"","datum":"2026-04-10","status":"geplant","geplantH":2.0,"ankunft":"13:30","abholung":"17:00","mfkZeit":"","mechanikerName":"Cristian Conidi","ersatzwagen":false,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Kleiner Service","menge":1,"preis":175,"zwischensumme":175},{"typ":"arbeit","beschreibung":"Klimaservice (Kältemittel befüllen)","menge":0.5,"preis":175,"zwischensumme":87.5}],"kosten":330.5,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-10T07:00:00Z","updatedAt":"2026-04-10T07:00:00Z","material":[{"typ":"material","beschreibung":"Kältemittel R134a","menge":1,"preis":68,"zwischensumme":68}]},{"id":6,"kundeId":5,"fahrzeugId":7,"beschreibung":"Räder montieren (Sommerreifen) + Reifenhotel einlagern","notizen":"Winterräder ins Regal B-12","datum":"2026-04-10","status":"in_arbeit","geplantH":1.5,"ankunft":"11:00","abholung":"12:30","mfkZeit":"","mechanikerName":"Cristian Conidi","ersatzwagen":false,"reifenhotel":true,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Räder montieren + auswuchten (4×)","menge":1,"preis":80,"zwischensumme":80},{"typ":"arbeit","beschreibung":"Reifenhotel Einlagerung","menge":0.25,"preis":40,"zwischensumme":10}],"kosten":108,"zeiterfassung":[{"start":"2026-04-10T11:05:00.000Z"}],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-10T07:00:00Z","updatedAt":"2026-04-10T11:05:00Z","material":[{"typ":"material","beschreibung":"Ventile ersetzen","menge":4,"preis":4.5,"zwischensumme":18}]},{"id":7,"kundeId":6,"fahrzeugId":8,"beschreibung":"Bremsbeläge vorne + hinten ersetzen","notizen":"MFK in 4 Monaten — Zustand kritisch","datum":"2026-04-10","status":"offen","geplantH":2.5,"ankunft":"14:00","abholung":"17:00","mfkZeit":"","mechanikerName":"Pascal Runser","ersatzwagen":false,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Bremsbeläge vorne ersetzen","menge":1,"preis":175,"zwischensumme":175},{"typ":"arbeit","beschreibung":"Bremsbeläge hinten ersetzen","menge":0.75,"preis":175,"zwischensumme":131.25}],"kosten":463.25,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-10T07:00:00Z","updatedAt":"2026-04-10T07:00:00Z","material":[{"typ":"material","beschreibung":"Bremsbeläge vorne (Satz)","menge":1,"preis":85,"zwischensumme":85},{"typ":"material","beschreibung":"Bremsbeläge hinten (Satz)","menge":1,"preis":72,"zwischensumme":72}]},{"id":8,"kundeId":7,"fahrzeugId":9,"beschreibung":"Diagnose Motorleuchte / Fehlerspeicher auslesen","notizen":"Leuchte seit gestern an","datum":"2026-04-10","status":"erledigt","geplantH":1.0,"ankunft":"08:30","abholung":"10:00","mfkZeit":"","mechanikerName":"Ruben Da Costa Ventura","ersatzwagen":false,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Diagnose / Fehlerspeicher auslesen","menge":0.5,"preis":175,"zwischensumme":87.5}],"kosten":87.5,"zeiterfassung":[{"start":"2026-04-10T08:35:00.000Z","stop":"2026-04-10T09:20:00.000Z"}],"checkliste":[{"id":8001,"text":"Fehlercodes notieren","erledigt":true},{"id":8002,"text":"Kostenvoranschlag erstellen","erledigt":false}],"mechFotos":[],"mechNotizen":"Code P0420 — Katalysator Effizienz. Offerte für Austausch erstellen.","createdAt":"2026-04-10T07:00:00Z","updatedAt":"2026-04-10T09:25:00Z","material":[]},{"id":9,"kundeId":8,"fahrzeugId":10,"beschreibung":"Kleiner Service + Räder montieren","notizen":"Sommerreifen aus Reifenhotel Regal C-04","datum":"2026-04-10","status":"erledigt","geplantH":2.0,"ankunft":"07:00","abholung":"09:30","mfkZeit":"","mechanikerName":"Cristian Conidi","ersatzwagen":false,"reifenhotel":true,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Kleiner Service","menge":1,"preis":175,"zwischensumme":175},{"typ":"arbeit","beschreibung":"Räder montieren (4×)","menge":0.75,"preis":80,"zwischensumme":60}],"kosten":290,"zeiterfassung":[{"start":"2026-04-10T07:05:00.000Z","stop":"2026-04-10T09:10:00.000Z"}],"checkliste":[{"id":9001,"text":"Ölstand OK","erledigt":true},{"id":9002,"text":"Reifendruck gesetzt","erledigt":true}],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-10T07:00:00Z","updatedAt":"2026-04-10T09:15:00Z","material":[{"typ":"material","beschreibung":"Motoröl 5W-30 6L","menge":1,"preis":55,"zwischensumme":55}]},{"id":10,"kundeId":9,"fahrzeugId":12,"beschreibung":"Beleuchtung vorne rechts ersetzen","notizen":"Abblendlicht und Tagfahrlicht defekt","datum":"2026-04-10","status":"erledigt","geplantH":0.5,"ankunft":"09:30","abholung":"10:30","mfkZeit":"","mechanikerName":"Pascal Runser","ersatzwagen":false,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Beleuchtung vorne rechts — Abblendlicht ersetzt","menge":0.25,"preis":175,"zwischensumme":43.75}],"kosten":61.75,"zeiterfassung":[{"start":"2026-04-10T09:35:00.000Z","stop":"2026-04-10T09:55:00.000Z"}],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-10T07:00:00Z","updatedAt":"2026-04-10T10:00:00Z","material":[{"typ":"material","beschreibung":"Scheinwerferlampe H7","menge":1,"preis":18,"zwischensumme":18}],"geloescht":true,"geloeschtAm":"2026-04-10T18:05:00Z","geloeschtVon":"Benutzer"},{"id":11,"kundeId":10,"fahrzeugId":13,"beschreibung":"Grosser Service inkl. Inspektion","notizen":"Ersatzwagen GLA 200 ausgegeben","datum":"2026-04-10","status":"geplant","geplantH":3.5,"ankunft":"08:00","abholung":"16:30","mfkZeit":"","mechanikerName":"Ruben Da Costa Ventura","ersatzwagen":true,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Grosser Service / Inspektion","menge":2.5,"preis":175,"zwischensumme":437.5}],"kosten":593.5,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-10T07:00:00Z","updatedAt":"2026-04-10T07:00:00Z","material":[{"typ":"material","beschreibung":"Motoröl 5W-40 Longlife 6L","menge":1,"preis":72,"zwischensumme":72},{"typ":"material","beschreibung":"Ölfilter MB","menge":1,"preis":28,"zwischensumme":28},{"typ":"material","beschreibung":"Luftfilter MB","menge":1,"preis":34,"zwischensumme":34},{"typ":"material","beschreibung":"Pollenfilter MB","menge":1,"preis":22,"zwischensumme":22}]},{"id":12,"kundeId":null,"fahrzeugId":null,"beschreibung":"TO-DO: Abfallcontainer auf Strasse stellen (Entsorgung morgen früh)","notizen":"Vorabend bis 20:00","datum":"2026-04-10","status":"offen","geplantH":0.17,"ankunft":"Ganztags","abholung":"","mfkZeit":"","mechanikerName":"Cristian Conidi","ersatzwagen":false,"reifenhotel":false,"wartekunde":false,"positionen":[],"kosten":0,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-10T07:00:00Z","updatedAt":"2026-04-10T07:00:00Z","material":[],"geloescht":true,"geloeschtAm":"2026-04-10T19:45:00Z","geloeschtVon":"Benutzer"},{"id":13,"kundeId":7,"fahrzeugId":9,"beschreibung":"Sommerreifen montieren","notizen":"Reifen im Reifenhotel, Regal A-03","datum":"","status":"offen","geplantH":1.0,"ankunft":"","abholung":"","mfkZeit":"","mechanikerName":"","ersatzwagen":false,"reifenhotel":true,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Räder montieren + auswuchten (4×)","menge":1,"preis":80,"zwischensumme":80}],"material":[],"kosten":80,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-08T14:30:00Z","updatedAt":"2026-04-08T14:30:00Z"},{"id":14,"kundeId":9,"fahrzeugId":12,"beschreibung":"Offerte Zahnriemenwechsel","notizen":"Kunde meldet sich für Terminvereinbarung","datum":"","status":"offerte","geplantH":3.0,"ankunft":"","abholung":"","mfkZeit":"","mechanikerName":"","ersatzwagen":false,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Zahnriemen + Wasserpumpe wechseln","menge":3,"preis":175,"zwischensumme":525}],"material":[{"typ":"material","beschreibung":"Zahnriemensatz VW","menge":1,"preis":145,"zwischensumme":145},{"typ":"material","beschreibung":"Wasserpumpe","menge":1,"preis":88,"zwischensumme":88}],"kosten":758,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-05T09:15:00Z","updatedAt":"2026-04-05T09:15:00Z"},{"id":15,"kundeId":6,"fahrzeugId":8,"beschreibung":"Winterreifen einlagern","notizen":"","datum":"","status":"offen","geplantH":0.5,"ankunft":"","abholung":"","mfkZeit":"","mechanikerName":"","ersatzwagen":false,"reifenhotel":true,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Reifenhotel Einlagerung","menge":1,"preis":40,"zwischensumme":40}],"material":[],"kosten":40,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-10T10:00:00Z","updatedAt":"2026-04-10T10:00:00Z"},{"id":16,"kundeId":1,"fahrzeugId":2,"beschreibung":"Zahnriemen + Wasserpumpe wechseln","notizen":"","datum":"2026-04-14","status":"geplant","geplantH":6.0,"ankunft":"07:00","abholung":"12:00","mechanikerName":"Pascal Runser","ersatzwagen":false,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Zahnriemen + Wasserpumpe","menge":4,"preis":175,"zwischensumme":700}],"material":[{"typ":"material","beschreibung":"Zahnriemensatz Audi","menge":1,"preis":165,"zwischensumme":165},{"typ":"material","beschreibung":"Wasserpumpe","menge":1,"preis":92,"zwischensumme":92}],"diverses":[],"kosten":957,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-13T08:00:00Z","updatedAt":"2026-04-13T08:00:00Z"},{"id":17,"kundeId":3,"fahrzeugId":4,"beschreibung":"Grosser Service Boxer","notizen":"Flottenvertrag","datum":"2026-04-14","status":"geplant","geplantH":3.5,"ankunft":"07:30","abholung":"13:00","mechanikerName":"Ruben Da Costa Ventura","ersatzwagen":false,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Grosser Service","menge":3.5,"preis":175,"zwischensumme":612.5}],"material":[{"typ":"material","beschreibung":"Motoröl 5W-30 7L","menge":1,"preis":62,"zwischensumme":62},{"typ":"material","beschreibung":"Ölfilter Peugeot","menge":1,"preis":22,"zwischensumme":22}],"diverses":[],"kosten":696.5,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-13T08:00:00Z","updatedAt":"2026-04-13T08:00:00Z"},{"id":18,"kundeId":5,"fahrzeugId":7,"beschreibung":"Bremsen vorne + hinten erneuern","notizen":"Sprinter Flottenfahrzeug","datum":"2026-04-14","status":"geplant","geplantH":5.0,"ankunft":"07:00","abholung":"13:30","mechanikerName":"Ammar Demir","ersatzwagen":false,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Bremsen vorne + hinten","menge":3.5,"preis":175,"zwischensumme":612.5}],"material":[{"typ":"material","beschreibung":"Bremsbeläge vorne","menge":1,"preis":95,"zwischensumme":95},{"typ":"material","beschreibung":"Bremsbeläge hinten","menge":1,"preis":85,"zwischensumme":85},{"typ":"material","beschreibung":"Bremsscheiben vorne","menge":2,"preis":78,"zwischensumme":156}],"diverses":[],"kosten":948.5,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-13T08:00:00Z","updatedAt":"2026-04-13T08:00:00Z"},{"id":19,"kundeId":8,"fahrzeugId":11,"beschreibung":"Service + Räder montieren Vito 2","notizen":"Reifenhotel Regal C-05","datum":"2026-04-14","status":"geplant","geplantH":2.5,"ankunft":"08:00","abholung":"11:30","mechanikerName":"Cristian Conidi","ersatzwagen":false,"reifenhotel":true,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Kleiner Service","menge":1,"preis":175,"zwischensumme":175},{"typ":"arbeit","beschreibung":"Räder montieren (4×)","menge":1,"preis":80,"zwischensumme":80}],"material":[{"typ":"material","beschreibung":"Motoröl 5W-30 6L","menge":1,"preis":55,"zwischensumme":55}],"diverses":[],"kosten":310,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-13T08:00:00Z","updatedAt":"2026-04-13T08:00:00Z"},{"id":20,"kundeId":6,"fahrzeugId":8,"beschreibung":"Stossdämpfer hinten ersetzen","notizen":"","datum":"2026-04-14","status":"geplant","geplantH":4.0,"ankunft":"13:00","abholung":"17:00","mechanikerName":"Pascal Runser","ersatzwagen":false,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Stossdämpfer hinten (2×)","menge":3,"preis":175,"zwischensumme":525}],"material":[{"typ":"material","beschreibung":"Stossdämpfer hinten (Paar)","menge":1,"preis":185,"zwischensumme":185}],"diverses":[],"kosten":710,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-13T08:00:00Z","updatedAt":"2026-04-13T08:00:00Z"},{"id":21,"kundeId":4,"fahrzeugId":6,"beschreibung":"Klimaanlage Service + Nachfüllen","notizen":"","datum":"2026-04-14","status":"geplant","geplantH":2.0,"ankunft":"13:30","abholung":"16:00","mechanikerName":"Ruben Da Costa Ventura","ersatzwagen":false,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Klimaservice","menge":1.5,"preis":175,"zwischensumme":262.5}],"material":[{"typ":"material","beschreibung":"Kältemittel R134a","menge":1,"preis":68,"zwischensumme":68}],"diverses":[],"kosten":330.5,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-13T08:00:00Z","updatedAt":"2026-04-13T08:00:00Z"},{"id":22,"kundeId":7,"fahrzeugId":9,"beschreibung":"Sommerreifen montieren","notizen":"Reifen aus Reifenhotel A-03","datum":"2026-04-14","status":"geplant","geplantH":1.0,"ankunft":"14:00","abholung":"15:30","mechanikerName":"Ammar Demir","ersatzwagen":false,"reifenhotel":true,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Räder montieren + auswuchten","menge":1,"preis":80,"zwischensumme":80}],"material":[],"diverses":[],"kosten":80,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-13T08:00:00Z","updatedAt":"2026-04-13T08:00:00Z"},{"id":23,"kundeId":2,"fahrzeugId":3,"beschreibung":"Inspektion + Ölwechsel BMW X5","notizen":"Wartekunde","datum":"2026-04-14","status":"geplant","geplantH":2.5,"ankunft":"09:00","abholung":"12:00","mechanikerName":"Cristian Conidi","ersatzwagen":false,"reifenhotel":false,"wartekunde":true,"positionen":[{"typ":"arbeit","beschreibung":"Inspektion + Ölwechsel","menge":2.5,"preis":175,"zwischensumme":437.5}],"material":[{"typ":"material","beschreibung":"Motoröl 5W-30 7L","menge":1,"preis":62,"zwischensumme":62}],"diverses":[],"kosten":499.5,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-13T08:00:00Z","updatedAt":"2026-04-13T08:00:00Z"},{"id":24,"kundeId":9,"fahrzeugId":12,"beschreibung":"Zahnriemenwechsel VW Polo","notizen":"Offerte genehmigt","datum":"2026-04-16","status":"geplant","geplantH":5.0,"ankunft":"07:00","abholung":"13:00","mechanikerName":"Pascal Runser","ersatzwagen":false,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Zahnriemen + Wasserpumpe","menge":4,"preis":175,"zwischensumme":700}],"material":[{"typ":"material","beschreibung":"Zahnriemensatz VW","menge":1,"preis":145,"zwischensumme":145},{"typ":"material","beschreibung":"Wasserpumpe","menge":1,"preis":88,"zwischensumme":88}],"diverses":[],"kosten":933,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-14T09:00:00Z","updatedAt":"2026-04-14T09:00:00Z"},{"id":25,"kundeId":10,"fahrzeugId":13,"beschreibung":"Räder montieren Sommerreifen GLC","notizen":"","datum":"2026-04-16","status":"geplant","geplantH":1.5,"ankunft":"08:00","abholung":"10:00","mechanikerName":"Ruben Da Costa Ventura","ersatzwagen":false,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Räder montieren (4×)","menge":1,"preis":80,"zwischensumme":80}],"material":[],"diverses":[],"kosten":80,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-14T09:00:00Z","updatedAt":"2026-04-14T09:00:00Z"},{"id":26,"kundeId":1,"fahrzeugId":1,"beschreibung":"Abgastest + kleine Inspektion Golf","notizen":"Wartekunde","datum":"2026-04-16","status":"geplant","geplantH":3.0,"ankunft":"10:00","abholung":"13:00","mechanikerName":"Ammar Demir","ersatzwagen":false,"reifenhotel":false,"wartekunde":true,"positionen":[{"typ":"arbeit","beschreibung":"Kleine Inspektion","menge":2,"preis":175,"zwischensumme":350}],"material":[{"typ":"material","beschreibung":"Luftfilter VW","menge":1,"preis":24,"zwischensumme":24}],"diverses":[],"kosten":374,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-14T09:00:00Z","updatedAt":"2026-04-14T09:00:00Z"},{"id":27,"kundeId":3,"fahrzeugId":5,"beschreibung":"Stossdämpfer vorne Boxer 2","notizen":"","datum":"2026-04-16","status":"geplant","geplantH":3.5,"ankunft":"13:00","abholung":"16:30","mechanikerName":"Ruben Da Costa Ventura","ersatzwagen":false,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Stossdämpfer vorne (2×)","menge":2.5,"preis":175,"zwischensumme":437.5}],"material":[{"typ":"material","beschreibung":"Stossdämpfer vorne (Paar)","menge":1,"preis":175,"zwischensumme":175}],"diverses":[],"kosten":612.5,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-14T09:00:00Z","updatedAt":"2026-04-14T09:00:00Z"},{"id":28,"kundeId":4,"fahrzeugId":6,"beschreibung":"Bremsflüssigkeit wechseln Octavia","notizen":"","datum":"2026-04-16","status":"geplant","geplantH":1.0,"ankunft":"14:00","abholung":"15:30","mechanikerName":"Cristian Conidi","ersatzwagen":false,"reifenhotel":false,"wartekunde":false,"positionen":[{"typ":"arbeit","beschreibung":"Bremsflüssigkeit wechseln","menge":1,"preis":85,"zwischensumme":85}],"material":[{"typ":"material","beschreibung":"Bremsflüssigkeit DOT 4 1L","menge":1,"preis":25,"zwischensumme":25}],"diverses":[],"kosten":110,"zeiterfassung":[],"checkliste":[],"mechFotos":[],"mechNotizen":"","createdAt":"2026-04-14T09:00:00Z","updatedAt":"2026-04-14T09:00:00Z"}],"rechnungen":[],"_c":{"k":10,"f":13,"a":28,"r":0}};
 function loadDemoData() {
-  if(typeof ahSyncUsesCloud==='function'&&ahSyncUsesCloud()){showToast('Demodaten sind im gemeinsamen Bestand deaktiviert.','warning');return;}
-  if (typeof ahSyncUsesCloud==='function' && ahSyncUsesCloud()) {showToast('Demo-Daten können im gemeinsamen Bestand nicht geladen werden.','warning');return;}
+  if(ahStorage.live||typeof ahSyncUsesCloud==='function'&&ahSyncUsesCloud()){showToast('Demodaten sind im gemeinsamen Bestand deaktiviert.','warning');return;}
   try {
     db.kunden = DEMO_DATA.kunden.concat([
       {"id":11,"vorname":"Hans","nachname":"Gerber","firma":"","strasse":"Dorfstrasse 8","plz":"4106","ort":"Therwil","telefon":"+41 61 721 11 22","mobile":"+41 79 111 22 33","email":"h.gerber@bluewin.ch","bemerkungen":"Weggezogen nach Bern","status":"inaktiv","createdAt":"2022-03-01T08:00:00Z","updatedAt":"2025-01-15T10:00:00Z"},
@@ -42817,7 +42889,7 @@ function renderEinstellungen() {
       </div>
       ${ahArchive.settings()}
       ${ahPilot.settings()}
-      ${ahSub.settings()}
+      ${ahStorage.live?'':ahSub.settings()}
       ${ahFleet.settings()}
       <!-- Firmendaten — Basis QR-Rechnung + Mahnwesen -->
       <div id="settings-firma" tabindex="-1" style="background:var(--surface);border:1px solid var(--border);border-radius:8px;margin-bottom:20px;overflow:hidden">
@@ -43923,7 +43995,7 @@ function ahSyncRenderStatus() {
 }
 async function ahSyncRpc(name,args={}) {
   const epoch=AH_SYNC.epoch,started=Date.now();
-  const result=await _sb.rpc(name,args);
+  const result=await m51.call(name,args);
   if (epoch!==AH_SYNC.epoch) throw new Error('AH_SESSION_CHANGED');
   if (result.error) throw Object.assign(new Error(result.error.message||'Verbindung fehlgeschlagen'),{code:result.error.code});
   if (result.data && result.data.serverTime) AH_SYNC.clockOffset=Date.parse(result.data.serverTime)-(started+Date.now())/2;
@@ -44040,7 +44112,7 @@ function ahSyncShowSetup(message,canImport=false) {
   overlay.innerHTML='<div class="ah-sync-dialog" role="dialog" aria-modal="true" aria-labelledby="ah-sync-title"><h2 id="ah-sync-title">Gemeinsamer Werkstattbestand</h2><p>'+esc(message)+'</p>'+(canImport?'<p><strong>'+esc(garage)+'</strong><br>'+esc(counts)+'</p><p>Der Bestand dieses Browsers bleibt als ursprüngliche Sicherung erhalten. Bereits vorhandene gemeinsame Daten werden nicht überschrieben.</p><button type="button" onclick="ahSyncImport(false)">Daten dieses Geräts übernehmen</button><button type="button" onclick="ahSyncImport(true)">Mit leerem gemeinsamen Bestand starten</button>':'<button type="button" onclick="ahSyncRetry()">Erneut verbinden</button>')+'<button type="button" onclick="doLogout()">Abmelden</button></div>';
 }
 async function ahSyncImport(empty) {
-  if (AH_SYNC.phase==='importing') return;
+  if (ahStorage.live||AH_SYNC.phase==='importing') return;
   AH_SYNC.phase='importing';
   el('ah-sync-setup')?.querySelectorAll('button').forEach(b=>b.disabled=true);
   try {
@@ -44054,6 +44126,7 @@ async function ahSyncFinishConnection(snapshot,keepLegacy=false) {
   const cached=await ahSyncRead(ahSyncCacheKey());
   if(connection!==AH_SYNC.epoch)return;
   db=keepLegacy?ahSyncCopy(AH_SYNC.legacyApp):cached?.app||ahSyncCopy(EMPTY_DB);
+  if(ahStorage.live&&CURRENT_PROFILE?.rolle==='admin'&&!cached?.app&&!keepLegacy)m51Prefs.seed(db,m51.setupData());
   ahInitVorlagen();
   db.rechnungen=CURRENT_PROFILE.rolle==='admin'?(db.rechnungen||[]):[];
   if(CURRENT_PROFILE.rolle==='admin' && ahStorage.legacy && !keepLegacy && !cached?.app?.ahBillsChecked){
@@ -44097,8 +44170,13 @@ async function ahSyncConnect() {
   try {scope=await ahSyncRpc('ah_invoice_state',{p_revision:-2});}
   catch(error){if(epoch===AH_SYNC.epoch){AH_SYNC.phase='error';AH_SYNC.error=ahSyncMessage(error);ahSyncShowSetup(AH_SYNC.error);}return;}
   if(epoch!==AH_SYNC.epoch)return;
-  ahStorage.garage=AH_SYNC.garage;ahStorage.legacy=scope.legacy===true;
+  ahStorage.garage=AH_SYNC.garage;ahStorage.legacy=!m51.live()&&scope.legacy===true;
+  if(ahStorage.live&&CURRENT_PROFILE?.rolle==='admin'){
+    try{m51Prefs.install(m51.setupData(),{storage:ahStorage,localStore:localStorage,actor:AH_SYNC.actor});}
+    catch{showToast('Nicht alle Starteinstellungen konnten auf diesem Gerät gespeichert werden. Bitte prüfen.','warning');}
+  }
   GARAGE=loadGarage(); FIRMA=loadFirma();
+  ahToday.refreshTheme();
   if(!ahStorage.legacy&&CURRENT_GARAGE&&!ahStorage.getItem('ah_garage_settings')){
     for(const k of ['name','strasse','plz','ort','uid','telefon','email'])GARAGE[k]=CURRENT_GARAGE[k]||'';
     GARAGE.web=CURRENT_GARAGE.website||'';
@@ -44121,6 +44199,7 @@ async function ahSyncConnect() {
     const snapshot=await ahSyncRpc('ah_workshop_snapshot');
     if(epoch!==AH_SYNC.epoch)return;
     if (snapshot) await ahSyncFinishConnection(snapshot);
+    else if(m51.live())throw Error('AH_OPERATION_SCOPE');
     else if (CURRENT_PROFILE.rolle==='admin') {
       const count=AH_SYNC_KINDS.reduce((n,k)=>n+(AH_SYNC.importData[k]||[]).length,0);
       AH_SYNC.phase='needs_import';
@@ -44157,6 +44236,7 @@ function ahSyncDisconnect(clearData=false) {
   if (AH_SYNC.poll) clearInterval(AH_SYNC.poll);
   Object.assign(AH_SYNC,{phase:'local',garage:null,actor:null,server:null,revision:-1,saved:null,outbox:[],blocks:{},pump:null,fetching:null,refreshAgain:false,channel:null,poll:null,reserving:null,conflict:false,error:'',timeBusy:false,clockOffset:0,appliedKey:null,people:[],persist:Promise.resolve(),storageError:false});
   if (clearData) {
+    m51.reset();
     db=ahSyncCopy(EMPTY_DB);
     el('ah-sync-setup')?.remove();
     for(const id of ['rechnungen-tbody','kunden-tbody','fahrzeuge-tbody','auftraege-tbody','deb-list','deb-detail','pdf-print-area','aa-messages','mech-fullscreen-body','einstellungen-content']){
@@ -44608,6 +44688,382 @@ const ahPilot=(()=>{
   return {settings,manage,activate,signup,reset};
 })();
 
+// M51-PREFS-START
+// Die Ersteinrichtung baut Einstellungen aus einzelnen freigegebenen Feldern neu auf.
+// Keine Übernahme eines Garagenexports, von Bankverbindungen, Anmeldedaten oder Personalplänen.
+const m51Prefs=(()=>{
+  const obj=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+  const own=(x,k)=>obj(x)&&Object.hasOwn(x,k);
+  const fields=(x,keys)=>obj(x)&&Object.keys(x).every(k=>keys.includes(k));
+  const numeric=(x,max)=>typeof x==='number'&&Number.isFinite(x)&&x>=0&&x<=max;
+  const id=x=>typeof x==='string'&&/^[A-Za-z0-9_.-]{1,128}$/.test(x);
+  const widgetIds=['orders','calls','work','week','waiting','cash','bday','list','approvals'];
+  const groups=['company','rates','hours','templates','display'];
+  const layoutKey=(garage,actor)=>'autohelfer:dashboard:v1:'+encodeURIComponent(garage)+':'+encodeURIComponent(actor);
+  const local=(x,garage)=>obj(x)&&!x.geloescht&&[x.garageId,x.garage_id,typeof x.garage==='object'?x.garage?.id:x.garage]
+    .every(g=>g==null||g===garage);
+  const safe=(v,n)=>typeof v==='string'&&v.length<=n&&!/[\x00-\x08\x0b\x0c\x0e-\x1f<>]|(?:javascript|data|vbscript):|(?:sk-ant-|sk-proj-)/i.test(v);
+  const generic=(v,n)=>safe(v,n)&&!!v.trim()&&!/@|https?:\/\/|(?:\d[\s.-]?){7}|(?:CH|LI)\s*\d\d\s*\d{4}|\b[A-HJ-NPR-Z0-9]{17}\b|\b(?:kunde|auftrag|rechnung|fahrzeug|personal)(?:nr|nummer|id)\b/i.test(v);
+  const uniqueKey=x=>x.trim().toLowerCase().normalize('NFC');
+  function logo(x){
+    if(typeof x!=='string'||x.length>905000)return false;
+    const m=/^data:image\/(jpeg|jpg|png|webp|gif);base64,([A-Za-z0-9+/]+={0,2})$/.exec(x);
+    if(!m||m[2].length<20||m[2].length%4)return false;
+    return ({jpg:/^\/9j\//,jpeg:/^\/9j\//,png:/^iVBORw0KGgo/,webp:/^UklGR.{6}XRUJQ/,gif:/^R0lGOD[ld]h/})[m[1]].test(m[2]);
+  }
+  function schedule(x){
+    if(!obj(x?.tage))return null;
+    const tage={};
+    for(let d=1;d<=6;d++){
+      if(!own(x.tage,d)||!numeric(x.tage[d],12))return null;
+      tage[d]=x.tage[d];
+    }
+    return {tage};
+  }
+  function week(plans,garage){
+    const unique=new Map();
+    for(const plan of obj(plans)?Object.values(plans):[]){
+      if(garage&&!local(plan,garage))continue;
+      const p=schedule(plan);
+      if(p)unique.set(JSON.stringify(p),p);
+    }
+    return [...unique.values()];
+  }
+  function hours(raw){
+    try{
+      const value=schedule(typeof raw==='string'?JSON.parse(raw):raw);
+      return value?{tage:value.tage,produktivitaet:80}:null;
+    }catch{return null;}
+  }
+  function dashboard(x){
+    if(!obj(x)||!Array.isArray(x.order)||!Array.isArray(x.off)||!obj(x.sizes))return null;
+    const order=[...new Set(x.order.filter(k=>widgetIds.includes(k)))];
+    if(!order.length)return null;
+    return {order,off:order.filter(k=>x.off.includes(k)),sizes:Object.fromEntries(order.map(k=>
+      [k,['small','medium','full'].includes(x.sizes[k])?x.sizes[k]:'medium']))};
+  }
+  function company(src,dest,keys){
+    for(const k of keys){
+      if(!own(src,k)||!safe(src[k],200)||!src[k].trim())continue;
+      if(k==='uid'&&!/^CHE-\d{3}\.\d{3}\.\d{3}(?:\s+(?:MWST|HR|TVA|IVA))?$/i.test(src[k].trim()))continue;
+      dest[k]=src[k].trim();
+    }
+  }
+  function rates(src,dest,keys){
+    for(const k of keys)if(own(src,k)){
+      const cap=k.startsWith('mwst')?100:k.endsWith('_tage')?3650:99999;
+      if(numeric(src[k],cap)&&(!k.endsWith('_tage')||Number.isInteger(src[k]))&&
+        (k!=='stundenansatz'||src[k]>0))dest[k]=src[k];
+    }
+  }
+  function checklist(v,garage){
+    if(!local(v,garage)||!generic(v.name,160)||!Array.isArray(v.punkte)||v.punkte.length>250||
+      (v.beschreibung&&!generic(v.beschreibung,1000))||!v.punkte.every(p=>local(p,garage)&&generic(p.text,500)))return null;
+    return {name:v.name.trim(),beschreibung:(v.beschreibung||'').trim(),punkte:v.punkte.map(p=>({text:p.text.trim()}))};
+  }
+  function catalogue(v,garage){
+    return local(v,garage)&&generic(v.bezeichnung,180)&&numeric(v.preis,9999999)?
+      {bezeichnung:v.bezeichnung.trim(),preis:v.preis}:null;
+  }
+  function items(arr,fn,garage){
+    const out=new Map();
+    for(const row of arr){
+      const item=fn(row,garage);
+      if(!item)continue;
+      const k=uniqueKey(item.name||item.bezeichnung);
+      out.set(k,out.has(k)?null:item);
+    }
+    return [...out.values()].filter(Boolean);
+  }
+  function build({admin,garage,actor,selected,g,f,db,plans,layout,theme,week:pick}={}){
+    if(admin!==true||!id(garage)||garage.startsWith('live-')||!Array.isArray(selected)||
+      !selected.every(k=>groups.includes(k))||!local(db,garage)||g&&!local(g,garage)||f&&!local(f,garage))return null;
+    const a={},b={},out={};
+    if(selected.includes('company')){
+      const common=['name','strasse','plz','ort','telefon','email','uid'];
+      company(g,a,[...common,'claim','tagline','web']);
+      company(f,b,[...common,'rechtsform','nr','website']);
+      if(own(g,'logo')&&logo(g.logo))a.logo=g.logo;
+    }
+    if(selected.includes('rates')){
+      rates(g,a,['stundenansatz','mwstSatz']);
+      if(own(g,'mwstPflichtig')&&typeof g.mwstPflichtig==='boolean')a.mwstPflichtig=g.mwstPflichtig;
+      rates(f,b,['mwst_satz','zahlungsfrist_tage','mahnung1_frist_tage','mahnung2_frist_tage','mahnung3_frist_tage',
+        'mahnung1_gebuehr','mahnung2_gebuehr','mahnung3_gebuehr']);
+      if(own(g,'zahlungsfrist')&&/^\d{1,3}$/.test(String(g.zahlungsfrist)))a.zahlungsfrist=String(g.zahlungsfrist);
+      if(Array.isArray(db.verbrauchsmaterial))out.materials=items(db.verbrauchsmaterial,catalogue,garage);
+    }
+    if(selected.includes('templates')){
+      if(Array.isArray(db.vorlagen))out.templates=items(db.vorlagen,checklist,garage);
+      if(own(g,'zahlungsbedingungen')&&generic(g.zahlungsbedingungen,1200))a.zahlungsbedingungen=g.zahlungsbedingungen.trim();
+    }
+    if(selected.includes('hours')){
+      const list=week(plans,garage);
+      const chosen=pick==null?(list.length===1?list[0]:null):
+        Number.isSafeInteger(pick)?list[pick]:list.find(o=>JSON.stringify(o)===JSON.stringify(schedule(pick)));
+      if(chosen)out.hours=chosen;
+    }
+    if(selected.includes('display')&&id(actor)){
+      const view=dashboard(layout);
+      if(view)out.layout=view;
+      if(['light','dark'].includes(theme))out.theme=theme;
+      if(view||out.theme)out.owner=actor;
+    }
+    if(Object.keys(a).length)out.g=a;
+    if(Object.keys(b).length)out.f=b;
+    // Das Datenbankformat setzt zusätzlich Leerzeichen nach Trennzeichen.
+    return new TextEncoder().encode(JSON.stringify(out).replace(/[,:]/g,'$& ')).length<=985000?out:null;
+  }
+  // Derselbe Filter beim Einlesen. Keine weiteren Felder aus dem Übergabedokument zulassen.
+  function clean(x){
+    if(!fields(x,['g','f','materials','templates','hours','layout','theme','owner'])||
+      own(x,'owner')&&!id(x.owner)||own(x,'materials')&&!Array.isArray(x.materials)||
+      own(x,'templates')&&!Array.isArray(x.templates))return null;
+    const body=build({admin:true,garage:'setup',actor:x.owner,selected:groups,g:x.g,f:x.f,
+      db:{verbrauchsmaterial:x.materials,vorlagen:x.templates},plans:x.hours?{standard:x.hours}:{},layout:x.layout,theme:x.theme});
+    const equal=(a,b)=>a===b||(Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((v,i)=>equal(v,b[i])))||
+      (obj(a)&&obj(b)&&Object.keys(a).length===Object.keys(b).length&&Object.keys(a).every(k=>own(b,k)&&equal(a[k],b[k])));
+    return body&&equal(body,x)?body:null;
+  }
+  function source(){
+    const actor=CURRENT_USER?.id,garage=AH_SYNC.garage;
+    if(!ahSales.allowed()||ahStorage.garage!==garage||ahStorage.live||AH_SYNC.actor!==actor||
+       !id(actor)||!id(garage))return {admin:false};
+    let layout;
+    try{layout=JSON.parse(localStorage.getItem(layoutKey(garage,actor)));}catch{}
+    const theme=document.documentElement.dataset.theme==='dark'?'dark':'light';
+    const plans=Object.fromEntries(Object.entries(loadMechKap()||{}).filter(([,p])=>local(p,garage)));
+    if(!Object.keys(plans).length)plans.standard=mechKapDefault();
+    return {admin:true,garage,actor,g:GARAGE,f:FIRMA,db,plans,layout,theme};
+  }
+  function install(input,{storage,localStore,actor}){
+    const body=clean(input);
+    if(!body||!storage.live||storage.legacy||!id(actor))return false;
+    const defaults=[['ah_garage_settings',body.g],['firma',body.f],['m51_workhours',body.hours]];
+    for(const [k,v] of defaults){
+      if(v&&storage.getItem(k)===null)storage.setItem(k,JSON.stringify(v));
+    }
+    if(body.owner===actor){
+      if(body.theme&&storage.getItem('autohelfer:theme')===null)storage.setItem('autohelfer:theme',body.theme);
+      const key=layoutKey(storage.garage,actor);
+      if(body.layout&&localStore.getItem(key)===null)localStore.setItem(key,JSON.stringify(body.layout));
+    }
+    return true;
+  }
+  function seed(target,input){
+    const p=clean(input);
+    if(!p||!obj(target)||target.kunden?.length||target.fahrzeuge?.length||target.auftraege?.length||
+       target.rechnungen?.length||target.vorlagen?.length||target.verbrauchsmaterial?.length||target._counters)return false;
+    if(p.materials||p.templates){
+      target._counters={};
+      if(p.materials){
+        target.verbrauchsmaterial=p.materials.map((v,i)=>({id:i+1,...v}));
+        target._counters.kat=p.materials.length;
+      }
+      if(p.templates){
+        target.vorlagen=p.templates.map((v,i)=>({id:i+1,...v}));
+        target._counters.vorlagen=p.templates.length;
+      }
+    }
+    return true;
+  }
+  return {source,build,clean,week,hours,seed,install};
+})();
+// M51-PREFS-END
+
+// Eine Betriebsart pro geladenem Fenster. Die Sitzungsablage merkt sich nur den Wunsch.
+// Der Server bestimmt vor jedem Zugriff die Garage aus Anmeldung und Freischaltung.
+const m51=(()=>{
+  const badge=el('m51-badge'),box=el('m51-dialog'),panel=el('m51-form'),go=el('m51-switch'),cancel=el('m51-cancel');
+  const recover=el('m51-recover'),warning=el('m51-warning');
+  const groups=['company','rates','hours','templates','display'];
+  const storageKey=(user,base)=>'autohelfer:betrieb:'+user+':'+base;
+  const isLive=g=>typeof g==='string'&&/^live-[a-f0-9-]{36}$/.test(g);
+  let active=null,sessionKey='',wanted='',busy=false,settings=null,preview=null,serial=0;
+  const live=()=>active?.mode==='live';
+  const paired=()=>live()||active?.mode==='test';
+  const fail=()=>{throw Error('AH_OPERATION_SCOPE');};
+  const mode=()=>live()?'Echtbetrieb':'Testbetrieb';
+  function reset(){
+    serial++;active=null;settings=null;busy=false;preview=null;
+    if(box.open)box.close();
+    panel.replaceChildren();badge.hidden=true;
+    document.documentElement.removeAttribute('data-m51');
+    const label=el('m51-intelligence');
+    if(label)label.textContent='';
+    delete el('ix-home').dataset.mode;
+    el('ix-home').setAttribute('aria-label','Intelligence');
+  }
+  function show(){
+    if(!paired()||AH_SYNC.actor!==active.actor||AH_SYNC.garage!==active.garage){badge.hidden=true;return;}
+    document.documentElement.dataset.m51=active.mode;
+    badge.hidden=false;badge.disabled=!active.allowed;
+    badge.setAttribute('aria-label',mode()+(active.allowed?' · Betriebsart wechseln':''));
+    el('m51-name').textContent=mode();
+    el('m51-label').textContent=live()?'Echte Geschäftsdaten':'Übungsdaten';
+    el('m51-intelligence').textContent=live()?'Echt':'Test';
+    el('ix-home').dataset.mode=mode();
+    el('ix-home').setAttribute('aria-label','Intelligence · '+mode());
+  }
+  async function init(profile){
+    reset();recover.hidden=true;wanted='';sessionKey='';
+    const actor=profile.id,base=String(profile.garage_id),id=serial;
+    sessionKey=storageKey(actor,base);
+    wanted=sessionStorage.getItem(sessionKey)||'';
+    if(wanted&&!isLive(wanted))return fail();
+    const r=await _sb.rpc('ah_operation_state',{p_actor:actor,p_base:base,p_live:wanted||null});
+    if(id!==serial||actor!==CURRENT_USER?.id)return fail();
+    const d=r.data;
+    if(r.error||d?.base!==base||!['standard','test','live'].includes(d.mode)||
+      (wanted?d.mode!=='live'||d.live!==wanted||!d.configured||!d.allowed:d.mode==='live')||
+      d.allowed&&(profile.rolle!=='admin'||!isLive(d.live)))return fail();
+    if(wanted){
+      settings=m51Prefs.clean(d.settings);
+      if(!settings)return fail();
+    }
+    active={actor,base,mode:d.mode,allowed:d.allowed===true,live:d.live,configured:d.configured===true,garage:wanted||base};
+    return {...profile,garage_id:active.garage};
+  }
+  function call(name,args){
+    const g=AH_SYNC.garage;
+    if(live()||isLive(g)||isLive(CURRENT_PROFILE?.garage_id)){
+      if(!live()||g!==active.garage||active.actor!==AH_SYNC.actor||active.actor!==CURRENT_USER?.id||
+         CURRENT_PROFILE?.garage_id!==g||CURRENT_PROFILE?.rolle!=='admin')return fail();
+      return _sb.rpc('ah_operation_rpc',{p_actor:active.actor,p_garage:g,p_rpc:name,p_args:args});
+    }
+    if(active?.mode==='test'&&(g!==active.base||active.actor!==CURRENT_USER?.id||active.actor!==AH_SYNC.actor))
+      return fail();
+    return _sb.rpc(name,args);
+  }
+  function returnLink(){
+    if(!wanted||!sessionKey)return;
+    recover.hidden=false;
+    recover.onclick=()=>{
+      try{sessionStorage.removeItem(sessionKey);reload();}
+      catch{showLoginError('Der Wechsel ist auf diesem Gerät gesperrt. Bitte das CRM in einem neuen Fenster öffnen.');}
+    };
+  }
+  function reload(){
+    // Keine kontextgebundenen Aktionen oder Kundendaten aus der URL weiterreichen.
+    history.replaceState(null,'',location.pathname);
+    location.reload();
+  }
+  const check=(name,title,detail)=>`<label class="m51-choice"><input type="checkbox" name="${name}">
+    <span><b>${title}</b><small>${esc(detail)}</small></span></label>`;
+  const days=w=>['Mo','Di','Mi','Do','Fr','Sa'].map((t,i)=>t+' '+w.tage[i+1]+' h').join(' · ');
+  function setup(){
+    const src=m51Prefs.source(),weeks=m51Prefs.week(src.plans,src.garage);
+    const all=m51Prefs.build({...src,selected:['rates','templates']});
+    const catalog=all?.materials||[],templates=all?.templates||[];
+    const showList=(arr,name)=>arr.length?`<details class="m51-list"><summary>${name} prüfen (${arr.length})</summary>
+      ${arr.map(x=>`<p>${esc(x.name||x.bezeichnung)}${x.preis!=null?' · CHF '+esc(x.preis):''}
+        ${x.beschreibung?`<small>${esc(x.beschreibung)}</small>`:''}
+        ${(x.punkte||[]).map(p=>`<small>· ${esc(p.text)}</small>`).join('')}</p>`).join('')}</details>`:'';
+    return `<p>Der Echtbetrieb startet mit leeren Kunden-, Auftrags- und Rechnungslisten. Die Kugel lernt dort von vorne. Deine Testgarage bleibt erhalten. Nur dieses Fenster wechselt.</p>
+      <h3>Was möchtest Du einmalig übernehmen?</h3>
+      ${check('company','Firmendaten und Logo',[src.g?.name,src.g?.ort].filter(Boolean).join(' · ')||'Adresse und Kontaktangaben')}
+      ${check('rates','Stundensatz und Preise','CHF '+(src.g?.stundenansatz??'–')+' pro Stunde · Materialkatalog, MWST und Zahlungsfristen')}
+      ${showList(catalog,'Katalog')}
+      ${check('hours','Arbeitszeiten',weeks.length===1?days(weeks[0]):'Wochenplan ohne Namen, Anstellungen oder Absenzen')}
+      ${weeks.length>1?`<select name="week" aria-label="Standardwoche"><option value="">Wochenplan wählen …</option>
+        ${weeks.map((w,i)=>`<option value="${i}">${esc(days(w))}</option>`).join('')}</select>`:''}
+      ${check('templates','Dokumentvorlagen','Checklisten und Zahlungsbedingungen. Bitte die Texte vor der Übernahme prüfen.')}
+      ${showList(templates,'Vorlagen')}
+      ${all?.g?.zahlungsbedingungen?`<details class="m51-list"><summary>Zahlungsbedingungen prüfen</summary><p>${esc(all.g.zahlungsbedingungen)}</p></details>`:''}
+      ${check('display','Meine Ansicht','Hell- oder Dunkelmodus und persönliche Kacheln')}
+      <p class="m51-note">Alles ist optional. Bankverbindungen, Zugangsdaten, Personal, Lernverlauf und Belegnummern bleiben getrennt.</p>
+      <div data-m51-summary aria-live="polite"></div>
+      ${check('confirm','Echtbetrieb einrichten','Ich habe die Auswahl geprüft und möchte mit dem getrennten Bestand starten.')}`;
+  }
+  const first=()=>active?.mode==='test'&&!active.configured;
+  function selection(){
+    const src=m51Prefs.source(),selected=groups.filter(k=>panel.querySelector('[name='+k+']')?.checked);
+    const pick=panel.querySelector('[name=week]')?.value;
+    const doc=m51Prefs.build({...src,selected,week:pick?Number(pick):undefined});
+    const issue=!doc||!m51Prefs.clean(doc)?'Die Auswahl ist unvollständig oder zu gross. Bitte die Auswahl verkleinern.':
+      selected.includes('hours')&&!doc.hours?'Bitte eine gültige Standardwoche wählen oder Arbeitszeiten abwählen.':'';
+    const notices=[];
+    if(doc&&selected.includes('company')&&src.g?.logo&&!doc.g?.logo)notices.push('Logo ausgelassen. Bitte im Echtbetrieb separat hochladen.');
+    if(doc&&selected.includes('rates'))notices.push((doc.materials?.length||0)+' von '+(src.db?.verbrauchsmaterial?.length||0)+' Katalogeinträgen');
+    if(doc&&selected.includes('templates'))notices.push((doc.templates?.length||0)+' von '+(src.db?.vorlagen?.length||0)+' Vorlagen');
+    return {doc,issue,summary:notices.join(' · ')};
+  }
+  function refresh(){
+    if(!first())return;
+    const pick=selection();preview=JSON.stringify(pick.doc);
+    panel.querySelector('[data-m51-summary]').textContent=pick.issue||pick.summary;
+    go.disabled=!!pick.issue||!panel.querySelector('[name=confirm]').checked;
+  }
+  function problem(message){warning.textContent=message;warning.hidden=false;}
+  const consistent=()=>active?.allowed&&active.actor===CURRENT_USER?.id&&active.actor===AH_SYNC.actor&&
+    active.garage===AH_SYNC.garage&&ahStorage.garage===active.garage&&CURRENT_PROFILE?.rolle==='admin'&&
+    CURRENT_PROFILE.garage_id===active.garage&&AH_SYNC.phase==='ready';
+  const pending=()=>!consistent()||AH_SYNC.outbox.length||AH_SYNC.storageError||AH_SYNC.conflict||AH_SYNC.error||
+    AH_SYNC.timeBusy||!ahShared.ready||ahShared.busy||ahBills.busy||ahBills.pending()||!!document.querySelector('.modal-overlay.open,dialog[open]:not(#m51-dialog)');
+  function open(){
+    if(busy||!consistent())return;
+    warning.hidden=true;cancel.disabled=false;go.disabled=false;panel.inert=false;
+    const dest=live()?'Testbetrieb':'Echtbetrieb';
+    el('m51-current').textContent='Aktuell im '+mode();
+    el('m51-title').textContent=first()?'Echtbetrieb einrichten':'Zum '+dest+' wechseln?';
+    panel.innerHTML=first()?setup():`<p>${live()?'Im Testbetrieb arbeitest Du wieder mit Deinen Übungsdaten.':'Im Echtbetrieb speicherst Du echte Geschäftsdaten.'}</p>
+      <p class="m51-note">Nur dieses Fenster wechselt. Beide Datenbestände bleiben erhalten. Es werden keine Daten übertragen.</p>`;
+    go.textContent=first()?'Echtbetrieb starten':'Zum '+dest;
+    refresh();
+    box.showModal();panel.scrollTop=0;cancel.focus({preventScroll:true});
+  }
+  async function switchMode(){
+    if(!consistent()||busy||go.disabled||!box.open)return;
+    if(pending())return problem('Bitte zuerst offene Eingaben abschliessen und den Datenabgleich abwarten.');
+    const current=active,id=serial,key=sessionKey,target=live()?'':active.live;
+    let chosen;
+    if(first()){
+      const pick=selection();
+      if(pick.issue||!panel.querySelector('[name=confirm]')?.checked||JSON.stringify(pick.doc)!==preview){
+        panel.querySelector('[name=confirm]').checked=false;
+        refresh();return problem(pick.issue||'Die Auswahl hat sich geändert. Bitte erneut prüfen.');
+      }
+      chosen=pick.doc;
+    }
+    busy=true;panel.inert=true;go.disabled=cancel.disabled=true;warning.hidden=true;
+    try{
+      await AH_SYNC.persist;
+      if(id!==serial||pending()||current!==active)return fail();
+      const params={p_actor:current.actor,p_base:current.base,p_live:target||null};
+      const {data,error}=chosen?await _sb.rpc('ah_operation_start',{...params,p_settings:chosen}):
+        await _sb.rpc('ah_operation_state',params);
+      if(id!==serial||current!==active)return;
+      if(!consistent())return fail();
+      if(error)throw error;
+      if(chosen&&!m51Prefs.clean(data?.settings))return fail();
+      if(data?.base!==current.base||data.mode!==(target?'live':'test')||
+        (target&&(data.live!==target||!data.allowed||!data.configured)))return fail();
+      if(pending())return fail();
+      if(target)sessionStorage.setItem(key,target);
+      else sessionStorage.removeItem(key);
+      if((sessionStorage.getItem(key)||'')!==target)return fail();
+      reload();
+    }catch(e){
+      if(id!==serial)return;
+      busy=false;panel.inert=false;go.disabled=cancel.disabled=false;
+      if(/AH_OPERATION_SETTINGS/.test(e.message)){
+        problem('Eine Einstellung konnte nicht übernommen werden. Bitte Angaben prüfen oder die Auswahl verkleinern.');
+      }else if(/AH_OPERATION_CONFIGURED/.test(e.message)){
+        current.configured=true;open();problem('Der Echtbetrieb wurde bereits eingerichtet. Die vorhandenen Einstellungen bleiben erhalten.');
+      }else problem('Wechsel nicht bestätigt. Bitte Verbindung, Abgleich und Berechtigung prüfen. Du bleibst im '+mode()+'.');
+    }
+  }
+  badge.onclick=open;cancel.onclick=()=>{if(!busy)box.close();};
+  box.addEventListener('cancel',e=>{if(busy)e.preventDefault();});
+  box.addEventListener('close',()=>{panel.replaceChildren();preview=null;});
+  panel.onchange=e=>{
+    if(first()&&e.target.name!=='confirm')panel.querySelector('[name=confirm]').checked=false;
+    refresh();
+  };
+  go.onclick=switchMode;
+  return {init,show,call,reset,returnLink,live,setupData:()=>live()?settings:null};
+})();
+
 var CURRENT_USER    = null;
 var CURRENT_PROFILE = null;
 var CURRENT_GARAGE  = null;
@@ -44693,10 +45149,13 @@ async function loadUserProfile() {
     }
     if (profResult.error || !profResult.data?.garage_id || profResult.data.aktiv===false
         || !['admin','mechaniker'].includes(profResult.data.rolle)) throw new Error('AH_PROFILE_REQUIRED');
-    CURRENT_PROFILE=profResult.data;
+    const assigned=await m51.init(profResult.data);
+    if(CURRENT_USER!==actor)return;
+    CURRENT_PROFILE=assigned;
 
     // Garage laden
-    if (CURRENT_PROFILE.garage_id) {
+    if(m51.live())CURRENT_GARAGE={id:CURRENT_PROFILE.garage_id};
+    else if (CURRENT_PROFILE.garage_id) {
       var garageResult = await _sb.from('garagen')
         .select('*')
         .eq('id', CURRENT_PROFILE.garage_id)
@@ -44719,6 +45178,7 @@ async function loadUserProfile() {
     window.ahFreshLogin=false;
     el('login-screen').style.display='flex';
     showLoginError('Kein aktives Garagenprofil oder Verbindung unterbrochen. Bitte erneut anmelden.');
+    m51.returnLink();
     el('login-btn').disabled=false; el('login-btn').textContent='Anmelden';
   }
 }
@@ -44729,11 +45189,12 @@ async function startApp() {
   if(!actor)return;
   await ahSyncConnect();
   if(CURRENT_USER!==actor||!CURRENT_PROFILE||AH_SYNC.actor!==actor.id)return;
+  m51.show();
   // Login-Screen ausblenden
   document.getElementById('login-screen').style.display = 'none';
 
   // Garage-Einstellungen aus Supabase in GARAGE-Objekt übertragen
-  if (CURRENT_GARAGE && typeof GARAGE !== 'undefined') {
+  if (!m51.live() && CURRENT_GARAGE && typeof GARAGE !== 'undefined') {
     GARAGE.name    = CURRENT_GARAGE.name    || GARAGE.name;
     GARAGE.strasse = CURRENT_GARAGE.strasse || GARAGE.strasse;
     GARAGE.plz     = CURRENT_GARAGE.plz     || GARAGE.plz;

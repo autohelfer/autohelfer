@@ -16,8 +16,13 @@ if(process.env.AH_TEST_PILOT){
   profiles[users.pilot]={id:users.pilot,rolle:'admin',aktiv:true,garage_id:null};
   await database.db.query("insert into auth.users(id,email,email_confirmed_at) values($1,'garage@example.test',now())",[users.pilot]);
   await database.db.query("insert into public.profile(id,rolle) values($1,'admin')",[users.pilot]);
+}
+if(process.env.AH_TEST_PILOT||process.env.AH_TEST_MODES){
   await database.rpc('ah_workshop_import',{p_data:seedWorkshop(),p_request_id:'66666666-6666-4666-8666-666666666666'});
   await database.db.query('insert into ah_billing.books(garage,legacy) values($1,true)',[garages.own]);
+}
+if(process.env.AH_TEST_MODES){
+  await database.db.query('select ah_core.operation_provision($1::text,$2::uuid)',[garages.own,users.admin]);
 }
 const sdk=`
 const testProfiles=${JSON.stringify(profiles)};
@@ -56,7 +61,12 @@ const server=http.createServer(async(request,response)=>{
       try {
         const data=await database.rpc(name,args,user);
         response.writeHead(200,{'content-type':'application/json'});response.end(JSON.stringify({data,error:null}));
-        if(!(name==='ah_shared'&&!args.p_area)&&!(['ah_workshop_tire_change','ah_vehicle_intake'].includes(name)&&!args.p_data)&&!['ah_workshop_snapshot','ah_workshop_command_status','ah_invoice_state','ah_approval_manage','ah_approval_customer','ah_cost_sheet','ah_callbacks','ah_callbacks_v2','ah_subscriptions','ah_garage_archive','ah_book_manage'].includes(name))for(const target of events)target.write('data: {}\n\n');
+        // Beim Lesen des Modus und beim Abruf des Echtbetriebs keine weitere Synchronisation auslösen.
+        const op=name==='ah_operation_rpc'?args.p_rpc:name;
+        const input=name==='ah_operation_rpc'?args.p_args||{}:args;
+        if(!(op==='ah_shared'&&!input.p_area)&&!(['ah_workshop_tire_change','ah_vehicle_intake'].includes(op)&&!input.p_data)&&
+           !['ah_operation_state','ah_operation_start','ah_dashboard_layout','ah_sales_read','ah_workshop_snapshot','ah_workshop_command_status','ah_invoice_state','ah_approval_manage','ah_approval_customer','ah_cost_sheet','ah_callbacks','ah_callbacks_v2','ah_subscriptions','ah_garage_archive','ah_book_manage'].includes(op))
+          for(const target of events)target.write('data: {}\n\n');
       } catch(error) {response.writeHead(200,{'content-type':'application/json'});response.end(JSON.stringify({data:null,error:{message:error.message,code:error.code}}));}
       return;
     }

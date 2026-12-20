@@ -9,6 +9,10 @@ export const users = {
 };
 export const garages = { own:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', other:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' };
 const signatures = {
+  ah_operation_state:{p_actor:'uuid',p_base:'text',p_live:'text'},
+  ah_operation_start:{p_actor:'uuid',p_base:'text',p_live:'text',p_settings:'jsonb'},
+  ah_operation_rpc:{p_garage:'text',p_actor:'uuid',p_rpc:'text',p_args:'jsonb'},
+  ah_dashboard_layout:{p_garage:'text',p_actor:'uuid',p_rev:'bigint',p_layout:'jsonb'},
   ah_shared:{p_seen:"jsonb",p_area:"text",p_rev:"bigint",p_value:"jsonb",p_job:"jsonb",p_request:"uuid"},
   ah_subscriptions:{p_action:"text",p_id:"uuid",p_rev:"int",p_data:"jsonb"},
   ah_fleet_import:{p_rows:"jsonb",p_request:"uuid"},
@@ -78,7 +82,9 @@ export async function workshopDatabase({legacyHelpers=false}={}) {
     const entries=Object.entries(args);
     for(const [key] of entries) if(!signature[key]) throw new Error('Unknown argument: '+key);
     const params=entries.map(([key],i)=>`${key}=>$${i+1}::${signature[key]}`).join(',');
-    return authenticated(user,async tx=>(await tx.query(`select public.${name}(${params}) as result`,entries.map(([key,value])=>signature[key]==='jsonb'?JSON.stringify(value):value))).rows[0].result);
+    // Ein leerer Layout-Abruf erwartet SQL NULL wie bei PostgREST.
+    const values=entries.map(([key,value])=>signature[key]==='jsonb'&&!(key==='p_layout'&&value===null)?JSON.stringify(value):value);
+    return authenticated(user,async tx=>(await tx.query(`select public.${name}(${params}) as result`,values)).rows[0].result);
   }
   return {db,rpc,authenticated,close:()=>db.close()};
 }
