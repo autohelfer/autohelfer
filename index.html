@@ -8871,6 +8871,90 @@ main.main>.topbar {padding-inline:var(--ui-inset)}
   #ix-panel .dna-sim-fields {grid-template-columns:minmax(0,1fr)}
 }
 </style>
+<style id="r3-style">
+#ix-panel .r3-shell {container-type:inline-size}
+#ix-panel .r3-shell :is(.r3-head,.r3-nav,.r3-row) {display:flex;align-items:center;justify-content:space-between;gap:4px 8px;flex-wrap:wrap}
+#ix-panel .r3-shell .ix-tabs button:last-child {flex:1.25}
+#ix-panel .r3-shell .ix-link {padding-inline:4px}
+#ix-panel .r3-shell .r3-nav {margin-bottom:6px}
+#ix-panel .r3-shell .r3-row {margin-top:5px}
+#ix-panel .r3-filters {display:grid;grid-template-columns:1fr 1fr 1.45fr;gap:6px}
+#ix-panel .r3-filters button {text-align:center;min-width:0;border-radius:14px;border:1px solid var(--border);padding:8px 2px}
+#ix-panel .r3-filters button[aria-pressed=true],#ix-panel article.r3-spot {background:linear-gradient(135deg,var(--accent-dim),var(--surface2));border-color:color-mix(in srgb,var(--accent) 72%,var(--border))}
+#ix-panel .r3-filters b {display:block;font-size:21px;font-variant-numeric:tabular-nums}
+#ix-panel .r3-item span {min-width:0}
+#ix-panel .r3-item b,#ix-panel .r3-spot b {display:block;font-size:17px;font-weight:660}
+#ix-panel .r3-item em {display:block;font-size:14px;color:var(--accent-ink);font-weight:580;font-style:normal;margin-bottom:3px}
+#ix-panel .r3-item svg {color:var(--text-muted)}
+#ix-panel .r3-spot b {margin-top:5px}
+#ix-panel .r3-primary {width:100%;padding:8px 12px;background:var(--accent);color:#201a10;text-align:center;border-radius:14px;font-weight:650}
+#ix-panel .r3-footer {margin-top:14px}
+#ix-panel .r3-error {color:var(--danger);margin-block:8px}
+#ix-panel .r3-error:empty {display:none}
+#ix-panel .r3-shell[aria-busy=true] button {opacity:.58;cursor:wait}
+@container (max-width:345px){
+  #ix-panel .r3-shell .ix-tabs button {font-size:14px}
+  #ix-panel .r3-filters {gap:4px;grid-template-columns:1fr 1fr 1.65fr}
+  #ix-panel .r3-filters small {font-size:13px}
+  #ix-panel .r3-shell .r3-head h2 {font-size:20px}
+  #ix-panel .r3-shell .ix-link {font-size:14px;padding-inline:1px}
+}
+#ix-panel .r3-shell summary {display:flex;align-items:center;gap:10px;line-height:1.4;font-size:16px;list-style:none}
+#ix-panel .r3-shell summary::-webkit-details-marker {display:none}
+#ix-panel .r3-shell summary::before {content:"";width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);flex:none;margin:0 3px}
+#ix-panel .r3-shell details[open]>summary::before {transform:rotate(45deg)}
+#ix-panel .r3-shell output {font-size:16px;line-height:1.35}
+#ix-panel .r3-shell .r3-spot>small {margin-bottom:4px}
+#ix-panel .r3-shell [data-r3-log]:not(:empty) {padding:8px;margin-top:12px;border-radius:12px;background:var(--surface2)}
+#ix-panel .r3-shell [data-r3-log] .ix-hint {margin-top:0}
+#ix-panel .r3-form {display:grid;grid-template-columns:minmax(0,1fr);gap:14px;container-type:inline-size;min-width:0;margin:14px 0 0}
+#ix-panel .r3-form .r3-form-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end;min-width:0}
+#ix-panel .r3-form label {display:block;min-width:0;color:var(--text);font:560 15px/1.35 var(--at-font,system-ui)}
+#ix-panel .r3-form :is(input:not([type=checkbox]),textarea,select) {
+  display:block;box-sizing:border-box;min-inline-size:0;inline-size:100%;max-inline-size:100%;
+  height:46px;padding:0 10px;margin:6px 0 0;background:var(--surface2);color:var(--text);
+  border:1px solid var(--border);border-radius:12px;font:430 16px/1.3 var(--at-font,system-ui)
+}
+#ix-panel .r3-form input[readonly] {color:var(--text-muted);background:var(--surface)}
+#ix-panel .r3-form input[type=date] {-webkit-appearance:none;appearance:none;text-align:left;line-height:22px;padding-block:11px}
+#ix-panel .r3-form input::-webkit-date-and-time-value {min-width:0;text-align:left;margin:0}
+#ix-panel .r3-form textarea {height:auto;min-height:88px;resize:vertical;padding:10px}
+#ix-panel .r3-form select {text-overflow:ellipsis}
+#ix-panel .r3-form :is(select,textarea):focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
+#ix-panel .r3-form .r3-form-opt {display:flex;align-items:center;gap:11px;min-height:46px;cursor:pointer;padding:12px;background:var(--accent-dim);border-radius:13px}
+#ix-panel .r3-form input[type=checkbox] {flex:none;min-height:0;width:22px;height:22px;margin:0;padding:0;accent-color:#e8a020;cursor:pointer}
+#ix-panel .r3-form [data-r3-error] {color:var(--danger);font-size:15px}
+#ix-panel .r3-form [data-r3-error]:empty {display:none}
+#ix-panel .r3-form button {min-width:0;min-height:46px;text-align:center;padding:8px 4px;background:var(--surface2);border-radius:13px;font-size:16px;font-weight:620}
+#ix-panel .r3-form button[type=submit] {background:#e8a020;color:#131313}
+#ix-panel .r3-form button:disabled {opacity:.6;cursor:default}
+@container (max-width:370px){
+  #ix-panel .r3-form .r3-form-dates {grid-template-columns:minmax(0,1fr)}
+}
+@container (max-width:335px){
+  #ix-panel .r3-form .r3-form-wide {grid-template-columns:minmax(0,1fr)}
+}
+#ix-panel .r3-advice {container-type:inline-size;min-width:0}
+#ix-panel .r3-advice>p {background:var(--surface2);border-radius:14px;padding:12px 14px}
+#ix-panel .r3-advice small {margin:8px 0}
+#ix-panel .r3-advice summary {padding:10px 0;color:var(--accent-ink);font-weight:620}
+#ix-panel .r3-advice .r3-math {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px 10px;align-items:end}
+#ix-panel .r3-advice .r3-math label:last-child:nth-child(odd) {grid-column:1/-1}
+#ix-panel .r3-advice label {display:block;min-width:0;font:540 15px/1.35 var(--at-font,system-ui);letter-spacing:normal}
+#ix-panel .r3-advice :is(input,textarea) {
+  box-sizing:border-box;display:block;min-height:46px;width:100%;min-width:0;max-width:100%;border-radius:12px;
+  padding:10px 12px;margin:5px 0 0;border:1px solid var(--border);background:var(--surface2);color:var(--text);
+  font:450 16px/1.35 var(--at-font,system-ui);font-variant-numeric:tabular-nums
+}
+#ix-panel .r3-advice textarea {resize:vertical;min-height:158px;white-space:pre-wrap}
+#ix-panel .r3-advice textarea:focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
+#ix-panel .r3-advice output {display:block;font-weight:620;padding:12px 14px;margin-top:12px;background:var(--accent-dim);color:var(--accent-ink);border-radius:13px}
+#ix-panel .r3-advice [data-ix="r3-wa"] {display:flex;justify-content:center;width:100%;padding:10px;background:var(--accent-dim);border-radius:12px}
+#ix-panel .r3-advice [data-ix="r3-wa"]:disabled {cursor:default;opacity:.6}
+@container (max-width:315px){
+  #ix-panel .r3-advice .r3-math {grid-template-columns:minmax(0,1fr)}
+}
+</style>
 </head>
 <body>
 
@@ -12944,7 +13028,7 @@ const ahSales = (() => {
       return 'Bei uns ist für '+you+' '+car+' die MFK am '+displayDate(r.recall.when)+' vermerkt. '+(du?'Hast du die Einladung schon erhalten? Gerne reserviere ich dir':'Haben Sie die Einladung schon erhalten? Gerne reserviere ich Ihnen')+' einen Termin für die Vorbereitung.';
     return (du?'Wie läuft dein ':'Wie läuft Ihr ')+car+'? Der letzte Besuch bei uns liegt schon etwas zurück. '+(du?'Möchtest du':'Möchten Sie')+', dass ich den nächsten Service mit einplane?';
   }
-  function buildRows(store) {
+  function buildRows(store,detailsOverride=null) {
     const day=isoDate(0), soon=isoDate(60), hist=jobs(day);
     const limit=String(+day.slice(0,4)-12)+day.slice(4);
     const source=new Map(), suppressed={wa:new Set(),mail:new Set()};
@@ -12952,8 +13036,8 @@ const ahSales = (() => {
       for(const ch of channels) if(p[ch]?.state==='stop') suppressed[ch].add(p[ch].dest);
     }
     for(const k of db.kunden) if(!k.geloescht && k.status!=='inaktiv') source.set('a:'+k.id,{k,cars:[]});
-    let details={};
-    try { details=JSON.parse(ahStorage.getItem(FZ_DETAIL_STORAGE)||'{}')||{}; } catch {}
+    let details=detailsOverride||{};
+    if(!detailsOverride)try { details=JSON.parse(ahStorage.getItem(FZ_DETAIL_STORAGE)||'{}')||{}; } catch {}
     for(const f of db.fahrzeuge) {
       if(f.status==='inaktiv'||f.geloescht) continue;
       const customer=source.get('a:'+f.kundeId);
@@ -12962,9 +13046,9 @@ const ahSales = (() => {
       const detail=details[f.id]||{};
       customer.cars.push({...f,...j,mfk:j.mfk||date(f.naechsteMfk)||date(detail.naechsteMfk),
         serviceDate:date(f.naechsterService)||date(detail.naechsterService),
-        recentContact:(detail.kontaktLog||[]).some(l=>date(l.datum)>=isoDate(-30))});
+        recentContact:!detailsOverride&&(detail.kontaktLog||[]).some(l=>date(l.datum)>=isoDate(-30))});
     }
-    for(const f of store.filaks?.data.rows||[]) {
+    if(!detailsOverride)for(const f of store.filaks?.data.rows||[]) {
       const key='f:'+f.kid;
       if(!source.has(key)) source.set(key,{k:f,cars:[]});
       source.get(key).cars.push(f);
@@ -13548,14 +13632,26 @@ const ahSales = (() => {
     } catch(err) {warn(err.message);}
   }
   function sync() {if(loaded&&canSell()&&root.classList.contains('active')) rebuild();}
+  let requestedProfile=null;
+  function focusProfile(key,vkey){
+    if(!canSell())return;
+    requestedProfile={key,vkey};
+    showPage('verkauf');
+    requestedProfile=null;
+  }
   async function open() {
     if(!canSell()) return;
+    const target=requestedProfile;
     leave();const token=seq;
     root.innerHTML='<div class="vs-empty">Kunden werden geladen …</div>';
     try {
       const snapshot=await ahSyncRpc('ah_sales_read');
       if(seq!==token||!canSell()) return;
       data=snapshot;layout();rebuild();loaded=true;
+      if(target){
+        const r=rows.find(x=>x.key===target.key&&x.vkey===target.vkey);
+        if(r)profile(r);
+      }
     } catch(err) {
       if(token===seq) root.innerHTML=`<div class="vs-empty">${esc(problem(err))} ${btn('reload','Neu laden')}</div>`;
     }
@@ -13633,7 +13729,8 @@ const ahSales = (() => {
       finally {b.disabled=false;}
     }
   });
-  return {allowed:canSell,nav,reset,leave,open,sync,fromLink,contact,csv,columns,importedRows};
+  return {allowed:canSell,nav,reset,leave,open,sync,fromLink,contact,csv,columns,importedRows,
+    focusProfile,radarRows:(store,details)=>canSell()?buildRows(store,details):[]};
 })();
 
 // ============================================================
@@ -26271,6 +26368,552 @@ const dnaSim=(()=>{
 })();
 // DNA-SIM-END
 
+// R3-CHANCES-START
+// Gründe für ein Gespräch, keine Kaufprognose. Nur eindeutig zugeordnete CRM-Datensätze.
+const r3Chances=(()=>{
+  const list=v=>Array.isArray(v)?v.filter(x=>x&&typeof x==='object'):[];
+  const id=x=>Number.isSafeInteger(x)&&x>0;
+  const valid=d=>typeof d==='string'&&rlGueltigerTag(d);
+  const date=d=>d.split('-').reverse().join('.');
+  const vin=x=>String(x?.vin||'').replace(/\s/g,'').toUpperCase();
+  const fmt=n=>n.toLocaleString('de-CH',{maximumFractionDigits:2});
+  const zone=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Zurich'});
+  function contactDay(t){
+    if(valid(t))return t;
+    return typeof t==='string'&&valid(t.slice(0,10))&&/T.*(?:Z|[+-]\d\d:?\d\d)$/i.test(t)&&Number.isFinite(Date.parse(t))?zone.format(new Date(t)):'';
+  }
+  function index(items,key=x=>Number(x.id)){
+    const map=new Map();
+    for(const x of items){
+      const k=key(x);
+      if(k!=null&&k!=='')map.set(k,map.has(k)?null:x);
+    }
+    return map;
+  }
+  function append(group,key,item){
+    if(!group.has(key))group.set(key,[]);
+    group.get(key).push(item);
+  }
+  const fields=['positionen','material','diverses'];
+  const parts=a=>fields.flatMap(k=>list(a[k]));
+  function repair(a){
+    const text=[a.beschreibung,...parts(a).map(p=>p.beschreibung)].join(' ');
+    return a.reparatur===true||/reparatur|reparier|instandsetz|erneuer|ersetz|undicht|defekt|austausch|bremsbel[aä]ge|bremsscheiben|bremsen (vorne|hinten|va|ha)/i.test(text);
+  }
+  function build({db,rows,today,garage,admin,billsReady,details={}}={}){
+    const own=x=>[x?.garageId,x?.garage_id].every(g=>g==null||g===garage)&&
+      (x?.garage==null||typeof x.garage==='object'||x.garage===garage);
+    if(admin!==true||!garage||!db||!own(db)||!valid(today))return [];
+    const day=offset=>new Date(Date.parse(today)+offset*86400000).toISOString().slice(0,10);
+    const years=n=>{
+      const d=String(+today.slice(0,4)-n)+today.slice(4);
+      return valid(d)?d:d.slice(0,8)+'28';
+    };
+    const recent=day(-30),cut=day(-90),future=day(90),begin=years(2),old=years(12),soon=day(60),since=day(-180);
+    const active=x=>x&&id(x.id)&&own(x)&&x.status!=='inaktiv'&&!x.geloescht;
+    const customers=index(list(db.kunden)),cars=index(list(db.fahrzeuge));
+    const vins=index(list(db.fahrzeuge).filter(x=>!x.geloescht),vin);
+    const orders=list(db.auftraege),jobs=index(orders),byCar=new Map(),byJob=new Map();
+    const invoices=billsReady===true?list(db.rechnungen).filter(b=>!b.geloescht&&b.status!=='storniert'):[];
+    const bills=index(invoices);
+    // Einmal gruppieren. Der Fahrzeugzwilling erhält nur die Belege und Aufträge dieses Wagens.
+    for(const a of orders)if(!a.geloescht&&!a.schnellinfo&&a.typ!=='intern'&&a.auftragstyp!=='intern'&&a.status!=='storniert')
+      append(byCar,Number(a.fahrzeugId),a);
+    for(const b of invoices)for(const j of new Set([Number(b.auftragId),Number(b.snapshot?.auftrag?.id)]))
+      if(id(j))append(byJob,j,b);
+    const candidates=[],contacts=new Map();
+    for(const r of list(rows)){
+      const {k,f,p}=r;
+      const current=customers.get(k?.id);
+      if(!active(k)||!active(current)||r.key!=='a:'+k.id||!own(r)||!own(p)||!f||!own(f)||
+          ['firma','vorname','nachname','mobile','email'].some(field=>current[field]!==k[field]))continue;
+      const car=cars.get(f.id);
+      if(f.id!=null&&(!active(f)||!active(car)||car.kundeId!==k.id||f.kundeId!==k.id||vin(car)!==vin(f)))continue;
+      if(r.vkey!=='v:'+(f.id||0))continue;
+      let c=contacts.get(r.key);
+      if(!c){
+        c={last:'',recent:false,invalid:!!p?.recallAfter&&!valid(p.recallAfter)};
+        contacts.set(r.key,c);
+        for(const l of list(p?.log)){
+          const d=contactDay(l.at);
+          if(!d||d>today||!own(l))c.invalid=true;
+          else if(d>c.last)c.last=d;
+        }
+      }
+      const previous=list(car?.besitzHistory).some(h=>h.bis||h.kundeId!==k.id);
+      const detail=car&&details?.[car.id];
+      const assigned=detail&&own(detail)&&(!previous||detail.kundeId===k.id)&&(!vin(detail)||vin(detail)===vin(car))&&
+        (detail.kundeId==null||detail.kundeId===k.id)&&(detail.fahrzeugId==null||detail.fahrzeugId===car.id);
+      if(assigned){
+        for(const l of list(detail.kontaktLog)){
+          const d=contactDay(l.datum);
+          if(!own(l)||l.kundeId!=null&&l.kundeId!==k.id)continue;
+          if(!d||d>today)c.invalid=true;
+          else if(d>c.last)c.last=d;
+        }
+      }
+      if(f.recentContact)c.recent=true;
+      candidates.push({r,c,car,localMfk:assigned?detail.naechsteMfk:null});
+    }
+    const result=[];
+    for(const {r,c,car,localMfk} of candidates){
+      const p=r.p||{},manual=p.cars?.[r.vkey]||{},lastDate=c.last;
+      const pause=c.invalid?'Kontaktdatum prüfen':p.recallAfter>today?'Wiederkontakt ab '+date(p.recallAfter):
+        c.recent||lastDate>=recent?'Kontakt in den letzten 30 Tagen':'';
+      const records=car?byCar.get(car.id)||[]:[],linked=[];
+      let conflict=!!(car&&vin(car)&&vins.get(vin(car))!==car);
+      for(const a of records){
+        if(!id(a.id)||jobs.get(a.id)!==a||!own(a)||a.kundeId!==r.k.id||a.fahrzeugId!==car.id||
+          vin(a)&&vin(car)&&vin(a)!==vin(car)||!own(a.fahrzeugannahme)||
+          parts(a).some(line=>!own(line))||list(a.maengel).some(m=>!own(m)))conflict=true;
+        for(const b of byJob.get(a.id)||[]){
+          if(bills.get(b.id)!==b||b.auftragId!==a.id||list(b.positionen).some(line=>!own(line))||
+            ![b,b.snapshot,b.snapshot?.auftrag,b.snapshot?.fahrzeug,b.snapshot?.kunde].every(own))conflict=true;
+          linked.push(b);
+        }
+      }
+      const data=car&&!conflict?ixData.build({db:{kunden:[r.k],fahrzeuge:[car],auftraege:records,rechnungen:linked},
+        vehicle:car,today,garage,admin,billsReady:billsReady===true}):null;
+      if(conflict||car&&(!data?.ok||data.conflict)){
+        result.push({...r,f:car,km:null,reasons:['Zuordnung prüfen'],score:0,lastDate:'',pause:'Zuordnung prüfen',
+          conflict:true,repairCount:0,nextNet:null,spend:null});
+        continue;
+      }
+      const reasons=[];
+      let score=0;
+      const signal=(points,text)=>{score+=points;reasons.push(text);};
+      if(p.wish===true)signal(32,p.by&&(!valid(p.by)||p.by<today)?'Kaufwunsch · Termin prüfen':'Kaufwunsch erfasst');
+      const history=data?.history||[];
+      const km=data?.warnings.some(s=>s.includes('Kilometerstände'))?null:data?.km??null;
+      const repairCount=history.filter(h=>h.done&&h.date>=begin&&repair(jobs.get(h.id))).length;
+      const paid=history.filter(h=>h.billDate>=begin&&h.cost!=null);
+      const cents=paid.reduce((n,h)=>n+Math.round(h.cost*100),0);
+      const spend=paid.length&&Number.isSafeInteger(cents)&&!data.warnings.some(t=>t.includes('Kostensumme'))?cents/100:null;
+      let nextNet=null;
+      for(const a of records){
+        if(!['offerte','geplant','offen','in_arbeit'].includes(a.status)||!valid(a.datum)||a.datum<cut||a.datum>future||
+           byJob.has(a.id)||!repair(a)||!fields.every(k=>a[k]==null||
+             Array.isArray(a[k])&&a[k].every(line=>line&&typeof line==='object')))continue;
+        const lines=ahJobLines(a);
+        if(!lines.missing&&Number.isSafeInteger(lines.cents)&&lines.cents>0)nextNet=Math.max(nextNet||0,lines.cents/100);
+      }
+      if(manual.major===true||manual.major==null&&nextNet>=1500)signal(8,nextNet>=1500?'Offene Reparatur · CHF '+fmt(nextNet)+' netto':'Grosse Reparatur vorgemerkt');
+      if(manual.repeated===true||manual.repeated==null&&repairCount>=2)signal(4,repairCount>=2?repairCount+' Reparaturen in 24 Monaten':'Wiederholte Reparaturen vermerkt');
+      const latest=history[0];
+      if(latest&&latest.date>=cut&&(latest.defects.length||latest.damage))
+        signal(4,(latest.defects.length?'Mängelvermerk':'Annahmevermerk')+' vom '+date(latest.date)+' prüfen');
+      const appointment=records.filter(a=>['offen','geplant','in_arbeit'].includes(a.status)&&valid(a.mfkDatum)&&a.mfkDatum>=today)
+        .map(a=>a.mfkDatum).sort()[0];
+      const mfk=appointment||car?.naechsteMfk||localMfk;
+      if(car&&valid(mfk)&&mfk>=since&&mfk<=soon&&!history.some(h=>h.done&&h.date>=mfk&&/\bmfk\b|motorfahrzeugkontrolle/i.test(h.title)))
+        signal(2,'MFK · '+date(mfk));
+      if(km>180000)signal(1,fmt(km)+' km'+(data.readings.length?'':' · ohne Messdatum'));
+      if(car&&r.ez&&Number(String(r.ez).slice(0,4))>=1886&&(valid(r.ez)?r.ez<old:/^\d{4}$/.test(r.ez)&&r.ez<old.slice(0,4)))signal(1,'Über 12 Jahre alt');
+      result.push({...r,reasons,score,lastDate,pause,conflict:false,repairCount,nextNet,spend,km});
+    }
+    return result.sort((a,b)=>Number(a.conflict)-Number(b.conflict)||Number(!!a.pause)-Number(!!b.pause)||
+      b.score-a.score||a.lastDate.localeCompare(b.lastDate)||a.name.localeCompare(b.name,'de-CH'));
+  }
+  return {build};
+})();
+// R3-CHANCES-END
+
+// R3-STOCK-START
+// Eigene Angebote und ausdrücklich freigegebene Kundenfahrzeuge bleiben getrennt.
+const r3Stock=(()=>{
+  const id=n=>Number.isSafeInteger(n)&&n>0;
+  const text=x=>typeof x==='string'?x.trim().replace(/\s+/g,' '):'';
+  const norm=x=>text(x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  const vin=v=>text(v?.vin).toUpperCase().replace(/\s/g,'');
+  const plate=v=>norm(v?.kennzeichen).replace(/[^a-z0-9]/g,'');
+  const live=x=>x&&!x.geloescht&&x.status!=='inaktiv';
+  const date=d=>typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
+  const own=(x,g)=>[x?.garageId,x?.garage_id].every(k=>k==null||k===g)&&(x?.garage==null||typeof x.garage==='object'||x.garage===g);
+  const gears=['','auto','manual'];
+  const status=['active','reserved','sold','withdrawn'];
+  const dealerKey=/^a:radar\.stock\.[A-Za-z0-9_-]{1,48}$/;
+  const virtualKey=/^a:radar\.virtual\.([1-9]\d{0,15})$/;
+  const identity=v=>JSON.stringify([v?.id,v?.kundeId,vin(v),plate(v),norm(v?.marke),norm(v?.modell),
+    v?.besitzHistory?.length||0,v?.besitzHistory?.at?.(-1)?.von||'']);
+  const empty=x=>x==null||x==='';
+  function number(x,whole=false){
+    if(empty(x))return null;
+    if(typeof x!=='number'&&typeof x!=='string')return NaN;
+    const t=String(x).trim();
+    if(!/^(?:\d+|\d{1,3}(?:['’\s]\d{3})+)(?:[.,]\d{1,2})?$/.test(t))return NaN;
+    const n=Number(t.replace(/['’\s]/g,'').replace(',','.'));
+    return (whole&&!Number.isSafeInteger(n))||n>9999999.99?NaN:n;
+  }
+  const unique=(map,k,x)=>{if(k)map.set(k,map.has(k)?null:x);};
+  // Eine gemeinsame Telefonnummer darf nie dazu führen, dass eine Person ihr eigenes Auto angeboten bekommt.
+  function channels(k){
+    const raw=String(k?.mobile??'').replace(/\D/g,'').replace(/^00/,'');
+    const phone=raw.replace(/^410(?=\d{9}$)/,'41').replace(/^0?(?=7[5-9]\d{7}$)/,'41');
+    const email=norm(k?.email);
+    return [phone.length>=8?phone:'',email.includes('@')?email:''].filter(Boolean);
+  }
+  const phone=k=>channels(k).find(x=>/^\d+$/.test(x))||'';
+  function index(db,garage){
+    const people=new Map(),cars=new Map(),vins=new Map(),plates=new Map(),contacts=new Map();
+    for(const k of db.kunden){
+      if(!k)continue;
+      unique(people,Number(k.id),k);
+      if(!live(k)||!own(k,garage))continue;
+      for(const addr of channels(k)){
+        if(!contacts.has(addr))contacts.set(addr,[]);
+        contacts.get(addr).push(k.id);
+      }
+    }
+    for(const v of db.fahrzeuge){
+      if(!v)continue;
+      unique(cars,Number(v.id),v);
+      if(!live(v)||!own(v,garage))continue;
+      unique(vins,vin(v),v);unique(plates,plate(v),v);
+    }
+    return {people,cars,vins,plates,contacts};
+  }
+  function valid(ctx){
+    const {db,admin,garage,today}=ctx;
+    return admin===true&&!!garage&&date(today)&&Array.isArray(db?.kunden)&&Array.isArray(db?.fahrzeuge)&&own(db,garage);
+  }
+  function check(ctx,idx,key,x,reading){
+    const {today,garage}=ctx,virtual=virtualKey.exec(key);
+    if(!virtual&&!dealerKey.test(key)||!x||typeof x!=='object'||!own(x,garage))return {error:'Zuordnung prüfen.'};
+    const kind=virtual?'virtual':'stock';
+    if((reading&&x.garageId!==garage)||((reading||x.kind)&&x.kind!==kind)||!status.includes(x.status))return {error:'Angebotsart und Status prüfen.'};
+    const data={kind,status:x.status,garageId:garage};
+    let car=null,excluded=[];
+    if(virtual){
+      const vehicleId=Number(virtual[1]),ownerId=Number(x.ownerId);
+      car=idx.cars.get(vehicleId);
+      const owner=idx.people.get(ownerId);
+      if(!id(vehicleId)||!id(ownerId)||![vehicleId,virtual[1]].includes(x.vehicleId)||![ownerId,String(ownerId)].includes(x.ownerId)||
+         !live(car)||!live(owner)||!own(car,garage)||!own(owner,garage)||car.id!==vehicleId||owner.id!==ownerId||
+         car.kundeId!==ownerId||x.identity!==identity(car))return {error:'Zuordnung prüfen. Fahrzeug oder Halter hat sich geändert.'};
+      if(['sold','withdrawn'].includes(x.status))return {data};
+      const tag=vin(car)||plate(car);
+      if(!tag||(vin(car)?idx.vins:idx.plates).get(tag)!==car)return {error:'Zuordnung prüfen. Fahrgestellnummer oder Kontrollschild fehlt oder ist nicht eindeutig.'};
+      if(reading&&(x.marke!==text(car.marke)||x.modell!==text(car.modell)))return {error:'Fahrzeugangaben prüfen.'};
+      const source=text(x.source);
+      if(x.confirmed!==true||source.length<3||source.length>160)return {error:'Ausdrückliche Verkaufsbereitschaft bestätigen und den Nachweis eintragen (3 bis 160 Zeichen).'};
+      if(!date(x.confirmedOn)||x.confirmedOn>today||!date(x.until)||x.until<today)
+        return {error:'Bestätigungsdatum bis heute und gültige Frist ab heute eintragen.'};
+      const history=car.besitzHistory;
+      if(history!=null&&!Array.isArray(history))return {error:'Halterhistorie prüfen.'};
+      if(history?.length){
+        const current=history.filter(h=>h&&!h.bis);
+        if(current.length!==1||current[0].kundeId!==ownerId||current[0].von&&(!date(current[0].von)||current[0].von>x.confirmedOn))
+          return {error:'Halter und Datum der Verkaufsbereitschaft prüfen.'};
+      }
+      Object.assign(data,{ownerId,vehicleId,identity:x.identity,confirmed:true,source,confirmedOn:x.confirmedOn,until:x.until});
+      excluded=[...new Set([ownerId,...channels(owner).flatMap(a=>idx.contacts.get(a)||[])])];
+    }
+    const marke=text((car||x).marke),modell=text((car||x).modell),typ=text(x.typ),gear=x.gear??'';
+    const year=number(x.year,true),km=number(x.km,true),price=number(x.price);
+    if(!marke||!modell||marke.length>60||modell.length>100||typ.length>80||!gears.includes(gear))
+      return {error:'Marke, Modell, Typ und Getriebe prüfen.'};
+    if(!(price>0))return {error:'Verkaufspreis in CHF mit höchstens zwei Dezimalstellen eintragen.'};
+    if(km!=null&&!Number.isSafeInteger(km)||year!=null&&!(year>=1886&&year<=Number(today.slice(0,4))+1))
+      return {error:'Kilometerstand und Jahrgang prüfen.'};
+    return {data:{...data,marke,modell,typ,gear,year,km,price},excluded};
+  }
+  function prepare(ctx={}){
+    if(!valid(ctx)||typeof ctx.key!=='string')return {error:'Zugang oder Zuordnung prüfen.'};
+    const {data,error}=check(ctx,index(ctx.db,ctx.garage),ctx.key,ctx.values,false);
+    return error?{error}:{data};
+  }
+  function build(ctx={}){
+    if(!valid(ctx)||!ctx.store)return [];
+    const out=[],idx=index(ctx.db,ctx.garage);
+    for(const [key,record] of Object.entries(ctx.store)){
+      if(!id(record?.rev)||!own(record,ctx.garage)||!(virtualKey.test(key)||dealerKey.test(key)))continue;
+      const {data,excluded}=check(ctx,idx,key,record.data,true);
+      if(data?.marke)out.push({...data,key,rev:record.rev,excluded});
+    }
+    return out;
+  }
+  // Ganze Modellbezeichnungen abgleichen. «A3» trifft weder «A30» noch «A4».
+  function words(s){
+    return norm(s).replace(/\bvw\b/g,'volkswagen').replace(/\bmercedes[\s-]+benz\b/g,'mercedes')
+      .replace(/\bc[\s-]+hr\b/g,'chr').replace(/\b(id|[a-z])[\s.-]+(\d+)\b/g,'$1$2')
+      .replace(/\b4\s*[x×]\s*4\b/g,'4x4')
+      .replace(/\b(automatik|automat|automatic|handschaltung|handschalter|schaltgetriebe|manuell|gerne|mit|bitte|nur)\b/g,' ')
+      .split(/[^a-z0-9]+/).filter(Boolean);
+  }
+  // Getrennte Vorgaben gelten für alle Alternativen, z. B. «Yaris / Aygo, nur Handschalter».
+  function criteria(wish){
+    const options=[],required=[],parts=wish.split(/([,;/]|\boder\b)/);
+    let limits=false,unclear=false;
+    for(let i=0;i<parts.length;i+=2){
+      const phrase=parts[i].trim();
+      if(!phrase)continue;
+      const key=phrase.replace(/^(?:(?:nur|bitte|gerne|mit|zwingend|unbedingt|ausschliesslich)\s+)+/,'');
+      if(/^(?:baujahr|jahrgang|jg|bj|erstzulassung|ez|kilometer\w*|km|ab|bis|max(?:imal)?|min(?:d(?:estens)?)?|unter|uber|(?:19|20)\d\d)\b|^\d[\d'’ .]*\s*(?:km|tkm)\b/.test(key)){
+        limits=true;
+      }else if(/^(?:automat|automatik|automatic|handschaltung|handschalter|schaltgetriebe|manuell|diesel|benzin\w*|hybrid|elektro\w*|gas|4\s*[x×]\s*4|4wd|awd|allrad\w*|frontantrieb|heckantrieb|quattro|4motion|kombi|suv|cabrio|coupe|limousine)\b/.test(key)||
+          (key!==phrase&&options.length)){
+        required.push(key);
+      }else{
+        if(options.length&&/[,;]/.test(parts[i-1]))unclear=true;
+        options.push(key);
+      }
+    }
+    if(!options.length&&required.length)options.push('');
+    return {options,required:required.join(' '),limits,unclear};
+  }
+  function match(row,offer,today){
+    const p=row?.p,buyer=/^a:([1-9]\d*)$/.exec(row?.key),g=offer?.garageId;
+    if(p?.wish!==true||!buyer||!id(+buyer[1])||!g||!own(row,g)||!own(row.k,g)||!own(p,g)||!date(today)||
+       row.conflict||offer.status!=='active'||!(offer.price>0)||!gears.includes(p.gear??'')||!gears.includes(offer.gear))return null;
+    if(row.k&&(!live(row.k)||row.k.id!==+buyer[1]))return null;
+    if(offer.kind==='virtual'){
+      if(offer.confirmed!==true||!date(offer.until)||offer.until<today||!date(offer.confirmedOn)||offer.confirmedOn>today||
+         !text(offer.source)||!id(offer.ownerId)||+buyer[1]===offer.ownerId||offer.excluded?.includes(+buyer[1]))return null;
+    }else if(offer.kind!=='stock')return null;
+    const budget=number(p.budget),wish=norm(p.model);
+    if(Number.isNaN(budget)||budget>0&&budget<offer.price||!wish||/\b(kein\w*|ohne|ausser|nicht|exkl)\b/.test(wish))return null;
+    const brand=words(offer.marke),model=words(offer.modell),type=words(offer.typ);
+    const tokens=new Set([...brand,...model,...type]);
+    let best=null;
+    const query=criteria(wish);
+    for(const option of query.options){
+      const phrase=option+' '+query.required;
+      const group=words(phrase);
+      if(!group.length||!group.every(w=>tokens.has(w)))continue;
+      const auto=/\b(automat|automatik|automatic)\b/.test(phrase),manual=/\b(handschalter|handschaltung|schaltgetriebe|manuell)\b/.test(phrase);
+      const requested=auto?'auto':manual?'manual':p.gear;
+      if(auto&&manual||requested&&((p.gear&&p.gear!==requested)||(offer.gear&&offer.gear!==requested)))continue;
+      const direct=group.some(w=>model.includes(w)&&!brand.includes(w)&&!type.includes(w)&&
+        !/^(hybrid|diesel|benzin|elektro|kombi|suv|sport|4x4|gt|gti|tsi|tdi|model|klasse|plus|allspace|cross|sportback)$/.test(w)&&
+        (!/^\d+$/.test(w)||model[0]===w||group.some(token=>brand.includes(token))||group.includes('model')));
+      const gaps=[];
+      if(query.limits)gaps.push('Jahrgang oder Kilometerstand prüfen');
+      if(query.unclear)gaps.push('Zusätzliche Wünsche klären');
+      if(!direct)gaps.push('Nur Marke oder Typ');
+      else if(model.some(w=>/^(plus|cross|allspace|sportback|verso)$/.test(w)&&!group.includes(w)))gaps.push('Modellvariante klären');
+      if(!budget)gaps.push('Budget offen');
+      if(requested&&!offer.gear)gaps.push('Getriebe offen');
+      if(p.by&&(!date(p.by)||p.by<today))gaps.push('Kaufdatum prüfen');
+      const exact=!gaps.length,score=(exact?100:0)+(direct?20:0)+(budget?8:0)+(requested===offer.gear&&requested?4:0)-gaps.length;
+      const reason=exact?(requested?'Modell, Budget und Getriebe passen':'Modell und Budget passen'):'Prüfen · '+gaps.join(' · ');
+      if(!best||score>best.score)best={score,exact,reason};
+    }
+    return best;
+  }
+  return {identity,prepare,build,match,phone};
+})();
+// R3-STOCK-END
+
+// R3-FORMS-START
+const r3Forms=(()=>{
+  const pair=(a,b,css='')=>`<div class="r3-form-pair ${css}">${a}${b}</div>`;
+  const field=(name,text,value,attrs='')=>`<label>${text}<input name="${name}" value="${esc(value)}" ${attrs}></label>`;
+  const select=(name,text,value,options)=>`<label>${text}<select name="${name}">${Object.entries(options).map(([id,t])=>
+    `<option value="${id}"${id===value?' selected':''}>${t}</option>`).join('')}</select></label>`;
+  const gear=(v,empty)=>select('gear','Getriebe',v,{'':empty,auto:'Automatik',manual:'Handschaltung'});
+  const form=(id,html)=>`<form class="r3-form" id="r3-${id}-form" autocomplete="off">
+    ${html}
+    <div data-r3-error role="alert"></div>
+    <div class="r3-form-pair"><button type="button" data-ix="r3-back">Abbrechen</button><button type="submit">Speichern</button></div>
+  </form>`;
+  function stock({offer,vehicle,today}){
+    const v=offer||{},fixed=vehicle?'readonly':'required';
+    const year=v.year??String(vehicle?.erstzulassung||'').match(/^\d{4}(?=-|$)/)?.[0];
+    const code=String(vehicle?.getriebe||'').trim().toLowerCase();
+    const getriebe=v.gear??(['auto','automat','automatik'].includes(code)?'auto':['manual','manuell','handschaltung'].includes(code)?'manual':'');
+    const statuses={active:'Verfügbar',reserved:'Reserviert'};
+    if(!vehicle)Object.assign(statuses,{sold:'Verkauft',withdrawn:'Zurückgezogen'});
+    const consent=vehicle?`
+      <label class="r3-form-opt"><input name="confirmed" type="checkbox" required>
+        <span>Die Halterin oder der Halter möchte dieses Fahrzeug verkaufen und hat der internen Vermittlung ausdrücklich zugestimmt.</span></label>
+      ${field('source','Nachweis der Zustimmung',v.source,'required minlength="3" maxlength="160" placeholder="z. B. persönlich am Empfang"')}
+      ${pair(field('confirmedOn','Zugestimmt am',v.confirmedOn,`required type="date" max="${esc(today)}"`),
+        field('until','Gültig bis',v.until,`required type="date" min="${esc(today)}"`),'r3-form-dates')}
+      <small>Nur für den internen Abgleich. Es wird kein Inserat veröffentlicht und keine Nachricht versendet.</small>`:'';
+    return form('stock',`
+      ${pair(field('marke','Marke',vehicle?vehicle.marke:v.marke,fixed+' maxlength="60"'),
+        field('modell','Modell',vehicle?vehicle.modell:v.modell,fixed+' maxlength="100"'))}
+      ${pair(field('typ','Kategorie',v.typ,'maxlength="80" placeholder="z. B. SUV"'),gear(getriebe,'Offen'),'r3-form-wide')}
+      ${pair(field('year','Jahrgang',year,`type="number" inputmode="numeric" min="1886" max="${Number(today.slice(0,4))+1}"`),
+        field('km','Kilometerstand',v.km??vehicle?.km,'type="number" inputmode="numeric" min="0" max="9999999"'))}
+      ${pair(field('price','Preis in CHF',v.price,'type="number" inputmode="decimal" min="0.01" max="9999999.99" step="0.01" required'),
+        select('status','Status',v.status,statuses),'r3-form-wide')}
+      ${consent}`);
+  }
+  function wish({row}){
+    const p=row.p||{};
+    return form('wish',`
+      <label class="r3-form-opt"><input name="wish" type="checkbox"${p.wish===true?' checked':''}>
+        <span>Fahrzeugwechsel ausdrücklich gewünscht</span></label>
+      ${field('model','Wunschfahrzeug',p.model,'maxlength="100" placeholder="z. B. Toyota Yaris"')}
+      ${pair(field('budget','Budget in CHF',p.budget,'type="number" inputmode="numeric" min="0" max="9999999"'),gear(p.gear,'Beliebig'),'r3-form-wide')}
+      ${field('by','Kauf geplant bis',p.by,'type="date"')}
+      ${field('trade','Eintauschfahrzeug',p.trade,'maxlength="120" placeholder="Optional"')}
+      ${pair(select('tone','Ansprache',p.tone,{sie:'Sie',du:'Du'}),
+        select('messageLang','Sprache',p.messageLang,{de:'Deutsch',fr:'Français',it:'Italiano'}))}
+      <small>Die Angaben werden im Verkaufsprofil gespeichert. Die Werbefreigaben bleiben unverändert.</small>`);
+  }
+  function follow({row,today}){
+    const next=row.p?.radarFollow||{};
+    return form('follow',`
+      ${field('date','Erinnerung am',next.date,`required type="date" min="${esc(today)}"`)}
+      <label>Interne Notiz<textarea name="note" rows="3" maxlength="200" placeholder="z. B. Eintauschwert besprechen">${esc(next.note)}</textarea></label>
+      <small>Die Wiedervorlage erinnert Dich im Verkaufsradar. Es wird keine Nachricht versendet.</small>`);
+  }
+  return {stock,wish,follow};
+})();
+// R3-FORMS-END
+
+// R3-ADVICE-START
+// Kalkulation und Kundentext getrennt halten. Keine Schätzwerte aus dem Kontaktprofil übernehmen.
+const r3Advice=(()=>{
+  const clean=x=>typeof x==='string'?x.replace(/\s+/g,' ').trim():'';
+  const money=c=>'CHF '+(c/100).toLocaleString('de-CH',{minimumFractionDigits:c%100?2:0,maximumFractionDigits:2});
+  function cents(x){
+    const s=String(x??'').trim();
+    if(!s)return null;
+    if(!/^(?:\d{1,7}|\d{1,3}(?:[’' \u00a0\u202f]\d{3}){1,2})(?:[.,]\d{1,2})?$/.test(s))return NaN;
+    const [whole,fraction='']=s.replace(/[’' \u00a0\u202f]/g,'').split(/[.,]/);
+    return +whole>9999999?NaN:+whole*100+Number(fraction.padEnd(2,'0'));
+  }
+  const fields={
+    trade:[['sale','Erwarteter Verkaufspreis'],['prep','Aufbereitung und Reparatur'],['other','Übrige Kosten und Reserve'],['target','Gewünschter Beitrag']],
+    compare:[['repair','Reparatur heute'],['keep','Weiterer Unterhalt bisheriges Auto'],['value','Restwert bisheriges Auto in 24 Monaten'],
+      ['price','Kaufpreis Ersatzfahrzeug'],['trade','Eintauschwert heute'],['newCost','Unterhalt Ersatzfahrzeug'],['resale','Restwert Ersatzfahrzeug in 24 Monaten']]
+  };
+  function calculate(key,values={}){
+    const numbers=fields[key].map(([k])=>cents(values[k]));
+    if(numbers.some(Number.isNaN))return 'Beträge prüfen. Maximal zwei Dezimalstellen.';
+    if(numbers.includes(null))return 'Alle Beträge eintragen, bei Bedarf 0.';
+    if(key==='trade'){
+      const [sale,prep,other,target]=numbers;
+      const limit=sale-prep-other-target;
+      return limit<0?'Selbst bei kostenloser Übernahme fehlen '+money(-limit)+' zum Ziel.':'Maximaler Eintauschwert · '+money(limit);
+    }
+    const [repair,keep,value,price,trade,newCost,resale]=numbers;
+    const delta=(price-trade+newCost-resale)-(repair+keep-value);
+    return !delta?'Beide Varianten kosten gleich viel.':(delta>0?'Behalten':'Wechseln')+' ist über 24 Monate um '+money(Math.abs(delta))+' günstiger.';
+  }
+  const stop=lang=>lang==='it'?'Per non ricevere altre offerte basta rispondere STOP.':
+    lang==='fr'?'Pour ne plus recevoir d’offres, répondez STOP.':'Keine weiteren Angebote? Antwort mit STOP genügt.';
+  function message(value,lang){
+    const text=String(value??'').trim();
+    if(!text||text.length>1200||/[{}]/.test(text))return '';
+    return text.endsWith(stop(lang))?text:text+'\n\n'+stop(lang);
+  }
+  function guide(row,offer){
+    const du=row.p?.tone==='du'&&!row.k?.firma;
+    const title=clean(row.car);
+    const vehicle=offer&&[clean(offer.marke),clean(offer.modell)].filter(Boolean).join(' ');
+    if(offer?.kind==='virtual')return 'Verkaufsbereitschaft und Verfügbarkeit vorab bestätigen. Halterdaten bleiben intern. '+
+      (du?'«Soll ich für dich eine Besichtigung anfragen?»':'«Soll ich für Sie eine Besichtigung anfragen?»');
+    if(vehicle)return '«Wie passt der '+vehicle+' zu '+(du?'deinem':'Ihrem')+' Alltag? '+
+      (title?'Was müsste er besser können als '+(du?'dein ':'Ihr ')+title+'?':'Was ist beim nächsten Auto besonders wichtig?')+'»';
+    if(row.p?.wish){
+      const goal=clean(row.p.model);
+      return (goal?'Kaufwunsch · '+goal+'. ':'')+(du?'«Was ist dir beim nächsten Auto am wichtigsten? Bis wann brauchst du es?»':'«Was ist Ihnen beim nächsten Auto am wichtigsten? Bis wann brauchen Sie es?»');
+    }
+    if(row.nextNet>=1500||row.repairCount>=2||row.signals?.major||row.signals?.repeated||row.signals?.due)
+      return du?'«Wie lange möchtest du das Auto noch fahren? Soll ich die anstehenden Arbeiten und einen Wechsel für dich durchrechnen?»':
+        '«Wie lange möchten Sie das Auto noch fahren? Soll ich die anstehenden Arbeiten und einen Wechsel für Sie durchrechnen?»';
+    if(!title)return du?'«Was ist dir beim nächsten Auto wichtig?»':'«Was ist Ihnen beim nächsten Auto wichtig?»';
+    return du?'«Wie zufrieden bist du mit deinem Auto? Was würdest du dir für die nächsten zwei Jahre wünschen?»':
+      '«Wie zufrieden sind Sie mit Ihrem Auto? Was wünschen Sie sich für die nächsten zwei Jahre?»';
+  }
+  // Nur ausdrücklich ausgewählte Angebotsfelder. Keine Halterdaten, Auftragsnotizen oder internen Rechenfelder.
+  function offerText(offer){
+    if(!offer)return '';
+    const model=[clean(offer.marke),clean(offer.modell)].filter(Boolean).join(' ');
+    const price=cents(offer.price);
+    if(!model||!(price>0))return '';
+    return [model,Number.isSafeInteger(offer.year)&&offer.year>0?offer.year:'',
+      Number.isSafeInteger(offer.km)&&offer.km>=0?offer.km.toLocaleString('de-CH')+' km':'',money(price)].filter(Boolean).join(' · ');
+  }
+  function draft({row,offer,garageName}){
+    const p=row.p||{},k=row.k||{};
+    const first=k.firma?'':clean(k.vorname),name=k.firma?'':clean([first,clean(k.nachname)].filter(Boolean).join(' '));
+    const du=p.tone==='du'&&!!first;
+    const lang=p.messageLang,garage=clean(garageName);
+    const car=offerText(offer);
+    const greeting=lang==='it'?(du?'Ciao '+first:'Buongiorno'):
+      lang==='fr'?(du?'Bonjour '+first:'Bonjour'):(du?'Hallo '+first:name?'Grüezi '+name:'Guten Tag');
+    let body;
+    if(lang==='fr'){
+      body=car?'Voici une proposition sans engagement pour '+(du?'ta':'votre')+' recherche.\n'+car+'\n'+
+        (du?'Veux-tu que je vérifie sa disponibilité ?':'Souhaitez-vous que je vérifie sa disponibilité ?'):
+        p.wish||!row.car?(du?'Quel équipement est important pour toi ?':'Quel équipement est important pour vous ?'):
+        (du?'Veux-tu que je compare les frais de réparation et le coût d’un changement de voiture ?':'Souhaitez-vous que je compare les frais de réparation et le coût d’un changement de voiture ?');
+    }else if(lang==='it'){
+      body=car?'Ecco una proposta senza impegno.\n'+car+'\n'+
+        (du?'Vuoi che verifichi se è ancora disponibile?':'Desidera che verifichi se è ancora disponibile?'):
+        p.wish||!row.car?(du?'Quali dotazioni sono importanti per te?':'Quali dotazioni sono importanti per Lei?'):
+        (du?'Vuoi che confronti i costi di una riparazione con quelli di un cambio d’auto?':'Desidera che confronti i costi di una riparazione con quelli di un cambio d’auto?');
+    }else{
+      body=car?'Für '+(du?'dich':'Sie')+' kommt vielleicht dieses Fahrzeug infrage.\n'+car+'\nSoll ich unverbindlich die Verfügbarkeit prüfen?':
+        p.wish||!row.car?'Welche Ausstattung ist '+(du?'dir':'Ihnen')+' beim nächsten Auto besonders wichtig? Gerne prüfe ich passende Angebote.':
+        'Soll ich für '+(du?'dich':'Sie')+' unverbindlich vergleichen, was eine Reparatur oder ein Fahrzeugwechsel kosten würde?';
+    }
+    const sign=lang==='it'?'Cordiali saluti':lang==='fr'?'Meilleures salutations':'Freundliche Grüsse';
+    return greeting+'\n\n'+body+'\n\n'+sign+(garage?'\n'+garage:'');
+  }
+  function render({row,offer,forecast,state={},garageName,canWa}){
+    if(!row||row.conflict||offer&&(offer.status&&offer.status!=='active'||!offerText(offer)||
+      offer.kind==='virtual'&&(offer.confirmed!==true||offer.ownerId===row.k?.id||offer.excluded?.includes(row.k?.id)))){
+      state.scope='';state.values={};state.open={};state.draft='';
+      return '<p class="ix-hint">Zuordnung prüfen.</p>';
+    }
+    const enabled=canWa===true&&row.ok?.wa===true&&row.dest?.wa&&!row.pause&&row.p?.wa?.state!=='stop';
+    const lang=row.p?.messageLang;
+    const price=cents(offer?.price);
+    const scope=JSON.stringify([row.key,row.vkey,row.k?.id,row.name,row.dest?.wa,lang,row.p?.tone,row.p?.wish,row.p?.model,offer?.key,offer?.rev,offerText(offer),garageName,!!enabled]);
+    if(state.scope!==scope){
+      state.scope=scope;state.open={};state.values=price>0?{price:String(price/100)}:{};
+      state.draft=enabled?draft({row,offer,garageName}):'';
+    }
+    const box=(id,title,html)=>`<details data-r3-section="${id}"${state.open[id]?' open':''}><summary>${title}</summary>${html}</details>`;
+    const form=(id,title,help)=>box(id,title,`<small>${esc(help)}</small>
+      <div class="r3-math">${fields[id].map(([k,label])=>`<label>${label}<input inputmode="decimal" type="text" autocomplete="off" maxlength="14" placeholder="CHF" data-r3-field="${k}" value="${esc(state.values[k]??'')}"></label>`).join('')}</div>
+      <output data-r3-result="${id}" aria-live="polite">${calculate(id,state.values)}</output>`);
+    const budget=forecast?.budget;
+    const hint=forecast?.data?.ok&&!forecast.data.conflict&&Number.isFinite(budget?.m12)&&Number.isFinite(budget?.m24)?
+      `<small>Unterhalt als grobe Orientierung · ${money(Math.round(budget.m12*100))} für 12 Monate, ${money(Math.round(budget.m24*100))} für 24 Monate. ${esc(budget.source)}. Einmalige Arbeiten können die Schätzung verzerren.</small>`:'';
+    const contact=enabled?box('offer',offer?'Persönliche Offerte vorbereiten':'Gespräch per WhatsApp vorbereiten',`
+      <label>WhatsApp an ${esc(row.name)} · +${esc(row.dest.wa)}
+        <textarea data-r3-draft rows="8" autocomplete="off" maxlength="1200">${esc(state.draft)}</textarea></label>
+      <small>${stop(lang)}</small>
+      <small>${offer?'Verfügbarkeit und Preis prüfen. ':''}Erst in WhatsApp selbst senden.</small>
+      <button type="button" data-ix="r3-wa" class="ix-link"${message(state.draft,lang)?'':' disabled'}>WhatsApp öffnen</button>`):
+      (offer?box('offer','Persönliche Offerte · intern',`<p>Für ${esc(row.name)} kommt ${esc(offerText(offer))} infrage. Preis und Verfügbarkeit vor einer Zusage prüfen.</p>`):'')+
+      '<small>WhatsApp ist gesperrt. Freigabe, Kontaktpause und Zuordnung prüfen.</small>';
+    return `<section class="r3-advice"><h3>Gespräch vorbereiten</h3>
+      <p>${esc(guide(row,offer))}</p>${hint}
+      ${form('trade','Eintausch kalkulieren','Interne Kalkulation in CHF. Alle Beträge auf derselben Basis. Vom erwarteten Verkaufspreis gehen Kosten, Reserve und Zielbeitrag ab.')}
+      ${form('compare','Reparieren oder wechseln?','24 Monate in CHF. Beide Varianten inklusive Unterhalt, abzüglich Restwert. Beim Wechsel zählt der Kaufpreis abzüglich Eintausch. Kosten nur einmal erfassen. Ohne Zinsen, Versicherung, Energie und Steuern.')}
+      ${contact}<small>Berechnungen bleiben in dieser Ansicht. Der Entwurf enthält keine internen Kalkulationswerte.</small></section>`;
+  }
+  function bind(root,state){
+    const zone=root.querySelector('.r3-advice');
+    if(!zone)return;
+    for(const box of zone.querySelectorAll('details')){
+      const id=box.dataset.r3Section;
+      box.ontoggle=()=>{if(box.isConnected)state.open[id]=box.open;};
+    }
+    zone.oninput=e=>{
+      const field=e.target.dataset.r3Field;
+      if(field){
+        state.values[field]=e.target.value;
+        const out=e.target.closest('details').querySelector('output');
+        out.textContent=calculate(out.dataset.r3Result,state.values);
+      }else if(e.target.hasAttribute('data-r3-draft')){
+        state.draft=e.target.value;
+        zone.querySelector('[data-ix="r3-wa"]').disabled=!message(state.draft);
+      }
+    };
+  }
+  return {render,bind,calculate,message};
+})();
+// R3-ADVICE-END
+
 // IX-HUB-START
 // Die Kugel verwendet ausschliesslich den bereits angemeldeten Werkstattbestand.
 // Keine eigene Kundendatei. Beim Wechsel von Garage, Benutzer oder Fahrzeug wird neu geprüft.
@@ -26350,6 +26993,7 @@ const ixHub=(()=>{
     return {data,...ixForecast.build(input,data)};
   }
   function view(key,html){
+    if(key!=='radar')s.radar=null;
     release();s.page=key;s.revision=revision();
     panel.dataset.ixView=key;
     root.hidden=false;root.innerHTML=html;root.scrollTop=0;
@@ -26362,6 +27006,7 @@ const ixHub=(()=>{
   }
   function chat(){
     if(!scoped())return;
+    if(s.radar){s.radar=null;root.replaceChildren();}
     release();s.page='chat';panel.dataset.ixView='chat';root.hidden=true;home.title='Intelligence öffnen';
     home.setAttribute('aria-label',home.title);
     ahOrb.sync();
@@ -26389,17 +27034,15 @@ const ixHub=(()=>{
       'page-rechnungen':['review','rechnungen','Rechnungen prüfen'],
       'page-debitoren':['receivables','debitoren','Offene Rechnungen'],
       'page-fahrzeuge':['fleet','fahrzeuge','Fahrzeug suchen'],
-      'page-verkauf':['radar','kunden','Verkaufschancen'],
       'page-kalender':['space','calendar','Freie Stunden']
     }[section];
     const tile=(key,ic,title,copy)=>btn(key,`<span>${icon(ic)}${icon('forward')}</span><b>${esc(title)}</b><small>${esc(copy)}</small>`,'ix-tile');
     const finance=bills()?ahFinanceData(db):null;
     const open=finance?.unbilled.rows.length;
-    const sales=records.filter(({v})=>Number(v.km)>180000).length;
     view('home',`${suggestion?btn(suggestion[0],icon(suggestion[1])+esc(suggestion[2]),'ix-context'):''}
       <div class="ix-grid">
         ${tile('fleet','fahrzeuge','Fahrzeuge',number(n)+' aktiv · 3D-Zwilling')}
-        ${tile('radar','kunden','Verkaufsradar',sales?number(sales)+' über 180’000 km':'Kaufwünsche prüfen')}
+        ${tile('radar','kunden','Verkaufsradar','Kaufwünsche & Bestand')}
         ${tile('business','debitoren','Unternehmen',finance?number(open)+' zu verrechnen':'Rechnungsabgleich')}
         ${tile('office','ki','Assistent',number(jobs.length)+' Aufträge heute')}
       </div>
@@ -26415,7 +27058,7 @@ const ixHub=(()=>{
     const title=filter==='reifen'?'Reifenbedarf':k?name(k):'Fahrzeugzwilling';
     view('fleet',`<h2>${esc(title)}</h2>
       <label class="ix-search">${icon('search')}<input name="ix-search" aria-label="Fahrzeug suchen" placeholder="Kontrollschild, Name oder Modell" value="${esc(s.query)}" type="search" autocomplete="off"></label>
-      <div class="ix-list"></div>`);
+      <div class="ix-list"></div>${k?btn('radar-context','Verkaufsradar','ix-link'):''}`);
     search();
   }
   function search(){
@@ -26507,7 +27150,8 @@ const ixHub=(()=>{
     const back=s.job?btn('order','Zurück zum Auftrag','ix-link',`data-job="${s.job}"`):'';
     view(tab,title+tabs+(d.conflict?note('Zuordnung prüfen. Uneindeutige Daten sind ausgeblendet.'):'')+
       (tab==='health'?overview():tab==='history'?history(d):future(p))+
-      d.warnings.filter(w=>!d.conflict||!w.includes('Zuordnung')).map(hint).join('')+back);
+      d.warnings.filter(w=>!d.conflict||!w.includes('Zuordnung')).map(hint).join('')+back+
+      (d.conflict?'':btn('radar-context','Verkaufsradar','ix-link')));
     if(tab==='future')compare();
     if(tab==='health'){
       const active=s.part||alerts.find(a=>a.state==='due')?.id||alerts[0]?.id||carParts.find(a=>a.state==='ok')?.id||'engine';
@@ -26790,6 +27434,382 @@ const ixHub=(()=>{
     }catch{}
     return {...response,text};
   }
+  // Der Radar benutzt ausschliesslich die bestätigten Profile der aktuellen Garage.
+  const radar=(()=>{
+    const act=(id,label,cls='ix-link',attrs='')=>btn('r3-'+id,label,cls,attrs);
+    const title=(id,text)=>`<div class="r3-head"><h2>${esc(text)}</h2>${act(id,id==='reload'?'Aktualisieren':'Übersicht')}</div>`;
+    const line=(id,text,sub,attrs='',tag='')=>act(id,`<span>${tag?`<em>${esc(tag)}</em>`:''}<b>${esc(text)}</b>
+      <small>${esc(sub)}</small></span>${icon('forward')}`,'ix-item r3-item',attrs);
+    const price=x=>Number(x)>0?'CHF '+number(Number(x)):'Preis offen';
+    const gear=k=>({auto:'Automatik',manual:'Handschaltung'})[k]||'';
+    const vehicleText=v=>[v.marke,v.modell].filter(Boolean).join(' ');
+    const info=o=>[o.year,gear(o.gear),o.km!=null?km(o.km):'',o.typ].filter(Boolean).join(' · ');
+    const availability=o=>({active:o.kind==='virtual'?'Vermittlung':'Eigenbestand',reserved:'Reserviert',sold:'Verkauft',withdrawn:'Zurückgezogen'})[o.status];
+    const offerAttrs=o=>`data-key="${esc(o.key)}"`;
+    const ownerAttrs=r=>`data-id="${r.k.id}" data-car="${r.f.id||0}"`;
+    const unique=rows=>[...new Map(rows.slice().reverse().map(r=>[r.key,r])).values()].reverse();
+    const person=(a,id,fid)=>a.rows.find(r=>r.k.id===id&&(fid==null||(r.f.id||0)===fid));
+    const item=(a,key)=>a.offers.find(o=>o.key===key);
+    const selected=a=>person(a,a.id,a.fid);
+    const assigned=r=>r&&JSON.stringify([r.key,r.vkey,r.name,r.dest.wa,r3Stock.identity(r.f)]);
+    const live=a=>scoped()&&current()&&s.radar===a&&s.page==='radar';
+    const context=()=>({garage:s.garage,db,today:day(),admin:!!scoped()&&current()});
+    const follow=r=>rlGueltigerTag(r.p.radarFollow?.date)?r.p.radarFollow:null;
+    const due=r=>!!follow(r)&&follow(r).date<=day();
+    const byScore=(x,y)=>y.match.score-x.match.score;
+    const suggestions=(a,r)=>a.offers.map(o=>({o,match:r3Stock.match(r,o,a.today)})).filter(x=>x.match).sort(byScore);
+    const buyers=(a,o)=>a.buyers.map(r=>({r,match:r3Stock.match(r,o,a.today)})).filter(x=>x.match).sort(byScore);
+    const permissions=(a,r,o)=>!r.conflict&&!r.pause&&r.ok.wa===true&&!!String(r.p.wa?.source||'').trim()&&/^[1-9]\d{7,14}$/.test(r.dest.wa)&&
+      a.phones.get(r.dest.wa)===r.key&&(!o||r3Stock.match(r,o,a.today)?.exact===true);
+    function snapshot(store){
+      if(!store||Array.isArray(store)||typeof store!=='object')throw Error('sales');
+      const ctx=context(),details=local(FZ_DETAIL_STORAGE,{});
+      const rows=r3Chances.build({...ctx,details,rows:ahSales.radarRows(store,details),billsReady:bills()});
+      const offers=r3Stock.build({...ctx,store}),phones=new Map();
+      for(const k of db.kunden.filter(valid)){
+        const n=r3Stock.phone(k)||ahSales.contact(k).wa;
+        if(n)phones.set(n,phones.has(n)?null:'a:'+k.id);
+      }
+      return {store,rows,offers,phones,buyers:unique(rows.filter(r=>!r.conflict&&r.p.wish===true)),today:ctx.today};
+    }
+    function frame(html){
+      view('radar',`<div class="r3-shell">${html}<p class="r3-error" data-r3-alert role="alert"></p></div>`);
+    }
+    function error(text){
+      const node=one('[data-r3-error]')||one('[data-r3-alert]');
+      if(!node)return;
+      node.textContent=text;node.scrollIntoView({block:'nearest'});
+    }
+    function outdated(a,msg='Verkaufsdaten geändert. Bitte neu laden und die Zuordnung prüfen.'){
+      if(!live(a))return;
+      a.token++;a.busy=false;a.invalid=true;
+      frame(title('reload','Verkaufsradar')+note(msg)+act('classic','Verkaufsprofile öffnen'));
+    }
+    async function open(options={}){
+      if(!scoped()||!current())return;
+      clearVehicle();s.customer=null;s.filter='';s.query='';
+      const a=s.radar={tab:options.tab||'leads',filter:options.filter||'active',query:options.query||'',
+        mode:'list',limit:18,token:0,checked:Date.now(),busy:true};
+      frame('<h2>Verkaufsradar</h2>'+hint('Kaufwünsche und Bestand abgleichen …'));
+      try{
+        const store=await ahSyncRpc('ah_sales_read');
+        if(!live(a))return;
+        Object.assign(a,snapshot(store));a.busy=false;
+        if(options.id){
+          if(options.fid==null&&a.rows.filter(x=>x.k.id===options.id).length>1){
+            a.customer=options.id;a.filter='all';return listing(a);
+          }
+          const r=person(a,options.id,options.fid);
+          if(!r||r.conflict||options.identity&&options.identity!==identity(r.f))return outdated(a,'Zuordnung prüfen. Bitte das Fahrzeug neu auswählen.');
+          return showPerson(a,r,null,options.section);
+        }
+        listing(a);
+      }catch{outdated(a,'Verkaufsdaten nicht verfügbar. Bitte die Verbindung prüfen.');}
+    }
+    // Kein Polling ausserhalb der geöffneten Ansicht. Bei widersprüchlichen Ständen keine Entwürfe weiterreichen.
+    function tick(){
+      const a=s?.radar;
+      if(!a||!live(a)||a.invalid||a.busy)return;
+      const changed=s.revision!==revision();
+      if(a.today!==day())return outdated(a,'Der Tag hat gewechselt. Bitte Fristen neu prüfen.');
+      if(changed){
+        if(a.mode!=='list')return outdated(a,'Werkstattdaten geändert. Bitte den aktuellen Stand neu laden.');
+        const y=root.scrollTop;Object.assign(a,snapshot(a.store));listing(a);root.scrollTop=y;
+      }
+      if(Date.now()-a.checked<20000)return;
+      a.checked=Date.now();
+      const ticket=++a.token;
+      void ahSyncRpc('ah_sales_read').then(store=>{
+        if(!live(a)||a.token!==ticket||a.busy||a.invalid)return;
+        if(Object.keys(store).length===Object.keys(a.store).length&&Object.keys(store).every(k=>store[k].rev===a.store[k]?.rev))return;
+        if(a.mode!=='list')return outdated(a);
+        const y=root.scrollTop;Object.assign(a,snapshot(store));listing(a);root.scrollTop=y;
+      }).catch(()=>{if(a.token===ticket)outdated(a,'Abgleich unterbrochen. Bitte die Verbindung prüfen.');});
+    }
+    function tabs(a){
+      return `<div class="ix-tabs" role="group" aria-label="Verkaufsradar">${[['leads','Chancen'],['stock','Bestand'],['virtual','Vermittlung']].map(([k,name])=>
+        act(k,name,'',`aria-pressed="${a.tab===k}"`)).join('')}</div>`;
+    }
+    function listing(a){
+      a.mode='list';a.id=a.fid=a.offerKey=a.form=null;a.advice={};a.sent=null;
+      const lead=a.tab==='leads',stock=a.tab==='stock';
+      const appointments=unique(a.rows.filter(r=>!r.conflict&&follow(r)));
+      const hot=a.rows.filter(r=>!r.conflict&&r.score>0),pending=appointments.filter(due).length;
+      const picker=(id,label,n)=>act('filter',`<b>${number(n)}</b><small>${label}</small>`,'',`data-filter="${id}" aria-pressed="${a.filter===id}"`);
+      const actions=lead?`<div class="r3-filters">${picker('active','Chancen',hot.length)}${picker('wish','Gesuche',a.buyers.length)}${picker('follow','Wiedervorlagen',appointments.length)}</div>
+        ${pending?act('filter',pending+(pending===1?' Wiedervorlage fällig ':' Wiedervorlagen fällig ')+icon('forward'),'ix-link','data-filter="follow"'):''}`:
+        stock?act('new','+ Fahrzeug erfassen','r3-primary'):
+        hint('Nur Kundenfahrzeuge mit ausdrücklicher, gültiger Zustimmung. Die Angaben bleiben intern.')+act('pick','+ Kundenfahrzeug auswählen','ix-link');
+      const placeholder=lead&&a.filter==='wish'?'Gesuchtes Fahrzeug':lead?'Name, Modell, Schild':'Marke, Modell oder Kategorie';
+      frame(title('reload','Verkaufsradar')+tabs(a)+actions+
+        `<label class="ix-search">${icon('search')}<input name="r3-search" type="search" autocomplete="off" placeholder="${placeholder}" aria-label="${placeholder}" value="${esc(a.query)}"></label>
+        <div data-r3-list></div>
+        <div class="r3-footer">${act('classic','Verkaufsprofile und FILAKS '+icon('forward'))}</div>`);
+      const field=one('[name=r3-search]');
+      field.oninput=()=>{if(live(a)){a.query=field.value;a.limit=18;results(a);}};
+      results(a);
+      if(a.focusSearch){field.focus();a.focusSearch=false;}
+    }
+    function leadLine(a,r,match){
+      const next=follow(r);
+      const pending=next?(due(r)?'Fällig · ':'Wiedervorlage · ')+date(next.date):'';
+      const wish=r.p.wish===true?(r.p.model||'Kaufwunsch'):'';
+      const reason=r.reasons.filter(t=>!t.startsWith('Kaufwunsch')).slice(0,2).join(' · ');
+      const intro=a.filter==='follow'&&next?next.note:[wish,reason].filter(Boolean).join(' · ');
+      const tag=r.conflict?'Zuordnung prüfen':match?.reason||pending||r.pause||
+        (r.p.wish===true&&suggestions(a,r).some(x=>x.match.exact)?'Passendes Fahrzeug':'');
+      const desc=[r.car||'Ohne Fahrzeug',r.f.kennzeichen,r.conflict?'':intro].filter(Boolean).join(' · ');
+      return line('person',r.name,desc,ownerAttrs(r),tag);
+    }
+    function results(a){
+      const q=compact(a.query),lead=a.tab==='leads',filtered=r=>!q||compact(a.filter==='wish'?r.p.model:r.search).includes(q);
+      let entries,prefix='',empty;
+      if(lead){
+        entries=a.rows.filter(r=>(!a.customer||a.customer===r.k.id)&&filtered(r));
+        if(a.filter==='follow')entries=unique(entries.filter(r=>!r.conflict&&follow(r))).sort((x,y)=>follow(x).date.localeCompare(follow(y).date));
+        else if(a.filter==='wish')entries=unique(entries.filter(r=>!r.conflict&&r.p.wish===true));
+        else if(a.filter==='active'&&!q)entries=entries.filter(r=>r.score>0||r.conflict||due(r)).sort((x,y)=>Number(due(y))-Number(due(x)));
+        if(!bills())prefix+=hint('Rechnungsabgleich offen. Historische Beträge sind ausgeblendet.');
+        if(a.filter==='active'||a.filter==='all'){
+          prefix+=`<div class="r3-row"><small>${q?'Suchergebnisse':a.customer?'Fahrzeug auswählen':a.filter==='all'?'Alle CRM-Fahrzeuge und Kunden':'Gesprächsanlässe'}</small>
+            ${act('filter',a.customer?'Alle Kunden':a.filter==='all'?'Nur Chancen':'Alle Kunden','ix-link',`data-filter="${a.filter==='all'&&!a.customer?'active':'all'}"`)}</div>`;
+        }
+        empty=a.filter==='follow'?'Keine Wiedervorlagen. Öffne eine Person und wähle «Wiedervorlage».':
+          a.filter==='wish'?'Keine passenden Kaufwünsche. Wähle unter «Alle Kunden» eine Person, um einen Wunsch zu erfassen.':'Keine passenden Einträge. Die Suche berücksichtigt auch Personen ohne Verkaufssignal.';
+      }else{
+        entries=a.offers.filter(o=>o.kind===a.tab&&(!q||compact(vehicleText(o)+' '+o.typ).includes(q)));
+        if(a.tab==='stock'){
+          const archived=entries.filter(o=>['sold','withdrawn'].includes(o.status)).length;
+          if(archived)prefix=act('archive',a.archive?'Nur aktueller Bestand':'Archiv anzeigen · '+archived);
+          if(!a.archive)entries=entries.filter(o=>!['sold','withdrawn'].includes(o.status));
+        }
+        empty=a.tab==='virtual'?'Keine passenden Verkaufsfreigaben. Eine Zusage kann in der Kundenansicht erfasst werden.':'Keine passenden Fahrzeuge im Eigenbestand.';
+      }
+      const body=entries.slice(0,a.limit).map(x=>{
+        if(lead)return leadLine(a,x);
+        const matches=buyers(a,x),strong=matches.filter(m=>m.match.exact).length;
+        const tag=x.status!=='active'?availability(x):strong?strong+(strong===1?' passendes Gesuch':' passende Gesuche'):matches.length?'Zuordnung prüfen':'Keine passenden Gesuche';
+        return line('offer',vehicleText(x)+' · '+price(x.price),[info(x),x.until?'Bis '+date(x.until):''].filter(Boolean).join(' · '),offerAttrs(x),tag);
+      }).join('');
+      one('[data-r3-list]').innerHTML=prefix+(body||hint(empty))+(entries.length>a.limit?act('more','Weitere anzeigen'):'');
+    }
+    function offerLine(o,m){
+      return line('select',vehicleText(o)+' · '+price(o.price),[availability(o),info(o)].filter(Boolean).join(' · '),offerAttrs(o),m.reason);
+    }
+    function showPerson(a,r,chosen=null,section=''){
+      if(!r||r.conflict)return outdated(a,'Zuordnung prüfen. Kundendaten, Fahrzeug und Belege müssen eindeutig zusammenpassen.');
+      const hit=chosen&&r3Stock.match(r,chosen,a.today);
+      if(chosen&&!hit)return outdated(a);
+      const old=selected(a);
+      if(assigned(old)!==assigned(r)||a.offerKey!==chosen?.key){a.advice={};a.sent=null;}
+      a.mode='person';a.form=null;a.id=r.k.id;a.fid=r.f.id||0;a.offerKey=chosen?.key;a.guard=assigned(r);
+      const next=follow(r),wish=r.p.wish===true;
+      const car=[r.car,r.f.kennzeichen,r.km==null?'':km(r.km)].filter(Boolean).join(' · ');
+      const detail=[r.repairCount?r.repairCount+' Reparaturen in 24 Monaten':'',r.spend!=null?'Erfasste Rechnungen in 24 Monaten · '+money(r.spend)+' inkl. MwSt.':'',
+        r.nextNet!=null?'Grösste offene Reparatur · '+money(r.nextNet)+' netto':'',r.lastDate?'Letzter Kontakt · '+date(r.lastDate):''].filter(Boolean);
+      const consent=a.offers.find(x=>x.kind==='virtual'&&x.vehicleId===a.fid);
+      const leads=consent?buyers(a,consent).filter(x=>x.match.exact).length:0;
+      const overview=leads?leads+(leads===1?' passendes Gesuch':' passende Gesuche'):'Vermittlung ansehen';
+      const interest=[r.p.model,r.p.budget>0?'bis '+price(r.p.budget):'',gear(r.p.gear),r.p.by?'bis '+date(r.p.by):''].filter(Boolean).join(' · ');
+      const matches=wish?suggestions(a,r):[];
+      const lead=`<div class="r3-nav">${act('home','‹ Verkaufsradar')}${act('profile','Kontaktfreigaben')}</div>
+        <h2>${esc(r.name)}</h2>${hint(car||'Ohne zugeordnetes Fahrzeug')}
+        ${r.pause?note(r.pause+' · Kein WhatsApp-Entwurf.'):''}
+        ${r.reasons.length||detail.length?`<details><summary>${esc(r.reasons[0]||'Werkstatt und Kontakt')}</summary>
+          ${r.reasons.slice(1).concat(detail).map(hint).join('')}${hint('Hinweise für ein Gespräch. Die Entscheidung bleibt beim Kunden.')}</details>`:''}
+        <div class="r3-row"><b>${wish?'Kaufwunsch':'Kein Kaufwunsch'}</b>${act('wish',wish?'Bearbeiten':'Wunsch erfassen')}</div>
+        ${wish?hint(interest||'Modell und Budget klären.')+(r.p.trade?hint('Eintausch · '+r.p.trade):''):''}
+        ${next?`<article><b>Wiedervorlage · ${date(next.date)}</b>${hint(next.note||'Gespräch vorbereiten')}
+          <div class="r3-row">${act('follow','Ändern')}${act('done','Erledigt')}</div></article>`:act('follow','+ Wiedervorlage')}
+        ${r.f.id?`<div class="r3-row">${act('twin','Fahrzeugzwilling')}${consent?act('offer',overview,'ix-link',offerAttrs(consent)):act('permit','Verkauf vormerken')}</div>`:''}`;
+      const proposals=chosen?`<article class="r3-spot"><small>${esc(availability(chosen))} · ${esc(hit.reason)}</small>
+          <b>${esc(vehicleText(chosen))} · ${price(chosen.price)}</b>${hint(info(chosen))}
+          ${act('other','Andere Fahrzeuge')}</article>`:wish?`<h3>Passende Fahrzeuge</h3>${matches.length?matches.slice(0,a.limit).map(x=>offerLine(x.o,x.match)).join('')+
+          (matches.length>a.limit?act('expand','Weitere Fahrzeuge'):''):hint('Aktuell kein Treffer. Modell, Budget und Getriebe prüfen.') }`:'';
+      const forecast=r.f.id?read(r.f):null;
+      const canWa=permissions(a,r,chosen);
+      const offer=chosen&&Object.fromEntries(['key','rev','kind','marke','modell','year','price','km','confirmed','status'].map(k=>[k,chosen[k]]));
+      const advice=r3Advice.render({row:r,offer,forecast,state:a.advice,garageName:GARAGE.name||FIRMA.name,canWa});
+      frame(lead+proposals+advice+(!canWa&&r.ok.wa&&!r.pause?hint(hit&&!hit.exact?'Zuerst den Fahrzeugtreffer klären.':'Handynummer oder Zuordnung prüfen.'):'')+
+        '<div data-r3-log></div>');
+      r3Advice.bind(root,a.advice);
+      const jump=section&&one('[data-r3-section="'+section+'"]');
+      if(jump){jump.open=true;jump.scrollIntoView({block:'start'});}
+      else if(chosen)one('.r3-spot')?.scrollIntoView({block:'start'});
+    }
+    function showOffer(a,o){
+      if(!o)return outdated(a);
+      const virtual=o.kind==='virtual',holder=virtual&&person(a,o.ownerId,o.vehicleId);
+      if(a.tab!==o.kind)a.query='';
+      a.tab=o.kind;a.mode='offer';a.offerKey=o.key;a.id=a.fid=a.form=null;a.advice={};a.sent=null;
+      const matches=buyers(a,o);
+      frame(title('home','Fahrzeug')+`<article class="r3-spot"><small>${availability(o)}</small><b>${esc(vehicleText(o))} · ${price(o.price)}</b>
+        ${hint(info(o))}${virtual?hint(holder?[holder.name,holder.f.kennzeichen].filter(Boolean).join(' · '):'Halter prüfen')+hint('Intern freigegeben bis '+date(o.until)+'. Verfügbarkeit vor jeder Vermittlung bestätigen.') :''}
+        <div class="r3-row">${act('edit','Bearbeiten')}${virtual?act('withdraw','Freigabe widerrufen'):''}</div></article>
+        <h3>Passende Kaufwünsche · ${matches.length}</h3>
+        ${matches.slice(0,a.limit).map(x=>leadLine(a,x.r,x.match)).join('')||hint(o.status==='active'?'Aktuell keine passenden Kaufwünsche.':'Nur verfügbare Fahrzeuge werden vermittelt.')}
+        ${matches.length>a.limit?act('expand','Weitere Gesuche'):''}`);
+    }
+
+    function form(a,type){
+      const r=selected(a),o=type==='edit'&&item(a,a.offerKey);
+      const mode=a.mode,vehicle=type==='permit'?r?.f:o?.kind==='virtual'?db.fahrzeuge.find(f=>f.id===o.vehicleId):null;
+      const personal=type==='wish'||type==='follow';
+      if(personal&&!r||type==='edit'&&!o||!vehicle?.id&&(type==='permit'||o?.kind==='virtual'))return outdated(a);
+      const key=personal?r.key:o?.key||(vehicle?'a:radar.virtual.'+vehicle.id:'a:radar.stock.'+crypto.randomUUID());
+      const link=vehicle?{ownerId:vehicle.kundeId,vehicleId:vehicle.id,identity:r3Stock.identity(vehicle)}:{};
+      const label=personal?(type==='wish'?'Kaufwunsch':'Wiedervorlage'):vehicle?'Interne Vermittlung':'Eigenbestand';
+      a.form={mode};a.mode='form';
+      frame(`<h2>${label}</h2>`+(r?hint(r.name):'')+(personal?r3Forms[type]({row:r,today:a.today}):
+        r3Forms.stock({offer:o,vehicle,today:a.today})));
+      const f=one('.r3-form');
+      f.onsubmit=e=>{
+        e.preventDefault();
+        if(!live(a)||a.busy||!f.isConnected)return;
+        const input=Object.fromEntries(new FormData(f));
+        if(type==='follow'){
+          if(!rlGueltigerTag(input.date)||input.date<day())return error('Datum ab heute wählen.');
+          return save(a,key,{...r.p,radarFollow:{date:input.date,note:input.note.trim()}});
+        }
+        if(type==='wish'){
+          const {model,budget,gear,by,trade,tone,messageLang}=input;
+          if(by&&!rlGueltigerTag(by))return error('Kaufdatum prüfen.');
+          return save(a,key,{...r.p,wish:f.elements.wish.checked,model:model.trim(),budget,gear,by,trade:trade.trim(),tone,messageLang});
+        }
+        const result=r3Stock.prepare({...context(),key,values:{...input,...link,confirmed:f.elements.confirmed?.checked===true}});
+        if(result.error)return error(result.error);
+        return save(a,key,result.data,'offer');
+      };
+    }
+    function lock(a,busy){
+      a.busy=busy;
+      const form=one('.r3-form');
+      if(form)for(const el of form.elements)el.disabled=busy;
+      one('.r3-shell')?.setAttribute('aria-busy',String(busy));
+    }
+    async function save(a,key,data,next='person'){
+      if(!live(a)||a.busy||a.invalid)return;
+      if(s.revision!==revision()||day()!==a.today)return outdated(a);
+      const ticket=++a.token,expected=s.revision;
+      lock(a,true);
+      try{
+        await ahSyncRefresh();
+        if(!live(a)||ticket!==a.token)return;
+        if(expected!==revision()||a.today!==day())return outdated(a);
+        const saved=await ahSyncRpc('ah_sales_save',{p_key:key,p_rev:a.store[key]?.rev||0,p_data:data});
+        if(!live(a)||ticket!==a.token)return;
+        if(!saved?.rev||expected!==revision())return outdated(a);
+        const fresh=await ahSyncRpc('ah_sales_read');
+        if(!live(a)||ticket!==a.token)return;
+        if(expected!==revision()||fresh[key]?.rev!==saved.rev)return outdated(a);
+        Object.assign(a,snapshot(fresh));a.checked=Date.now();lock(a,false);
+        if(el('page-verkauf')?.classList.contains('active')&&!el('page-verkauf').querySelector('dialog[open]'))void ahSales.open();
+        if(next==='list')return listing(a);
+        if(next==='offer')return showOffer(a,item(a,key));
+        const r=selected(a);
+        if(!r||a.guard!==assigned(r))return outdated(a);
+        const o=item(a,a.offerKey);
+        return showPerson(a,r,o&&r3Stock.match(r,o,a.today)?o:null);
+      }catch(e){
+        if(!live(a)||ticket!==a.token)return;
+        lock(a,false);
+        error(/AH_SALES_CONFLICT/.test(e?.message)?'Auf einem anderen Gerät geändert. Bitte neu laden und nochmals prüfen.':
+          'Speicherung nicht bestätigt. Bitte die Verbindung prüfen und neu laden.');
+      }
+    }
+    async function whatsapp(a,r,o){
+      const field=one('[data-r3-draft]'),text=field?.value,body=r3Advice.message(text,r.p.messageLang);
+      if(!body||!permissions(a,r,o)||a.offerKey&&!o)return error('Freigabe und Entwurf prüfen.');
+      const popup=window.open('about:blank','_blank');
+      if(!popup)return error('Bitte Pop-ups für Autohelfer erlauben.');
+      const expected=s.revision,ticket=++a.token;
+      lock(a,true);
+      try{
+        popup.opener=null;
+        await ahSyncRefresh();
+        if(!live(a)||a.token!==ticket)return popup.close();
+        const store=await ahSyncRpc('ah_sales_read');
+        if(!live(a)||a.token!==ticket)return popup.close();
+        const fresh=snapshot(store),personNow=person(fresh,a.id,a.fid),offerNow=item(fresh,a.offerKey);
+        if(expected!==revision()||day()!==a.today||!personNow||a.guard!==assigned(personNow)||
+          !ahSyncEqual(store[r.key],a.store[r.key])||o&&(!offerNow||offerNow.rev!==o.rev)||
+          !permissions(fresh,personNow,offerNow)||!field.isConnected||field.value!==text){
+          popup.close();return outdated(a,'Freigabe, Empfänger und Angebot erneut prüfen.');
+        }
+        if(popup.closed)return;
+        popup.location.replace('https://wa.me/'+personNow.dest.wa+'?text='+encodeURIComponent(body));
+        a.sent=a.guard;
+        const log=one('[data-r3-log]');
+        log.innerHTML=hint('Nur nach tatsächlichem Versand eintragen.')+act('sent','Versand als Kontakt erfassen');
+        log.scrollIntoView({block:'nearest'});
+      }catch{
+        popup.close();
+        if(live(a))error('Freigabe oder Verbindung prüfen. Der Entwurf konnte nicht geöffnet werden.');
+      }finally{if(live(a)&&a.token===ticket)lock(a,false);}
+    }
+    function click(key,b){
+      if(key==='classic'){aaToggle();return showPage('verkauf');}
+      const a=s?.radar;
+      if(!a||!live(a)||a.busy)return;
+      if(key==='reload')return open({tab:a.tab,filter:a.filter,query:a.query});
+      if(a.invalid||s.revision!==revision()||a.today!==day())return outdated(a);
+      const r=selected(a),o=item(a,a.offerKey);
+      if(['leads','stock','virtual','pick'].includes(key)){
+        a.customer=null;a.tab=key==='pick'?'leads':key;a.focusSearch=key==='pick';a.filter=a.focusSearch?'all':'active';
+        a.limit=18;a.query='';a.archive=false;return listing(a);
+      }
+      if(key==='home')return listing(a);
+      if(key==='filter'){a.customer=null;a.filter=b.dataset.filter;if(a.filter==='follow')a.query='';a.limit=18;return listing(a);}
+      if(key==='more'){a.limit+=18;return results(a);}
+      if(key==='archive'){a.archive=!a.archive;return results(a);}
+      if(key==='person')return showPerson(a,person(a,Number(b.dataset.id),Number(b.dataset.car)),a.mode==='offer'?o:null);
+      if(key==='offer')return showOffer(a,item(a,b.dataset.key));
+      if(key==='expand'){a.limit+=18;return a.mode==='offer'?showOffer(a,o):showPerson(a,r);}
+      if(key==='select'||key==='other')return showPerson(a,r,key==='select'?item(a,b.dataset.key):null);
+      if(['new','edit','wish','permit','follow'].includes(key))return form(a,key);
+      if(key==='back')return a.form?.mode==='person'?showPerson(a,r,o):a.form?.mode==='offer'?showOffer(a,o):listing(a);
+      if(key==='withdraw'&&o?.kind==='virtual'&&confirm('Freigabe für '+vehicleText(o)+' jetzt widerrufen?')){
+        const result=r3Stock.prepare({...context(),key:o.key,values:{...o,status:'withdrawn'}});
+        return result.error?error(result.error):save(a,o.key,result.data,'list');
+      }
+      if(!r||r.conflict||assigned(r)!==a.guard)return;
+      if(key==='profile'){aaToggle();return ahSales.focusProfile(r.key,r.vkey);}
+      if(key==='twin'&&r.f.id){s.customer=r.k.id;return pick(r.f.id,identity(r.f),'health');}
+      if(key==='done'&&follow(r)){const data={...r.p};delete data.radarFollow;return save(a,r.key,data);}
+      if(key==='wa')return whatsapp(a,r,o);
+      if(key==='sent'&&a.sent===a.guard&&confirm('WhatsApp an '+r.name+' tatsächlich gesendet?')){
+        const entry={ch:'wa',at:new Date().toISOString(),topic:'Verkaufsradar'};
+        return save(a,r.key,{...r.p,log:[entry,...(r.p.log||[])].slice(0,30)});
+      }
+    }
+    function contextual(section){
+      const v=vehicle();
+      return open(v?{id:v.kundeId,fid:v.id,identity:identity(v),section}:{id:s.customer,section});
+    }
+    function query(t){
+      if(/^(?:telefonnotiz|termin |ruckruf|schreib|whatsapp|notiz|rechnungstext|text verbessern|felp)/.test(t))return;
+      const wish=t.match(/^(?:wer sucht|welche kunden suchen)(?: (?:einen?|ein|den|das))? (.+?)[?.! ]*$/);
+      const virtual=/virtuelle[nsr]? (?:fahrzeug)?bestand|fahrzeugvermittlung/.test(t);
+      const stock=/eigenbestand|welche kunden passen zu|fur wen passt/.test(t);
+      const follow=/verkauf.*wiedervorlag|wiedervorlag.*verkauf/.test(t);
+      const trade=/eintausch (?:berechnen|kalkulieren)/.test(t);
+      const compare=/reparieren oder wechseln/.test(t);
+      const contextQuery=trade||compare||/passende fahrzeuge/.test(t);
+      if(!wish&&!stock&&!virtual&&!follow&&!contextQuery&&!/verkaufs ?radar|verkaufschancen|kaufwunsch/.test(t))return;
+      if(!scoped())return {text:'Diese Abfrage ist nur für die Geschäftsleitung verfügbar.'};
+      if(!current())return {text:'Datenabgleich ausstehend. Bitte erneut versuchen.'};
+      const session=s,v=vehicle(),customer=s.customer;
+      const opts={tab:virtual?'virtual':stock?'stock':'leads',filter:follow?'follow':wish||/kaufwunsch/.test(t)?'wish':'active',
+        query:wish?.[1]||t.match(/(?:fur wen passt|welche kunden passen zu) (?:der |die |das |dem |ein |eine )?(.+?)[?.! ]*$/)?.[1]||''};
+      if(contextQuery&&v)Object.assign(opts,{id:v.kundeId,fid:v.id,identity:identity(v),section:trade?'trade':compare?'compare':''});
+      else if(contextQuery&&customer)opts.id=customer;
+      return {text:contextQuery&&!opts.id?'Wähle im Verkaufsradar zuerst die Person und das Fahrzeug.':
+        'Im Verkaufsradar kannst Du Kaufwünsche, Bestand und Wiedervorlagen prüfen.',label:'Verkaufsradar öffnen',
+        run:()=>{if(s===session&&scoped()&&current())return open(opts);}};
+    }
+    return {open,contextual,tick,click,query};
+  })();
+
   function open(job=null){
     reset();
     if(!AA.isOpen||!allowed())return;
@@ -26822,6 +27842,7 @@ const ixHub=(()=>{
       if(s.page!=='notice')blocked('Daten geändert. Bitte Zuordnung und Abgleich prüfen.');
       return;
     }
+    if(s.page==='radar')return radar.tick();
     if(s.page==='business'&&s.businessTab!=='sim')approvalCheck();
     if(s.revision===revision())return;
     s.revision=revision();
@@ -26923,7 +27944,9 @@ const ixHub=(()=>{
     if(['health','history','future'].includes(key))return show(key);
     if(key==='business')return business('overview');
     if(key.startsWith('dna-'))return businessClick(key.slice(4),button);
-    if(key==='radar'){aaToggle();showPage('verkauf');return;}
+    if(key==='radar')return radar.open();
+    if(key==='radar-context')return radar.contextual();
+    if(key.startsWith('r3-'))return radar.click(key.slice(3),button);
     if(key==='chat'){chat();el('aa-input').focus();return;}
     if(key==='reset'){ixOrb.reset();button.textContent='Kugel angedockt';return;}
     if(['photos','order','intake'].includes(key)){
@@ -26953,7 +27976,7 @@ const ixHub=(()=>{
     try{signal();refresh();}
     catch{reset();ixOrb.signal('idle');}
   }
-  return {open,reset,ask,sync,businessQuery,voice(){
+  return {open,reset,ask,sync,businessQuery,radarQuery:radar.query,voice(){
     if(scoped()&&s.page!=='chat'){
       if(['health','history','future'].includes(s.page))s.lastTab=s.page;
       chat();
@@ -27721,7 +28744,7 @@ const ahDesk=(()=>{
       .replace(/\b(?:stund|stunde)\b/g,'stunden');
     const prior=last;
     last=null;
-    const business=ixHub.businessQuery(t);
+    const business=ixHub.radarQuery(t)||ixHub.businessQuery(t);
     if(business){
       const box=say(business.text);
       if(AA.history.at(-1)?.role==='user'&&AA.history.at(-1).content===raw)AA.history.pop();
@@ -27793,7 +28816,7 @@ const ahDesk=(()=>{
     if(/(frei|platz|wann|kapazitat|zeit fur)/.test(t)&&/(\d+\s*h\b|stund|\bstd\b|kapazitat)/.test(t)) {openings(t);return true;}
     if(/termin|reserviere|buche/.test(t)&&!/service.erinnerung/.test(t)) {appointment(text);return true;}
     if(/kontroll|vorschlag|vorschlage|auftrage prufen|was fehlt|was soll ich/.test(t)) {audit();return true;}
-    if(/verkaufschancen|felp!?\b/.test(t)) {aaToggle();showPage('verkauf');return true;}
+    if(/felp!?\b/.test(t)) {aaToggle();showPage('verkauf');return true;}
     return false;
   }
   function shortcut(value) {el('aa-input').value=value;aaSend();}
