@@ -8800,6 +8800,77 @@ main.main>.topbar {padding-inline:var(--ui-inset)}
   #ix-panel .ix-car button.ix-pin {font-size:12px;padding:0 3px;gap:3px}
 }
 </style>
+<style id="dna-styles">
+#ix-panel .dna-shell {min-width:0;container-type:inline-size;font-variant-numeric:tabular-nums}
+#ix-panel .dna-line {display:flex;justify-content:space-between;align-items:center;gap:10px;min-width:0}
+#ix-panel .dna-line>:first-child {min-width:0}
+#ix-panel .dna-line>b:last-child {text-align:right;flex-shrink:0;max-width:51%;font-weight:660;letter-spacing:-.32px}
+#ix-panel .dna-line>span {font-weight:550}
+#ix-panel .dna-line>span small,#ix-panel .dna-line>b small {margin-top:2px}
+#ix-panel .dna-shell>.dna-line:not(:first-child),#ix-panel .dna-shell details .dna-line {padding:11px 0;border-bottom:1px solid var(--border)}
+#ix-panel .dna-shell .ix-link {padding-inline:0}
+#ix-panel .dna-shell .ix-tabs {margin:12px 0}
+#ix-panel .dna-income,#ix-panel .dna-call {
+  background:linear-gradient(124deg,var(--accent-dim),var(--surface2) 97%);border-radius:18px;padding:14px 16px;
+  border:1px solid color-mix(in srgb,var(--accent) 42%,var(--border))
+}
+#ix-panel .dna-income>small:first-child,#ix-panel .dna-call small:first-child {color:var(--accent-ink);font-weight:640}
+#ix-panel .dna-period {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:10px -6px 13px}
+#ix-panel .dna-period button {border:1px solid transparent;display:flex;flex-direction:column;min-width:0;padding:7px 2px;align-items:center;justify-content:flex-start;border-radius:12px;text-align:center}
+#ix-panel .dna-period button:is([aria-pressed=true],:hover) {border-color:var(--accent);background:var(--surface)}
+#ix-panel .dna-period button[aria-pressed=true] small {color:var(--accent-ink);font-weight:650}
+#ix-panel .dna-period b {font-weight:630;letter-spacing:-.35px;font-size:clamp(14px,4.2cqi,17px);max-width:100%}
+#ix-panel .dna-value {font-weight:705;font-size:clamp(22px,7.6cqi,32px);letter-spacing:-.8px;line-height:1.24;margin:3px 0}
+#ix-panel .dna-call {display:flex;align-items:center;width:100%;gap:8px;justify-content:space-between;margin:14px 0;padding:12px 14px;background:var(--surface2);border-color:var(--border)}
+#ix-panel .dna-call b {display:block;font-size:21px;letter-spacing:-.6px;margin-block:2px}
+#ix-panel .dna-call svg {color:var(--accent-ink);flex:none}
+#ix-panel .dna-call:hover {background:var(--accent-dim)}
+#ix-panel .dna-meter {height:5px;border-radius:3px;overflow:hidden;background:var(--border);margin:-2px 0 4px}
+#ix-panel .dna-meter i {display:block;height:100%;background:#e8a020;border-radius:inherit}
+#ix-panel .dna-presence {display:block;font-size:15px;font-weight:550;margin-top:12px}
+#ix-panel .dna-presence input {padding:9px 11px;border:1px solid var(--border);border-radius:12px;background:var(--surface2);margin-top:6px}
+#ix-panel .dna-case {padding:13px 14px 5px}
+#ix-panel .dna-case>strong {display:block;margin-top:5px;font-size:16px}
+#ix-panel .dna-case ul {margin:6px 0 3px;padding-left:18px;font-size:15px}
+#ix-panel .dna-case li {margin-bottom:4px}
+#ix-panel .dna-case li::marker {color:var(--accent-ink)}
+#ix-panel .dna-shell details {margin-top:4px}
+#ix-panel .dna-shell summary {font-size:15px}
+@container (max-width:345px){
+  #ix-panel .dna-shell .ix-tabs button {font-size:14px}
+  #ix-panel .dna-income {padding:12px}
+  #ix-panel .dna-line {gap:6px;font-size:15px}
+  #ix-panel .dna-line>b:last-child {max-width:49%}
+  #ix-panel .dna-period {gap:2px}
+  #ix-panel .dna-shell .ix-link {font-size:14px}
+}
+#ix-panel .dna-sim {min-width:0;container-type:inline-size}
+#ix-panel .dna-sim select,#ix-panel .dna-sim input[type=text] {
+  display:block;box-sizing:border-box;width:100%;max-width:100%;min-width:0;min-height:46px;
+  padding:9px 12px;background:var(--surface2);color:var(--text);font:550 16px/1.3 var(--at-font,system-ui);
+  border:1px solid var(--border);border-radius:12px;font-variant-numeric:tabular-nums
+}
+#ix-panel .dna-sim select {font-weight:650;margin-bottom:8px;text-overflow:ellipsis;cursor:pointer}
+#ix-panel .dna-sim select:focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
+#ix-panel .dna-sim output {
+  display:grid;gap:4px;padding:14px 16px;margin:14px 0 16px;
+  border-radius:16px;border:1px solid color-mix(in srgb,var(--accent) 52%,var(--border));
+  background:linear-gradient(130deg,var(--accent-dim),var(--surface2));font-variant-numeric:tabular-nums
+}
+#ix-panel .dna-sim output strong {font-weight:700;font-size:clamp(22px,7.5cqi,30px);line-height:1.15;letter-spacing:-.65px}
+#ix-panel .dna-sim output small:first-child {color:var(--accent-ink);font-weight:640}
+#ix-panel .dna-sim-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:12px}
+#ix-panel .dna-sim-fields label {display:block;min-width:0;font:540 15px/1.3 var(--at-font,system-ui);letter-spacing:normal}
+#ix-panel .dna-sim-fields label:last-child:nth-child(odd),#ix-panel .dna-sim-fields input[type=range],
+#ix-panel .dna-sim-fields input[type=range]+label {grid-column:1/-1}
+#ix-panel .dna-sim input[type=text] {margin:5px 0 0}
+#ix-panel .dna-sim input[aria-invalid=true] {border-color:var(--danger)}
+#ix-panel .dna-sim input[type=range] {accent-color:#e8a020;cursor:pointer;padding:0;margin:-6px 0;min-height:44px}
+#ix-panel .dna-sim button[data-dna-example] {font-size:15px;font-weight:570;margin-top:8px;color:var(--accent-ink)}
+@container (max-width:305px) {
+  #ix-panel .dna-sim-fields {grid-template-columns:minmax(0,1fr)}
+}
+</style>
 </head>
 <body>
 
@@ -18211,7 +18282,7 @@ const ahApproval=(()=>{
 
 // Deckungsbeitrag auf Nettobasis. Ein fehlender Kosteneintrag ist kein Nullbetrag.
 const ahCost=(()=>{
-  let costs=new Map(),ready=false,busy=false,seq=0,month='',failed=false;
+  let costs=new Map(),ready=false,busy=false,seq=0,month='',failed=false,sheetVersion=0,costEpoch=-1;
   const admin=()=>window.CURRENT_PROFILE?.rolle==='admin'&&AH_SYNC.phase==='ready';
   const dialog=()=>el('ah-cost'),dash=()=>el('ah-profit');
   const job=id=>db.auftraege.find(a=>a.id===id&&!a.geloescht);
@@ -18284,8 +18355,9 @@ const ahCost=(()=>{
       const rows=await ahSyncRpc('ah_cost_sheet');
       if(ticket!==seq||!admin())return;
       const changed=!ready||failed||!ahSyncEqual([...costs.values()],rows);
-      costs=new Map(rows.map(c=>[c.job,c]));ready=true;failed=false;if(changed)render();
-    }catch{if(ticket===seq){failed=true;render();}}
+      costs=new Map(rows.map(c=>[c.job,c]));ready=true;failed=false;costEpoch=AH_SYNC.epoch;
+      if(changed){sheetVersion++;render();ixHub.sync();}
+    }catch{if(ticket===seq){failed=true;sheetVersion++;render();ixHub.sync();}}
   }
   function reset(){
     seq++;ready=false;failed=false;busy=false;month='';costs.clear();
@@ -18338,14 +18410,34 @@ const ahCost=(()=>{
       try{
         const [data]=await ahSyncRpc('ah_cost_sheet',{p_job:id,p_revision:revision,p_values:v});
         if(seq!==ticket||!admin())return;
-        costs.set(id,data);close();render();void Promise.resolve().then(()=>refresh());
+        costs.set(id,data);sheetVersion++;close();render();void Promise.resolve().then(()=>refresh());
       }catch(error){
         if(ticket===seq){void Promise.resolve().then(()=>refresh());msg.textContent=/AH_COST_CONFLICT/.test(error.message)?'Kosten auf anderem Gerät geändert. Bitte schliessen und neu öffnen.':'Kosten nicht bestätigt. Bitte erneut prüfen.';}
       }finally{if(seq===ticket){busy=false;save.disabled=false;}}
     };
     show();d.showModal();
   }
-  return {open,close,refresh,render,reset,sheet,calc,intelligence:a=>admin()?sheetCaption(result(a)):''};
+  // Keine Herausgabe der Kostenliste. Auch nach Garage- oder Rollenwechsel neu prüfen.
+  const management=()=>admin()&&ahSales.allowed()&&AH_SYNC.garage===ahStorage.garage&&
+    !AH_SYNC.conflict&&!AH_SYNC.storageError&&!AH_SYNC.error&&!AH_SYNC.outbox.length&&
+    ahBills.revision>=0&&!ahBills.pending()&&!ahBills.busy;
+  const available=()=>ready&&!failed&&!busy&&costEpoch===AH_SYNC.epoch&&management();
+  function overview(from,today,to=today){
+    if(!management())return null;
+    const costsReady=available();
+    return dnaFinance.build({db,from,today,to,garage:AH_SYNC.garage,admin:true,billsReady:true,
+      costsReady,costs:costsReady?costs:null});
+  }
+  function materialMargin(a,b){
+    if(!available()||a?.id!==b?.auftragId||a?.kundeId!==b?.kundeId)return null;
+    const c=costs.get(a.id);
+    if(!c||c.job!==a.id||!Number.isFinite(c.material)||c.material<0||
+       [c.garage_id,c.garageId].some(g=>g!=null&&g!==AH_SYNC.garage))return null;
+    const sale=dnaFinance.breakdown(b,Math.round((b.subtotal??b.betrag)*100))?.material;
+    return sale==null?null:sale-Math.round(c.material*100);
+  }
+  return {open,close,refresh,render,reset,sheet,calc,intelligence:a=>admin()?sheetCaption(result(a)):'',
+    overview,materialMargin,get version(){return sheetVersion+'-'+Number(available());},get costsReady(){return available();}};
 })();
 
 // Entwürfe werden erst nach Prüfung an die vom Benutzer gewählte App übergeben.
@@ -25548,6 +25640,637 @@ const ixCar=(()=>{
 })();
 
 // IX-CAR-END
+// DNA-FINANCE-START
+// Alle Geldbeträge in Rappen. Nur bestätigte Rechnungen, niemals Auftragswerte oder Zahlungseingänge.
+const dnaFinance=(()=>{
+  const id=n=>Number.isSafeInteger(n)&&n>0;
+  const date=d=>typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
+  const numeric=x=>(typeof x==='number'||(typeof x==='string'&&/^\d+(\.\d+)?$/.test(x)))&&Number.isFinite(+x)&&+x>=0;
+  const cents=x=>numeric(x)&&/^\d+(?:\.\d{1,2})?$/.test(String(x))&&Number.isSafeInteger(Math.round(+x*100))?Math.round(+x*100):null;
+  const bucket=()=>({net:0,count:0,missing:0});
+  function add(row,amount){
+    row.count++;
+    if(amount===null)row.missing++;
+    else row.net+=amount;
+  }
+  // Kosten liegen je Auftrag vor. Keine Aufteilung eines gemischten Auftrags nach geschätzten Anteilen.
+  function breakdown(b,net){
+    const work=new Map();
+    let total=0,material=null;
+    if(!Array.isArray(b.positionen))return null;
+    for(const p of b.positionen){
+      if(!['arbeit','material','diverses'].includes(p?.typ))return null;
+      let value=cents(p.zwischensumme);
+      if(p.menge!=null||p.preis!=null){
+        if(!numeric(p.menge)||!(+p.menge>0)||!numeric(p.preis)||!numeric(p.rabatt??0)||+p.rabatt>100)return null;
+        const line=cents(posZwischensumme(+p.menge,+p.preis,+(p.rabatt??0)));
+        if(p.zwischensumme!=null&&value!==line)return null;
+        value=line;
+      }
+      if(value===null)return null;
+      total+=value;
+      if(p.typ==='material')material=(material??0)+value;
+      if(p.typ==='arbeit'){
+        const name=String(p.beschreibung||'').trim().replace(/\s+/g,' ');
+        if(!name)return null;
+        work.set(name.toLocaleLowerCase('de-CH'),name);
+      }
+    }
+    if(total!==net)return null;
+    return {material,label:work.size>1?'Mehrere Leistungen':work.values().next().value};
+  }
+  function matches(a,b,customers,cars){
+    if(!a||a.schnellinfo||a.status==='storniert'||a.auftragstyp==='intern'||a.typ==='intern')return false;
+    const s=b.snapshot,car=cars.get(a.fahrzeugId),vin=x=>String(x?.vin||'').replace(/\s/g,'').toUpperCase();
+    return customers.get(a.kundeId)&&(a.fahrzeugId==null||car?.kundeId===a.kundeId)&&
+      id(a.kundeId)&&b.kundeId===a.kundeId&&(s?.auftrag?.id==null||s.auftrag.id===a.id)&&
+      (s?.kunde?.id==null||s.kunde.id===a.kundeId)&&(s?.fahrzeug?.id==null||s.fahrzeug.id===a.fahrzeugId)&&
+      [a,b,s,s?.auftrag,s?.kunde,s?.fahrzeug].every(x=>(x?.kundeId==null||x.kundeId===a.kundeId)&&
+        (x?.fahrzeugId==null||x.fahrzeugId===a.fahrzeugId||(x.fahrzeugId===''&&a.fahrzeugId==null))&&(!vin(x)||!vin(car)||vin(x)===vin(car)));
+  }
+  function build({db,today,from,to,billsReady,costsReady,costs,garage,admin}={}){
+    const local=x=>[x?.garage_id,x?.garageId].every(g=>g==null||g===garage)&&
+      (x?.garage==null||typeof x.garage==='object'||x.garage===garage);
+    if(admin!==true||billsReady!==true||!garage||!local(db)||!Array.isArray(db?.rechnungen)||!Array.isArray(db.auftraege)||
+       !date(today)||!date(from)||!date(to)||to<from)return null;
+    function index(rows){
+      const map=new Map();
+      if(Array.isArray(rows))for(const x of rows)if(id(x?.id)&&local(x))map.set(x.id,map.has(x.id)||x.geloescht?null:x);
+      return map;
+    }
+    const jobs=index(db.auftraege),customers=index(db.kunden),cars=index(db.fahrzeuge);
+    const refs=new Map(),ids=new Set(),duplicates=new Set();
+    const bills=db.rechnungen.filter(b=>b&&!b.geloescht&&['bezahlt','ausstehend','mahnung'].includes(b.status)&&
+      [b,b.snapshot,b.snapshot?.auftrag,b.snapshot?.kunde,b.snapshot?.fahrzeug].every(local));
+    for(const b of bills){
+      if(ids.has(b.id))duplicates.add(b.id);
+      ids.add(b.id);
+      for(const key of new Set([Number(b.auftragId),Number(b.snapshot?.auftrag?.id)])){
+        if(id(key))refs.set(key,(refs.get(key)||0)+1);
+      }
+    }
+    const day=bucket(),month=bucket(),year=bucket(),services=new Map();
+    const period={...bucket(),margin:null,covered:0,coveredNet:0,materialMargin:null,materialCovered:0,
+      materialNet:0,needsCosts:[],unclear:0,services:[],records:[]};
+    const now=typeof ahSyncNow==='function'?ahSyncNow():Date.now();
+    let undated=0;
+    for(const b of bills){
+      if(!date(b.datum)){undated++;continue;}
+      if(b.datum>today)continue;
+      const ambiguous=!id(b.id)||duplicates.has(b.id)||refs.get(Number(b.auftragId))>1;
+      const subtotal=b.subtotal??b.betrag;
+      const net=ambiguous?null:cents(subtotal)||null;
+      if(b.datum===today)add(day,net);
+      if(b.datum.startsWith(today.slice(0,7)))add(month,net);
+      if(b.datum.startsWith(today.slice(0,4)))add(year,net);
+      if(b.datum<from||b.datum>to)continue;
+      add(period,net);
+      period.records.push({id:b.id,datum:b.datum,net});
+      const a=jobs.get(b.auftragId);
+      const foreignLines=Array.isArray(b.positionen)&&b.positionen.some(p=>p&&!local(p));
+      if(ambiguous||foreignLines||!matches(a,b,customers,cars)){period.unclear++;continue;}
+      if(net===null||costsReady!==true)continue;
+      const cost=costs?.get(a.id);
+      if(!cost||!local(cost)||(cost.job!=null&&cost.job!==a.id)||!Number.isFinite(cost.material)||cents(cost.material)===null){
+        period.needsCosts.push(a.id);continue;
+      }
+      const parts=breakdown(b,net);
+      if(parts?.material!=null){
+        period.materialNet+=parts.material;
+        period.materialMargin=(period.materialMargin??0)+parts.material-cents(cost.material);
+        period.materialCovered++;
+      }
+      const times=a.zeiterfassung??[];
+      const valid=Number.isFinite(cost.rate)&&cost.rate>0&&Number.isFinite(cost.external)&&cost.external>=0&&
+        (cost.hours==null||(Number.isFinite(cost.hours)&&cost.hours>=0))&&Array.isArray(times)&&
+        times.every(t=>t&&local(t)&&t.start&&t.stop&&(cost.hours!=null||(Date.parse(t.stop)>Date.parse(t.start)&&Date.parse(t.stop)<=now)));
+      // Dasselbe Rechenmodell wie im Kostenblatt, ohne die veränderbaren Positionen des Auftrags einzulesen.
+      const delta=valid?ahCost.calc({zeiterfassung:times},cost,b.subtotal==null?{...b,subtotal}:b).margin:null;
+      if(!Number.isSafeInteger(delta)){period.needsCosts.push(a.id);continue;}
+      period.margin=(period.margin??0)+delta;
+      period.coveredNet+=net;
+      period.covered++;
+      const label=parts?.label||'Ohne eindeutige Arbeitsposition',key=label.toLocaleLowerCase('de-CH');
+      const group=services.get(key)||{label,net:0,margin:0,count:0};
+      group.count++;group.net+=net;group.margin+=delta;
+      services.set(key,group);
+    }
+    for(const row of [day,month,year,period])if(row.count&&row.count===row.missing)row.net=null;
+    period.services=[...services.values()].sort((a,b)=>b.margin-a.margin||a.label.localeCompare(b.label,'de-CH'));
+    return {day,month,year,period,undated};
+  }
+  return {build,breakdown};
+})();
+// DNA-FINANCE-END
+
+// DNA-CAPACITY-START
+const dnaCapacity=(()=>{
+  const hour=3600000,day=24*hour;
+  const valid=d=>typeof d==='string'&&maDatumGueltig(d);
+  const round=x=>Math.round(x*1000)/1000;
+  const pct=(part,total)=>part!=null&&total>0?Math.round(part/total*1000)/10:null;
+  const key=v=>String(v||'').trim().replace(/\s+/g,' ').toLocaleLowerCase('de-CH');
+  const fullname=m=>[m.vorname,m.nachname].filter(Boolean).join(' ').trim();
+  // Zum Schweizer Tagesanfang gilt noch der Offset um 00:00 UTC, auch am Tag der Zeitumstellung.
+  const zone=new Intl.DateTimeFormat('de-CH',{timeZone:'Europe/Zurich',hour:'2-digit',hourCycle:'h23'});
+  const midnight=t=>t-Number(zone.formatToParts(t).find(p=>p.type==='hour').value)*hour;
+  function productivity(result,presence){
+    const value=String(presence??'').trim();
+    if(!/^\d+(?:[.,]\d+)?$/.test(value))return null;
+    const hours=wpPositiveHours(value);
+    return result?.complete&&hours>=result.stamped&&hours<=result.limit?pct(result.customer,hours):null;
+  }
+
+  // Stunden nach den aktuellen Plänen wie im Werkstattkalender, ohne Ersatzwerte für fehlende Pläne.
+  function schedule(staff,plans,first,last,notes){
+    const names=new Set(),rows=[];
+    for(const person of staff){
+      const name=fullname(person),cfg=plans?.[name];
+      const inRange=(x,max)=>/^\d+(?:[.,]\d+)?$/.test(String(x))&&wpPositiveHours(x)<=max;
+      if(!key(name)||names.has(key(name))||!cfg?.tage||!Object.keys(cfg.tage).length||
+        !inRange(cfg.produktivitaet,100)||!Object.values(cfg.tage).every(v=>inRange(v,24))||
+        !Array.isArray(person.abwesenheiten??[])||(person.abwesenheiten||[]).some(a=>
+          !valid(a?.von)||!valid(a.bis)||a.bis<a.von||(a.stunden!=null&&a.stunden!==''&&!inRange(a.stunden,24)))){
+        notes.push('Arbeitspläne oder Absenzen bitte prüfen.');
+        return {capacity:null,shift:null};
+      }
+      names.add(key(name));
+      rows.push({person,cfg,full:{...cfg,produktivitaet:100}});
+    }
+    let capacity=0,shift=0;
+    for(let t=first;t<=last;t+=day){
+      const date=new Date(t).toISOString().slice(0,10),weekday=wpWeekday(date);
+      if(!weekday)continue;
+      for(const {person,cfg,full} of rows){
+        capacity+=wpPersonHours(person,date,cfg,weekday);
+        shift+=wpPersonHours(person,date,full,weekday);
+      }
+    }
+    return {capacity:round(capacity),shift:round(shift)};
+  }
+
+  function build({db,today,from,to,garage,admin,staff,plans,capacityReady,presence}){
+    if(admin!==true||!garage||!Array.isArray(db?.auftraege)||![from,to,today].every(valid)||
+      from>to||to>today||Date.parse(to)-Date.parse(from)>365*day)return null;
+    const own=x=>x&&!x.geloescht&&x.status!=='inaktiv'&&[x.garageId,x.garage_id].every(g=>g==null||g===garage)&&(x.garage==null||typeof x.garage==='object'||x.garage===garage);
+    if(!own(db))return null;
+    const first=Date.parse(from),last=Date.parse(to),lo=midnight(first),hi=midnight(last+day);
+    const now=typeof ahSyncNow==='function'?ahSyncNow():Date.now();
+    const people=(Array.isArray(staff)?staff:[]).filter(p=>own(p)&&maAngestellt(p,from,to));
+    const notes=[];
+    let capacity=null,shift=null;
+    if(!capacityReady)notes.push('Arbeitspläne noch nicht abgeglichen.');
+    else if(!people.length)notes.push('Keine Mitarbeitenden im Zeitraum hinterlegt.');
+    else ({capacity,shift}=schedule(people,plans,first,last,notes));
+
+    // Zeitabschnitte werden nach Stempelzeit ausgewertet, auch bei abweichendem Auftragsdatum.
+    const identities=new Map(),entries=[],days=new Map();
+    function dateOk(d){
+      if(!days.has(d))days.set(d,valid(d));
+      return days.get(d);
+    }
+    const stampOk=t=>typeof t==='string'&&dateOk(t.slice(0,10))&&/T.*(?:Z|[+-]\d\d:?\d\d)$/i.test(t);
+    function identify(name,id){
+      if(!name||id==null||id==='')return;
+      if(!identities.has(name))identities.set(name,new Set());
+      identities.get(name).add(String(id));
+    }
+    people.forEach(m=>identify(key(fullname(m)),m.id));
+    let booked=0,missing=0,invalid=0,running=0;
+    for(const a of db.auftraege){
+      if(!own(a)||['offerte','storniert'].includes(a.status))continue;
+      if(a.datum>=from&&a.datum<=to&&dateOk(a.datum)){
+        const h=wpPositiveHours(a.geplantH);
+        if(!h)missing++;
+        booked+=h;
+      }
+      const internal=a.auftragstyp==='intern'||a.typ==='intern';
+      for(const s of Array.isArray(a.zeiterfassung)?a.zeiterfassung:[]){
+        if(!own(s))continue;
+        const stop=Date.parse(s.stop);
+        if(stop<=lo)continue;
+        const start=Date.parse(s.start);
+        if(start>=hi)continue;
+        if(!s.stop&&Number.isFinite(start)&&stampOk(s.start)){running++;continue;}
+        if(!(stop>start)||stop>now||!stampOk(s.start)||!stampOk(s.stop)||(!internal&&!a.kundeId)){invalid++;continue;}
+        const name=key(s.mechanikerName),id=s.mechanikerId;
+        identify(name,id);
+        entries.push({name,id,start:Math.max(lo,start),stop:Math.min(hi,stop),internal});
+      }
+    }
+    // Die Stempelung gehört der damaligen Person, auch wenn der Auftrag inzwischen übergeben wurde.
+    const cursors=new Map();
+    let stamped=0,customer=0,conflict=false;
+    for(const s of entries.sort((a,b)=>a.start-b.start)){
+      const ids=identities.get(s.name);
+      let id=s.id;
+      if(id==null||id===''){
+        if(!s.name||ids?.size>1){invalid++;continue;}
+        id=ids?.size?[...ids][0]:null;
+      }
+      const who=id==null?'name:'+s.name:'id:'+id;
+      const c=cursors.get(who)||{all:lo,customer:lo,internal:lo};
+      stamped+=Math.max(0,s.stop-Math.max(s.start,c.all));
+      if(!s.internal)customer+=Math.max(0,s.stop-Math.max(s.start,c.customer));
+      if(s.start<(s.internal?c.customer:c.internal))conflict=true;
+      c.all=Math.max(c.all,s.stop);
+      if(s.internal)c.internal=Math.max(c.internal,s.stop);
+      else c.customer=Math.max(c.customer,s.stop);
+      cursors.set(who,c);
+    }
+    if(missing)notes.push(missing+' ohne Planzeit. Die Auslastung kann höher sein.');
+    if(invalid)notes.push(invalid+' unklare Zeitbuchung'+(invalid===1?'':'en')+' ausgelassen.');
+    if(running)notes.push('Laufende Stempelungen sind ausgeklammert. Quote erst nach dem Ausstempeln.');
+    if(conflict)notes.push('Interne und Kundenzeiten überschneiden sich.');
+    const complete=stamped>0&&!invalid&&!running&&!conflict;
+    const result={capacity,shift,booked:round(booked),missing,utilization:pct(booked,capacity),
+      customer:stamped&&!conflict?round(customer/hour):null,stamped:stamped?round(stamped/hour):null,
+      share:complete?pct(customer,stamped):null,complete,limit:(hi-lo)/hour*Math.max(people.length,cursors.size),
+      note:notes.join(' ')};
+    return {...result,productivity:productivity(result,presence)};
+  }
+  return {build,productivity};
+})();
+// DNA-CAPACITY-END
+
+// DNA-CONTROL-START
+// Nur vollständige, eindeutig zugeordnete Aufträge ohne aktiven Beleg zählen.
+// Hinweise zu bereits fakturierten Arbeiten ergeben nie eine zusätzliche Forderung.
+const dnaControl=(()=>{
+  const list=xs=>Array.isArray(xs)?xs.filter(Boolean):[];
+  const id=n=>Number.isSafeInteger(n)&&n>0;
+  const norm=s=>String(s||'').trim().replace(/\s+/g,' ').toLowerCase();
+  const label=s=>String(s||'').trim().replace(/\s+/g,' ').slice(0,72);
+  const numeric=n=>/^\d+(?:\.\d+)?$/.test(String(n))&&Number.isFinite(+n);
+  const positive=n=>numeric(n)&&+n>0;
+  const day=d=>typeof d==='string'&&rlGueltigerTag(d);
+  const timestamp=t=>typeof t==='string'&&day(t.slice(0,10))&&/T\d\d:\d\d(?::\d\d(?:\.\d+)?)?(?:Z|[+-]\d\d:\d\d)$/.test(t);
+  const unique=rows=>{
+    const map=new Map();
+    for(const x of rows){
+      const key=Number(x.id);
+      map.set(key,map.has(key)||!id(x.id)?null:x);
+    }
+    return map;
+  };
+  function matches(b,a,vehicle,local){
+    const s=b.snapshot;
+    const vin=v=>norm(v?.vin).replace(/\s/g,'');
+    return b.auftragId===a.id&&b.kundeId===a.kundeId&&
+      [b,s,s?.auftrag,s?.kunde,s?.fahrzeug].every(x=>!x||local(x)&&
+        (x.kundeId==null||x.kundeId===a.kundeId)&&(x.fahrzeugId==null||x.fahrzeugId===a.fahrzeugId||(x.fahrzeugId===''&&a.fahrzeugId==null))&&
+        (!vin(x)||!vin(vehicle)||vin(vehicle)===vin(x)))&&
+      (s?.auftrag?.id==null||s.auftrag.id===a.id)&&(s?.kunde?.id==null||s.kunde.id===a.kundeId)&&
+      (s?.fahrzeug?.id==null||s.fahrzeug.id===a.fahrzeugId);
+  }
+  function compare(a,b,job,rate,note,validTimes){
+    const lines=list(b.positionen);
+    if(!lines.length){note('Rechnungspositionen fehlen für den Vergleich.');return;}
+    const totals=rows=>{
+      const map=new Map();
+      for(const p of rows){
+        const text=norm(p.beschreibung);
+        if(!text)continue;
+        const key=(p.typ||(p.key==='positionen'?'arbeit':p.key))+'|'+text;
+        const group=map.get(key)||{name:label(p.beschreibung),qty:0,cents:0};
+        group.qty+=Number(p.menge);
+        group.cents+=Math.round(posZwischensumme(p.menge,p.preis,p.rabatt||0)*100);
+        map.set(key,group);
+      }
+      return map;
+    };
+    const actual=totals(lines),missing=[],changed=[];
+    for(const [key,item] of totals(job.rows)){
+      const billed=actual.get(key);
+      if(!billed)missing.push(item.name);
+      else if(item.cents!==billed.cents||Math.abs(item.qty-billed.qty)>1e-7)changed.push(item.name);
+    }
+    const show=items=>items.slice(0,3).join(', ')+(items.length>3?' und '+(items.length-3)+' weitere':'');
+    if(missing.length)note('Auf der Rechnung fehlend oder umbenannt · '+show(missing));
+    if(changed.length)note('Menge oder Nettobetrag weicht vom Auftrag ab · '+show(changed));
+    if(lines.some(p=>!norm(p.beschreibung)||!positive(p.menge)||!positive(p.preis)||+p.rabatt>=100))
+      note('Gratisposition oder unvollständige Rechnungsposition prüfen.');
+    const work=lines.filter(p=>p.typ==='arbeit');
+    const sessions=list(a.zeiterfassung);
+    if(!sessions.length||!validTimes)return;
+    const hours=mechCalcGesamtzeit(a)/3600000;
+    if(!work.length){note('Zeit erfasst, keine separate Arbeitsposition auf der Rechnung.');return;}
+    // Die Mengen von Pauschalen und fremden Tarifen haben keine verlässliche Zeiteinheit.
+    if(!positive(rate)||work.some(p=>+p.preis!==+rate||!positive(p.menge)||
+      /pauschal|paket|fixpreis|festpreis|komplettpreis|flat\s*rate/i.test(p.beschreibung)))return;
+    const billed=work.reduce((sum,p)=>sum+Number(p.menge),0);
+    if(Math.abs(hours-billed)>=0.25-1e-7)
+      note(hours.toFixed(2)+' h erfasst · '+billed.toFixed(2)+' zum Stundenansatz. Zeiteinheit prüfen.');
+  }
+  function build({db,today,billsReady,garage,admin,rate,approvals,materialMargin}={}){
+    const local=o=>[o?.garage_id,o?.garageId,o?.garage].every(g=>g==null||typeof g==='object'||g===garage);
+    if(admin!==true||billsReady!==true||!garage||!local(db)||!day(today)||
+       !Array.isArray(db?.auftraege)||!Array.isArray(db.rechnungen))return null;
+    const customers=unique(list(db.kunden)),cars=unique(list(db.fahrzeuge)),jobs=unique(list(db.auftraege));
+    // Ein Storno öffnet den Auftrag wieder. Der frühere Betrag ist damit nicht automatisch fällig.
+    const cancelled=new Set(list(db.rechnungen).filter(r=>local(r)&&!r.geloescht&&r.status==='storniert')
+      .flatMap(r=>[Number(r.auftragId),Number(r.snapshot?.auftrag?.id)]).filter(id));
+    const active=list(db.rechnungen).filter(r=>!r.geloescht&&r.status!=='storniert');
+    const bills=unique(active),links=new Map();
+    // Auch ein mehrdeutiger Verweis sperrt den Auftrag für die Potenzialsumme.
+    for(const b of active){
+      for(const key of new Set([Number(b.auftragId),Number(b.snapshot?.auftrag?.id)])){
+        if(!id(key))continue;
+        if(!links.has(key))links.set(key,[]);
+        links.get(key).push(b);
+      }
+    }
+    const approvalsReady=Array.isArray(approvals)&&approvals.every(r=>id(r?.job)&&local(r));
+    const blocked=new Map(list(approvals).filter(r=>r.state!=='approved').map(r=>[r.job,r.state]));
+    const now=typeof ahSyncNow==='function'?ahSyncNow():Date.now();
+    const out={checked:0,rows:[],potential:0,open:0,priced:0,approvalsReady};
+    for(const [key,a] of jobs){
+      if(!a||!id(key)||!local(a)||!ahKundenauftrag(a)||!['fertig','erledigt','freigegeben','fakturiert'].includes(a.status))continue;
+      out.checked++;
+      const notes=[],note=t=>notes.push(t);
+      const owner=customers.get(a.kundeId),car=cars.get(a.fahrzeugId),linked=links.get(key)||[],b=linked[0];
+      const date=day(a.datum)?a.datum:'';
+      const row={id:key,date,notes,cents:null};
+      if(!b&&['freigegeben','erledigt'].includes(a.status))out.open++;
+      const valid=o=>o&&id(o.id)&&local(o)&&!o.geloescht;
+      if(!valid(owner)||a.schnellinfo||(a.fahrzeugId!=null&&(!valid(car)||car.kundeId!==a.kundeId))||
+        linked.length>1||b&&(!id(b.id)||bills.get(b.id)!==b||!matches(b,a,car,local))){
+        note(linked.length>1?'Mehrere aktive Rechnungen · Zuordnung prüfen.':'Zuordnung prüfen.');
+        out.rows.push(row);continue;
+      }
+      const complete=(k,valid)=>a[k]==null||Array.isArray(a[k])&&a[k].every(p=>p&&local(p)&&valid(p));
+      const pending=!complete('werkstattFragen',q=>typeof q.id==='string')||
+        !complete('checkliste',q=>q.text==null||typeof q.text==='string')||ahPendingQuestions(a).length||ahStillChecking(a);
+      const validTimes=complete('zeiterfassung',t=>timestamp(t.start)&&timestamp(t.stop)&&
+        Date.parse(t.stop)>Date.parse(t.start)&&Date.parse(t.stop)<=now);
+      const raw=['positionen','material','diverses'];
+      if(raw.some(k=>!complete(k,p=>typeof p==='object'))){
+        note('Auftragspositionen und Zuordnung prüfen.');out.rows.push(row);continue;
+      }
+      const job=ahJobLines(a);
+      const lines=b?list(b.positionen):job.rows;
+      if(lines.some(p=>!local(p))){note('Zuordnung prüfen.');out.rows.push(row);continue;}
+      const service=[a.beschreibung,a.mechNotizen,a.notizen,...job.rows.map(p=>p.beschreibung),...lines.map(p=>p.beschreibung)].join(' ');
+      // Ein allgemeiner Hinweis zum Erhalt der Werksgarantie ist kein Garantiefall.
+      const warranty=/garantie|kulanz|nacharbeit|nachbesserung|reklamation|gewährleistung/i.test(
+        service.replace(/(?:werks?|hersteller)garantie bleibt (?:bei (?:einem )?service (?:bei uns )?)?erhalten/gi,''));
+      const missing=job.missing||!id(job.cents)||job.rows.some(p=>!positive(p.menge)||!positive(p.preis)||
+        (p.rabatt!=null&&!numeric(p.rabatt)));
+      const names=new Set(lines.map(p=>norm(p.beschreibung)));
+      const declined=ahQuestions(a).some(q=>local(q)&&q.status==='abgelehnt'&&norm(q.text)&&names.has(norm(q.text).replace(/\?$/,'')));
+      if(declined)note('Abgelehnte Zusatzarbeit noch in den Positionen. Verrechnung prüfen.');
+      if(warranty)note('Hinweis auf Garantie, Kulanz oder Nacharbeit. Kostenträger prüfen.');
+      if(pending)note('Rückfrage oder Checkliste noch offen.');
+      if(!validTimes)note('Zeiterfassung unvollständig oder unplausibel.');
+      if(missing)note('Auftragspositionen, Mengen oder Preise prüfen.');
+      if(!b){
+        if(!approvalsReady)note('Digitale Freigaben noch nicht abgeglichen.');
+        else if(blocked.has(key))note(blocked.get(key)==='changed'?'Auftrag weicht von der digitalen Offerte ab.':'Digitale Kundenfreigabe fehlt oder ist ungültig.');
+        if(a.status==='fakturiert')note('Fakturiert · Beleg im CRM fehlt. Externe Rechnung prüfen.');
+        else if(a.status==='fertig')note('Chefabnahme ausstehend.');
+        else {
+          if(!date||date>today)note('Auftragsdatum prüfen.');
+          if(cancelled.has(key))note('Frühere Rechnung storniert. Grund vor erneuter Verrechnung prüfen.');
+          if(!declined&&!cancelled.has(key)&&approvalsReady&&!blocked.has(key)&&!warranty&&!missing&&!pending&&validTimes&&date&&date<=today&&
+            Number.isSafeInteger(out.potential+job.cents)){
+            row.cents=job.cents;out.potential+=job.cents;out.priced++;
+          }
+          note('Kein aktiver Beleg im CRM. Verrechnung prüfen.');
+        }
+      }else{
+        // Die frühere digitale Offerte ist nur über gespeicherte Prüfhinweise belegbar.
+        const hints=local(b.pruefung)?list(b.pruefung?.hinweise):[];
+        const approval=hints.find(h=>typeof h==='string'&&/^Die Rechnung weicht von der Kundenfreigabe über CHF \d+\.\d{2} ab\.$/.test(h));
+        if(approval)note('Beim Fakturieren bestätigt · '+approval+' Betrag inkl. MwSt.');
+        if(hints.includes('Der Kunde hat das letzte Angebot abgelehnt. Bitte Rücksprache halten.')||
+           hints.includes('Eine Kundenfreigabe steht aus oder ist nicht mehr gültig.'))
+          note('Beim Fakturieren war die digitale Kundenfreigabe nicht bestätigt.');
+        if(!['bezahlt','ausstehend','mahnung'].includes(b.status)||!day(b.datum)||b.datum>today)note('Rechnungsdatum oder Status prüfen.');
+        else{
+          compare(a,b,job,rate,note,validTimes);
+          if(typeof materialMargin==='function'&&lines.some(p=>p.typ==='material')){
+            const cents=materialMargin(a,b);
+            if(!Number.isSafeInteger(cents))note('Materialmarge offen. Einkauf und Rechnungspositionen prüfen.');
+            else if(cents<=0)note(cents===0?'Material ohne Marge. Einkauf und Verkauf prüfen.':
+              'Materialverkauf liegt CHF '+(Math.abs(cents)/100).toLocaleString('de-CH',{minimumFractionDigits:2,maximumFractionDigits:2})+' unter dem Einkauf.');
+          }
+        }
+      }
+      const text=[...names].join(' ');
+      const approved=ahQuestions(a).filter(q=>q.status==='zugesagt'&&local(q)&&norm(q.text)&&!names.has(norm(q.text).replace(/\?$/,'')));
+      if(approved.length)note('Zugesagte Zusatzarbeit in den Positionen prüfen · '+label(approved[0].text)+(approved.length>1?' und '+(approved.length-1)+' weitere':''));
+      const fitted=bmRaw(a,'mechMaterial').map((_,i)=>bmPart(a,'mechMaterial',i))
+        .find(p=>p&&local(p)&&p.bestellStatus==='verbaut'&&!names.has(norm(p.bezeichnung||p.beschreibung)));
+      if(fitted)note('Verbautes Material separat oder im Preis enthalten? '+label(fitted.bezeichnung||fitted.beschreibung));
+      if(a.ersatzwagen&&!/ersatz(wagen|fahrzeug|auto)|mietwagen|mobilität|leihwagen/.test(text))note('Ersatzwagen vorgesehen. Verrechnung prüfen.');
+      if(a.reifenhotel&&!/lager|hotel|aufbewahrung/.test(text))note('Einlagerung vorgesehen. Verrechnung prüfen.');
+      if(notes.length)out.rows.push(row);
+    }
+    out.rows.sort((a,b)=>(b.cents||0)-(a.cents||0)||b.date.localeCompare(a.date)||b.id-a.id);
+    return out;
+  }
+  return {build};
+})();
+// DNA-CONTROL-END
+
+// DNA-SIM-START
+// Reine Beispielrechnung. Eingaben leben nur im geöffneten Assistenten.
+const dnaSim=(()=>{
+  const number=n=>n.toLocaleString('de-CH',{maximumFractionDigits:2});
+  const round=n=>Math.sign(n)*Math.round(Math.abs(n)*100+1e-8)/100;
+  const money=n=>'CHF '+number(round(n));
+  const annual='Ergebnisänderung pro Jahr';
+  const metric=(value,detail,label=annual)=>({value:round(value),detail,label});
+  const pct=(key,label,value)=>[key,label+' (%)',value,0,100];
+  const rate=['rate','Stundenansatz (CHF)',175,0.01,9999.99];
+  const use=pct('use','Verrechenbarer Anteil',75);
+  const plans={
+    rate:{
+      title:'Stundenansatz ändern',
+      fields:[
+        ['base','Bisher (CHF/h)',175,0.01,9999.99],
+        ['next','Neu (CHF/h)',185,0.01,9999.99],
+        ['hours','Verrechnete Stunden pro Jahr',3500,0,1000000]
+      ],
+      result:({base,next,hours})=>metric((next-base)*hours,
+        money(base*hours)+' → '+money(next*hours)+' bei unveränderter Stundenzahl.','Umsatzänderung pro Jahr')
+    },
+    mechanic:{
+      title:'Mechaniker einstellen',
+      fields:[
+        ['capacity','Verfügbare Stunden pro Jahr',1800,0.01,8784],use,rate,
+        ['variable','Variable Kosten je verrechnete Stunde (CHF)',15,0,9999.99],
+        ['payroll','Jahreslohn inkl. Arbeitgeberkosten (CHF)',84000],
+        ['fixed','Zusätzliche Fixkosten pro Jahr (CHF)',12000]
+      ],
+      result:({capacity,use,rate,variable,payroll,fixed})=>{
+        const hours=capacity*use/100,margin=rate-variable,cost=payroll+fixed;
+        const minHours=margin>0?Math.ceil(Math.round(cost*100)*100/Math.round(margin*100))/100:null;
+        const threshold=minHours===null?'Pro Stunde bleibt kein positiver Beitrag.':
+          minHours>capacity?'Selbst bei voller Auslastung bleiben Kosten ungedeckt.':
+          'Die Kosten sind ab '+number(minHours)+' verrechneten Stunden im Jahr gedeckt.';
+        return metric(hours*margin-cost,number(hours)+' Stunden bringen '+money(hours*margin)+' vor Lohn und Fixkosten. '+threshold);
+      }
+    },
+    sales:{
+      title:'Verkaufsziel für Fahrzeuge',
+      fields:[
+        ['target','Gewünschtes Jahresergebnis (CHF)',150000],
+        ['existing','Ergebnis ohne weitere Verkäufe (CHF)',90000,-9999999.99],
+        ['margin','Beitrag pro zusätzlichem Verkauf nach direkten Kosten (CHF)',2500,0.01]
+      ],
+      result:({target,existing,margin})=>{
+        const gap=Math.max(0,Math.round(target*100)-Math.round(existing*100));
+        const count=Math.ceil(gap/Math.round(margin*100));
+        return metric(Math.ceil(count/12),gap?'Für die fehlenden '+money(gap/100)+' brauchst du im Jahr mindestens '+number(count)+(count===1?' zusätzlichen Verkauf.':' zusätzliche Verkäufe.')+' Das Monatsziel ist aufgerundet.':'Das angenommene Ergebnis erreicht das Ziel bereits.',
+          'Zusätzliche Fahrzeuge pro Monat');
+      }
+    },
+    commission:{
+      title:'Auf Provision umstellen',
+      fields:[
+        ['previous','Bisherige Lohnkosten pro Jahr (CHF)',84000],
+        ['base','Neue fixe Lohnkosten pro Jahr (CHF)',64000],
+        ['volume','Provisionsbasis pro Jahr (CHF)',200000],
+        pct('percent','Provisionssatz',8)
+      ],
+      result:({previous,base,volume,percent})=>{
+        const fee=volume*percent/100;
+        return metric(previous-base-fee,'Mit '+money(fee)+' Provision ergeben sich '+money(base+fee)+' Lohnkosten bei gleicher Leistung. Alle Kosten inkl. Arbeitgeberanteil einsetzen.');
+      }
+    },
+    lift:{
+      title:'Hebebühne anschaffen',
+      fields:[
+        ['cost','Kauf und Einbau (CHF)',18000],
+        ['years','Nutzungsdauer in Jahren',10,1,100,true],
+        ['running','Unterhalt pro Jahr (CHF)',800],
+        ['hours','Zusätzlich verrechnete Stunden pro Jahr',120,0,8784],
+        ['margin','Beitrag pro Stunde nach direkten Kosten (CHF)',100,0,9999.99]
+      ],
+      result:({cost,years,running,hours,margin})=>metric(hours*margin-running-cost/years,
+        money(hours*margin)+' Beitrag abzüglich Unterhalt und '+money(cost/years)+' linearer Abschreibung im Jahr. Ohne Zinsen und Restwert.')
+    },
+    hours:{
+      title:'Öffnungszeiten ändern',
+      fields:[
+        ['extra','Personalstunden pro Woche mehr (+) oder weniger (−)',5,-10000,10000],
+        ['weeks','Wochen pro Jahr',46,0,53,true],use,rate,
+        ['cost','Veränderliche Kosten je Personalstunde (CHF)',70,0,9999.99]
+      ],
+      result:({extra,weeks,use,rate,cost})=>metric(extra*weeks*(rate*use/100-cost),
+        number(Math.abs(extra)*weeks*use/100)+' verrechnete Stunden '+(extra<0?'weniger und ':'mehr und ')+money(Math.abs(extra)*weeks*cost)+(extra<0?' tiefere':' höhere')+' Kosten pro Jahr.')
+    },
+    stock:{
+      title:'Occasionenbestand reduzieren',
+      fields:[
+        ['units','Fahrzeuge weniger',3,0,10000,true],
+        ['purchase','Kapital pro Fahrzeug (CHF)',15000],
+        pct('interest','Kapitalkosten pro Jahr',5),
+        ['saving','Weitere Ersparnis pro Auto und Jahr (CHF)',500],
+        ['lost','Entgangener Beitrag insgesamt pro Jahr (CHF)',1000]
+      ],
+      result:({units,purchase,interest,saving,lost})=>metric(units*(purchase*interest/100+saving)-lost,
+        'Separat werden '+money(units*purchase)+' Kapital frei. Das Jahresergebnis enthält nur die Ersparnis abzüglich entgangener Beiträge.')
+    },
+    space:{
+      title:'Werkstattfläche erweitern',
+      fields:[
+        ['area','Zusätzliche Fläche (m²)',100,0,100000],
+        ['rent','Miete inkl. Nebenkosten pro m² und Jahr (CHF)',160,0,9999.99],
+        ['other','Weitere Kosten pro Jahr inkl. Abschreibung (CHF)',4000],
+        ['margin','Zusätzlicher Beitrag nach direkten Kosten pro Jahr (CHF)',30000]
+      ],
+      result:({area,rent,other,margin})=>metric(margin-area*rent-other,
+        money(margin)+' zusätzlicher Beitrag abzüglich '+money(area*rent)+' Miete und '+money(other)+' weiterer Kosten.')
+    }
+  };
+  function parse(raw){
+    const text=String(raw).trim().replace(/^−/,'-');
+    if(!/^-?(?:\d+|\d{1,3}(?:[’' \u00a0\u202f]\d{3})+)(?:[.,]\d{1,2})?$/.test(text))return NaN;
+    return Number(text.replace(/[’' \u00a0\u202f]/g,'').replace(',','.'));
+  }
+  function calculate(id,values={}){
+    if(!Object.hasOwn(plans,id))return {error:'Bitte ein Szenario wählen.'};
+    const data={};
+    for(const [key,label,example,min=0,max=9999999.99,whole=false] of plans[id].fields){
+      const raw=Object.hasOwn(values,key)?values[key]:example;
+      const n=parse(raw);
+      if(!Number.isFinite(n)||n<min||n>max||(whole&&!Number.isInteger(n))){
+        return {field:key,error:label+' · '+(whole?'Ganze Zahl':'Zahl mit maximal zwei Dezimalstellen')+' von '+number(min)+' bis '+number(max)+' eingeben.'};
+      }
+      data[key]=n;
+    }
+    return plans[id].result(data);
+  }
+  const selected=s=>Object.hasOwn(plans,s.scenario)?s.scenario:'rate';
+  const escape=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+  function output(result){
+    if(result.error)return `<small>Berechnung offen</small>${result.error}`;
+    const text=result.label.startsWith('Zusätzliche Fahrzeuge')?number(result.value):
+      (result.value>0?'+':result.value<0?'−':'')+money(Math.abs(result.value));
+    return `<small>${result.label}</small><strong>${text}</strong><small>${result.detail}</small>`;
+  }
+  function inputs(s){
+    const id=selected(s),values=s[id]||{},result=calculate(id,values);
+    const fields=plans[id].fields.map(([key,label,value,min,max,whole])=>{
+      const raw=Object.hasOwn(values,key)?values[key]:value;
+      const field=`<label>${label}<input type="text" autocomplete="off" inputmode="${min<0?'text':whole?'numeric':'decimal'}" data-dna-field="${key}" value="${escape(raw)}" aria-invalid="${result.field===key}"></label>`;
+      if(id!=='rate'||key!=='next')return field;
+      const price=parse(raw),pos=Number.isFinite(price)&&price>0&&price<=max?price:value;
+      return field+`<input type="range" data-dna-slider aria-label="Neuer Stundenansatz in CHF" min="1" max="${Math.max(350,Math.ceil(pos))}" step="1" value="${Math.round(pos)}">`;
+    });
+    return `<output data-dna-result aria-live="polite" aria-atomic="true">${output(result)}</output>
+      <div class="dna-sim-fields">${fields.join('')}</div>
+      <button type="button" data-dna-example>Beispielwerte wiederherstellen</button>`;
+  }
+  function render(s={}){
+    return `<section class="dna-sim" aria-label="Unternehmenssimulator">
+      <select aria-label="Szenario" data-dna-scenario>${Object.entries(plans).map(([id,p])=>
+        `<option value="${id}"${selected(s)===id?' selected':''}>${p.title}</option>`).join('')}</select>
+      <small>Beispielrechnung ohne MwSt. Änderungen gelten nur in dieser Simulation.</small>
+      <div data-dna-inputs>${inputs(s)}</div>
+    </section>`;
+  }
+  function bind(root,s){
+    const box=root.querySelector('.dna-sim');
+    if(!box)return;
+    const fields=box.querySelector('[data-dna-inputs]'),select=box.querySelector('[data-dna-scenario]');
+    select.onchange=()=>{
+      if(!Object.hasOwn(plans,select.value))return;
+      s.scenario=select.value;
+      fields.innerHTML=inputs(s);
+    };
+    fields.onclick=e=>{
+      if(!e.target.closest('[data-dna-example]'))return;
+      delete s[selected(s)];
+      fields.innerHTML=inputs(s);
+      fields.querySelector('[data-dna-example]').focus({preventScroll:true});
+    };
+    fields.oninput=e=>{
+      const id=selected(s),slider=fields.querySelector('[data-dna-slider]');
+      if(slider){
+        const next=fields.querySelector('[data-dna-field="next"]');
+        if(e.target===slider)next.value=slider.value;
+        if(e.target===next){
+          const n=parse(next.value);
+          if(n>0&&n<=9999.99){
+            slider.max=Math.max(350,Math.ceil(n));
+            slider.value=Math.round(n);
+          }
+        }
+      }
+      const controls=[...fields.querySelectorAll('[data-dna-field]')];
+      s[id]=Object.fromEntries(controls.map(c=>[c.dataset.dnaField,c.value]));
+      const result=calculate(id,s[id]);
+      for(const c of controls)c.setAttribute('aria-invalid',String(c.dataset.dnaField===result.field));
+      fields.querySelector('output').innerHTML=output(result);
+    };
+  }
+  return {calculate,render,bind};
+})();
+// DNA-SIM-END
+
 // IX-HUB-START
 // Die Kugel verwendet ausschliesslich den bereits angemeldeten Werkstattbestand.
 // Keine eigene Kundendatei. Beim Wechsel von Garage, Benutzer oder Fahrzeug wird neu geprüft.
@@ -25580,7 +26303,8 @@ const ixHub=(()=>{
   const line=p=>`<article><div class="ix-row"><strong>${esc(p.title)}</strong>${badge(p)}</div><p>${esc(p.text)}</p>${hint(p.source)}</article>`;
   const identity=v=>JSON.stringify([v.id,v.kundeId,v.vin||'',v.kennzeichen||'']);
   let s=null,car=null,signalKey='';
-  const revision=()=>[day(),AH_SYNC.appliedKey,bills(),ahBills.revision,rlTodayReady(),ahShared.rev('tires')].join('|');
+  const revision=()=>[day(),AH_SYNC.appliedKey,bills(),ahBills.revision,rlTodayReady(),ahShared.rev('tires'),
+    s?.page==='business'&&s.businessTab!=='sim'?businessKey():''].join('|');
   function signal(){
     if(!current()){ixOrb.signal('idle');signalKey='';return;}
     const key=revision();
@@ -25599,6 +26323,7 @@ const ixHub=(()=>{
   }
   function reset(){
     release();s=null;root.hidden=home.hidden=true;
+    for(const node of el('aa-messages').querySelectorAll('[data-dna-chat]'))node.remove();
     panel.removeAttribute('data-ix-view');panel.classList.remove('ix-enabled');
     el('aa-input').placeholder='Frag Autohelfer …';
   }
@@ -25802,13 +26527,268 @@ const ixHub=(()=>{
       for(const node of root.querySelectorAll('[data-key]'))node.onclick=()=>select(node.dataset.key,true);
     }
   }
-  function business(){
-    const fin=bills()?ahFinanceData(db):null;
-    const cards=fin?['unbilled','open','late','check'].map(key=>{
-      const g=fin[key];
-      return `<article><div class="ix-row"><strong>${esc(g.label)} · ${g.rows.length}</strong><b>${g.missing?'Beträge prüfen':esc(money(g.cents/100))}</b></div>${hint(g.caption)}</article>`;
-    }).join(''):note('Rechnungen noch nicht abgeglichen.');
-    view('business','<h2>Unternehmen</h2>'+cards+btn('review','Rechnungskontrolle','ix-link')+btn('receivables','Offene Rechnungen','ix-link'));
+  // Unternehmenszahlen sind nur in der aktuellen Sitzung der Geschäftsleitung verfügbar.
+  const amount=c=>Number.isSafeInteger(c)?money(c/100):'Offen';
+  const decimal=v=>Number.isFinite(v)?v.toLocaleString('de-CH',{maximumFractionDigits:2}):'–';
+  const hours=v=>Number.isFinite(v)?decimal(v)+' h':'Offen';
+  const percent=v=>Number.isFinite(v)?decimal(v)+' %':'Offen';
+  const periods={day:'Heute',month:'Monat',year:'Jahr'};
+  const capacityReady=()=>ahShared.ready&&!ahShared.checkLocal('capacity');
+  const businessKey=()=>JSON.stringify([ahCost.version,capacityReady(),ahShared.rev('capacity'),ahApproval.pendingView()]);
+  function approvalCheck(){
+    if(!scoped()||!current()||ahApproval.pendingView()||Date.now()-(s.approvalCheck||0)<10000)return;
+    s.approvalCheck=Date.now();
+    void ahApproval.overview().then(sync);
+  }
+  function businessData(period,tab){
+    if(!scoped()||!current())return null;
+    const today=day(),from=period==='year'?today.slice(0,4)+'-01-01':period==='month'?today.slice(0,7)+'-01':today;
+    const garage=s.garage;
+    const source={db,today,from,to:today,garage,admin:true,billsReady:bills()};
+    const control=dnaControl.build({...source,rate:Number(GARAGE.stundenansatz),approvals:ahApproval.pendingView(),
+      materialMargin:ahCost.costsReady?ahCost.materialMargin:null});
+    if(tab==='control')return {control};
+    const finance=ahCost.overview(from,today);
+    const time=dnaCapacity.build({...source,capacityReady:capacityReady(),plans:loadMechKap(),staff:loadMitarbeiter()});
+    const presenceKey=[period,today,time?.customer,time?.stamped].join('-');
+    const presence=s.presence?.[presenceKey]||'';
+    return {period,from,today,control,finance,time,presence,presenceKey};
+  }
+  function potential(c){
+    if(!c?.approvalsReady)return 'Freigaben prüfen';
+    if(c.open&&!c.priced)return 'Beträge prüfen';
+    return amount(c.potential);
+  }
+  function jobButton(a,text){
+    return btn('dna-job',`<span>${esc(auftragNr(a))}<small>${esc(text)}</small></span>${icon('forward')}`,
+      'ix-item',`data-job="${a.id}"`);
+  }
+  function margins(p){
+    if(!p.count)return hint('Deckungsbeitrag offen. Für diesen Zeitraum liegen noch keine Rechnungen vor.');
+    if(!ahCost.costsReady)return note('Kostenabgleich offen. Der Deckungsbeitrag wird nach dem Abgleich berechnet.');
+    const service=v=>`<div class="dna-line"><span>${esc(v.label)}<small>${v.count} × · ${amount(v.net)} netto</small></span>
+       <b>${amount(v.margin)}<small>${percent(100*v.margin/v.net)}</small></b></div>`;
+    const limit=s.serviceLimit||8;
+    const fees=p.needsCosts.length?`<details data-dna-section="cost"><summary>Kosten oder Zeit prüfen · ${p.needsCosts.length}</summary>
+      ${p.needsCosts.slice(0,limit).map(id=>db.auftraege.find(a=>a.id===id)).filter(Boolean).map(a=>jobButton(a,a.beschreibung||'Auftrag öffnen')).join('')}
+      ${p.needsCosts.length>limit?btn('dna-fees','Weitere Aufträge','ix-link'):''}</details>`:'';
+    return `<div class="dna-line"><span>Deckungsbeitrag<small>${p.count===1&&p.covered?'1 Beleg kalkuliert':p.covered+' von '+p.count+' kalkuliert'}</small></span>
+        <b>${amount(p.margin)}<small>${p.covered?percent(100*p.margin/p.coveredNet):'Kosten prüfen'}</small></b></div>
+      <div class="dna-line"><span>Materialmarge<small>${p.materialCovered} ${p.materialCovered===1?'Beleg':'Belege'} mit Material</small></span>
+        <b>${amount(p.materialMargin)}${p.materialNet>0?`<small>${percent(100*p.materialMargin/p.materialNet)}</small>`:''}</b></div>
+      ${p.unclear?note('Zuordnung prüfen · '+p.unclear+' Belege ohne eindeutigen Auftrag.'):''}
+      ${fees}
+      <details data-dna-section="service"><summary>Ertrag nach Leistung</summary>
+        ${p.covered?hint('Deckungsbeitrag nach Arbeitsposition, einschliesslich zugehörigem Material. Gemischte Aufträge bleiben zusammen.')+
+        p.services.slice(0,limit).map(service).join('')+(p.services.length>limit?btn('dna-fees','Weitere Leistungen','ix-link'):''):
+        hint('Für diese Auswertung fehlen vollständig kalkulierte Rechnungen.')}
+      </details>`;
+  }
+  function figures({period,finance:f,from,today}){
+    if(!f)return note('Rechnungsabgleich offen. Die Beträge sind bis zum Abgleich ausgeblendet.');
+    const p=f.period;
+    const tile=k=>{
+      const v=f[k],moneyText=v.net==null?'Offen':number(v.net/100);
+      const short=moneyText.length<=9?moneyText:v.net<1e8?'≈ '+number(Math.round(v.net/100)):decimal(v.net/1e8)+' Mio.';
+      return btn('dna-'+k,`<small>${periods[k]}</small><b>${short}</b>${v.missing?'<small>lückenhaft</small>':''}`,'',
+        `aria-label="${periods[k]} · ${amount(v.net)}${v.missing?' · lückenhaft':''}" aria-pressed="${period===k}"`);
+    };
+    return `<section class="dna-income">
+        <small>Nettoumsatz · CHF</small>
+        <div class="dna-period" role="group" aria-label="Zeitraum wählen">${Object.keys(periods).map(tile).join('')}</div>
+        <div class="dna-value">${amount(p.net)}</div>
+        <small>${from===today?date(today):date(from)+' – '+date(today)} · ${p.count} ${p.count===1?'Beleg':'Belege'}</small>
+      </section>
+      ${p.missing||f.undated?note([p.missing?p.missing+' Beträge oder Belege unklar.':'',f.undated?f.undated+' Belege ohne gültiges Datum.':'','Nur bestätigte Teilbeträge enthalten.'].filter(Boolean).join(' ')):''}
+      ${margins(p)}`;
+  }
+  function productivityLabel(time,presence){
+    if(!time.complete)return 'Offen';
+    if(!presence.trim())return 'Anwesenheit fehlt';
+    const value=dnaCapacity.productivity(time,presence);
+    return value==null?'Eingabe prüfen':percent(value);
+  }
+  function workshop({time:t,presence}){
+    if(!t)return '';
+    return `<h3>Werkstatt · ${periods[s.period]}</h3>
+      <div class="dna-line"><span>Auslastung${t.missing?' (mind.)':''}<small>${hours(t.booked)} geplant · ${hours(t.capacity)} Kapazität</small></span><b>${percent(t.utilization)}</b></div>
+      ${t.capacity>0?`<div class="dna-meter" aria-hidden="true"><i style="width:${Math.min(100,t.utilization)}%"></i></div>`:''}
+      <div class="dna-line"><span>Kundenzeit<small>${t.stamped==null?'Keine bestätigten Zeiten':'Von '+hours(t.stamped)+' gestempelt'+(t.share==null?'':' · '+percent(t.share))}</small></span><b>${hours(t.customer)}</b></div>
+      <div class="dna-line"><span>Produktivität</span><b data-dna-productivity aria-live="polite">${productivityLabel(t,presence)}</b></div>
+      ${t.complete?`<label class="dna-presence">Anwesenheit des Teams in Stunden
+        <input name="dna-presence" autocomplete="off" inputmode="decimal" type="text" maxlength="12" placeholder="Tatsächliche Stunden" value="${esc(presence)}"></label>
+        ${hint('Kundenzeit geteilt durch tatsächliche Anwesenheit. Die Eingabe bleibt nur bis zum Schliessen der Kugel.') }`:
+        hint('Für die Produktivität fehlen vollständige Zeitbuchungen.')}
+      ${t.note?hint(t.note):''}`;
+  }
+  function outstanding(){
+    const own=x=>x&&[x.garage_id,x.garageId].every(g=>g==null||g===s.garage)&&
+      (x.garage==null||typeof x.garage==='object'||x.garage===s.garage);
+    const ledger=ahFinanceData(Object.fromEntries(['kunden','fahrzeuge','auftraege','rechnungen'].map(key=>[key,db[key].filter(own)])));
+    return `<details data-dna-section="ledger"><summary>Zu verrechnen und offene Rechnungen</summary>
+      ${['unbilled','open','late','check'].map(k=>{
+        const g=ledger[k];
+        return `<div class="dna-line"><span>${esc(g.label)} · ${g.rows.length}<small>${esc(g.caption)}</small></span><b>${g.missing?'Beträge prüfen':amount(g.cents)}</b></div>`;
+      }).join('')}
+      ${hint('Bisherige Übersicht. Die Auftragswerte enthalten auch ungeprüfte Fälle. Verrechnungspotenzial und überfällige Rechnungen sind bereits in den jeweiligen Summen enthalten. Aufträge netto, Rechnungen inkl. MwSt.')}
+      ${btn('review','Rechnungskontrolle','ix-link')} ${btn('receivables','Offene Rechnungen','ix-link')}
+    </details>`;
+  }
+  function cockpit(data){
+    const c=data.control;
+    return figures(data)+(c?btn('dna-potential',`<span><small>Offenes Verrechnungspotenzial</small><b>${potential(c)}</b>
+      <small>${c.priced} von ${c.open} beziffert · alle Zeiträume</small></span>${icon('forward')}`,'dna-call'):'')+
+      workshop(data)+(data.finance?outstanding():'')+
+      `<details data-dna-section="method"><summary>Wie werden die Zahlen berechnet?</summary>
+      ${hint('Umsatz nach Rechnungsdatum ohne MwSt. bis heute. Stornos und Offerten sind ausgeschlossen. Die Auswertung umfasst die Rechnungen im CRM.')}
+      ${hint('Deckungsbeitrag = Nettoerlös abzüglich direkter Arbeits-, Material- und Fremdkosten. Die Quote bezieht sich auf den Umsatz der berechneten Belege. Gemeinkosten und Steuern bleiben offen.')}
+      ${hint('Materialmarge = fakturiertes Material abzüglich eingetragenem Einkauf. Nur Belege mit aufgeschlüsseltem Material werden berücksichtigt.')}
+      ${hint('Auslastung = geplante Stunden nach Auftragsdatum geteilt durch Nettokapazität der aktuellen Arbeitspläne nach Absenzen. Zeitbuchungen zählen am jeweiligen Arbeitstag.')}
+      </details>`;
+  }
+  function auditList(c){
+    if(!c)return note('Rechnungsabgleich offen. Bitte vor der Kontrolle abgleichen.');
+    const jobs=new Map(db.auftraege.filter(valid).map(a=>[a.id,a]));
+    const rows=s.onlyOpen?c.rows.filter(r=>r.cents!=null):c.rows;
+    const item=r=>{
+      const a=jobs.get(r.id);if(!a)return '';
+      return `<article class="dna-case"><div class="dna-line"><b>${esc(auftragNr(a))}</b><small>${date(r.date)}</small></div>
+        ${r.notes.some(t=>t.includes('Zuordnung prüfen'))?'':`<strong>${esc(a.beschreibung||'Werkstattauftrag')}</strong>`}
+        <ul>${r.notes.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>
+        <div class="dna-line">${btn('dna-job','Auftrag öffnen '+icon('forward'),'ix-link',`data-job="${r.id}"`)}
+          ${r.cents==null?'':`<b>${amount(r.cents)}</b>`}</div></article>`;
+    };
+    return `<section class="dna-income"><small>Offenes Verrechnungspotenzial · netto</small>
+      <div class="dna-value">${potential(c)}</div>
+      <small>Offene Aufträge · ${c.priced} von ${c.open} beziffert</small></section>
+      ${!ahCost.costsReady?hint('Materialmargen noch nicht geprüft. Kostenabgleich offen.'):''}
+      ${!c.approvalsReady?note('Digitale Freigaben noch nicht abgeglichen. Keine Potenzialsumme verfügbar.'):''}
+      ${hint('Alle Zeiträume · '+c.checked+' geprüft · '+c.rows.length+' mit Hinweisen. Vor dem Verrechnen auch externe Belege prüfen.')}
+      <div class="dna-line">${btn('dna-filter',s.onlyOpen?'Alle Hinweise':'Nur bezifferte Aufträge','ix-link',`aria-pressed="${!!s.onlyOpen}"`)}
+      ${btn('review','Belegprüfung','ix-link')}</div>
+      ${rows.length?rows.slice(0,s.auditLimit).map(item).join(''):hint(s.onlyOpen?'Keine bezifferten Aufträge.':'Keine offenen Hinweise in den geprüften Aufträgen.')}
+      ${rows.length>s.auditLimit?btn('dna-more','Weitere Hinweise','ix-link'):''}
+      <details data-dna-section="audit"><summary>Was wird geprüft?</summary>
+        ${hint('Fertige, freigegebene, erledigte und fakturierte Kundenaufträge. Die Summe umfasst nur noch nicht fakturierte, bezifferbare Aufträge nach Freigabe oder Erledigung. Sie ist kein zusätzlicher Umsatz.')}
+        ${hint('Zeitvergleich ab 15 Minuten Differenz bei Positionen zum aktuellen Stundenansatz. Pauschalen und andere Tarife separat prüfen.')}
+        ${hint('Abweichungen von digitalen Kundenfreigaben nur mit gespeichertem Prüfhinweis. Texttreffer zu Garantie oder Nacharbeit sind Hinweise. Es wird nichts automatisch verrechnet.')}
+      </details>`;
+  }
+  function business(tab=s.businessTab||'overview',preserve=false){
+    if(!scoped())return reset();
+    if(!current())return blocked('Datenabgleich ausstehend. Bitte erneut öffnen.');
+    const scroll=root.scrollTop,focus=document.activeElement;
+    const sections=preserve?[...root.querySelectorAll('details[open]')].map(d=>d.dataset.dnaSection):[];
+    const edit=preserve&&focus?.name==='dna-presence'?[focus.selectionStart,focus.selectionEnd]:null;
+    const key=focus?.dataset?.ix;
+    clearVehicle();
+    s.businessTab=tab;s.period||='month';s.auditLimit||=12;s.sim||={};s.presence||={};
+    const tabs=[['overview','Cockpit'],['control','Kontrolle'],['sim','Simulator']];
+    const header=`<div class="dna-line"><h2>Unternehmen</h2><small>${date(day())}</small></div>
+      <div class="ix-tabs" role="group" aria-label="Unternehmen">${tabs.map(([id,title])=>btn('dna-'+id,title,'',`aria-pressed="${tab===id}"`)).join('')}</div>`;
+    let html='',data;
+    try{
+      if(tab==='sim')html=dnaSim.render(s.sim);
+      else {
+        approvalCheck();
+        data=businessData(s.period,tab);
+        html=tab==='control'?auditList(data.control):cockpit(data);
+      }
+    }catch{html=note('Auswertung nicht verfügbar. Bitte die erfassten Daten und den Abgleich prüfen.');}
+    view('business',`<div class="dna-shell">${header}${html}</div>`);
+    if(tab==='sim')dnaSim.bind(root,s.sim);
+    const input=one('[name=dna-presence]');
+    if(input)input.oninput=()=>{
+      if(!scoped()||!current())return;
+      s.presence[data.presenceKey]=input.value;
+      one('[data-dna-productivity]').textContent=productivityLabel(data.time,input.value);
+    };
+    if(preserve){
+      for(const d of root.querySelectorAll('details'))d.open=sections.includes(d.dataset.dnaSection);
+      if(input&&edit){input.focus({preventScroll:true});input.setSelectionRange(...edit);}
+      root.scrollTop=scroll;
+    }
+    if(key?.startsWith('dna-')&&!edit){
+      const next=[...root.querySelectorAll('[data-ix]')].find(n=>n.dataset.ix===key&&n.dataset.job===focus.dataset.job);
+      (next||one('.ix-tabs [aria-pressed=true]'))?.focus({preventScroll:true});
+    }
+  }
+  function businessClick(key,button){
+    if(s.page!=='business')return;
+    if(key==='potential'){s.onlyOpen=false;return business('control');}
+    if(['overview','control','sim'].includes(key))return business(key);
+    if(Object.hasOwn(periods,key)){s.period=key;s.serviceLimit=8;return business('overview');}
+    if(key==='filter'){s.onlyOpen=!s.onlyOpen;s.auditLimit=12;return business('control');}
+    if(key==='more'){s.auditLimit+=12;return business('control',true);}
+    if(key==='fees'){s.serviceLimit=(s.serviceLimit||8)+8;return business('overview',true);}
+    if(key==='job'){
+      const id=Number(button.dataset.job);
+      if(!bills()||s.revision!==revision())return business();
+      const matches=db.auftraege.filter(a=>a.id===id);
+      if(!Number.isSafeInteger(id)||matches.length!==1||!valid(matches[0])||!ahKundenauftrag(matches[0]))return blocked('Zuordnung prüfen. Bitte den Auftrag erneut auswählen.');
+      aaToggle();ahSheet.open(id);
+    }
+  }
+  // Konkrete Geschäftsfragen lokal abfangen, bevor allgemeine Chat-Befehle greifen.
+  function businessQuery(t){
+    if(/^(?:telefonnotiz|termin |ruckruf|schreib|whatsapp|notiz|rechnungstext|text verbessern)/.test(t))return;
+    const variant=[
+      ['mechanic',/(?:zusatzlich|weiter|neu|zweite)\w* mechaniker|mechaniker (?:einstellen|leisten)/],
+      ['sales',/verkaufsziel|wie viele (?:fahrzeuge|autos|occasionen).*(?:verkauf|absetz)/],
+      ['commission',/provisionsmodell|auf provision/],['lift',/hebebuhne.*(?:kaufen|anschaffen|lohn)|(?:weitere|neue|zweite) hebebuhne/],
+      ['space',/werkstattflache.*(?:erweitern|vergrossern)/],['stock',/occasionenbestand.*(?:senk|reduzier|klein)/],
+      ['hours',/offnungszeiten.*(?:ander|verlang|kurz)/],
+      ['rate',/simulator|simuliere|stundenansatz.*(?:von|auf|erhoh|ander|senk|chf|\d)/]
+    ].find(([,re])=>re.test(t))?.[0];
+    const audit=/verrechnungs(?:poten[tz]ial|lucke)|auftragskontrolle|unverrechnete zusatzarbeit/.test(t);
+    const overview=/unternehmercockpit|unternehmenscockpit|^unternehmen[.!? ]*$|materialmarge|werkstattauslastung|ertrag nach leistung|rentabilitat (?:der |nach )?(?:dienst)?leistungen/.test(t);
+    if(!variant&&!audit&&!overview)return;
+    if(!scoped())return {text:'Diese Abfrage ist nur mit dem Zugang der Geschäftsleitung verfügbar.'};
+    if(!current())return {text:'Datenabgleich ausstehend. Bitte erneut versuchen.'};
+    const {epoch,garage,actor}=s;
+    const go=(tab,params)=>()=>{
+      if(!scoped()||!current()||epoch!==s.epoch||garage!==s.garage||actor!==s.actor)return;
+      Object.assign(s,JSON.parse(JSON.stringify(params)));
+      business(tab);
+    };
+    if(variant){
+      const sim={scenario:variant};
+      let text='Im Simulator kannst Du mit Beispielwerten rechnen und alle Annahmen anpassen.';
+      const prices=t.match(/\bvon\s*(?:chf\s*)?(\d{1,4}(?:[.,]\d{1,2})?)\s*(?:chf|fr\.?|franken)?\s*auf\s*(?:chf\s*)?(\d{1,4}(?:[.,]\d{1,2})?)(?!\d|[.,]\d)/);
+      if(variant==='rate'&&prices){
+        const [base,next]=prices.slice(1).map(x=>Number(x.replace(',','.')));
+        if(base>0&&next>0){
+          sim.rate={base,next};
+          const diff=dnaSim.calculate('rate',{base,next,hours:1}).value;
+          text='Bei gleicher Auslastung ergibt das pro verrechneter Stunde '+money(Math.abs(diff))+
+            (diff<0?' weniger':diff>0?' mehr':' Unterschied beim')+' Nettoumsatz. Die Jahresstunden im Simulator sind ein Beispiel. Der Tarif bleibt unverändert.';
+        }
+      }
+      return {text,label:'Simulator öffnen',run:go('sim',{sim})};
+    }
+    approvalCheck();
+    const period=/heute|tages/.test(t)?'day':/jahr/.test(t)?'year':'month';
+    const response={label:audit?'Auftragskontrolle öffnen':'Cockpit öffnen',run:go(audit?'control':'overview',{period,onlyOpen:false})};
+    let text='Bitte Daten und Abgleich prüfen.';
+    try{
+      const data=businessData(period,audit?'control':'overview'),c=data.control,p=data.finance?.period;
+      if(audit){
+        text=!c?'Rechnungsabgleich offen.':!c.approvalsReady?'Digitale Freigaben noch nicht abgeglichen.':
+          'Alle Zeiträume · '+c.rows.length+(c.rows.length===1?' Auftrag':' Aufträge')+' mit Hinweisen. '+
+          (c.priced?potential(c)+' netto aus '+c.priced+(c.priced===1?' bezifferten Auftrag.':' bezifferten Aufträgen.'):
+          c.open?'Offene Beträge bitte prüfen.':'Keine bezifferbaren offenen Aufträge.')+' Externe Belege vor dem Verrechnen prüfen.';
+      }else if(/gestern|letzt|vorjahr|vorig|woche|\b(?:19|20)\d\d\b|januar|februar|marz|april|mai\b|juni|juli|august|september|oktober|november|dezember/.test(t)){
+        text='Im Cockpit kannst Du den heutigen Tag, den laufenden Monat oder das laufende Jahr auswählen.';
+      }else{
+        const when={day:'Heute',month:'Laufender Monat',year:'Laufendes Jahr'}[period];
+        if(/werkstattauslastung/.test(t))text=when+' · Geplante Auslastung '+percent(data.time?.utilization)+'. '+(data.time?.note||'');
+        else if(!p)text='Rechnungsabgleich offen.';
+        else if(/materialmarge/.test(t))text=when+' · Materialmarge '+amount(p.materialMargin)+' aus '+p.materialCovered+' von '+p.count+' Belegen.';
+        else if(/leistung/.test(t))text=when+' · '+(p.services.length?'Höchster gesamter Deckungsbeitrag in der Auswertung · '+p.services[0].label+' · '+amount(p.services[0].margin)+'. '+p.covered+' von '+p.count+' Belegen kalkuliert.':'Noch keine kalkulierten Leistungen.');
+        else text=when+' · Nettoumsatz '+amount(p.net)+(p.missing||data.finance.undated?' (lückenhaft)':'')+'. Deckungsbeitrag '+amount(p.margin)+' aus '+p.covered+' von '+p.count+' Belegen.';
+      }
+    }catch{}
+    return {...response,text};
   }
   function open(job=null){
     reset();
@@ -25842,11 +26822,12 @@ const ixHub=(()=>{
       if(s.page!=='notice')blocked('Daten geändert. Bitte Zuordnung und Abgleich prüfen.');
       return;
     }
+    if(s.page==='business'&&s.businessTab!=='sim')approvalCheck();
     if(s.revision===revision())return;
     s.revision=revision();
     if(s.page==='home')welcome();
     else if(s.page==='fleet')search();
-    else if(s.page==='business')business();
+    else if(s.page==='business'&&s.businessTab!=='sim')business(s.businessTab,true);
     else if(['health','history','future'].includes(s.page)){
       const y=root.scrollTop,focus=document.activeElement;
       const input=focus?.name?.startsWith('ix-')?focus.name:null;
@@ -25940,7 +26921,8 @@ const ixHub=(()=>{
       return pick(id,s.keys.get(id),s.filter==='reifen'?'future':'health');
     }
     if(['health','history','future'].includes(key))return show(key);
-    if(key==='business')return business();
+    if(key==='business')return business('overview');
+    if(key.startsWith('dna-'))return businessClick(key.slice(4),button);
     if(key==='radar'){aaToggle();showPage('verkauf');return;}
     if(key==='chat'){chat();el('aa-input').focus();return;}
     if(key==='reset'){ixOrb.reset();button.textContent='Kugel angedockt';return;}
@@ -25971,7 +26953,7 @@ const ixHub=(()=>{
     try{signal();refresh();}
     catch{reset();ixOrb.signal('idle');}
   }
-  return {open,reset,ask,sync,voice(){
+  return {open,reset,ask,sync,businessQuery,voice(){
     if(scoped()&&s.page!=='chat'){
       if(['health','history','future'].includes(s.page))s.lastTab=s.page;
       chat();
@@ -26607,34 +27589,37 @@ const ahDesk=(()=>{
       if(filtered.length>10)action(box,'Alle anzeigen',()=>{aaToggle();ahToday.openView('approvals');const inbox=el('aha-inbox')?.querySelector('details');if(inbox)inbox.open=true;});
     }catch{if(session===token&&manager())say('Die Freigaben konnten nicht geladen werden.');}
   }
-  function period(t){
-    const now=isoDate(0),m=months.findIndex(s=>t.includes(plain(s))),year=t.match(/\b20\d\d\b/)?.[0];
-    if(/gestern/.test(t))return isoDate(-1);
+  function period(t,now){
+    const m=months.findIndex(s=>t.includes(plain(s))),year=t.match(/\b20\d\d\b/)?.[0];
+    const before=days=>new Date(Date.parse(now)-days*86400000).toISOString().slice(0,10);
+    if(/gestern/.test(t))return before(1);
     if(/heute/.test(t))return now;
     if(m>=0)return (year||+now.slice(0,4)-(m+1>+now.slice(5,7)?1:0))+'-'+two(m+1);
-    if(/letzt\w* monat/.test(t))return isoDate(-Number(now.slice(8))).slice(0,7);
+    if(/letzt\w* monat/.test(t))return before(Number(now.slice(8))).slice(0,7);
     if(year||/jahr/.test(t))return String(year||+now.slice(0,4)-(/letzt/.test(t)?1:0));
     return now.slice(0,7);
   }
   async function trading(t){
-    const token=session,p=period(t);
+    const token=session,epoch=AH_SYNC.epoch;
+    const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Zurich'}).format(new Date());
+    const p=period(t,today);
     const stamp=p.length===7?months[+p.slice(5)-1]+' '+p.slice(0,4):display(p);
+    const from=p.length===4?p+'-01-01':p.length===7?p+'-01':p;
+    const to=p.length===4?p+'-12-31':p.length===7?new Date(Date.UTC(+p.slice(0,4),+p.slice(5),0)).toISOString().slice(0,10):p;
     try{
-      const data=await ahSyncRpc('ah_cost_sheet');
-      if(token!==session||!manager())return;
-      const costs=new Map(data.map(v=>[v.job,v])),jobs=new Map(db.auftraege.filter(x=>!x.geloescht).map(a=>[a.id,a]));
-      const rows=db.rechnungen.filter(r=>r.status!=='storniert'&&!r.geloescht&&r.datum?.startsWith(p));
-      const amounts=rows.filter(r=>Number.isFinite(Number(r.subtotal))&&r.subtotal!=null);
-      const sum=amounts.reduce((n,r)=>n+Math.round(Number(r.subtotal)*100),0);
-      const ready=amounts.map(r=>ahCost.calc(jobs.get(r.auftragId),costs.get(r.auftragId),r)).filter(n=>n?.margin!=null);
-      const dbSum=ready.reduce((n,x)=>n+x.margin,0),net=ready.reduce((n,x)=>n+x.net,0);
-      const headline=stamp+' · '+rows.length+' Rechnungen · '+(rows.length&&!amounts.length?'Nettobeträge fehlen':(rows.length>amounts.length?'bekannter Teil ':'')+'CHF '+fmt(sum/100)+' netto');
-      const msg=ready.length?'Deckungsbeitrag CHF '+fmt(dbSum/100)+' · '+fmt(dbSum/net*100)+' % für '+ready.length+' von '+rows.length+' Rechnungen.':'Keine vollständige Nachkalkulation in diesem Zeitraum.';
+      await ahCost.refresh();
+      if(token!==session||epoch!==AH_SYNC.epoch||!manager())return;
+      const data=ahCost.overview(from,today,to);
+      if(!data){say('Datenabgleich offen. Die Beträge sind bis zum Abgleich ausgeblendet.');return;}
+      const r=data.period;
+      const headline=stamp+' · '+r.count+' Rechnungen · '+(r.net==null?'Nettobeträge fehlen':(r.missing?'bekannter Teil ':'')+'CHF '+fmt(r.net/100)+' netto');
+      const msg=r.covered?'Deckungsbeitrag CHF '+fmt(r.margin/100)+' · '+fmt(r.margin/r.coveredNet*100)+' % für '+r.covered+' von '+r.count+' Rechnungen.':
+        ahCost.costsReady?'Keine vollständige Nachkalkulation in diesem Zeitraum.':'Kostenabgleich offen.';
       const box=say(headline+'\n'+msg+'\nNach Rechnungsdatum, ohne Storno. Der Deckungsbeitrag enthält keine übrigen Gemeinkosten.'+
-        (rows.length>amounts.length?' Bei '+(rows.length-amounts.length)+' Belegen fehlt der Nettobetrag.':'')+(ahBills.pending()?' Lokale Belege oder Abgleich prüfen.':''),headline+'. '+msg);
-      lines(box,'Rechnungen',rows.map(r=>rechnungNr(r)+' · '+(r.subtotal==null?'Netto fehlt':'CHF '+fmt(Number(r.subtotal)))));
+        (r.missing?' Bei '+r.missing+' Belegen den Nettobetrag oder die Zuordnung prüfen.':'')+(data.undated?' Belege ohne gültiges Datum ausgelassen.':''),headline+'. '+msg);
+      lines(box,'Rechnungen',r.records.map(b=>rechnungNr(b)+' · '+(b.net==null?'Netto prüfen':'CHF '+fmt(b.net/100))));
       last={kind:'figures'};
-    }catch{if(token===session&&manager())say('Die Monatszahlen konnten nicht geprüft werden.');}
+    }catch{if(token===session&&manager())say('Die Zahlen konnten nicht geprüft werden.');}
   }
   function findJob(raw){
     const match=raw.match(/(?:auftrag(?:snummer)?|auftrags?\s*(?:nr\.?|nummer))\s*(?:nr\.?|nummer|#)?\s*([ao]\s*[- ]?\s*\d+|\d+)/i);
@@ -26736,6 +27721,15 @@ const ahDesk=(()=>{
       .replace(/\b(?:stund|stunde)\b/g,'stunden');
     const prior=last;
     last=null;
+    const business=ixHub.businessQuery(t);
+    if(business){
+      const box=say(business.text);
+      if(AA.history.at(-1)?.role==='user'&&AA.history.at(-1).content===raw)AA.history.pop();
+      box.dataset.dnaChat='answer';
+      if(box.previousElementSibling?.classList.contains('aa-user'))box.previousElementSibling.dataset.dnaChat='question';
+      if(business.run)action(box,business.label,business.run);
+      return true;
+    }
     const twin=ixHub.ask(t);
     if(twin){say(twin);return true;}
     if(nextStep(t,prior))return true;
