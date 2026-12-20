@@ -9031,6 +9031,60 @@ main.main>.topbar {padding-inline:var(--ui-inset)}
   #ix-panel .g4-mem .g4-mem-grid:first-child {grid-template-columns:minmax(0,1fr)}
 }
 </style>
+<style id="l5-style">
+#ix-panel .l5-entry{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--border);width:100%;padding:5px 4px 12px;margin-bottom:10px;font-size:16px;font-weight:650}
+#ix-panel .l5-entry svg{color:var(--accent-ink);flex:none}
+#ix-panel .l5-entry span{flex:1}
+#ix-panel .l5-shell{min-width:0;container-type:inline-size}
+#ix-panel .l5-shell :is(.l5-actions,.l5-head){display:flex;align-items:center;gap:2px 8px;flex-wrap:wrap;justify-content:space-between}
+#ix-panel .l5-head h2{font-size:20px}
+#ix-panel .l5-shell .ix-link{padding-inline:3px}
+#ix-panel .l5-menu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--surface2);border-radius:15px;padding:4px;margin:4px 0 12px}
+#ix-panel .l5-menu button{font-size:15px;font-weight:600;text-align:center;color:var(--text-muted);border-radius:12px;padding:3px}
+#ix-panel .l5-menu [aria-pressed=true]{background:var(--surface);color:var(--text);box-shadow:0 1px 5px #12192922}
+#ix-panel .l5-menu button:last-child{grid-column:span 2}
+#ix-panel .l5-overview,#ix-panel .l5-feedback{background:linear-gradient(135deg,var(--accent-dim),var(--surface2));padding:13px 14px;border-radius:16px}
+#ix-panel .l5-overview .ix-hint{margin-top:4px}
+#ix-panel .l5-overview b{font-size:17px}
+#ix-panel .l5-shell .l5-head button{margin-left:auto}
+#ix-panel .l5-shell [data-l5-card]{padding:0 2px}
+#ix-panel .l5-shell summary{cursor:pointer;min-height:44px;box-sizing:border-box}
+#ix-panel .l5-shell [data-l5-card]>summary{position:relative;display:grid;gap:5px;list-style:none;padding:14px 20px 14px 0;font-weight:450;font-size:16px;color:var(--text);line-height:1.38}
+#ix-panel .l5-shell [data-l5-card]>summary b{font-size:17px;font-weight:660;letter-spacing:-.3px}
+#ix-panel .l5-shell [data-l5-card]>summary span{font-variant-numeric:tabular-nums}
+#ix-panel .l5-shell [data-l5-card]>summary::-webkit-details-marker{display:none}
+#ix-panel .l5-shell [data-l5-card]>summary::after{content:"";position:absolute;right:5px;top:calc(50% - 6px);width:9px;height:9px;border:solid var(--text-muted);border-width:0 2px 2px 0;transform:rotate(-45deg)}
+#ix-panel .l5-shell [data-l5-card][open]>summary::after{transform:rotate(45deg)}
+#ix-panel .l5-shell .l5-body{border-radius:16px;background:var(--surface2);padding:8px 13px;margin-bottom:12px}
+#ix-panel .l5-shell .l5-info{border:0;padding:4px 0 0}
+#ix-panel .l5-shell .l5-info summary{font-size:15px;color:var(--accent-ink);font-weight:600;padding:11px 0}
+#ix-panel .l5-shell .l5-actions{border-top:1px solid var(--border);margin-top:7px;padding-top:4px}
+#ix-panel .l5-shell .l5-editor label{display:block;font-weight:600;font-size:15px;margin:10px 0 6px}
+#ix-panel .l5-editor input{background:var(--surface);border:1px solid var(--border);padding:10px;margin-top:4px}
+#ix-panel .l5-editor .l5-save{background:var(--accent);border-radius:12px;color:#171613;font-size:15px;font-weight:650;padding:8px 13px}
+#ix-panel .l5-shell .l5-error:not(:empty){font-size:15px;margin:8px 0;color:var(--danger)}
+#ix-panel .l5-shell .l5-stat{padding:12px 2px;border-bottom:1px solid var(--border)}
+#ix-panel .l5-shell [data-l5-row] .ix-pair{margin-top:9px;gap:6px}
+#ix-panel .l5-shell [data-l5-row] .ix-pair>div{min-width:0;background:var(--surface);padding:10px;border-radius:13px}
+@container (max-width:310px){
+  #ix-panel .l5-menu{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #ix-panel .l5-head h2{font-size:19px}
+  #ix-panel .l5-shell [data-l5-row] .ix-pair{grid-template-columns:1fr}
+}
+#modal-auftrag #l5-draft[hidden] {display:none!important}
+#modal-auftrag #l5-draft {overflow-wrap:anywhere;min-width:0;color:var(--text);background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding-inline:12px;margin-bottom:10px;font:400 15px/1.4 var(--at-font)}
+#modal-auftrag #l5-draft summary {cursor:pointer;color:var(--accent-ink);font-weight:650;line-height:22px;min-height:44px;padding-block:11px}
+#modal-auftrag #l5-draft article {border-top:1px solid var(--border);padding:10px 0}
+#modal-auftrag #l5-draft p {margin:5px 0 0}
+#modal-auftrag #l5-draft small {display:block;font-size:14px;color:var(--text-muted);margin:5px 0 0}
+#modal-auftrag #l5-draft footer {font-size:14px;color:var(--text-muted);margin-bottom:10px}
+#modal-auftrag #l5-draft button {white-space:normal;overflow-wrap:anywhere;min-height:44px;margin-top:8px;padding:8px 12px;max-width:100%;font:650 15px/1.3 var(--at-font);border-radius:10px;background:var(--accent-dim);color:var(--accent-ink);border:1px solid var(--accent);cursor:pointer}
+#modal-auftrag #l5-draft button:disabled {color:var(--text-muted);background:transparent;border-color:var(--border);cursor:default}
+#modal-auftrag #l5-draft summary {list-style:none}
+#modal-auftrag #l5-draft summary::-webkit-details-marker {display:none}
+#modal-auftrag #l5-draft summary::after {content:"";display:inline-block;width:7px;height:7px;border-right:1.75px solid currentColor;border-bottom:1.75px solid currentColor;transform:translateY(-3px) rotate(45deg);margin-left:10px}
+#modal-auftrag #l5-draft[open]>summary::after,#modal-auftrag #l5-draft details[open]>summary::after {transform:translateY(1px) rotate(225deg)}
+</style>
 </head>
 <body>
 
@@ -10104,6 +10158,7 @@ main.main>.topbar {padding-inline:var(--ui-inset)}
           <textarea rows="2" class="form-textarea" id="a-notizen" placeholder="Optional"></textarea>
         </div>
       </div>
+      <details id="l5-draft" class="hide-for-intern hide-for-mech" hidden></details>
       <div class="ae-plan hide-for-mech">
         <div class="ac-heading"><strong id="ac-label">Mechaniker</strong><button type="button" id="ac-clear" hidden>Zuteilung lösen</button><select hidden class="ac-hidden" id="a-mechaniker" aria-label="Mechaniker"></select></div>
         <div class="form-group ac-hours">
@@ -26792,7 +26847,7 @@ const r3Forms=(()=>{
     <div data-r3-error role="alert"></div>
     <div class="r3-form-pair"><button type="button" data-ix="r3-back">Abbrechen</button><button type="submit">Speichern</button></div>
   </form>`;
-  function stock({offer,vehicle,today}){
+  function stock({offer,vehicle,today,deal}){
     const v=offer||{},fixed=vehicle?'readonly':'required';
     const year=v.year??String(vehicle?.erstzulassung||'').match(/^\d{4}(?=-|$)/)?.[0];
     const code=String(vehicle?.getriebe||'').trim().toLowerCase();
@@ -26814,6 +26869,7 @@ const r3Forms=(()=>{
         field('km','Kilometerstand',v.km??vehicle?.km,'type="number" inputmode="numeric" min="0" max="9999999"'))}
       ${pair(field('price','Preis in CHF',v.price,'type="number" inputmode="decimal" min="0.01" max="9999999.99" step="0.01" required'),
         select('status','Status',v.status,statuses),'r3-form-wide')}
+      ${vehicle?'':l5Sales.fields({deal,today,field,pair})}
       ${consent}`);
   }
   function wish({row}){
@@ -27825,6 +27881,965 @@ const g4Brief=(()=>{
 })();
 // G4-BRIEF-END
 
+// L5-HISTORY-START
+// Die erste Prognose bleibt bestehen. Ein Ist-Wert zählt nur solange der passende Beleg eindeutig ist.
+const l5History=(()=>{
+  const kinds=['work','sales','plan'],cap=62000;
+  const fields=['kind','target','group','label','due','n','base','value','adjustedBy','at'];
+  const exact=(v,keys)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
+  const text=(v,max)=>typeof v==='string'&&v.length<=max&&v.trim()!==''&&!/[\u0000-\u001f\u007f]/.test(v);
+  const day=d=>typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
+  const scope=(r,g)=>[r.garageId,r.garage_id,r.garage].every(x=>x==null||x===g);
+  const size=v=>encodeURIComponent(JSON.stringify(v)).replace(/%../g,'x').length;
+  const key=r=>r.kind+':'+r.target;
+  const identified=r=>r&&kinds.includes(r.kind)&&text(r.target,300);
+  const unit=(k,v)=>Number.isFinite(v)&&v>=0&&v<=(k==='work'?60000:k==='sales'?7300:5000)&&(k!=='work'||v>0);
+  const sample=n=>Number.isSafeInteger(n)&&n>=5;
+  const forecast=(r,at)=>identified(r)&&text(r.group,180)&&text(r.label,240)&&sample(r.n)&&unit(r.kind,r.value)&&
+    day(r.due)&&(r.kind==='sales'||(r.kind==='plan'?r.due>at:r.due>=at));
+  const valid=(r,today)=>exact(r,fields)&&day(r.at)&&r.at<=today&&forecast(r,r.at)&&unit(r.kind,r.base)&&
+    (r.adjustedBy===0?r.base===r.value:sample(r.adjustedBy)&&r.adjustedBy<=20&&Math.abs(r.value-r.base)<=r.base*0.15+1e-8);
+  function unique(items){
+    const out=new Map();
+    for(const r of items)if(identified(r)){
+      const k=key(r);
+      out.set(k,out.has(k)?null:r);
+    }
+    return out;
+  }
+  function correction(f,finished,today){
+    const data=finished.filter(x=>x.kind===f.kind&&x.group===f.group&&Date.parse(today)-Date.parse(x.date)<=365*86400000)
+      .slice(0,20).map(x=>x.actual-x.base).sort((a,b)=>a-b);
+    const n=data.length;
+    // Abweichungen vom ursprünglichen Richtwert, damit die Korrektur nicht mehrfach aufaddiert wird.
+    if(n>=5&&Math.max(data.filter(x=>x>0).length,data.filter(x=>x<0).length)>=0.8*n){
+      const half=(data[Math.floor(n/2)]+data[Math.floor((n-1)/2)])/4,cap=f.value*0.15;
+      const resolution=f.kind==='plan'?10:1;
+      const change=Math.trunc(resolution*Math.min(cap,Math.max(-cap,half)))/resolution;
+      const value=Math.round((f.value+change)*100)/100;
+      if(unit(f.kind,value)&&Math.abs(change)>=0.01&&Math.abs(value-f.value)<=cap+1e-8)return {value,adjustedBy:n};
+    }
+    return {value:f.value,adjustedBy:0};
+  }
+  function evaluate({record,forecasts,actuals,garage,admin,today}={}){
+    if(admin!==true||!text(garage,200)||!day(today)||!Array.isArray(forecasts)||!Array.isArray(actuals))return null;
+    if(record!=null&&(!exact(record,['version','garageId','rows'])||record.version!==1||record.garageId!==garage||
+      !Array.isArray(record.rows)||record.rows.length>500||!record.rows.every(r=>valid(r,today))||
+      unique(record.rows).size!==record.rows.length||size(record)>cap))return null;
+    const previous=record?.rows||[],prior=unique(previous),future=unique(forecasts),observed=unique(actuals);
+    const notes=[],pending=[],finished=[];
+    let omitted=0,full=false;
+    for(const r of previous){
+      const a=observed.get(key(r));
+      if(a&&scope(a,garage)&&day(a.date)&&a.date>=r.at&&a.date<=today&&unit(a.kind,a.value)&&!future.has(key(r))&&
+        (a.kind!=='plan'||a.date===r.due&&a.date<today))finished.push({...r,actual:a.value,date:a.date});
+      else{
+        if(observed.has(key(r)))omitted++;
+        pending.push({...r,actual:null,date:null});
+      }
+    }
+    finished.sort((a,b)=>b.date.localeCompare(a.date)||b.at.localeCompare(a.at));
+    const open=[];
+    for(const [id,f] of future){
+      if(prior.has(id))continue;
+      if(!f||!scope(f,garage)||!forecast(f,today)||observed.has(id)){omitted++;continue;}
+      const {kind,target,group,label,n}=f,estimate=correction(f,finished,today);
+      // Nur das Verkaufsdatum ist selbst eine Schätzung. Der Werkstatttermin bleibt immer unverändert.
+      const due=kind==='sales'?new Date(Date.parse(f.due)+Math.round(estimate.value-f.value)*86400000).toISOString().slice(0,10):f.due;
+      if(kind==='sales'&&(!day(due)||due<today)){omitted++;continue;}
+      open.push({kind,target,group,label,due,n,base:f.value,...estimate,at:today});
+    }
+    // Reserve für JSONB. Beim Platzbedarf zuerst veraltete Fälle abbauen, offene Prognosen beibehalten.
+    const kept=new Map(prior),added=[],body={version:1,garageId:garage,rows:previous};
+    if(open.length){
+      let used=size(body);
+      const expired=pending.filter(x=>!future.has(key(x))&&Date.parse(today)-Date.parse(x.due)>90*86400000);
+      const recent=new Set(kinds.flatMap(k=>finished.filter(r=>r.kind===k).slice(0,8).map(key)));
+      const evict=[...finished.filter(x=>!recent.has(key(x))),...expired];
+      for(const r of open.sort((a,b)=>a.due.localeCompare(b.due))){
+        const cost=size(r)+1;
+        while(used+cost>cap&&evict.length){
+          const id=key(evict.pop());
+          used-=size(kept.get(id))+1;
+          kept.delete(id);
+        }
+        if(used+cost>cap){full=true;continue;}
+        used+=cost;
+        added.push(r);
+      }
+      if(added.length)body.rows=[...added,...kept.values()];
+    }
+    const retain=r=>!added.length||kept.has(key(r));
+    const done=finished.filter(retain),rows=[...added.map(r=>({...r,actual:null,date:null})),...pending.filter(retain),...done];
+    const stats=[];
+    for(const kind of kinds){
+      const errors=done.filter(r=>r.kind===kind).map(r=>r.actual-r.value),n=errors.length;
+      if(n)stats.push({kind,n,mae:errors.reduce((s,e)=>s+Math.abs(e),0)/n,bias:errors.reduce((s,e)=>s+e,0)/n});
+    }
+    if(omitted)notes.push('Unklare Zuordnung oder unvollständige Daten bei '+omitted+' Prognosen. Diese Fälle bleiben vom Vergleich ausgeschlossen.');
+    if(full)notes.push('Der Prognosespeicher ist belegt. Weitere Prognosen können erst nach Abschluss offener Fälle erfasst werden.');
+    if(added.length&&kept.size<previous.length)notes.push('Ältere Fälle wurden zugunsten neuer Prognosen aus dem Vergleich entfernt.');
+    return {body,changed:!!added.length,rows,stats,notes};
+  }
+  // Für noch nicht gespeicherte Entwürfe dieselbe Kalibrierung verwenden.
+  function adjust({rows,group,kind,value,today}={}){
+    const neutral={value,adjustedBy:0};
+    if(!Array.isArray(rows)||!day(today)||!text(group,180)||!kinds.includes(kind)||!unit(kind,value))return neutral;
+    const finished=[];
+    for(const row of unique(rows).values()){
+      if(!row||row.kind!==kind||row.group!==group)continue;
+      const {actual,date,...r}=row;
+      if(valid(r,today)&&unit(kind,actual)&&day(date)&&date>=r.at&&date<=today&&
+        (kind!=='plan'||date===r.due&&date<today))finished.push(row);
+    }
+    finished.sort((a,b)=>b.date.localeCompare(a.date)||b.at.localeCompare(a.at));
+    return correction({kind,group,value},finished,today);
+  }
+  return {evaluate,adjust};
+})();
+// L5-HISTORY-END
+
+// L5-WORK-START
+// Nur bestehende, eindeutig zugeordnete Daten. Keine Änderungen am Auftrag oder an der Offerte.
+const l5Work=(()=>{
+  const list=x=>Array.isArray(x)?x:[];
+  const positive=x=>Number.isSafeInteger(x)&&x>0;
+  const numeric=x=>/^\d+(?:\.\d+)?$/.test(String(x))&&Number.isFinite(+x)&&+x>0;
+  const clean=x=>typeof x==='string'?x.trim().replace(/\s+/g,' '):'';
+  const key=x=>clean(x).normalize('NFC').toLocaleLowerCase('de-CH');
+  const vin=x=>key(x?.vin).replace(/\s+/g,'');
+  const date=d=>typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
+  const instant=t=>typeof t==='string'&&/^\d{4}-\d\d-\d\dT(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-]\d\d:\d\d)$/.test(t)&&date(t.slice(0,10))?Date.parse(t):NaN;
+  const localDay=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Zurich'});
+  // Nur nahe Mitternacht kann der Zürcher Kalendertag vom UTC-Tag abweichen.
+  const stampDay=t=>t%86400000<79200000?new Date(t).toISOString().slice(0,10):localDay.format(t);
+  const minutes=n=>Math.round(n)+' Min.';
+  const fmt=d=>d.split('-').reverse().join('.');
+  function index(xs,fn=x=>Number(x.id)){
+    const result=new Map();
+    for(const x of xs)if(x){
+      const k=fn(x);
+      if(k)result.set(k,result.has(k)?null:x);
+    }
+    return result;
+  }
+  // Stabile Gruppennummern statt Freitext in den Verweisen. Der Vergleich selbst verwendet volle Schlüssel.
+  function tag(s){
+    let a=31,b=17;
+    for(let i=0;i<s.length;i++){
+      a=Math.imul(a^s.charCodeAt(i),16777619);
+      b=Math.imul(b,65599)+s.charCodeAt(i)|0;
+    }
+    return (a>>>0).toString(16).padStart(8,'0')+(b>>>0).toString(16).padStart(8,'0');
+  }
+  function add(map,k,v){
+    if(!map.has(k))map.set(k,[]);
+    map.get(k).push(v);
+  }
+  // Pro gespeicherter Offerte nur den ersten beobachteten Zeitansatz festhalten.
+  // Ein Datumswechsel beim Termin ändert weder Zuordnung noch Arbeitsumfang.
+  function quotedPlan({quoteRecord:body,garage,today,targets,rows,draft,vehicles,out,cutoff}){
+    const plans=new Map(),cap=800;
+    const invalid=()=>out.notes.push('Für Offerten gespeicherte Zeitansätze prüfen. Kein Vergleich mit früheren Offerten.');
+    if(typeof garage!=='string'||garage.length>128)return;
+    if(body!==undefined){
+      if(!body||body.version!==1||body.garageId!==garage||Object.keys(body).length!==3||
+         !Array.isArray(body.rows)||body.rows.length>cap)return invalid();
+      for(const tuple of body.rows){
+        if(!Array.isArray(tuple)||tuple.length!==4)return invalid();
+        const [id,signature,value,day]=tuple;
+        if(!positive(id)||plans.has(id)||typeof signature!=='string'||!/^[a-f0-9]{16}$/.test(signature)||
+           !positive(value)||value>14400||!date(day)||day>today)return invalid();
+        plans.set(id,tuple);
+      }
+    }
+    // Zusätzlich zur Modellgruppe alle Arbeitspositionen (inkl. Menge) und die Identität vergleichen.
+    const signature=r=>{
+      const a=r.a,car=vehicles.get(a.fahrzeugId);
+      const work=list(a.positionen).filter(p=>p.typ==='arbeit');
+      if(work.some(p=>p.menge!=null&&!numeric(p.menge)))return '';
+      return tag(JSON.stringify([garage,a.id,a.kundeId,car.id,vin(car),r.scope,key(a.beschreibung),
+        work.map(p=>JSON.stringify([key(p.beschreibung),Number(p.menge||1)])).sort()]));
+    };
+    for(const r of rows){
+      const saved=plans.get(r.a.id);
+      if(!saved||!r.actual||r.date<saved[3]||saved[1]!==signature(r))continue;
+      // Nachträglich hinzugefügte verrechnete Arbeiten verfälschen den Vergleich.
+      const lines=list(r.bill?.positionen).filter(p=>p?.typ==='arbeit').map(p=>key(p.beschreibung)).sort();
+      if(lines.length&&JSON.stringify(lines)!==JSON.stringify(r.lines.map(key).sort()))continue;
+      if(list(r.a.zeiterfassung).some(t=>stampDay(instant(t.start))<saved[3]))continue;
+      r.quoted=saved[2];
+    }
+    if(draft)return;
+    // 800 kompakte Tupel aus ID, Gruppenkennung, Minuten und Datum bleiben unter 65 kB.
+    const openIds=new Set(targets.map(r=>r.a.id));
+    const retained=[...plans.values()].filter(t=>Date.parse(t[3])>=cutoff||openIds.has(t[0]));
+    for(const r of targets){
+      if(r.a.status!=='offerte'||!r.plan||plans.has(r.a.id))continue;
+      const k=signature(r);
+      if(!k)continue;
+      if(retained.length>=cap){
+        out.notes.push('Für Offerten ist der Speicher voll. Weitere Zeitansätze wurden ausgelassen.');break;
+      }
+      retained.push([r.a.id,k,r.plan,today]);
+    }
+    if(retained.length!==plans.size||retained.some(t=>!plans.has(t[0])))
+      out.quoteBody={version:1,garageId:garage,rows:retained};
+  }
+  const pendingStatus=a=>['geplant','offen','offerte'].includes(a.status);
+  function build({db,garage,admin,today,billsReady,draft,now,quoteRecord}={}){
+    const cards=[],forecasts=[],actuals=[],notes=[],out={cards,forecasts,actuals,notes};
+    const local=x=>x&&typeof x==='object'&&!x.geloescht&&x.status!=='inaktiv'&&
+      [x.garageId,x.garage_id].every(g=>g==null||g===garage)&&
+      (x.garage==null||(typeof x.garage==='object'?x.garage.id:x.garage)===garage);
+    if(admin!==true||!garage||!date(today)||!local(db)||![db.auftraege,db.kunden,db.fahrzeuge].every(Array.isArray))return out;
+    if(draft&&(!pendingStatus(draft)||!positive(draft.kundeId)||!positive(draft.fahrzeugId)||
+       (!clean(draft.beschreibung)&&!list(draft.positionen).some(p=>p?.typ==='arbeit'&&clean(p.beschreibung)))))return out;
+    const vehicles=index(db.fahrzeuge),owners=index(db.kunden),jobs=index(db.auftraege);
+    const vins=index(db.fahrzeuge.filter(local),vin);
+    const invoices=list(db.rechnungen).filter(r=>r&&!r.geloescht),bills=index(invoices),links=new Map();
+    for(const b of invoices){
+      for(const id of new Set([Number(b.auftragId),Number(b.snapshot?.auftrag?.id)]))if(positive(id))add(links,id,b);
+    }
+    const validBill=(b,a,v)=>{
+      const s=b.snapshot,f=s?.fahrzeug;
+      return local(b)&&positive(b.id)&&bills.get(b.id)===b&&b.auftragId===a.id&&b.kundeId===a.kundeId&&
+        ['bezahlt','ausstehend','mahnung'].includes(b.status)&&date(b.datum)&&b.datum>=a.datum&&b.datum<=today&&
+        [s,s?.auftrag,s?.kunde,f,...list(b.positionen),b].every(x=>x==null||local(x)&&
+          (x.auftragId==null||x.auftragId===a.id)&&(x.kundeId==null||x.kundeId===a.kundeId)&&(x.fahrzeugId==null||x.fahrzeugId===v.id)&&(!vin(x)||vin(x)===vin(v)))&&
+        (s?.auftrag?.id==null||s.auftrag.id===a.id)&&(s?.kunde?.id==null||s.kunde.id===a.kundeId)&&
+        (f?.id==null||f.id===v.id)&&['marke','modell','typ'].every(k=>!key(f?.[k])||key(f[k])===key(v[k]));
+    };
+    const allowed=a=>{
+      if(!local(a)||a.typ==='intern'||a.auftragstyp==='intern'||a.schnellinfo||a.reifenOfferte||
+        !positive(a.kundeId)||!positive(a.fahrzeugId)||!local(owners.get(a.kundeId))||
+        owners.get(a.kundeId).id!==a.kundeId||a.datum&&!date(a.datum))return false;
+      const v=vehicles.get(a.fahrzeugId);
+      if(!local(v)||v.id!==a.fahrzeugId||v.kundeId!==a.kundeId||vin(v)&&vins.get(vin(v))!==v||
+        vin(a)&&vin(a)!==vin(v)||[v.marke,v.modell].some(t=>!key(t)||/^(?:unbekannt|n\/?a|keine angabe|sonstige|andere|[-.? ]+)$/i.test(key(t))))return false;
+      if(v.besitzHistory!=null){
+        if(!Array.isArray(v.besitzHistory))return false;
+        const h=v.besitzHistory.filter(x=>x&&!x.bis);
+        if(v.besitzHistory.length&&(h.length!==1||!local(h[0])||h[0].kundeId!==a.kundeId||
+          h[0].von&&(!date(h[0].von)||h[0].von>today||a.datum&&a.datum<h[0].von)))return false;
+      }
+      return ['positionen','material','mechMaterial','zeiterfassung','werkstattFragen','checkliste'].every(k=>
+        a[k]==null||Array.isArray(a[k])&&a[k].every(x=>local(x)&&
+          (x.auftragId==null||x.auftragId===a.id)&&(x.kundeId==null||x.kundeId===a.kundeId)&&
+          (x.fahrzeugId==null||x.fahrzeugId===a.fahrzeugId)))&&
+        !list(a.werkstattFragen).some(q=>q.status!=='zugesagt')&&
+        !list(a.checkliste).some(q=>!q.erledigt&&clean(q.text))&&!a.zeitPause?.start;
+    };
+    const previous=draft&&draft.id?jobs.get(draft.id):null;
+    if(draft?.id&&(!previous||!allowed(previous)||!pendingStatus(previous)||list(previous.zeiterfassung).length||
+      previous.abgeholtAm||previous.zeitPause||previous.kundeId!==draft.kundeId||previous.fahrzeugId!==draft.fahrzeugId))return out;
+    const rows=[],targets=[],durations=new Map(),quotes=new Map(),byPerson=new Map(),identities=new Map();
+    const clock=Number.isFinite(now)?now:typeof ahSyncNow==='function'?ahSyncNow():Date.now();
+    const cutoff=Date.parse(today)-1096*86400000;
+    let rejected=0;
+    for(const a of draft?[...db.auftraege,draft]:db.auftraege){
+      const editing=a===draft;
+      if(!a||!editing&&(!positive(a.id)||a===previous||jobs.get(a.id)!==a)||!allowed(a))continue;
+      const done=['freigegeben','erledigt','fakturiert'].includes(a.status);
+      if(!done&&(!pendingStatus(a)||a.abgeholtAm||a.zeitPause||draft&&!editing||list(a.zeiterfassung).length||
+        a.datum&&a.datum<today&&a.status!=='offerte'))continue;
+      if(done&&(editing||!date(a.datum)||a.datum>today||Date.parse(a.datum)<cutoff))continue;
+      const v=vehicles.get(a.fahrzeugId),link=links.get(a.id)||[],bill=link[0];
+      if(link.length>1||bill&&(!done||!validBill(bill,a,v))){rejected++;continue;}
+      const lines=list(a.positionen).filter(p=>p.typ==='arbeit').map(p=>clean(p.beschreibung));
+      if(!lines.length)lines.push(clean(a.beschreibung));
+      if(lines.some(t=>t.length<3||t.length>110||/^(?:auftrag|arbeit|reparatur|sonstiges|diverses|diagnose|pauschale|servicearbeiten|kontrolle)$|@|\d{7}|abgelehnt|entfällt|garantie|kulanz|nacharbeit|storniert/i.test(t)))continue;
+      const main=key(lines[0]),spec=['marke','modell','typ','motor','treibstoff','getriebe'].map(k=>key(v[k]));
+      const scope=JSON.stringify([spec,lines.map(key).sort()]),family=JSON.stringify([spec,main]);
+      const label=[v.marke,v.modell,v.typ,v.motor,v.treibstoff,v.getriebe].map(clean).filter(Boolean).join(' ').slice(0,68);
+      const heading=label+' · '+lines.join(' + ').slice(0,90);
+      const target=['a',a.id,a.kundeId,v.id,a.datum,tag(scope+vin(v))].join(':');
+      const plan=numeric(a.geplantH)&&Number(a.geplantH)<=240?Math.round(Number(a.geplantH)*60):0;
+      const row={a,main,bill,scope,family,label,heading,lines,target,plan};
+      if(!done){targets.push(row);continue;}
+      rows.push(row);
+      const stamps=list(a.zeiterfassung);
+      if(!stamps.length)continue;
+      const times=stamps.map(s=>({start:instant(s.start),stop:instant(s.stop),s})).sort((x,y)=>x.start-y.start);
+      if(times.some(({start,stop},i)=>!(stop>start)||stop>clock||stop-start>16*3600000||
+          i&&times[i-1].stop>start||stampDay(start)<a.datum||stampDay(stop)>today||
+          stop-Date.parse(a.datum)>90*86400000)){
+        rejected++;continue;
+      }
+      row.date=stampDay(times.at(-1).stop);
+      row.actual=Math.round(times.reduce((n,t)=>n+t.stop-t.start,0)/60000);
+      if(row.actual<5||row.actual>14400||bill&&row.date>bill.datum){row.actual=0;continue;}
+      for(const t of times){
+        const id=t.s.mechanikerId,name=key(t.s.mechanikerName||a.mechanikerName);
+        if(name&&id!=null)add(identities,name,String(id));
+        if(name||id!=null)add(byPerson,id!=null?'id:'+id:'name:'+name,{...t,row});
+      }
+    }
+    // Überlappende Buchungen derselben Person sperren beide Aufträge.
+    for(const [identity,times] of byPerson){
+      if(!identity.startsWith('name:'))continue;
+      const ids=new Set(identities.get(identity.slice(5))||[]);
+      if(ids.size>1)times.forEach(t=>t.row.actual=0);
+      if(ids.size===1)byPerson.get('id:'+ids.values().next().value).push(...times);
+    }
+    for(const times of byPerson.values()){
+      let last=null;
+      for(const t of times.sort((x,y)=>x.start-y.start)){
+        if(last&&last.stop>t.start)last.row.actual=t.row.actual=0;
+        if(!last||t.stop>last.stop)last=t;
+      }
+    }
+    quotedPlan({quoteRecord,garage,today,targets,rows,draft,vehicles,out,cutoff});
+    const open=new Map(),offer=new Map();
+    for(const r of targets.sort((a,b)=>(a.a.datum||'9999').localeCompare(b.a.datum||'9999')||a.a.id-b.a.id)){
+      add(open,r.scope,r);
+      add(offer,r.family,r);
+    }
+    // Nicht aus einer Rechnung auf den ursprünglich offerierten Betrag schliessen.
+    // Ein zusätzlicher Posten belegt nur, dass er mit der Hauptarbeit verrechnet wurde.
+    const usable=p=>['arbeit','material'].includes(p?.typ)&&clean(p.beschreibung)&&numeric(p.menge)&&numeric(p.preis)&&
+      (p.rabatt==null||Number.isFinite(+p.rabatt)&&+p.rabatt>=0&&+p.rabatt<100);
+    for(const r of rows){
+      if(r.actual){
+        if(!draft)actuals.push({kind:'work',target:r.target,value:r.actual,date:r.date});
+        if(!draft||open.has(r.scope))add(durations,r.scope,r);
+      }
+      const b=r.bill;
+      if(!b||billsReady!==true||list(r.a.zeiterfassung).length&&!r.actual||draft&&!offer.has(r.family)||r.a.status!=='fakturiert'||
+        list(b.pruefung?.hinweise).some(t=>/abgelehnt|steht aus/i.test(t)))continue;
+      const positions=list(b.positionen);
+      if(!positions.some(p=>usable(p)&&p.typ==='arbeit'&&key(p.beschreibung)===r.main)||
+        positions.some(p=>!p||['arbeit','material'].includes(p.typ)&&!usable(p)))continue;
+      r.extra=new Map();
+      for(const p of positions){
+        const k=key(p.beschreibung);
+        if(!usable(p)||k===r.main||k.length<4||k.length>90||/@|\d{7}|garantie|nicht |abgelehnt|entfällt|kleinmaterial|verbrauchsmaterial|pauschal|entsorgung|rabatt|nacharbeit|werkstattmaterial|^arbeit$/.test(k))continue;
+        r.extra.set(k,clean(p.beschreibung));
+      }
+      add(quotes,r.family,r);
+    }
+    const recent=(data,d)=>data.sort((a,b)=>d(b).localeCompare(d(a))||b.a.id-a.a.id).slice(0,30);
+    const related=items=>items.length?{jobId:items[0].a.id,jobIds:items.map(r=>r.a.id),...(draft?{draft:true}:{})}:{};
+    const source=r=>fmt(r.date)+' · Auftrag '+r.a.id+' · '+(r.plan?minutes(r.plan)+' geplant, ':'')+minutes(r.actual)+' gestempelt';
+    for(const [scope,all] of durations){
+      const sample=recent(all,r=>r.date),n=sample.length;
+      if(n<5)continue;
+      const plans=sample.filter(r=>r.plan);
+      const title=sample[0].heading,items=open.get(scope)||[],id='work:'+tag(scope);
+      const values=sample.map(r=>r.actual).sort((x,y)=>x-y);
+      const value=Math.round((values[Math.floor((n-1)/2)]+values[Math.floor(n/2)])/2);
+      const mean=values.reduce((x,y)=>x+y,0)/n;
+      const detail='Gleiche Fahrzeugangaben und Arbeitspositionen. Gesamte gestempelte Auftragszeit inkl. Zusatzarbeiten der letzten drei Jahre, höchstens 30 Fälle.';
+      // Einzelne Ausreisser sollen den Richtwert nicht verschieben. Bei breiter Streuung aussetzen.
+      if(values[Math.floor(n*.8)]>2*values[Math.floor(n*.2)]){
+        notes.push(title+' · Zu unterschiedliche Arbeitszeiten für eine Schätzung.');
+      }else{
+        const planned=items[0]?.plan;
+        cards.push({area:'work',id,title,value,n,...related(items),sources:sample.slice(0,5).map(source),
+          text:'Richtwert '+minutes(value)+(Math.round(mean)===value?'':' · Durchschnitt '+minutes(mean))+(planned?' '+(items[0].a.id?(items[0].a.status==='offerte'?'Offerte ':'Auftrag ')+items[0].a.id:'Entwurf')+' mit '+minutes(planned)+' geplant.':''),
+          detail:detail+' Als Richtwert dient der Median.'+(values[0]===values.at(-1)?'':' Spanne '+values[0]+' bis '+minutes(values.at(-1)))});
+        if(!draft)for(const {a,target} of items){
+          if(a.status!=='offerte'&&date(a.datum)&&a.datum>=today)
+            forecasts.push({kind:'work',target,group:id,label:title.slice(0,100)+' · Auftrag '+a.id,value,due:a.datum,n});
+        }
+      }
+      const saved=recent(all.filter(r=>r.quoted),r=>r.date);
+      if(saved.length>=5)for(const direction of [1,-1]){
+        const hits=saved.filter(r=>(r.actual-r.quoted)*direction>=15);
+        if(hits.length<Math.ceil(saved.length*.6))continue;
+        const delta=hits.reduce((sum,r)=>sum+Math.abs(r.actual-r.quoted),0)/hits.length;
+        cards.push({id:'quote:saved:'+direction+':'+tag(scope),area:'quote',title,n:saved.length,...related(items),
+          text:hits.length+' von '+saved.length+' Aufträgen dauerten mindestens 15 Min. '+(direction>0?'länger':'kürzer')+
+            ' als in der Offerte eingeplant. Zeitansatz prüfen.',
+          detail:'Bei diesen Fällen im Mittel '+minutes(delta)+' '+(direction>0?'mehr':'weniger')+
+            '. Erste gespeicherte Planzeit der Offerte seit Lernbeginn und spätere Stempelung bei gleichem Arbeitsumfang. Höchstens 30 Fälle aus drei Jahren.',
+          sources:saved.slice(0,5).map(r=>fmt(r.date)+' · Auftrag '+r.a.id+' · Offerte '+minutes(r.quoted)+' · gestempelt '+minutes(r.actual))});
+      }
+      // Wiederholte Abweichung von der geplanten Zeit, unabhängig vom Stundenansatz.
+      if(plans.length<5)continue;
+      for(const direction of [1,-1]){
+        const hits=plans.filter(r=>(r.actual-r.plan)*direction>=15);
+        if(hits.length<Math.ceil(plans.length*.6))continue;
+        const delta=hits.reduce((sum,r)=>sum+Math.abs(r.actual-r.plan),0)/hits.length;
+        cards.push({id:'quote:plan:'+direction+':'+tag(scope),area:'quote',title,n:plans.length,...related(items),
+          text:hits.length+' von '+plans.length+' Aufträgen dauerten mindestens 15 Min. '+(direction>0?'länger':'kürzer')+' als geplant. Zeitansatz der Offerte prüfen.',
+          detail:'Bei diesen Abweichungen im Mittel '+minutes(delta)+' '+(direction>0?'mehr':'weniger')+'. Planzeit und Stempelung, kein belegter Preisunterschied. '+detail,
+          sources:plans.slice(0,5).map(source)});
+      }
+    }
+    for(const [family,all] of quotes){
+      const sample=recent(all,r=>r.bill.datum),n=sample.length;
+      if(n<5)continue;
+      const counts=new Map();
+      for(const r of sample)for(const k of r.extra.keys())add(counts,k,r);
+      for(const [k,hits] of [...counts].sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0]))){
+        if(hits.length<Math.max(3,Math.ceil(n*.5)))continue;
+        const targets=offer.get(family)||[],items=targets.filter(r=>![
+          ...r.lines,r.a.beschreibung,...list(r.a.material).map(p=>p.beschreibung),...list(r.a.positionen).map(p=>p.beschreibung)
+        ].some(t=>key(t).includes(k)));
+        if(targets.length&&!items.length)continue;
+        const option=hits[0].extra.get(k);
+        cards.push({id:'quote:extra:'+tag(JSON.stringify([family,k])),area:'quote',n,option,...related(items),
+          title:sample[0].label+' · '+sample[0].lines[0],
+          text:'«'+option+'» bei '+hits.length+' von '+n+' Aufträgen mitverrechnet. Als Option prüfen.',
+          detail:'Gleiche Fahrzeugangaben und erste Arbeitsposition. Bis zu 30 eindeutige Rechnungen der letzten drei Jahre. Bedarf am Fahrzeug abklären.',
+          sources:sample.slice(0,5).map(r=>fmt(r.bill.datum)+' · Rechnung '+r.bill.id+' · '+(r.extra.has(k)?'mit':'ohne')+' Zusatzposition')});
+      }
+    }
+    if(!draft){
+      if(rejected)notes.push('Zuordnung oder Stempelung prüfen. '+rejected+' Fälle ausgelassen.');
+      if(!cards.some(c=>c.area==='work'))notes.push('Für eine Zeitprognose braucht es fünf vergleichbare abgeschlossene und vollständig gestempelte Aufträge.');
+      if(!cards.some(c=>c.area==='quote'))notes.push('Für Offerten braucht es fünf vergleichbare Aufträge mit Plan- und Istzeit oder fünf eindeutige Rechnungen und ein wiederkehrendes Muster.');
+    }
+    cards.sort((a,b)=>Number(!!b.jobId)-Number(!!a.jobId)||b.n-a.n||a.id.localeCompare(b.id));
+    actuals.sort((a,b)=>a.date.localeCompare(b.date)||a.target.localeCompare(b.target));
+    return out;
+  }
+  return {build};
+})();
+// L5-WORK-END
+
+// L5-SALES-START
+// Effektive Occasionenabschlüsse bleiben beim Eigenbestand. Der Inseratpreis ist kein Verkaufserlös.
+const l5Sales=(()=>{
+  const day=86400000;
+  const valid=d=>typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
+  const shift=(d,n)=>new Date(Date.parse(d)+n*day).toISOString().slice(0,10);
+  const own=(x,g)=>[x?.garage_id,x?.garageId,typeof x?.garage==='object'?x.garage?.id:x?.garage].every(a=>a==null||a===g);
+  const allowed=ctx=>ctx?.admin===true&&!!ctx.garage&&valid(ctx.today)&&ctx.db&&own(ctx.db,ctx.garage);
+  const clean=s=>typeof s==='string'?s.trim().replace(/\s+/g,' '):'';
+  const norm=x=>clean(x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  const brand=x=>norm(x).replace(/^vw$/,'volkswagen');
+  const receipt=x=>clean(x).toUpperCase().replace(/[\s/._-]/g,'');
+  function cents(value){
+    if(typeof value!=='string'&&typeof value!=='number')return null;
+    const s=String(value).trim();
+    if(!/^(?:\d{1,7}|\d{1,3}(?:['’ ]\d{3}){1,2})(?:[.,]\d\d?)?$/.test(s))return null;
+    const n=Math.round(Number(s.replace(/['’ ]/g,'').replace(',','.'))*100);
+    return n>0&&n<=999999999?n:null;
+  }
+  const stock=(v,key,g)=>v?.kind==='stock'&&v.garageId===g&&own(v,g)&&!v.geloescht&&
+    typeof key==='string'&&/^a:radar\.stock\.[A-Za-z0-9_-]{1,48}$/.test(key)&&
+    ['sold','active','reserved','withdrawn'].includes(v.status)&&clean(v.marke)&&clean(v.modell);
+  const identity=(key,v)=>JSON.stringify([key,brand(v.marke),norm(v.modell),v.gear,v.year??null,norm(v.typ),v.km??null]);
+  const filled=x=>x!=null&&x!=='';
+  function prepare({db,admin,garage,today,key,offer,input={},store={}}={}){
+    if(!allowed({db,admin,garage,today})||!stock(offer,key,garage)||!input)return {error:'Zugang oder Fahrzeugzuordnung prüfen.'};
+    const previous=store?.[key],old=previous?.data,has=old&&Object.hasOwn(old,'deal');
+    if(has&&(!stock(old,key,garage)||!own(previous,garage)))return {error:'Zuordnung im Bestand prüfen.'};
+    if(input.dealRemove==='on')return {};
+    const before=has?read({db,admin,garage,today},{...old,key,rev:previous.rev},previous):null;
+    if(has&&identity(key,old)!==identity(key,offer)&&(before?.verified||!before))
+      return {error:'Fahrzeugangaben geändert. Die bisherigen Lerndaten zuerst entfernen und den Abschluss neu prüfen.'};
+    const {boughtOn,soldOn,purchaseNet,saleNet}=input;
+    const closing=[soldOn,input.receipt,purchaseNet,saleNet,input.dealVerified].some(filled);
+    if(!closing&&!filled(boughtOn)){
+      if(!has)return {};
+      if(before)return {error:'Lerndaten bewusst entfernen oder die bisherigen Angaben beibehalten.'};
+      if(old.status!==offer.status||!own(old.deal,garage))return {error:'Unklare Lerndaten zuerst prüfen oder entfernen.'};
+      return {deal:old.deal};
+    }
+    if(!valid(boughtOn)||boughtOn>today||boughtOn<'1886-01-01'||offer.year>Number(boughtOn.slice(0,4))+1)
+      return {error:'Einkaufsdatum und Jahrgang prüfen.'};
+    const deal={garageId:garage,identity:identity(key,offer),boughtOn};
+    if(!closing)return has&&(!before||before.verified)?
+      {error:'Abschluss bestätigen oder bisherige Lerndaten bewusst entfernen.'}:{deal};
+    if(offer.status!=='sold')return {error:'Für einen Abschluss «Verkauft» wählen oder Abschlussdaten entfernen.'};
+    if(!['auto','manual'].includes(offer.gear))return {error:'Getriebe für den Vergleich auswählen.'};
+    if(!valid(soldOn)||soldOn<boughtOn||soldOn>today)return {error:'Verkaufsdatum ab Einkauf bis heute wählen.'};
+    const code=clean(input.receipt);
+    if(!/^[A-Za-z0-9][A-Za-z0-9./_ -]{0,39}$/.test(code))return {error:'Eindeutige Verkaufsbelegnummer eintragen.'};
+    if(Object.entries(store||{}).some(([k,r])=>k!==key&&stock(r?.data,k,garage)&&r.data.status==='sold'&&
+        receipt(r.data.deal?.receipt)===receipt(code)))return {error:'Beleg bereits im Eigenbestand erfasst. Zuordnung prüfen.'};
+    if(filled(purchaseNet)||filled(saleNet)){
+      deal.purchase=cents(purchaseNet);deal.sale=cents(saleNet);
+      if(!deal.purchase||!deal.sale)return {error:'Beide Nettobeträge in CHF mit maximal zwei Dezimalen erfassen oder beide leer lassen.'};
+    }
+    const next={...deal,soldOn,receipt:code,verified:true};
+    if(input.dealVerified!=='on'&&!(before?.verified&&input.dealVerified==null&&same(before,next)))
+      return {error:'Den Abschluss anhand der Belege bestätigen.'};
+    return {deal:next};
+  }
+  const same=(a,b)=>Object.keys(a).length===Object.keys(b).length&&Object.keys(a).every(k=>a[k]===b[k]);
+  // Dieselben Prüfungen beim Lesen. Jede Änderung von Fahrzeug, Status oder Garage entwertet den Nachweis.
+  function read(ctx,v,r){
+    const d=r?.data?.deal;
+    if(!allowed(ctx)||!stock(v,v?.key,ctx.garage)||!Number.isSafeInteger(v.rev)||v.rev<1||r?.rev!==v.rev||
+      !own(r,ctx.garage)||!stock(r.data,v.key,ctx.garage)||v.status!==r.data.status||
+      !d||d.garageId!==ctx.garage||!own(d,ctx.garage)||d.identity!==identity(v.key,v)||d.identity!==identity(v.key,r.data))return null;
+    const net=n=>n==null?'':Number.isSafeInteger(n)?n/100:NaN;
+    const {deal}=prepare({...ctx,store:{},key:v.key,offer:v,input:{boughtOn:d.boughtOn,soldOn:d.soldOn,receipt:d.receipt,
+      dealVerified:d.verified===true?'on':'',purchaseNet:net(d.purchase),saleNet:net(d.sale)}});
+    return deal&&same(d,deal)?deal:null;
+  }
+  function initial(ctx,o,r){
+    return read(ctx,o,r)||(r?.data&&Object.hasOwn(r.data,'deal')?{conflict:true}:null);
+  }
+  function fields({deal,today,field,pair}){
+    const d=deal||{},date=`type="date" max="${esc(today)}"`,net='inputmode="decimal" maxlength="16" placeholder="Optional"';
+    return `<details data-l5-deal${d.conflict?' open':''}><summary>Occasion · Verkaufsdauer und Marge</summary>
+      <div class="r3-form">
+        ${d.conflict?'<small>Unklare Lerndaten bleiben unberücksichtigt. Angaben neu erfassen oder die bisherigen Lerndaten ausdrücklich entfernen.</small>':''}
+        ${pair(field('boughtOn','Einkauf am',d.boughtOn,date),field('soldOn','Verkauf am',d.soldOn,date),'r3-form-dates')}
+        <small>Im Bestand reicht das Einkaufsdatum. Nach dem Verkauf den Status auf «Verkauft» setzen und den Abschluss bestätigen.</small>
+        ${field('receipt','Verkaufsbeleg Nr.',d.receipt,'maxlength="40" placeholder="Ohne Kundendaten"')}
+        ${pair(field('purchaseNet','Einkauf netto CHF',d.purchase?d.purchase/100:'',net),
+          field('saleNet','Verkauf netto CHF',d.sale?d.sale/100:'',net),'r3-form-wide')}
+        <small>Bruttomarge vor Aufbereitung und Gemeinkosten. Für die Verkaufsdauer allein beide Beträge leer lassen.</small>
+        <label class="r3-form-opt"><input type="checkbox" name="dealVerified">
+          <span>${d.verified?'Bei Änderungen erneut bestätigen. ':''}Abschluss dieser Occasion anhand der Belege geprüft. Beträge auf gleicher Nettobasis.</span></label>
+        ${d.boughtOn||d.conflict?'<label class="r3-form-opt"><input type="checkbox" name="dealRemove"><span>Lerndaten dieses Fahrzeugs beim Speichern entfernen</span></label>':''}
+      </div></details>`;
+  }
+  const cash=n=>'CHF '+(n/100).toLocaleString('de-CH',{minimumFractionDigits:2,maximumFractionDigits:2});
+  function build(ctx={}){
+    const {garage,today,radar}=ctx;
+    const result={cards:[],forecasts:[],actuals:[],notes:[]};
+    if(!allowed(ctx)||radar?.garage!==garage||radar.today!==today||!radar.store||!Array.isArray(radar.offers))return result;
+    // Derselbe Verkaufsbeleg oder derselbe Bestandsschlüssel darf nie zwei Beobachtungen liefern.
+    const keys=new Map(),receipts=new Map(),groups=new Map();
+    const count=(m,k)=>m.set(k,(m.get(k)||0)+1);
+    for(const v of radar.offers)count(keys,v?.key);
+    for(const [k,r] of Object.entries(radar.store)){
+      if(stock(r?.data,k,garage)&&r.data.status==='sold'&&r.data.deal?.verified===true)count(receipts,receipt(r.data.deal.receipt));
+    }
+    const from=shift(today,-1094);
+    const unknown=x=>/^(?:unbekannt|unbek\.?|k\.? ?a\.?|n\.? ?a\.?|offen|diverse|sonstige|ohne angabe|unknown|0+)$/.test(norm(x));
+    let missing=0;
+    for(const v of radar.offers){
+      if(!stock(v,v?.key,garage)||v.status==='withdrawn')continue;
+      const deal=read(ctx,v,radar.store[v.key]);
+      const id='sale:'+brand(v.marke)+':'+norm(v.modell)+':'+v.gear;
+      const sold=v.status==='sold';
+      if(!deal||keys.get(v.key)!==1||!['auto','manual'].includes(v.gear)||id.length>180||unknown(v.marke)||unknown(v.modell)||
+          !/^sale:[a-z0-9][a-z0-9 .-]*:[a-z0-9][a-z0-9 .-]*:(auto|manual)$/.test(id)||
+          sold&&(!deal.verified||receipts.get(receipt(deal.receipt))!==1)){
+        if(sold)missing++;
+        continue;
+      }
+      const target=[v.key,id,v.year||0,deal.boughtOn].join('|');
+      const days=sold?(Date.parse(deal.soldOn)-Date.parse(deal.boughtOn))/day:null;
+      if(sold){
+        result.actuals.push({kind:'sales',target,value:days,date:deal.soldOn});
+        if(deal.soldOn<from)continue;
+      }
+      if(!groups.has(id))groups.set(id,{id,label:clean(v.marke)+' '+clean(v.modell)+' · '+(v.gear==='auto'?'Automatik':'Handschaltung'),sold:[],open:[]});
+      const g=groups.get(id);
+      if(sold)g.sold.push({days,bought:deal.boughtOn,date:deal.soldOn,margin:deal.sale?deal.sale-deal.purchase:null});
+      else if(v.status==='active')g.open.push({key:v.key,target,boughtOn:deal.boughtOn});
+    }
+    let below=0;
+    for(const {id,label,sold,open} of groups.values()){
+      const n=sold.length;
+      if(n<5){below++;continue;}
+      sold.sort((a,b)=>b.date.localeCompare(a.date));
+      const total=sold.reduce((s,x)=>s+x.days,0),average=total/n;
+      const margins=sold.filter(x=>x.margin!=null);
+      const net=margins.length>=5?Math.round(margins.reduce((s,x)=>s+x.margin,0)/margins.length):null;
+      const detail='Gleiche Marke, Modellbezeichnung und Getriebe im Eigenbestand · letzte 1’095 Tage. Vom Einkauf bis zum belegten Verkauf. '+
+        (net==null?'Weniger als fünf vollständige Preispaare. Bruttomarge offen.':'Bruttomarge aus '+margins.length+' Nettopreispaaren vor Aufbereitung und Gemeinkosten.')+
+        ' Jahrgang, Laufleistung und aktuelle Marktpreise separat prüfen.';
+      const text='Ø '+average.toLocaleString('de-CH',{maximumFractionDigits:1})+' Tage bis zum Verkauf'+(net==null?'':' · Ø '+cash(net)+' Bruttomarge')+'.';
+      const show=d=>d.split('-').reverse().join('.');
+      const sources=sold.slice(0,5).map(x=>show(x.bought)+' – '+show(x.date)+' · '+x.days+' Tage'+(net!=null&&x.margin!=null?' · '+cash(x.margin):''));
+      const card={id,area:'sales',title:label,text,detail,n,sources};
+      if(open.length)card.offer=open[0].key;
+      result.cards.push(card);
+      for(const v of open){
+        const value=Math.round(average),due=shift(v.boughtOn,value);
+        if(due>=today)result.forecasts.push({kind:'sales',target:v.target,group:id,label,value,due,n});
+      }
+    }
+    result.cards.sort((a,b)=>Number(!!b.offer)-Number(!!a.offer)||b.n-a.n||a.id.localeCompare(b.id));
+    if(!result.cards.length||below)result.notes.push('Pro Modell und Getriebe braucht es fünf bestätigte Abschlüsse. Im Verkaufsradar unter «Bestand» die Occasionen mit Einkaufsdatum und Verkaufsbeleg ergänzen.');
+    if(missing)result.notes.push(missing+(missing===1?' verkauftes Fahrzeug':' verkaufte Fahrzeuge')+' ohne eindeutigen Abschluss ausgelassen.');
+    return result;
+  }
+  return {build,prepare,read,fields,initial};
+})();
+// L5-SALES-END
+
+// L5-PLAN-START
+// Für die Tagesauslastung nur vollständig gestempelte Einzeltage mit bekannter Besetzung vergleichen.
+const l5Plan=(()=>{
+  const weekdays=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
+  const zone={timeZone:'Europe/Zurich'};
+  const swiss=new Intl.DateTimeFormat('sv-SE',zone);
+  const clock=new Intl.DateTimeFormat('de-CH',{...zone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+  const valid=d=>typeof d==='string'&&maDatumGueltig(d);
+  const plus=(d,n)=>new Date(Date.parse(d)+86400000*n).toISOString().slice(0,10);
+  const show=d=>d.split('-').reverse().join('.');
+  const quarter=d=>Math.ceil(Number(d.slice(5,7))/3);
+  const number=(h,max)=>/^\d+(?:[.,]\d+)?$/.test(String(h))&&Number(String(h).replace(',','.'))<=max;
+  const pct=(a,b)=>Math.round(a/b*1000)/10;
+  const median=xs=>{
+    const a=xs.slice().sort((a,b)=>a-b),i=Math.floor(a.length/2);
+    return a.length%2?a[i]:(a[i-1]+a[i])/2;
+  };
+  const norm=x=>typeof x==='string'?x.trim().toLowerCase().replace(/\s+/g,' '):'';
+  const sources=rows=>rows.slice(-5).reverse().map(r=>show(r.date)+' · '+r.value+' % gestempelt · Ist/Plan '+r.ratio.toFixed(2));
+  const basis='Gestempelte Stunden im Verhältnis zur Nettokapazität nach aktuellem Arbeitsplan und erfassten Absenzen.';
+
+  const summary=days=>days.map(({date,value})=>show(date)+' ca. '+value+' %'+(value>=100?' · Puffer prüfen':'')).join(' · ');
+  // Die Planung zeigt den aktuellen Buchungsstand. Der erste Wert bleibt als Prüfgrundlage erhalten.
+  function adjust(card,rows,today){
+    if(card?.area!=='plan'||!Array.isArray(card.days)||!card.days.length||!Array.isArray(rows))return card;
+    const changes=[];
+    let prior=false;
+    const days=card.days.map(({date,value})=>{
+      const a=l5History.adjust({rows,kind:'plan',group:card.id,value,today});
+      if(a.adjustedBy)changes.push(show(date)+' · von '+value+' % mit '+a.adjustedBy+' Vergleichsergebnissen angepasst.');
+      if(rows.some(r=>r?.kind==='plan'&&r.target===date&&r.value!==a.value))prior=true;
+      return {date,value:a.value};
+    });
+    if(prior)changes.push('Unter «Prognosen» bleibt die erste Schätzung zum Vergleich gespeichert.');
+    return {...card,text:summary(days),detail:[card.detail,...changes].join(' ')};
+  }
+
+  function build({db,admin,garage,today,staff,plans,capacityReady}={}){
+    const cards=[],forecasts=[],actuals=[],notes=[],result={cards,forecasts,actuals,notes};
+    const local=x=>!!x&&typeof x==='object'&&!x.geloescht&&x.status!=='inaktiv'&&
+      [x.garageId,x.garage_id,typeof x.garage==='object'?x.garage?.id:x.garage].every(g=>g==null||g===garage);
+    if(admin!==true||typeof garage!=='string'||!garage.trim()||!valid(today)||!local(db)||!Array.isArray(db.auftraege))return result;
+    const dates=new Map();
+    const dateOk=d=>{
+      if(!dates.has(d))dates.set(d,valid(d));
+      return dates.get(d);
+    };
+    const stamp=x=>typeof x==='string'&&dateOk(x.slice(0,10))&&/T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-]\d\d:?\d\d)$/.test(x)?Date.parse(x):NaN;
+    const first=plus(today,-1095),until=plus(today,14),recent=plus(today,-365);
+    const visits=new Map(),delays=new Map(),excluded=new Set(),ids=new Set(),duplicates=new Set();
+    const add=(m,k,x)=>{if(!m.has(k))m.set(k,[]);m.get(k).push(x);};
+    const jobs=db.auftraege.filter(j=>local(j)&&!['offerte','storniert'].includes(j.status));
+    for(const j of jobs){
+      if(ids.has(String(j.id)))duplicates.add(String(j.id));
+      ids.add(String(j.id));
+    }
+    for(const j of jobs){
+      const d=j.datum,dated=dateOk(d),closed=['freigegeben','erledigt','fakturiert'].includes(j.status);
+      const stamps=Array.isArray(j.zeiterfassung)?j.zeiterfassung:[];
+      const stampData=j.zeiterfassung==null||Array.isArray(j.zeiterfassung);
+      const internal=j.auftragstyp==='intern'||j.typ==='intern';
+      const known=Number.isSafeInteger(j.id)&&j.id>0&&!duplicates.has(String(j.id))&&!j.schnellinfo&&
+        (internal||Number.isSafeInteger(j.kundeId)&&j.kundeId>0);
+      // Die Annahme allein bestimmt die Planstunden. Fremde Arbeitstage nie als voll erfasst zählen.
+      const entries=[];
+      let lastStop=0;
+      for(const s of stamps){
+        if(!local(s)){excluded.add(d);lastStop=Infinity;continue;}
+        const a=stamp(s.start),b=stamp(s.stop);
+        lastStop=b>a?Math.max(lastStop,b):Infinity;
+        const start=Number.isFinite(a)?swiss.format(a):'',end=Number.isFinite(b)?swiss.format(b):'';
+        if(!dated||start!==d||end!==d||!(b>a)||b-a>16*3600000){
+          excluded.add(d);excluded.add(start);excluded.add(end);
+        }else entries.push({a,b,s});
+      }
+      if(!dated||d<first||d>until)continue;
+      if(!known||!number(j.geplantH,24)||wpPositiveHours(j.geplantH)<1/60||j.abholDatum&&j.abholDatum!==d||
+        !stampData||j.zeitPause?.start||
+        (d<today?!closed||!entries.length:!['offen','geplant'].includes(j.status)||stamps.length))excluded.add(d);
+      add(visits,d,{entries,h:wpPositiveHours(j.geplantH)});
+      // Eine späte Abholung durch den Kunden wäre kein Beleg für eine verspätete Werkstattfreigabe.
+      const due=j.abholDatum||d;
+      if(!known||internal||!closed||!stampData||!dateOk(due)||due<d||due<recent||due>=today||
+        !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(j.abholung))continue;
+      const t=stamp(j.freigegebenAt);
+      if(!Number.isFinite(t)||lastStop>t)continue;
+      const released=swiss.format(t),time=clock.format(t);
+      if(released<d||released>=today)continue;
+      add(delays,new Date(due).getUTCDay(),{due,time,released,planned:j.abholung,late:released+time>due+j.abholung});
+    }
+    for(const [weekday,rows] of delays){
+      const late=rows.filter(r=>r.late).sort((a,b)=>a.due.localeCompare(b.due)),n=rows.length;
+      if(n<5||new Set(late.map(x=>x.due)).size<3||late.length/n<0.4)continue;
+      cards.push({area:'plan',id:'plan:delay:'+weekday,n,title:weekdays[weekday]+' · Freigabe prüfen',
+        text:late.length+' von '+n+' Werkstattfreigaben lagen nach der vereinbarten Abholzeit.',
+        detail:'Letzte 365 Tage, nach geplantem Abholtag. Die Freigabe kann nachgetragen sein. Zeit für die Endkontrolle einplanen.',
+        sources:late.slice(-5).reverse().map(r=>show(r.due)+' · geplant '+r.planned+' · Freigabe '+(r.due===r.released?'':show(r.released)+' ')+r.time)});
+    }
+    if(capacityReady!==true||!Array.isArray(staff)||!local(plans)){
+      notes.push('Für die Auslastung fehlen abgeglichene Arbeitspläne.');return result;
+    }
+    const team=staff.filter(m=>local(m)&&maAngestellt(m,first,until)).map(m=>{
+      const name=[m.vorname,m.nachname].filter(Boolean).join(' ').trim();
+      return {m,name:norm(name),cfg:plans[name]};
+    });
+    const checked=({m,name,cfg})=>name&&local(cfg)&&number(cfg.produktivitaet,100)&&cfg.tage&&
+      Object.keys(cfg.tage).length&&Object.entries(cfg.tage).every(([k,h])=>/^[0-6]$/.test(k)&&number(h,24))&&
+      Array.isArray(m.abwesenheiten??[])&&(m.abwesenheiten||[]).every(a=>local(a)&&valid(a.von)&&valid(a.bis)&&a.von<=a.bis&&
+        (a.stunden==null||a.stunden===''||number(a.stunden,24)))&&
+      (!m.anstellungen||Array.isArray(m.anstellungen)&&m.anstellungen.every(local))&&
+      maAnstellungen(m).every(a=>(!a.eintritt||valid(a.eintritt))&&(!a.austritt||valid(a.austritt)&&a.eintritt<=a.austritt));
+    for(const r of team)r.valid=checked(r);
+    const history=new Map(),upcoming=[];
+    for(const d of [...visits.keys()].sort()){
+      if(d===today||excluded.has(d))continue;
+      const wd=wpWeekday(d);
+      if(!wd)continue;
+      const crew=team.filter(r=>maAngestellt(r.m,d,d));
+      if(!crew.length||!crew.every(r=>r.valid)||new Set(crew.map(r=>r.name)).size!==crew.length||
+        new Set(crew.map(r=>String(r.m.id))).size!==crew.length)continue;
+      const cap=crew.reduce((sum,r)=>sum+wpPersonHours(r.m,d,r.cfg,wd),0);
+      if(!(cap>0))continue;
+      const rows=visits.get(d),booked=rows.reduce((n,r)=>n+r.h,0);
+      if(d>today){upcoming.push({date:d,wd,cap,booked});continue;}
+      const ends=new Map();
+      let ms=0;
+      for(const {a,b,s} of rows.flatMap(r=>r.entries).sort((x,y)=>x.a-y.a)){
+        const name=norm(s.mechanikerName),hasId=s.mechanikerId!=null&&s.mechanikerId!=='';
+        const who=crew.find(r=>hasId?String(r.m.id)===String(s.mechanikerId):name===r.name);
+        if(!who||name&&who.name!==name||!wpPersonHours(who.m,d,who.cfg,wd)||ends.get(who)>a){
+          ms=0;break;
+        }
+        ends.set(who,b);ms+=b-a;
+      }
+      if(!ms)continue;
+      const actual=ms/3600000,value=pct(actual,cap);
+      if(!(value>0&&value<=5000))continue;
+      actuals.push({kind:'plan',target:d,value,date:d});
+      add(history,wd,{date:d,value,ratio:actual/booked});
+    }
+
+    const groups=new Map();
+    for(const {date,wd,cap,booked} of upcoming){
+      const all=history.get(wd)||[],q=quarter(date),season=all.filter(r=>quarter(r.date)===q);
+      const seasonal=season.length>=5&&new Set(season.map(r=>r.date.slice(0,4))).size>=2;
+      const sample=seasonal?season:all.filter(r=>r.date>=recent),n=sample.length;
+      if(n<5)continue;
+      const id='plan:load:'+wd+(seasonal?':q'+q:'');
+      const factor=median(sample.map(r=>r.ratio)),value=pct(booked*factor,cap);
+      if(!(value>0&&value<=5000))continue;
+      const label=weekdays[wd]+' · '+show(date);
+      forecasts.push({kind:'plan',target:date,group:id,label,value,due:date,n});
+      if(!groups.has(id)){
+        const title=weekdays[wd]+(seasonal?' · '+q+'. Quartal':'')+' · Auslastung';
+        const detail='Planstunden × Zeitfaktor (Median Ist/Plan '+factor.toFixed(2)+') ÷ Nettokapazität. '+
+          (seasonal?'Gleicher Wochentag und gleiches Quartal über mehrere Jahre.':'Gleicher Wochentag der letzten 365 Tage.')+
+          ' Nur bereits gebuchte Arbeiten. Arbeitspläne nach heutigem Stand.';
+        groups.set(id,{area:'plan',id,title,date,days:[],detail,n,sources:sources(sample)});
+      }
+      groups.get(id).days.push({date,value});
+    }
+    for(const card of groups.values())cards.push({...card,text:summary(card.days)});
+    for(const [wd,rows] of history){
+      const last=rows.filter(r=>r.date>=recent),busy=last.filter(r=>r.value>=90);
+      if(last.length>=5&&busy.length/last.length>=0.6){
+        cards.push({id:'plan:busy:'+wd,area:'plan',n:last.length,title:weekdays[wd]+' · Engpass',
+          text:'An '+busy.length+' von '+last.length+' erfassten Tagen waren mindestens 90 % ausgelastet. Reserven prüfen.',
+          detail:'Letzte 365 Tage. '+basis,sources:sources(busy)});
+      }
+      // Saisonale Häufung nur über mehrere Jahre mit Vergleichsgruppe desselben Wochentags.
+      for(const q of new Set([quarter(today),quarter(until)])){
+        const same=rows.filter(r=>quarter(r.date)===q),rest=rows.filter(r=>quarter(r.date)!==q);
+        if(same.length<5||rest.length<5||new Set(same.map(r=>r.date.slice(0,4))).size<2)continue;
+        const current=median(same.map(x=>x.value)),base=median(rest.map(x=>x.value));
+        if(Math.abs(current-base)<10)continue;
+        cards.push({id:'plan:season:'+wd+':q'+q,area:'plan',n:same.length,title:weekdays[wd]+' · Saisonmuster',
+          text:'Im '+q+'. Quartal lag die typische Auslastung bei '+Math.round(current)+' %, in den übrigen Quartalen bei '+Math.round(base)+' %.',
+          detail:'Median der letzten drei Jahre. Vergleich mit '+rest.length+' Tagen desselben Wochentags in anderen Quartalen. '+basis,
+          sources:sources(same)});
+      }
+    }
+    if(excluded.size)notes.push('Mehrtagesaufträge und Tage mit unvollständigen Zeiten sind vom Auslastungsvergleich ausgenommen.');
+    if(!forecasts.length)notes.push('Für eine Prognose braucht es einen geplanten Arbeitstag in den nächsten 14 Tagen und mindestens fünf vergleichbare, vollständig gestempelte Tage.');
+    return result;
+  }
+  return {build,adjust};
+})();
+// L5-PLAN-END
+
+// L5-FEEDBACK-START
+// Rückmeldungen sind gesonderte Entscheidungen. Sie verändern keine statistischen Beobachtungen.
+const l5Feedback=(()=>{
+  const fields=['id','area','state','correction','numeric','on'];
+  const only=(o,keys)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).every(k=>keys.includes(k));
+  const valid=d=>typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
+  const text=(v,n)=>typeof v==='string'&&v.length<=n&&v.trim().length>0&&!/[\x00-\x1f\x7f]/.test(v);
+  const match=(a,b)=>a.id===b.id&&a.area===b.area;
+  const identity=c=>c&&['work','quote','sales','plan'].includes(c.area)&&text(c.id,180);
+  function read({garage,admin,today,record}={}){
+    if(admin!==true||!text(garage,256)||!valid(today))return null;
+    if(record==null)return [];
+    const d=record.data;
+    if(!Number.isSafeInteger(record.rev)||record.rev<1||
+        [record.garageId,record.garage_id,record.garage].some(g=>g!=null&&g!==garage)||
+        !only(d,['version','garageId','entries'])||d.version!==1||d.garageId!==garage||
+        !Array.isArray(d.entries)||d.entries.length>200)return null;
+    const seen=new Set();
+    for(const e of d.entries){
+      if(!only(e,fields)||!identity(e)||!valid(e.on)||e.on>today||seen.has(e.area+':'+e.id)||
+         !['confirmed','dismissed','corrected'].includes(e.state)||
+         (e.state==='corrected'?!text(e.correction,200):e.correction!=='')||
+         e.numeric!==null&&(e.area!=='work'||e.state!=='corrected'||!Number.isSafeInteger(e.numeric)||e.numeric<1||e.numeric>1440))return null;
+      seen.add(e.area+':'+e.id);
+    }
+    return d.entries.map(e=>({...e}));
+  }
+  function change(ctx,card,state,correction='',minutes=''){
+    const entries=read(ctx);
+    if(!entries||!identity(card)||!Number.isSafeInteger(card.n)||card.n<5)return null;
+    const next=entries.filter(e=>!match(e,card));
+    if(state!=='undo'){
+      const numeric=minutes===''?null:typeof minutes==='string'&&/^[1-9]\d{0,3}$/.test(minutes)?Number(minutes):NaN;
+      next.push({area:card.area,id:card.id,state,correction,numeric,on:ctx.today});
+    }
+    const data={version:1,garageId:ctx.garage,entries:next};
+    if(!read({...ctx,record:{rev:1,data}})||new TextEncoder().encode(JSON.stringify(data)).length+next.length*20>78000)return null;
+    return data;
+  }
+  function apply(cards,entries,rows,today){
+    if(!Array.isArray(entries)||!Array.isArray(cards))return [];
+    return cards.filter(c=>identity(c)&&Number.isSafeInteger(c.n)&&c.n>=5).map(c=>{
+      const f=entries.find(e=>match(e,c));
+      const card={...c,state:f?.state||'open',correction:f?.correction||'',numeric:f?.numeric??null,on:f?.on};
+      if(c.area==='work'&&Number.isFinite(c.value)&&c.value>0){
+        const a=l5History.adjust({rows,group:c.id,kind:'work',value:c.value,today});
+        if(a?.adjustedBy&&a.value!==c.value){card.value=a.value;card.adjustedBy=a.adjustedBy;}
+        if(f?.numeric)card.value=f.numeric;
+      }
+      if(c.area==='plan'&&c.days?.length)return l5Plan.adjust(card,rows,today);
+      return card;
+    });
+  }
+  function intent(t){
+    t=String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[.!?,]+/g,' ').replace(/\s+/g,' ').trim();
+    if(/^(?:was (?:hast du|haben wir) (?:(?:heute|neu|bisher|dazu) )?(?:gelernt|dazugelernt)|was ich gelernt habe|(?:zeige? (?:mir )?)?(?:deine |unsere |die )?(?:lernergebnisse|erkenntnisse|lerndaten|lernfortschritte?))$/.test(t))return 'all';
+    if(/^(?:wie (?:gut|genau|zuverlassig|prazise) (?:sind|waren) (?:deine|die|unsere) (?:vorhersagen|prognosen)|(?:zeige? (?:mir )?)?(?:die |deine |unsere )?(?:prognosegenauigkeit|prognosen|prognosevergleich))$/.test(t))return 'history';
+    if(/^(?:was (?:hast du|haben wir) (?:bei |uber |aus |fur ).*gelernt$|(?:zeige? (?:mir )?)?(?:die )?(?:erkenntnisse|erfahrungen|lernergebnisse) (?:zu|zur|zum|uber|fur|bei|aus) )/.test(t)){
+      if(/(?:offert|zusatzarbeit|kalkulation)/.test(t))return 'quote';
+      if(/(?:verkauf|occasion|einkauf)/.test(t))return 'sales';
+      if(/(?:planung|auslastung|engpass|verspatung)/.test(t))return 'plan';
+      if(/(?:reparatur|werkstatt|dauer|arbeitszeit)/.test(t))return 'work';
+    }
+    return '';
+  }
+  return {read,change,apply,intent};
+})();
+// L5-FEEDBACK-END
+
+// L5-DRAFT-START
+// Erfahrungswerte am Entwurf. Kein Zugriff auf die Speicher- oder Preisfunktionen.
+const l5Draft=(()=>{
+  const modal=el('modal-auftrag'),box=el('l5-draft');
+  const scope=()=>JSON.stringify([AH_SYNC.epoch,AH_SYNC.actor,AH_SYNC.garage]);
+  const editable=status=>['offen','offerte','geplant'].includes(status);
+  let account='',signature='',timer;
+  function clear(){
+    clearTimeout(timer);
+    signature='';
+    box.hidden=true;
+    box.open=false;
+    if(box.childElementCount)box.replaceChildren();
+  }
+  function read(){
+    if(!modal.classList.contains('open')||_mechMode||!ahSales.allowed()||account!==scope()||
+       val('a-auftragstyp')!=='kunde'||!editable(val('a-status'))||modal.rvSource||
+       modal.classList.contains('rv-quote')||modal.querySelector('.modal-auftrag-mechmode'))return null;
+    const kundeId=Number(val('a-kunde')),fahrzeugId=Number(val('a-fahrzeug')),id=_editAuftragId||0;
+    if(!kundeId||!fahrzeugId)return null;
+    if(_editAuftragId!=null){
+      const jobs=db.auftraege.filter(a=>a.id===id),a=jobs[0];
+      if(!id||jobs.length!==1||!editable(a.status)||a.geloescht||a.auftragstyp==='intern'||a.typ==='intern'||
+        a.reifenOfferte||a.schnellinfo||a.abgeholtAm||a.zeitPause||a.zeiterfassung?.some(z=>z?.start)||
+        a.fahrzeugId!==fahrzeugId||a.kundeId!==kundeId||[a.garageId,a.garage_id].some(g=>g!=null&&g!==AH_SYNC.garage))return null;
+    }
+    // Der normale Speicherpfad synchronisiert _amat und _apos. Für die Vorschau nur ablesen.
+    const lines=(list,prefix)=>list.map(p=>({...p,beschreibung:val(prefix+'desc-'+p._id),
+      menge:Number(val(prefix+'menge-'+p._id)),preis:Number(val(prefix+'preis-'+p._id))})).filter(p=>p.beschreibung||p.preis);
+    const draft={id,kundeId,fahrzeugId,auftragstyp:'kunde',status:val('a-status'),datum:val('a-datum'),
+      geplantH:Number(val('a-geplant')),beschreibung:val('a-beschreibung'),notizen:val('a-notizen'),
+      positionen:lines(_apos,'ap'),material:lines(_amat,'am')};
+    const cards=ixHub.learnDraft(draft)?.filter(c=>c.draft&&c.state!=='dismissed'&&['work','quote'].includes(c.area)&&c.n>=5);
+    if(!cards?.length)return null;
+    const rank=c=>c.area==='work'?0:c.option?2:1;
+    cards.sort((a,b)=>rank(a)-rank(b));
+    const key=JSON.stringify([id,kundeId,fahrzeugId,draft.status,draft.datum,draft.geplantH,draft.notizen,cards]);
+    return {cards,key,draft};
+  }
+  function action(c,draft){
+    if(c.state==='corrected'&&!Number.isFinite(c.numeric))return null;
+    if(c.area==='work'&&Number.isFinite(c.value)&&c.value>=1){
+      const m=Math.round(c.value),value=(m/60).toFixed(2),done=Number(value)===draft.geplantH;
+      return {value,done,label:done?'Dauer bereits eingeplant':m+' Min. im Entwurf einplanen'};
+    }
+    if(c.area==='quote'&&typeof c.option==='string'&&c.option.trim()&&c.state!=='corrected'){
+      const value='Option prüfen · '+c.option.replace(/\s+/g,' ').trim(),done=draft.notizen.includes(value);
+      return {value,done,label:done?'Im Werkstatthinweis vermerkt':'Als Prüfhinweis vormerken'};
+    }
+    return null;
+  }
+  function render(){
+    clearTimeout(timer);
+    try{
+      const data=read();
+      if(!data)return clear();
+      if(signature===data.key)return;
+      const {cards,draft}=data;
+      const work=cards.find(c=>c.area==='work'),duration=work&&action(work,draft);
+      const caption=duration?Math.round(work.value)+' Min.':cards.length===1?'1 Hinweis':cards.length+' Hinweise';
+      box.innerHTML=`<summary>Erfahrungswerte · ${caption}</summary>`+cards.map((c,i)=>{
+        const use=action(c,draft);
+        const label=c.state==='corrected'?'Korrigiert':c.state==='confirmed'?'Bestätigt':'';
+        const why=c.numeric?'Vorgabe':c.adjustedBy?'Angepasst anhand von '+c.adjustedBy+' Prognosen':'';
+        const sources=Array.isArray(c.sources)?c.sources.slice(0,5):[];
+        const title=i===0||c.area==='work'?c.title:c.option?'Option für die Offerte':'Zeitansatz der Offerte';
+        return `<article><strong>${esc(title)}</strong>
+          ${label?`<p><b>${label}${c.correction?' · '+esc(c.correction):''}</b></p>`:''}
+          <p>${esc(c.text)}</p>
+          ${why&&c.area==='work'?'<p><b>'+esc(why)+' · '+Math.round(c.value)+' Min.</b></p>':''}
+          <details><summary>${c.n} Vergleichsfälle</summary>
+            <small>${esc(c.detail)}</small>
+            ${sources.map(t=>'<small>'+esc(t)+'</small>').join('')}
+          </details>
+          ${use?`<button type="button" data-l5-apply="${c.area}" data-index="${i}" ${use.done?'disabled':''}>${use.label}</button>`:''}
+        </article>`;
+      }).join('')+'<footer>Änderungen gelten erst nach dem Speichern. Preise bleiben unverändert.</footer>';
+      signature=data.key;
+      box.hidden=false;
+    }catch{clear();}
+  }
+  function queue(){
+    clearTimeout(timer);
+    if(modal.classList.contains('open'))timer=setTimeout(render,180);
+    else clear();
+  }
+  box.addEventListener('click',e=>{
+    const b=e.target.closest('button[data-l5-apply]');
+    if(!b||b.disabled||!box.open||box.hidden)return;
+    try{
+      const data=read();
+      if(!data||signature!==data.key)return render();
+      const card=data.cards[Number(b.dataset.index)],use=action(card,data.draft);
+      if(!use||use.done||card.area!==b.dataset.l5Apply)return;
+      const work=card.area==='work',field=el(work?'a-geplant':'a-notizen');
+      if(field.disabled||field.readOnly)return;
+      if(work){
+        if(![...field.options].some(o=>o.value===use.value)){
+          const extra=new Option(Math.round(card.value)+' Min.',use.value);
+          extra.dataset.aeExtra='';
+          field.add(extra);
+        }
+        field.value=use.value;
+      }else field.value+=(field.value&&!field.value.endsWith('\n')?'\n':'')+use.value;
+      field.dispatchEvent(new Event(work?'change':'input',{bubbles:true}));
+      render();
+    }catch{clear();}
+  });
+  const observe=new MutationObserver(()=>{
+    if(!modal.classList.contains('open')){account='';return clear();}
+    if(!account&&ahSales.allowed())account=scope();
+    queue();
+  });
+  observe.observe(modal,{attributes:true,attributeFilter:['class']});
+  for(const id of ['a-kunde','a-datum','a-auftragstyp'])observe.observe(el(id),{attributes:true,attributeFilter:['value']});
+  for(const id of ['apos-tbody','amat-tbody','a-fahrzeug'])observe.observe(el(id),{childList:true});
+  for(const event of ['input','change'])modal.addEventListener(event,e=>{
+    if(e.target.matches('#a-beschreibung,#a-fahrzeug,#a-notizen,#a-geplant,#a-status,#apos-tbody input,#amat-tbody input'))queue();
+  });
+  return {render,clear};
+})();
+// L5-DRAFT-END
+
 // IX-HUB-START
 // Die Kugel verwendet ausschliesslich den bereits angemeldeten Werkstattbestand.
 // Keine eigene Kundendatei. Beim Wechsel von Garage, Benutzer oder Fahrzeug wird neu geprüft.
@@ -27897,6 +28912,7 @@ const ixHub=(()=>{
   function view(key,html){
     if(key!=='radar')s.radar=null;
     if(key!=='chief')s.chief=null;
+    if(key!=='learn')s.learn=null;
     s.g4Last='';
     release();s.page=key;s.revision=revision();
     panel.dataset.ixView=key;
@@ -27910,7 +28926,7 @@ const ixHub=(()=>{
   }
   function chat(){
     if(!scoped())return;
-    s.chief=null;
+    s.chief=null;s.learn=null;
     if(s.radar){s.radar=null;root.replaceChildren();}
     release();s.page='chat';panel.dataset.ixView='chat';root.hidden=true;home.title='Intelligence öffnen';
     home.setAttribute('aria-label',home.title);
@@ -27944,7 +28960,8 @@ const ixHub=(()=>{
     const tile=(key,ic,title,copy)=>btn(key,`<span>${icon(ic)}${icon('forward')}</span><b>${esc(title)}</b><small>${esc(copy)}</small>`,'ix-tile');
     const finance=bills()?ahFinanceData(db):null;
     const open=finance?.unbilled.rows.length;
-    view('home',`${chief.launch()}${suggestion?btn(suggestion[0],icon(suggestion[1])+esc(suggestion[2]),'ix-context'):''}
+    view('home',`${chief.launch()}
+      ${btn('learn',icon('ki')+'<span>Was ich gelernt habe</span>'+icon('forward'),'l5-entry')}${suggestion?btn(suggestion[0],icon(suggestion[1])+esc(suggestion[2]),'ix-context'):''}
       <div class="ix-grid">
         ${tile('fleet','fahrzeuge','Fahrzeuge',number(n)+' aktiv · 3D-Zwilling')}
         ${tile('radar','kunden','Verkaufsradar','Kaufwünsche & Bestand')}
@@ -28570,7 +29587,7 @@ const ixHub=(()=>{
       const label=personal?(type==='wish'?'Kaufwunsch':'Wiedervorlage'):vehicle?'Interne Vermittlung':'Eigenbestand';
       a.form={mode};a.mode='form';
       frame(`<h2>${label}</h2>`+(r?hint(r.name):'')+(personal?r3Forms[type]({row:r,today:a.today}):
-        r3Forms.stock({offer:o,vehicle,today:a.today})));
+        r3Forms.stock({offer:o,vehicle,today:a.today,deal:o&&!vehicle&&l5Sales.initial(context(),o,a.store[o.key])})));
       const f=one('.r3-form');
       f.onsubmit=e=>{
         e.preventDefault();
@@ -28587,6 +29604,15 @@ const ixHub=(()=>{
         }
         const result=r3Stock.prepare({...context(),key,values:{...input,...link,confirmed:f.elements.confirmed?.checked===true}});
         if(result.error)return error(result.error);
+        if(!vehicle){
+          const sale=l5Sales.prepare({...context(),key,offer:result.data,input,store:a.store});
+          if(sale.error){
+            const box=f.querySelector('[data-l5-deal]');
+            if(box)box.open=true;
+            return error(sale.error);
+          }
+          if(Object.hasOwn(sale,'deal'))result.data.deal=sale.deal;
+        }
         return save(a,key,result.data,'offer');
       };
     }
@@ -28614,7 +29640,10 @@ const ixHub=(()=>{
         Object.assign(a,snapshot(fresh));a.checked=Date.now();lock(a,false);
         if(el('page-verkauf')?.classList.contains('active')&&!el('page-verkauf').querySelector('dialog[open]'))void ahSales.open();
         if(next==='list')return listing(a);
-        if(next==='offer')return showOffer(a,item(a,key));
+        if(next==='offer'){
+          try{learn.observe(fresh);}catch{learn.clear();}
+          return showOffer(a,item(a,key));
+        }
         const r=selected(a);
         if(!r||a.guard!==assigned(r))return outdated(a);
         const o=item(a,a.offerKey);
@@ -28794,6 +29823,7 @@ const ixHub=(()=>{
         if(!validScope(id)||seq!==generation)return null;
         const c=clock(),data=calculate(c,store);
         cache=data;paint(c,data.level);
+        try{learn.observe(store);}catch{learn.clear();}
         return data;
       })();
       reading={who:id,promise};
@@ -29052,7 +30082,329 @@ const ixHub=(()=>{
       if(!live(a)||a.busy||a.edit||a.failed||!a.data)return;
       if(cache?.key===key(clock()))update(a,cache);
     }
-    return {open,click,query,launch,tick,watch,clear};
+    return {open,click,query,launch,tick,watch,clear,source};
+  })();
+
+  // Auswertungen und Lernprotokoll verwenden denselben, serverseitig geprüften Zugang wie der Geschäftsführer.
+  const learn=(()=>{
+    const historyKey='a:learn.history',feedbackKey='a:learn.feedback',quoteKey='a:learn.quotes';
+    const tabs={work:'Werkstatt',quote:'Offerten',sales:'Einkauf',plan:'Planung',history:'Prognosen'};
+    const topics={work:'Reparaturdauer',quote:'Offerten und Zusatzarbeiten',sales:'Occasionen',plan:'Terminplanung',history:'Prognose und Ergebnis'};
+    const stateNames={open:'Offen',confirmed:'Bestätigt',corrected:'Korrigiert',dismissed:'Abgelehnt'};
+    const act=(id,label,cls='ix-link',attr='')=>btn('l5-'+id,label,cls,attr);
+    const who=()=>JSON.stringify([AH_SYNC.epoch,AH_SYNC.garage,AH_SYNC.actor]);
+    const stamp=()=>[who(),day(),AH_SYNC.appliedKey,ahBills.revision,bills(),capacityReady(),ahShared.rev('capacity')].join('|');
+    const ready=id=>id===who()&&current()&&!document.hidden;
+    const live=a=>!!a&&scoped()&&s.page==='learn'&&s.learn===a&&current();
+    const record=(store,key)=>{
+      const r=store[key];
+      if(r===undefined)return null;
+      if(!r||!Number.isSafeInteger(r.rev)||r.rev<=0||!r.data||
+        [r.garage_id,r.garageId,r.garage].some(g=>g!=null&&g!==AH_SYNC.garage))throw Error('L5_RECORD');
+      return r;
+    };
+    const denied=e=>/AH_ADMIN_REQUIRED|AH_PROFILE_REQUIRED|42501|PGRST301/.test(String(e?.code)+' '+e?.message);
+    let recent=null,writing=null,loading=null,ticket=0,scheduled=0;
+    function clear(){
+      recent=null;writing=null;loading=null;ticket++;
+      clearTimeout(scheduled);scheduled=0;
+      l5Draft.clear();
+    }
+    function refuse(id,e){
+      if(who()===id&&denied(e)){clear();ahDesk.reset();return true;}
+      return false;
+    }
+    const stockKey=store=>JSON.stringify(Object.keys(store).filter(k=>k.startsWith('a:radar.stock.')).sort().map(k=>[k,store[k]?.rev]));
+    function analyse(ctx,store){
+      if(!ctx.admin||!store||Array.isArray(store)||typeof store!=='object')throw Error('L5_STORE');
+      const feedback=record(store,feedbackKey),history=record(store,historyKey);
+      const entries=l5Feedback.read({...ctx,record:feedback});
+      if(!entries)throw Error('L5_FEEDBACK');
+      const quote=record(store,quoteKey),work=l5Work.build({...ctx,quoteRecord:quote?.data}),plan=l5Plan.build(ctx);
+      const sales=l5Sales.build({...ctx,radar:radar.snapshot(store,ctx)});
+      const parts=[work,sales,plan],forecasts=parts.flatMap(x=>x.forecasts),actuals=parts.flatMap(x=>x.actuals);
+      const h=l5History.evaluate({...ctx,record:history?.data,forecasts,actuals});
+      if(!h)throw Error('L5_HISTORY');
+      const cards=l5Feedback.apply(parts.flatMap(p=>p.cards),entries,h.rows,ctx.today);
+      const notes={work:work.notes.filter(t=>!t.startsWith('Für Offerten')),quote:work.notes.filter(t=>!t.startsWith('Für eine Zeitprognose')),
+        sales:sales.notes,plan:plan.notes,history:h.notes};
+      if(!ctx.billsReady)notes.quote.push('Rechnungsabgleich offen. Zusatzpositionen lassen sich derzeit nicht prüfen.');
+      const estimates={rev:quote?.rev||0,body:work.quoteBody||quote?.data,changed:!!work.quoteBody};
+      return {cards,entries,h,notes,feedback,estimates,stock:stockKey(store),hrev:history?.rev||0,stamp:stamp(),who:who(),today:ctx.today};
+    }
+    // Nur die erste Schätzung je Ziel festhalten. Bei parallel geöffneten Geräten gewinnt die erste Revision.
+    async function capture(data){
+      const q=data.estimates;
+      if(!data.h.changed&&!q.changed)return;
+      if(writing)throw Error('L5_RETRY');
+      const task={};writing=task;
+      const store=async(key,rev,body)=>{
+        if(!ready(data.who)||data.stamp!==stamp()||writing!==task)throw Error('L5_RETRY');
+        const res=await ahSyncRpc('ah_sales_save',{p_key:key,p_rev:rev,p_data:body});
+        if(res?.rev!==rev+1)throw Error('L5_RETRY');
+        return res.rev;
+      };
+      try{
+        if(q.changed){q.rev=await store(quoteKey,q.rev,q.body);q.changed=false;}
+        if(data.h.changed){
+          data.hrev=await store(historyKey,data.hrev,data.h.body);
+          data.h.changed=false;
+        }
+      }finally{if(writing===task)writing=null;}
+    }
+    function remember(data){
+      recent={estimates:data.estimates,stock:data.stock,who:data.who,stamp:data.stamp,entries:data.entries,rows:data.h.rows,hrev:data.hrev,rev:data.feedback?.rev||0};
+      l5Draft.render();
+    }
+    // Nach erfolgreichem Abgleich im aktiven CRM. Ohne neue Prognosen findet kein Schreibzugriff statt.
+    function observe(store){
+      const id=who();
+      if(!store||!ready(id)){if(!loading)clear();return;}
+      let entries;
+      try{entries=l5Feedback.read({...chief.source(g4Brief.clock()),record:record(store,feedbackKey)});}catch{}
+      if(!entries){clear();return;}
+      if(recent&&recent.who!==id)clear();
+      const a=s?.learn;
+      if(live(a)&&!a.busy&&a.data&&(a.data.stock!==stockKey(store)||
+          (a.data.feedback?.rev||0)!==(store[feedbackKey]?.rev||0)))outdated(a);
+      const v=stamp();
+      if(loading||writing||a?.busy||recent?.stamp===v&&recent.stock===stockKey(store)&&recent.estimates.rev===(store[quoteKey]?.rev||0)&&
+        recent.hrev===(store[historyKey]?.rev||0)&&recent.rev===(store[feedbackKey]?.rev||0))return;
+      clearTimeout(scheduled);
+      const seq=++ticket;
+      scheduled=setTimeout(async()=>{
+        if(seq!==ticket||!ready(id)||stamp()!==v||writing)return;
+        try{
+          const data=analyse(chief.source(g4Brief.clock()),store);
+          await capture(data);
+          if(seq===ticket&&ready(id)&&stamp()===v)remember(data);
+        }catch(e){if(!refuse(id,e)&&seq===ticket)clear();}
+      },250);
+    }
+    function draft(d){
+      if(!recent||!ready(recent.who)||recent.stamp!==stamp())return null;
+      const ctx=chief.source(g4Brief.clock());
+      const cards=l5Work.build({...ctx,quoteRecord:recent.estimates.body,draft:d}).cards.filter(c=>c.draft);
+      return l5Feedback.apply(cards,recent.entries,recent.rows,ctx.today).filter(c=>c.state!=='dismissed');
+    }
+    async function load(id){
+      const token={};loading=token;
+      try{return await fetchLearning(id);}finally{if(loading===token)loading=null;}
+    }
+    async function fetchLearning(id){
+      const v=stamp(),seq=++ticket;
+      clearTimeout(scheduled);
+      for(let i=0;i<3;i++){
+        if(!ready(id)||v!==stamp()||seq!==ticket)break;
+        const store=await ahSyncRpc('ah_sales_read');
+        if(!ready(id)||v!==stamp()||seq!==ticket)break;
+        const data=analyse(chief.source(g4Brief.clock()),store);
+        try{await capture(data);}
+        catch(e){
+          if(denied(e))throw e;
+          if(/AH_SALES_CONFLICT|L5_RETRY/.test(e.message)&&i<2){
+            await new Promise(ok=>setTimeout(ok,140));continue;
+          }
+          throw e;
+        }
+        if(!ready(id)||v!==stamp()||seq!==ticket)break;
+        remember(data);return data;
+      }
+      throw Error('L5_RETRY');
+    }
+    const fmt=(v,k,delta=false)=>Number(v.toFixed(2)).toLocaleString('de-CH')+
+      (k==='work'?' Min.':k==='sales'?(Math.abs(v)===1?' Tag':' Tage'):delta?' Prozentpunkte':' %');
+    const sample=n=>n<10?'Kleine Stichprobe':n<20?'Mittlere Stichprobe':'Breitere Datenbasis';
+    const firstTab=d=>d.cards.find(c=>c.state==='open')?.area||d.cards[0]?.area||'work';
+    const quality=(d,c)=>{
+      const done=d.h.rows.filter(r=>r.actual!=null&&r.group===c.id);
+      if(done.length<5)return c.area==='quote'?'Häufigkeit aus bisherigen Aufträgen. Bedarf einzeln prüfen.':'Treffsicherheit für diese Gruppe noch offen.';
+      return 'Mittlere absolute Abweichung aus '+done.length+' Prognosen · '+
+        fmt(done.reduce((s,r)=>s+Math.abs(r.actual-r.value),0)/done.length,done[0].kind,true)+'.';
+    };
+    function menu(a){
+      return `<div class="l5-head"><h2>Was ich gelernt habe</h2>${act('refresh','Aktualisieren')}</div>
+        <div class="l5-menu" role="group" aria-label="Lernbereiche">${Object.entries(tabs).map(([k,t])=>
+          act(k,t,'',`aria-pressed="${a.tab===k}"`)).join('')}</div>`;
+    }
+    function report(a){
+      const {rows,stats}=a.data.h,closed=rows.filter(r=>r.actual!=null);
+      const list=[...closed,...rows.filter(r=>r.actual==null)];
+      const header=stats.map(t=>`<div class="l5-stat"><b>${topics[t.kind]}</b>
+        ${hint(t.n+(t.n===1?' Vergleich':' Vergleiche')+' · mittlere absolute Abweichung '+fmt(t.mae,t.kind,true)+'.')}
+        ${hint(t.bias===0?'Im Mittel ausgeglichen.':'Ist im Mittel '+fmt(Math.abs(t.bias),t.kind,true)+(t.bias>0?' höher.':' tiefer.'))}</div>`).join('');
+      const html=list.slice(0,a.limit).map(r=>`<article data-l5-row="${r.kind}">
+        <small>${topics[r.kind]} · ${date(r.due)}</small><b>${esc(r.label)}</b>
+        <div class="ix-pair">${stat('Prognose',esc(fmt(r.value,r.kind)))}${stat('Tatsächlich',r.actual==null?'Offen':esc(fmt(r.actual,r.kind)))}</div>
+        ${hint('Prognose vom '+date(r.at)+' · '+r.n+' Vergleichsfälle.'+(r.date?' Abschluss am '+date(r.date)+'.':''))}
+        ${r.adjustedBy?hint('Ausgangswert '+fmt(r.base,r.kind)+' · anhand von '+r.adjustedBy+' früheren Abweichungen angepasst.'):''}
+        </article>`).join('');
+      return `<div class="l5-overview"><b>${closed.length} ausgewertet · ${rows.length-closed.length} offen</b>
+        ${hint('Die erste Prognose bleibt erhalten. Nur eindeutig zugeordnete Ergebnisse zählen.')}</div>
+        ${header}<details class="l5-info"><summary>Wie verbessert sich die Kugel?</summary>
+        ${hint('Ab fünf vergleichbaren Ergebnissen in den letzten 365 Tagen prüft die Kugel die letzten 20 Fälle. Weichen mindestens 80 % in dieselbe Richtung ab, korrigiert sie neue Schätzungen um die Hälfte der typischen Abweichung, höchstens 15 %.')}
+        ${hint('Die Kugel erfasst im aktiven CRM automatisch neue Prognosen. Ältere abgeschlossene Vergleiche können bei Platzbedarf entfallen.')}</details>
+        ${html||hint('Noch keine Prognosen. Sobald genügend Fälle und ein passender offener Vorgang vorliegen, beginnt der Vergleich.')}
+        ${list.length>a.limit?act('more','Weitere Vergleiche'):''}`;
+    }
+    function card(a,c){
+      const i=a.data.cards.indexOf(c),ref=`data-idx="${i}"`;
+      const action=(name,text,cls='ix-link')=>act(name,text,cls,ref);
+      const edit=a.edit===i;
+      const nav=c.jobId?action('job',db.auftraege.find(x=>x.id===c.jobId)?.status==='offerte'?'Offerte prüfen':'Auftrag prüfen'):c.area==='sales'?action('stock','Eigenbestand öffnen'):
+        c.area==='plan'?action('calendar','Kalender prüfen'):'';
+      const calibration=c.adjustedBy&&!c.numeric?hint('Für neue Aufträge mit '+c.adjustedBy+' Vergleichsergebnissen angepasst auf '+fmt(c.value,'work')+'.'):'';
+      const feedback=c.state==='open'?'':`<div class="l5-feedback"><b>${stateNames[c.state]} · ${date(c.on)}</b>
+        ${c.numeric?hint('Eigener Richtwert · '+c.numeric+' Min.'):''}${c.correction?`<p>${esc(c.correction)}</p>`:''}</div>`;
+      return `<details data-l5-card="${i}"${a.expanded.has(i)?' open':''}>
+        <summary><small>${sample(c.n)} · ${c.n} Fälle${c.state==='open'?'':' · '+stateNames[c.state]}</small>
+        <b>${esc(c.title)}</b><span>${esc(c.text)}</span></summary>
+        <div class="l5-body" data-l5-state="${c.state}">
+          ${calibration}${feedback}${hint(c.detail)}${hint(quality(a.data,c))}
+          ${c.sources?.length?`<details class="l5-info"><summary>Datengrundlage ansehen</summary>
+            ${c.sources.map(hint).join('')}</details>`:''}
+          ${edit?`<div class="l5-editor"><label>Deine Korrektur
+            <input type="text" autocomplete="off" name="correction" maxlength="200" value="${esc(c.correction)}" placeholder="Was gilt in Deiner Garage?"></label>
+            ${c.area==='work'?`<label>Richtwert in Minuten (optional)<input inputmode="numeric" name="minutes" maxlength="4" value="${c.numeric??''}"></label>`:''}
+            ${hint('Die Korrektur gilt für diese Gruppe. Messwerte und frühere Prognosen bleiben erhalten.')}
+            <div class="l5-actions">${action('cancel','Abbrechen')}${action('save','Speichern','l5-save')}</div></div>`:
+            `<div class="l5-actions">${c.state==='open'?action('confirm','Bestätigen')+action('dismiss','Ablehnen'):action('undo','Zurücksetzen')}
+              ${action('correct','Korrigieren')}${c.state!=='dismissed'?nav:''}</div>`}
+          <p class="l5-error" role="alert"></p>
+        </div></details>`;
+    }
+    function render(a,keep=false){
+      if(!live(a))return;
+      const y=keep?root.scrollTop:0,t=a.tab,d=a.data;
+      const cards=d.cards.filter(c=>c.area===t);
+      const footer=t==='sales'?act('stock','Zum Eigenbestand'):t==='plan'?act('calendar','Zum Kalender'):'';
+      const overview=cards.length?`<div class="l5-overview"><b>${topics[t]}</b>${hint(cards.length+(cards.length===1?' Erkenntnis':' Erkenntnisse')+' · Details und Belege')}</div>`:
+        `<div class="l5-overview"><b>${topics[t]}</b>${hint('Noch kein belastbares Muster. Ab fünf vergleichbaren Fällen prüfe ich die Daten dieser Garage.')}</div>`;
+      const body=t==='history'?report(a):overview+cards.slice(0,a.limit).map(c=>card(a,c)).join('')+
+        (cards.length>a.limit?act('more','Weitere anzeigen'):'');
+      const guide=t==='quote'?hint('Aus dem gespeicherten Offertentwurf wird der erste beobachtete Zeitansatz für den späteren Vergleich festgehalten.'):'';
+      view('learn',`<div class="l5-shell">${menu(a)}<p role="alert" class="l5-error" data-l5-error></p>
+        ${body}${d.notes[t].slice(0,6).map(hint).join('')}${footer}${guide}
+        ${t!=='history'?hint('Nur für die Geschäftsleitung. Rückmeldungen gelten für diese Garage und verändern keine Aufträge oder Preise.'):''}</div>`);
+      for(const box of root.querySelectorAll('[data-l5-card]'))box.ontoggle=()=>{
+        if(box.isConnected)a.expanded[box.open?'add':'delete'](Number(box.dataset.l5Card));
+      };
+      root.scrollTop=y;
+    }
+    function outdated(a){
+      if(!live(a))return;
+      a.stale=true;
+      const error=one('[data-l5-error]');
+      if(error)error.textContent='Daten geändert. Bitte aktualisieren und vor dem Speichern nochmals prüfen.';
+    }
+    async function open(tab='all'){
+      if(!scoped()||!current())return;
+      clearVehicle();
+      const id=who(),a=s.learn={tab,limit:10,expanded:new Set(),edit:null,busy:true};
+      view('learn','<h2>Was ich gelernt habe</h2>'+hint('Abgeschlossene Vorgänge dieser Garage vergleichen …'));
+      try{
+        const data=await load(id);
+        if(!live(a))return;
+        a.data=data;a.busy=false;
+        if(tab==='all')a.tab=firstTab(data);
+        render(a);
+      }catch(e){
+        if(refuse(id,e)||!live(a))return;
+        a.busy=false;
+        view('learn',note('Lerndaten noch nicht abgeglichen. Bitte Zuordnung und Verbindung prüfen.')+act('refresh','Aktualisieren'));
+      }
+    }
+    async function save(a,c,state,box){
+      const d=a.data,ctx={record:d.feedback,garage:s.garage,today:d.today,admin:current()};
+      const issue=text=>{
+        const p=box.querySelector('.l5-error');p.textContent=text;p.scrollIntoView({block:'nearest'});
+      };
+      const noteText=state==='corrected'?box.querySelector('[name=correction]')?.value.trim():'';
+      const minutes=state==='corrected'?box.querySelector('[name=minutes]')?.value.trim()||'':'';
+      const doc=l5Feedback.change(ctx,c,state,noteText,minutes);
+      if(!doc)return issue('Korrektur eintragen und gegebenenfalls ganze Minuten von 1 bis 1440 wählen. Bei vollem Speicher alte Rückmeldungen zurücksetzen.');
+      if(a.stale||d.who!==who()||d.stamp!==stamp())return issue('Bitte zuerst aktualisieren.');
+      a.busy=true;
+      const shell=one('.l5-shell');shell.inert=true;
+      try{
+        // Auch Änderungen am Verkaufsbestand von einem anderen Gerät vor einer Entscheidung prüfen.
+        const store=await ahSyncRpc('ah_sales_read');
+        if(!live(a)||d.who!==who())return;
+        const now=analyse(chief.source(g4Brief.clock()),store);
+        const same=now.cards.filter(x=>x.area===c.area&&x.id===c.id);
+        if(now.stamp!==d.stamp||now.feedback?.rev!==ctx.record?.rev||same.length!==1||
+          JSON.stringify(same[0])!==JSON.stringify(c))throw Error('AH_SALES_CONFLICT');
+        const rev=ctx.record?.rev||0;
+        const res=await ahSyncRpc('ah_sales_save',{p_key:feedbackKey,p_rev:rev,p_data:doc});
+        if(!live(a))return;
+        if(res?.rev!==rev+1||d.stamp!==stamp())throw Error('L5_RETRY');
+        d.feedback=res;d.entries=l5Feedback.read({...ctx,record:res});
+        if(!d.entries)throw Error('L5_RETRY');
+        store[feedbackKey]=res;
+        a.data=analyse(chief.source(g4Brief.clock()),store);
+        remember(a.data);
+        a.busy=false;a.edit=null;render(a,true);
+      }catch(e){
+        if(refuse(d.who,e)||!live(a))return;
+        shell.inert=false;a.busy=false;a.stale=true;
+        issue(/AH_SALES_CONFLICT/.test(e.message)?'Stand geändert. Bitte aktualisieren. Deine Eingabe wurde nicht gespeichert.':
+          'Speicherung nicht bestätigt. Bitte aktualisieren und erneut prüfen.');
+      }
+    }
+    function click(k,b){
+      const a=s?.learn;
+      if(!live(a)||a.busy)return;
+      if(k==='refresh')return open(a.tab);
+      if(!a.data)return;
+      if(Object.hasOwn(tabs,k)){
+        if(a.stale||a.data.stamp!==stamp())return open(k);
+        a.tab=k;a.edit=null;a.expanded.clear();a.limit=10;return render(a);
+      }
+      const box=b.closest('[data-l5-card]'),i=Number(b.dataset.idx),c=a.data.cards[i];
+      if(a.stale||a.data.stamp!==stamp()){
+        outdated(a);return one('[data-l5-error]')?.scrollIntoView({block:'nearest'});
+      }
+      if(k==='more'){a.limit+=15;return render(a,true);}
+      if(k==='stock')return radar.open(c?.offer?{offer:c.offer}:{tab:'stock'});
+      if(k==='calendar'){aaToggle();return calJumpToDate(c?.date||day());}
+      if(!box||!c||c.area!==a.tab||Number(box.dataset.l5Card)!==i)return;
+      a.expanded.add(i);
+      if(k==='job'){
+        if(el('modal-auftrag')?.classList.contains('open'))return showToast('Bitte zuerst den geöffneten Entwurf abschliessen.','warning');
+        const jobs=db.auftraege.filter(r=>r.id===c.jobId);
+        if(jobs.length!==1||!valid(jobs[0])||jobs[0].schnellinfo||jobs[0].reifenOfferte||
+          jobs[0].typ==='intern'||jobs[0].auftragstyp==='intern'||!['offerte','geplant','offen'].includes(jobs[0].status))return outdated(a);
+        aaToggle();return openModal('auftrag',c.jobId);
+      }
+      if(k==='correct'||k==='cancel'){
+        a.edit=k==='correct'?i:null;render(a,true);
+        if(k==='correct')one('[name=correction]')?.focus();
+        return;
+      }
+      const state=({confirm:'confirmed',dismiss:'dismissed',save:'corrected',undo:'undo'})[k];
+      if(state&&(k!=='save'||a.edit===i))return save(a,c,state,box);
+    }
+    function query(t){
+      const choice=l5Feedback.intent(t);
+      if(!choice)return null;
+      if(!scoped()||!current())return Promise.resolve({text:'Diese Auswertung ist nur für die Geschäftsleitung nach dem Abgleich verfügbar.'});
+      const session=s,id=who();
+      return load(id).then(d=>{
+        if(session!==s||!scoped()||!ready(id)||s.page!=='chat')return;
+        const history=choice==='history';
+        const list=history?d.h.stats.map(r=>topics[r.kind]+' · '+r.n+(r.n===1?' Vergleich':' Vergleiche')+', mittlere absolute Abweichung '+fmt(r.mae,r.kind,true)):
+          d.cards.filter(c=>c.state!=='dismissed'&&(choice==='all'||choice===c.area)).map(c=>
+            c.title+' · '+c.n+' Fälle. '+c.text+(c.correction?' Korrektur · '+c.correction+(c.numeric?' · '+c.numeric+' Min.':''):''));
+        const empty=history?'Noch keine abgeschlossenen Vergleiche. '+d.h.rows.length+(d.h.rows.length===1?' Prognose offen.':' Prognosen offen.'):'Noch kein passendes Muster. Für einen Richtwert brauche ich mindestens fünf vergleichbare Fälle.';
+        return {text:list.slice(0,3).join('\n')||empty,label:history?'Prognosen prüfen':'Was ich gelernt habe',
+          run:()=>{if(session===s&&ready(id))return open(choice);}};
+      }).catch(e=>{if(!refuse(id,e))return {text:'Lernstand noch nicht verfügbar. Bitte den Abgleich prüfen.'};});
+    }
+    function tick(){
+      const a=s?.learn;
+      if(live(a)&&!a.busy&&a.data&&a.data.stamp!==stamp())outdated(a);
+    }
+    return {open,click,query,tick,clear,draft,observe};
   })();
 
   function open(job=null){
@@ -29087,6 +30439,7 @@ const ixHub=(()=>{
       if(s.page!=='notice')blocked('Daten geändert. Bitte Zuordnung und Abgleich prüfen.');
       return;
     }
+    if(s.page==='learn')return learn.tick();
     if(s.page==='chief')return chief.tick();
     if(s.page==='radar')return radar.tick();
     if(s.page==='business'&&s.businessTab!=='sim')approvalCheck();
@@ -29190,6 +30543,8 @@ const ixHub=(()=>{
     if(['health','history','future'].includes(key))return show(key);
     if(key==='business')return business('overview');
     if(key.startsWith('dna-'))return businessClick(key.slice(4),button);
+    if(key==='learn')return learn.open();
+    if(key.startsWith('l5-'))return learn.click(key.slice(3),button);
     if(key==='chief')return chief.open();
     if(key.startsWith('g4-'))return chief.click(key.slice(3),button);
     if(key==='radar')return radar.open();
@@ -29221,11 +30576,12 @@ const ixHub=(()=>{
   };
   // Die Auswertung hat keinen Einfluss auf den Werkstattabgleich.
   function sync(){
+    if(!current())learn.clear();
     try{chief.watch();}catch{chief.clear();ixOrb.signal('idle');}
     try{refresh();}catch{reset();ixOrb.signal('idle');}
   }
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync();});
-  return {open,reset,ask,sync,businessQuery,radarQuery:radar.query,chiefQuery:chief.query,clearChief:chief.clear,voice(){
+  return {open,reset,ask,sync,businessQuery,radarQuery:radar.query,chiefQuery:chief.query,learnQuery:learn.query,learnDraft:learn.draft,clearChief(){chief.clear();learn.clear();},voice(){
     if(scoped()&&s.page!=='chat'){
       if(['health','history','future'].includes(s.page))s.lastTab=s.page;
       chat();
@@ -29993,7 +31349,7 @@ const ahDesk=(()=>{
       .replace(/\b(?:stund|stunde)\b/g,'stunden');
     const prior=last;
     last=null;
-    const briefing=ixHub.chiefQuery(t,text);
+    const briefing=ixHub.learnQuery(t)||ixHub.chiefQuery(t,text);
     if(briefing){
       const question=el('aa-messages').lastElementChild,token=session,epoch=AH_SYNC.epoch;
       if(AA.history.at(-1)?.role==='user'&&AA.history.at(-1).content===raw)AA.history.pop();
