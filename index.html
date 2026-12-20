@@ -8955,6 +8955,82 @@ main.main>.topbar {padding-inline:var(--ui-inset)}
   #ix-panel .r3-advice .r3-math {grid-template-columns:minmax(0,1fr)}
 }
 </style>
+<style id="g4-style">
+/* Das bestehende Gold bleibt sichtbar. Der schmale Leuchtring zeigt den Betriebszustand. */
+:is(#aa-bubble,#btn-assistent-bar,#av-orb) .av-glass[data-ix-signal=chance] {--ix-ring:var(--ok,#259c58);--ix-halo:#2cba8366}
+:is(#aa-bubble,#btn-assistent-bar,#av-orb) .av-glass:is([data-ix-signal=chance],[data-ix-signal=news],[data-ix-signal=urgent])::after {border-width:2px}
+#ix-panel [data-g4-level=normal] {--g4-color:var(--accent)}
+#ix-panel [data-g4-level=urgent] {--g4-color:var(--danger)}
+#ix-panel [data-g4-level=chance] {--g4-color:var(--ok)}
+#ix-panel [data-g4-level=attention] {--g4-color:#ec8019}
+#ix-panel :is(.g4-launch,.g4-hero) {width:100%;box-sizing:border-box;padding:14px;border:1px solid color-mix(in srgb,var(--accent) 52%,var(--border));border-radius:18px;background:linear-gradient(125deg,var(--accent-dim),var(--surface2));margin-bottom:10px}
+#ix-panel .g4-launch {display:flex;align-items:center;justify-content:space-between;gap:10px}
+#ix-panel .g4-launch b {font-size:17px;letter-spacing:-.35px;line-height:1.3}
+#ix-panel .g4-launch svg {flex:none;color:var(--accent-ink)}
+#ix-panel .g4-launch small {margin-top:4px}
+#ix-panel .g4-dot {display:inline-block;flex:none;width:9px;height:9px;border-radius:50%;background:var(--g4-color);margin-right:8px}
+#ix-panel .g4-launch small::before,#ix-panel .g4-badge::before {content:"";display:inline-block;flex:none;width:9px;height:9px;border-radius:50%;background:var(--g4-color);margin-right:8px}
+#ix-panel .g4-shell {container-type:inline-size;min-width:0}
+#ix-panel .g4-shell :is(.g4-top,.g4-actions,.g4-metric>div) {display:flex;justify-content:space-between;align-items:center;gap:2px 8px;flex-wrap:wrap}
+#ix-panel .g4-shell .g4-top h2 {font-size:21px}
+#ix-panel .g4-shell .g4-top button {justify-content:center;min-width:44px}
+#ix-panel .g4-shell .ix-tabs {margin:4px 0 12px}
+#ix-panel .g4-shell .ix-tabs button {flex:1 1 auto;min-width:0}
+#ix-panel .g4-shell .g4-hero {padding-bottom:8px}
+#ix-panel .g4-hero h3 {font-size:21px;letter-spacing:-.48px;font-weight:680;margin:4px 0}
+#ix-panel .g4-hero .g4-badge {display:flex;align-items:center;font-size:14px;font-weight:620}
+#ix-panel .g4-hero .g4-focus {display:block;padding:8px 0;border-top:1px solid var(--border);width:100%;font-size:15px;font-weight:520}
+#ix-panel .g4-shell .ix-link {padding-inline:4px}
+#ix-panel .g4-shell details[data-g4-area] {padding:0;margin-top:2px;font-size:16px}
+#ix-panel .g4-shell [data-g4-area] summary {color:var(--text);list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 3px;font-size:17px}
+#ix-panel .g4-shell [data-g4-area] summary::-webkit-details-marker {display:none}
+#ix-panel .g4-shell [data-g4-area] summary::after {content:"";width:9px;height:9px;border:solid var(--text-muted);border-width:0 2px 2px 0;transform:rotate(-45deg);flex:none;margin-right:5px}
+#ix-panel .g4-shell [data-g4-area][open] summary::after {transform:rotate(45deg)}
+#ix-panel .g4-shell [data-g4-area][open] summary small {display:none}
+#ix-panel .g4-shell [data-g4-area] summary small {margin:3px 0 0 17px}
+#ix-panel .g4-shell .g4-card {font-size:16px;line-height:1.4;padding:13px 14px 6px;background:var(--surface2);border-radius:15px;margin-bottom:10px}
+#ix-panel .g4-card p {margin-top:5px}
+#ix-panel .g4-card .ix-item {font-size:15px}
+#ix-panel .g4-card .ix-item span {min-width:0}
+#ix-panel .g4-card .g4-actions {margin-top:5px}
+#ix-panel .g4-metric {padding:13px 2px;border-bottom:1px solid var(--border);font-variant-numeric:tabular-nums}
+#ix-panel .g4-metric b {letter-spacing:-.25px}
+#ix-panel .g4-shell [data-g4-error] {color:var(--danger);margin-block:10px}
+#ix-panel .g4-shell [data-g4-error]:empty {display:none}
+@container(max-width:335px){
+  #ix-panel .g4-shell .ix-tabs button {font-size:14px}
+  #ix-panel .g4-shell .ix-link {font-size:14px;padding-inline:0}
+  #ix-panel .g4-shell .g4-hero {padding-inline:10px}
+}
+#ix-panel .g4-mem {container-type:inline-size;min-width:0}
+#ix-panel .g4-mem article b {font-size:15px;font-weight:650}
+#ix-panel .g4-mem article p {margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px}
+#ix-panel .g4-mem form {display:grid;gap:13px;grid-template-columns:minmax(0,1fr);margin-block:12px}
+#ix-panel .g4-mem .g4-mem-grid {display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}
+#ix-panel .g4-mem label {display:block;color:var(--text);min-width:0;font:560 15px/1.35 var(--at-font,system-ui)}
+#ix-panel .g4-mem :is(select,textarea,input[type=date]) {
+  display:block;box-sizing:border-box;inline-size:100%;min-inline-size:0;max-inline-size:100%;
+  height:46px;padding:0 11px;margin:6px 0 0;background:var(--surface2);color:var(--text);text-overflow:ellipsis;
+  border:1px solid var(--border);border-radius:12px;font:430 16px/1.3 var(--at-font,system-ui)
+}
+#ix-panel .g4-mem textarea {height:auto;resize:vertical;padding:10px;min-height:92px}
+#ix-panel .g4-mem input[type=date] {-webkit-appearance:none;appearance:none;text-align:left;line-height:22px;padding-block:11px}
+#ix-panel .g4-mem input::-webkit-date-and-time-value {min-width:0;margin:0;text-align:left}
+#ix-panel .g4-mem :is(select,textarea):focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
+#ix-panel .g4-mem .g4-mem-confirm {display:flex;align-items:center;gap:12px;border-radius:12px;background:var(--accent-dim);padding:12px;min-height:46px;cursor:pointer}
+#ix-panel .g4-mem input[type=checkbox] {height:22px;width:22px;min-height:0;flex:none;accent-color:#e8a020;margin:0;padding:0;cursor:pointer}
+#ix-panel .g4-mem .g4-mem-actions {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px;margin:5px 0 -8px}
+#ix-panel .g4-mem button {min-width:0;min-height:44px;font-size:15px;font-weight:600;line-height:1.3;color:var(--accent-ink);text-align:center;border-radius:10px}
+#ix-panel .g4-mem [data-g4-mem=new] {padding:8px 16px;background:var(--accent-dim);margin-top:12px}
+#ix-panel .g4-mem :is(.g4-mem-late,[data-g4-mem=delete],[data-g4-mem-error]) {color:var(--danger)}
+#ix-panel .g4-mem [data-g4-mem-error]:empty {display:none}
+#ix-panel .g4-mem form button {padding:8px 4px;height:46px;background:var(--surface2);color:var(--text);font-size:16px}
+#ix-panel .g4-mem form button[type=submit] {background:#e8a020;color:#131313}
+#ix-panel .g4-mem button:disabled {opacity:.55;cursor:default}
+@container (max-width:335px) {
+  #ix-panel .g4-mem .g4-mem-grid:first-child {grid-template-columns:minmax(0,1fr)}
+}
+</style>
 </head>
 <body>
 
@@ -26914,6 +26990,841 @@ const r3Advice=(()=>{
 })();
 // R3-ADVICE-END
 
+// G4-REPORTS-START
+// today ist das Zürcher Kalenderdatum. Tage als ISO-Daten rechnen, unabhängig vom Standort des Geräts.
+const g4Reports=(()=>{
+  const day=86400000;
+  const valid=d=>typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
+  const shift=(d,n)=>new Date(Date.parse(d)+n*day).toISOString().slice(0,10);
+  const first=d=>d.slice(0,8)+'01';
+  const weekday=d=>valid(d)?new Date(d).getUTCDay()||7:null;
+  const date=d=>d.split('-').reverse().join('.');
+  const span=(a,b)=>a===b?date(a):date(a)+' – '+date(b);
+  const titles={week:'Wochenbericht',month:'Monatsbericht',current:'Monatsvergleich'};
+  const amount=n=>Number.isSafeInteger(n)?'CHF '+(n/100).toLocaleString('de-CH',{minimumFractionDigits:2,maximumFractionDigits:2}):'Offen';
+  const decimal=n=>n.toLocaleString('de-CH',{maximumFractionDigits:2});
+  const hours=n=>Number.isFinite(n)?decimal(n)+' h':'Offen';
+  const count=n=>n+(n===1?' Beleg':' Belege');
+
+  function period(today,kind){
+    if(!valid(today)||!Object.hasOwn(titles,kind))return null;
+    const week=kind==='week',wd=weekday(today);
+    const to=week?shift(today,-((wd+2)%7)):
+      kind==='current'||first(shift(today,1))!==first(today)?today:shift(first(today),-1);
+    const from=week?shift(to,-4):first(to);
+    const end=shift(from,week?-3:-1),previousFrom=week?shift(from,-7):first(end);
+    const interim=to===today;
+    // Freitag und der letzte Monatstag sind erst ab Mitternacht vollständig. Keine Hochrechnung.
+    const days=Math.min((Date.parse(to)-Date.parse(from))/day,(Date.parse(end)-Date.parse(previousFrom))/day+1);
+    const compareTo=interim?days?shift(from,days-1):null:to;
+    const previousTo=interim?days?shift(previousFrom,days-1):null:end;
+    return {kind,from,to,previousFrom,previousTo,compareTo,interim,weekday:wd,title:titles[kind]+' · '+span(from,to)};
+  }
+  const periods=today=>({week:period(today,'week'),month:period(today,'month')});
+  const current=today=>period(today,'current');
+
+  function build({db,today,garage,admin,billsReady,capacityReady,plans,staff,finance,range}={}){
+    const r=period(today,range?.kind);
+    if(!r||admin!==true||!garage||!db||!Array.isArray(db.auftraege)||
+      [db.garageId,db.garage_id,typeof db.garage==='string'?db.garage:null].some(g=>g!=null&&g!==garage)||
+      ['from','to','previousFrom','previousTo','compareTo'].some(k=>range[k]!==r[k]))return null;
+    const lines=[],notes=[];
+    const add=(label,value,detail)=>lines.push({label,value,detail});
+    const read=(from,to)=>{
+      if(!to||billsReady!==true||!Array.isArray(db.rechnungen)||typeof finance!=='function')return null;
+      const data=finance(from,to),p=data?.period;
+      if(!p||!Array.isArray(p.records)||p.records.length!==p.count)return null;
+      const complete=!data.undated&&!p.missing&&Number.isSafeInteger(p.net);
+      return {...p,undated:data.undated,amount:complete?p.net:null};
+    };
+    const now=read(r.from,r.to),prev=read(r.previousFrom,r.previousTo);
+    const net=now?.amount??null,previousNet=prev?.amount??null;
+    const margin=net!=null&&now.count&&now.covered===now.count&&now.coveredNet===net&&Number.isSafeInteger(now.margin)?now.margin:null;
+    const records=now?.records.filter(x=>x.datum<=r.compareTo)||[];
+    const total=records.reduce((sum,x)=>sum+x.net,0);
+    const comparableNet=net!=null&&r.compareTo&&Number.isSafeInteger(total)?total:null;
+    const delta=comparableNet!=null&&previousNet!=null&&prev.count&&Number.isSafeInteger(comparableNet-previousNet)?
+      comparableNet-previousNet:null;
+
+    let summary=net==null?'Der Nettoumsatz ist noch offen.':now.count?
+      (r.interim?'Bisher ':'')+amount(net)+' Nettoumsatz aus '+count(now.count)+(now.count===1?'.':'n.'):'Keine Rechnungen im Zeitraum.';
+    if(!now)notes.push('Rechnungsabgleich offen. Beträge und Vergleiche fehlen.');
+    else{
+      const partial=net==null&&Number.isSafeInteger(now.net)&&now.count>now.missing;
+      add('Nettoumsatz',amount(net),count(now.count)+' nach Rechnungsdatum, ohne MwSt.'+
+        (partial?' Bestätigter Teilbetrag '+amount(now.net)+'.':''));
+      if(now.undated)notes.push(count(now.undated)+' ohne gültiges Datum. Zeiträume prüfen.');
+      if(now.missing||now.unclear)notes.push('Belegbeträge oder Zuordnungen prüfen. Unklare Kosten sind ausgeklammert.');
+      if(!r.compareTo){
+        summary+=' Der erste volle Vergleichstag endet heute.';
+      }else{
+        const a=span(r.from,r.compareTo),b=span(r.previousFrom,r.previousTo);
+        const direction=delta===0?'gleich viel':amount(Math.abs(delta))+(delta>0?' mehr':' weniger');
+        const pct=delta&&previousNet>0?' ('+(delta>0?'+':'')+decimal(100*delta/previousNet)+' %)':'';
+        if(delta!=null){
+          const days=(Date.parse(r.compareTo)-Date.parse(r.from))/day+1;
+          const when=!r.interim?'Im Berichtszeitraum':r.kind==='week'?'Von Montag bis Donnerstag':
+            days===1?'Am ersten Tag':'In den ersten '+days+' Tagen';
+          summary+=' '+when+' haben wir '+direction+' fakturiert '+(delta===0?'wie':'als')+
+            (r.kind==='week'?' in der Vorwoche.':' im Vormonat.');
+          add('Umsatzvergleich',direction+pct,a+' · '+amount(comparableNet)+' · '+count(records.length)+
+            '. '+b+' · '+amount(previousNet)+' · '+count(prev.count)+'.');
+          if(records.length)add('Ø pro Rechnung',amount(Math.round(comparableNet/records.length)),
+            'Für '+a+', zuvor '+amount(Math.round(previousNet/prev.count))+'.');
+        }else{
+          const reason=previousNet===0&&!prev.count?'Keine Rechnungen vom '+b+'.':'Belege beider Zeiträume abgleichen.';
+          add('Umsatzvergleich','Offen',reason);
+          if(net!=null)summary+=' '+reason;
+        }
+      }
+      if(now.count){
+        const subtotal=now.covered>0&&margin==null&&Number.isSafeInteger(now.margin);
+        add('Deckungsbeitrag',amount(margin),now.covered+' von '+now.count+' Belegen mit direkten Kosten.'+
+          (subtotal?' Teilbetrag '+amount(now.margin)+'.':'')+' Vor Gemeinkosten und Steuern.');
+        if(margin<0)notes.push('Die direkten Kosten übersteigen den Nettoumsatz. Arbeitszeiten und Einkaufspreise nachkalkulieren.');
+        else if(margin==null)notes.push('Für den ganzen Deckungsbeitrag die fehlenden Kosten, Zeiten oder Belege prüfen.');
+        if(now.materialCovered&&Number.isSafeInteger(now.materialMargin)){
+          add('Materialmarge',amount(now.materialMargin),count(now.materialCovered)+' mit ausgewiesenem Material und Einkaufspreis.');
+        }
+      }
+    }
+    const t=dnaCapacity.build({db,today,garage,admin,capacityReady:capacityReady===true,staff,plans,from:r.from,to:r.to});
+    if(t){
+      add('Geplante Auslastung',Number.isFinite(t.utilization)?(t.missing?'Mind. ':'')+decimal(t.utilization)+' %':'Offen',
+        hours(t.booked)+' geplant. Kapazität gemäss aktuellem Arbeitsplan '+hours(t.capacity)+'.');
+      if(t.complete)add('Gestempelte Kundenzeit',hours(t.customer),'Von '+hours(t.stamped)+' insgesamt gestempelt.');
+      if(t.note)notes.push(t.note);
+    }
+    if(r.interim)notes.unshift('Zwischenstand. Der Umsatzvergleich umfasst nur gleich viele abgeschlossene Kalendertage.');
+    return {title:r.title,summary,lines,notes,range:r,net,previousNet,comparableNet,delta,margin,count:now?.count??null};
+  }
+  return {periods,current,weekday,build};
+})();
+// G4-REPORTS-END
+
+// G4-WORK-START
+// Werkstattbriefing. Nur lesend, mit Datum und Uhrzeit der Garage in der Schweiz.
+const g4Work=(()=>{
+  const list=v=>Array.isArray(v)?v.filter(x=>x&&typeof x==='object'):[];
+  const valid=d=>typeof d==='string'&&maDatumGueltig(d);
+  const time=t=>typeof t==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(t)?t:'';
+  const date=d=>d.split('-').reverse().join('.');
+  const add=(d,n)=>new Date(Date.parse(d)+n*86400000).toISOString().slice(0,10);
+  const pos=n=>Number.isSafeInteger(n)&&n>0;
+  const count=(n,one,many)=>n+' '+(n===1?one:many);
+  const text=v=>typeof v==='string'?v.trim():'';
+  const vin=v=>text(v?.vin).toUpperCase().replace(/\s/g,'');
+  const fields=['material','mechMaterial','positionen','werkstattFragen','checkliste','zeiterfassung'];
+  const round=v=>Math.round(v*1000)/1000;
+  const hours=n=>round(n).toLocaleString('de-CH')+' h';
+  function index(rows,key=x=>Number(x.id)){
+    const out=new Map();
+    for(const x of rows){
+      const id=key(x);
+      if(id)out.set(id,out.has(id)?null:x);
+    }
+    return out;
+  }
+  function push(groups,key,item){
+    if(!groups.has(key))groups.set(key,[]);
+    groups.get(key).push(item);
+  }
+  // Gleiche Planlogik wie im Kalender. Gebucht wird am Annahmetag, auch bei internen Arbeiten.
+  function capacity(ctx,first,last,kind){
+    const {staff,plans,capacityReady,local,visits}=ctx;
+    const week=kind==='nextWeek',title=week?'Nächste Woche':'Rest der Woche';
+    const msg=week?'Nächste Woche':'Bis Sonntag';
+    const people=list(staff).filter(m=>local(m)&&maAngestellt(m,first,last));
+    const number=(n,max)=>/^\d+(?:[.,]\d+)?$/.test(String(n))&&Number(String(n).replace(',','.'))<=max;
+    const names=new Set(),rows=[];
+    let issue=capacityReady!==true?'Arbeitspläne noch nicht abgeglichen.':!people.length?'Keine aktiven Mitarbeitenden im Zeitraum.':'';
+    for(const m of people){
+      const name=[m.vorname,m.nachname].filter(Boolean).join(' ').trim(),key=name.toLowerCase(),cfg=plans?.[name];
+      if(!name||names.has(key)||!cfg?.tage||!local(cfg)||!Object.keys(cfg.tage).length||!number(cfg.produktivitaet,100)||
+         !Object.entries(cfg.tage).every(([day,h])=>/^[0-6]$/.test(day)&&number(h,24))||
+         !Array.isArray(m.abwesenheiten??[])||(m.abwesenheiten||[]).some(a=>!local(a)||!valid(a.von)||!valid(a.bis)||a.von>a.bis||
+           a.stunden!=null&&a.stunden!==''&&!number(a.stunden,24))){
+        issue||='Arbeitspläne oder Absenzen prüfen.';break;
+      }
+      names.add(key);rows.push({m,cfg});
+    }
+    if(issue)return {title,kind,text:msg+' ist die freie Zeit offen.',detail:issue,level:'normal',items:[],free:null};
+    const items=[];
+    let free=0,unknown=false,over=false;
+    for(let d=first;d<=last;d=add(d,1)){
+      const dow=wpWeekday(d);
+      const capacity=round(rows.reduce((sum,r)=>sum+wpPersonHours(r.m,d,r.cfg,dow),0));
+      const booked=visits.get(d)||[];
+      if(!capacity&&!booked.length)continue;
+      const total=round(booked.reduce((sum,a)=>sum+wpPositiveHours(a.geplantH),0));
+      const missing=booked.some(a=>!wpPositiveHours(a.geplantH));
+      const left=round(capacity-total);
+      const value=missing?'Dauer offen':left<0?hours(-left)+' überbucht':hours(left)+' frei';
+      items.push({label:['So','Mo','Di','Mi','Do','Fr','Sa'][new Date(d).getUTCDay()]+' '+date(d)+' · '+value,
+        detail:hours(total)+' verplant von '+hours(capacity),date:d,free:missing?null:Math.max(0,left)});
+      if(missing)unknown=true;
+      if(left<0)over=true;
+      if(!missing)free+=Math.max(0,left);
+    }
+    return {title,kind,level:over||unknown?'attention':'normal',items,free:unknown?null:round(free),
+      text:unknown?msg+' fehlen Planzeiten.':msg+' sind '+hours(free)+' im Tagesplan frei.'+(over?' Überbuchung prüfen.':''),
+      detail:'Freie Zeit je Arbeitstag nach Absenzen. Zusammenhängende Zeit und Zuteilung im Kalender prüfen.'};
+  }
+  const titleOf=(v,k)=>[k.firma||[k.vorname,k.nachname].filter(Boolean).join(' '),
+    [v.marke,v.modell,v.kennzeichen].filter(Boolean).join(' ')].filter(Boolean).join(' · ')||'Fahrzeug '+v.id;
+  function category(a,service){
+    if(service&&a.service===true||!service&&a.mfkDatum)return true;
+    const lines=[a.beschreibung,...list(a.positionen).filter(p=>p.typ==='arbeit').map(p=>p.beschreibung)];
+    return lines.some(line=>text(line).split(/[,;+\n]/).some(t=>service?
+      /(?:^|[^a-zäöü])(?:service|wartung|inspektion|jahresservice|fahrzeugservice|motorölwechsel|ölwechsel|oelwechsel)\b/i.test(t)&&
+        !/(?:klima|getriebe|reifen|bremse|dsg|kein|nicht|abgelehnt|verschoben|offert|empfohlen|storniert|entfällt|anzeige|reset|zurücksetz)/i.test(t):
+      /\bmfk\b|motorfahrzeugkontrolle/i.test(t)));
+  }
+  function future(ctx,kind){
+    const {vehicles,owners,associated,ambiguous,details,local,today,until,validOwner,review}=ctx;
+    const service=kind==='service',title=service?'Service':'MFK',field=service?'naechsterService':'naechsteMfk';
+    const booked=[],due=[];
+    for(const v of vehicles){
+      const k=owners.get(v.kundeId);
+      if(!validOwner(v,k)||ambiguous.has(v.id))continue;
+      const label=titleOf(v,k),target={label,fid:v.id,kid:k.id};
+      const jobs=associated.get(v.id)||[],relevant=jobs.filter(a=>category(a,service));
+      const planned=relevant.filter(a=>mechIstArbeitsauftrag(a));
+      for(const a of planned){
+        const day=service?a.datum:a.mfkDatum;
+        if(valid(day)&&day>=today&&day<=until)booked.push({...target,job:a.id,detail:date(day)+' · eingeplant',sort:day});
+      }
+      // Vor einem neuen Vorschlag auch angrenzende und noch offene Werkstattaufträge ausschliessen.
+      if(planned.length||jobs.some(a=>!a.abgeholtAm&&
+        (a.status==='fertig'||mechIstArbeitsauftrag(a)&&(!a.datum||a.datum<=until))))continue;
+      const d=details?.[v.id];
+      const previous=list(v.besitzHistory).some(h=>h.bis||h.kundeId!==k.id);
+      const assigned=local(d)&&(!previous||d.kundeId===k.id)&&(!vin(d)||vin(v)===vin(d))&&
+        (d.kundeId==null||d.kundeId===k.id)&&(d.fahrzeugId==null||d.fahrzeugId===v.id);
+      const dates=[v[field],assigned&&d[field]].filter(Boolean),day=dates[0];
+      if(!dates.length)continue;
+      if(!valid(day)||dates.some(x=>x!==day)){review.add('v'+v.id);continue;}
+      if(day>until||relevant.some(a=>valid(a.datum)&&a.datum>=day))continue;
+      due.push({...target,detail:date(day)+(day<today?' · verstrichen, prüfen':' · vorgemerkt')+(v[field]?'':' · auf diesem Gerät'),sort:day});
+    }
+    const order=(a,b)=>a.sort.localeCompare(b.sort);
+    return {title:title+' · 30 Tage',kind,level:due.length?'chance':'normal',planned:booked.length,candidates:due.length,
+      text:count(booked.length,title+'-Termin',title+'-Termine')+' eingeplant.'+
+        (due.length?' '+count(due.length,'Fahrzeug','Fahrzeuge')+' zur Terminprüfung.':''),
+      detail:'Heute bis '+date(until)+'. Zur Prüfung zählen auch verstrichene Erinnerungen. Vor Kontakt Fälligkeit und Freigabe prüfen.',
+      items:[...due.sort(order),...booked.sort(order)].map(({sort,...row})=>row)};
+  }
+  function build({db,garage,admin,today,now,staff,plans,capacityReady,details}={}){
+    const local=x=>!!x&&!x.geloescht&&x.status!=='inaktiv'&&[x.garageId,x.garage_id].every(g=>g==null||g===garage)&&
+      (x.garage==null||typeof x.garage==='object'||x.garage===garage);
+    if(admin!==true||!garage||!valid(today)||!local(db)||![db.kunden,db.fahrzeuge,db.auftraege].every(Array.isArray))return null;
+    const vehicles=list(db.fahrzeuge),cars=index(vehicles),owners=index(list(db.kunden)),jobs=list(db.auftraege),ids=index(jobs);
+    const vins=index(vehicles.filter(v=>!v.geloescht),vin);
+    function validOwner(v,k){
+      if(!local(k)||!local(v)||!pos(v.id)||!pos(k.id)||cars.get(v.id)!==v||owners.get(k.id)!==k||
+         v.kundeId!==k.id||vin(v)&&vins.get(vin(v))!==v)return false;
+      if(v.besitzHistory==null)return true;
+      if(!Array.isArray(v.besitzHistory))return false;
+      if(!v.besitzHistory.length)return true;
+      const current=v.besitzHistory.filter(h=>h&&!h.bis);
+      return current.length===1&&local(current[0])&&current[0].kundeId===k.id&&
+        (!current[0].von||valid(current[0].von)&&current[0].von<=today);
+    }
+    const visits=new Map(),associated=new Map(),ambiguous=new Set(),review=new Set(),until=add(today,30);
+    const urgent=[],workshop=[],deadlines=[],parts=[],acceptance=[],questions=[],todayJobs=[];
+    let late=0;
+    const ordered=jobs.filter(a=>local(a)&&!['offerte','storniert'].includes(a.status));
+    for(const a of ordered){
+      if(valid(a.datum))push(visits,a.datum,a);
+      if(!ahKundenauftrag(a))continue;
+      const v=cars.get(a.fahrzeugId),k=owners.get(a.kundeId);
+      const end=a.abholDatum||a.datum,work=mechIstArbeitsauftrag(a),check=a.status==='fertig',active=work||check;
+      const relevant=active||valid(end)&&end===today;
+      const foreign=fields.some(key=>a[key]!=null&&(!Array.isArray(a[key])||!a[key].every(local)))||
+        Object.values(a.teileLogistik||{}).some(l=>!local(l))||list(a.checkliste).some(c=>c.text!=null&&typeof c.text!=='string')||
+        a.mechNotizen!=null&&typeof a.mechNotizen!=='string';
+      if(a.schnellinfo||!pos(a.id)||ids.get(a.id)!==a||!validOwner(v,k)||vin(a)&&vin(a)!==vin(v)||foreign||
+         a.datum&&!valid(a.datum)||a.abholDatum&&(!valid(a.abholDatum)||!a.datum||a.abholDatum<a.datum)){
+        if(relevant&&!a.abgeholtAm){review.add('a'+a.id);ambiguous.add(Number(a.fahrzeugId));}
+        continue;
+      }
+      push(associated,v.id,a);
+      if((!valid(a.datum)&&!active)||a.abgeholtAm)continue;
+      const item={job:a.id,fid:v.id,kid:k.id,label:titleOf(v,k)};
+      const start=a.datum||'',clock=time(a.abholung),key=(end||'9999')+(clock||'99:99');
+      const slot=clock?' · '+clock+' Uhr':'';
+      if(valid(start)&&start<=today&&end>=today){
+        const detail=ahAbholbereit(a)?'Abholbereit':check?'Zur Abnahme':a.status==='in_arbeit'?'In Arbeit':'Status prüfen';
+        todayJobs.push({...item,detail:(end===today&&clock?'Abholung '+clock+' · ':start===today&&time(a.ankunft)?'Ankunft '+a.ankunft+' · ':'')+
+          (a.status==='geplant'?'Geplant':a.status==='offen'?'Offen':detail),sort:key});
+      }
+      if(!active)continue;
+      // Ein heutiger Werkstatttermin ohne Abholzeit ist noch kein Engpass.
+      if(valid(end)&&(end<today||end===today&&(clock||a.wartekunde||end>start))){
+        const timed=end<today||!!(time(now)&&clock&&clock<=now);
+        if(timed)late++;
+        const label=a.wartekunde?'Wartekunde':clock||a.abholDatum?'Abholung geplant':'Termin';
+        deadlines.push({...item,detail:label+' · '+date(end)+slot+(timed?' · Rückstand':'')+(check?' · Abnahme offen':''),sort:key});
+      }
+      if(check)acceptance.push({...item,detail:'Fertig gemeldet · Abnahme offen'});
+      if(ahPendingQuestions(a).length)questions.push({...item,detail:'Antwort ausstehend'});
+      if(work&&valid(start)&&start<=add(today,7)){
+        const lines=bmLines(a,today);
+        if(lines.some(l=>l.risk==='Zuordnung prüfen'||l.risk==='Status prüfen'))review.add('a'+a.id);
+        const open=lines.filter(l=>!l.received&&l.risk&&['offen','bestellt'].includes(l.status)&&l.risk!=='Zuordnung prüfen'&&
+          (l.src==='reifenplanung'||bmRaw(a,l.src)[l.index].bestellStatus||a.teileLogistik?.[l.key]?.bestellStatus));
+        if(open.length)parts.push({...item,detail:open[0].name+' · '+open[0].risk+(open.length>1?' und '+(open.length-1)+' weitere':''),sort:start});
+      }
+    }
+    const context={staff,plans,capacityReady,local,visits,vehicles,owners,associated,ambiguous,details,today,until,validOwner,review};
+    const follow=[future(context,'service'),future(context,'mfk')];
+    const order=rows=>rows.sort((a,b)=>a.sort.localeCompare(b.sort)).map(({sort,...r})=>r);
+    if(deadlines.length)urgent.push({title:'Offene Termine',kind:'deadline',level:late?'urgent':'attention',
+      text:[late?count(late,'Rückstand','Rückstände')+'.':'',deadlines.length>late?
+        'Heute noch '+count(deadlines.length-late,'Abholung','Abholungen')+' vorbereiten.':''].filter(Boolean).join(' '),
+      detail:'Laut Tagesplan noch in Arbeit oder zur Abnahme. Eine Zeitangabe bezieht sich auf die geplante Abholung.',items:order(deadlines)});
+    if(parts.length)urgent.push({title:'Ersatzteile',kind:'parts',level:parts.some(x=>x.sort<=today)?'urgent':'attention',
+      text:'Teile bei '+count(parts.length,'Auftrag','Aufträgen')+' prüfen.',
+      detail:'Offene Bestellung oder Lieferhinweis für laufende Aufträge und Termine der nächsten sieben Tage.',items:order(parts)});
+    if(acceptance.length)urgent.push({title:'Abnahme',kind:'acceptance',level:'attention',
+      text:count(acceptance.length,'Auftrag wartet','Aufträge warten')+' auf Deine Abnahme.',detail:'Fertig gemeldete Arbeiten kontrollieren.',items:acceptance});
+    if(questions.length)urgent.push({title:'Rückfragen',kind:'questions',level:'attention',
+      text:count(questions.length,'Auftrag mit Rückfrage.','Aufträge mit Rückfragen.'),detail:'Antwort mit der Werkstatt klären.',items:questions});
+    if(review.size)urgent.push({title:'Zuordnung prüfen',kind:'review',level:'attention',
+      text:count(review.size,'Eintrag ist','Einträge sind')+' noch zu prüfen.',detail:'Kundendaten, Fahrzeuge, Datum oder Auftragsdaten sind unvollständig oder widersprüchlich.',items:[]});
+    urgent.sort((a,b)=>Number(b.level==='urgent')-Number(a.level==='urgent'));
+    const monday=add(today,8-(new Date(today).getUTCDay()||7));
+    workshop.push({title:'Tagesplan',kind:'today',level:'normal',text:count(todayJobs.length,'Kundenauftrag','Kundenaufträge')+' heute im Plan.',
+      detail:'Laufende Termine vom Eingang bis zur geplanten Abholung, ohne bestätigte Übergaben.',items:order(todayJobs)});
+    if(new Date(today).getUTCDay())workshop.push(capacity(context,today,add(monday,-1),'capacity'));
+    workshop.push(capacity(context,monday,add(monday,6),'nextWeek'));
+    return {urgent,workshop,future:follow};
+  }
+  return {build};
+})();
+// G4-WORK-END
+
+// G4-FIN-START
+// Offene Forderungen, noch nicht abgerechnete Arbeit und Deckungsbeitrag getrennt betrachten.
+const g4Fin=(()=>{
+  const id=n=>Number.isSafeInteger(n)&&n>0;
+  const list=xs=>Array.isArray(xs)?xs.filter(Boolean):[];
+  const date=d=>typeof d==='string'&&rlGueltigerTag(d);
+  const format=d=>d.split('-').reverse().join('.');
+  const money=n=>'CHF '+(n/100).toLocaleString('de-CH',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const amount=n=>['number','string'].includes(typeof n)&&/^\d+(?:\.\d{1,2})?$/.test(String(n))&&Number.isSafeInteger(Math.round(+n*100));
+  const vin=x=>String(x?.vin||'').replace(/\s/g,'').toUpperCase();
+  function build({db,today,admin,garage,billsReady,control,finance,costsReady,paymentDays}={}){
+    const own=x=>[x?.garage_id,x?.garageId].every(v=>v==null||v===garage)&&
+      (x?.garage==null||typeof x.garage==='object'||x.garage===garage);
+    if(admin!==true||!garage||!own(db)||!date(today))return [];
+    const cards=[];
+    function add(kind,level,title,text,detail,items=[]){cards.push({kind,level,title,text,detail,items});}
+    if(billsReady!==true||!Array.isArray(db?.rechnungen)||!Array.isArray(db.auftraege)){
+      add('pending','normal','Finanzen','Rechnungsabgleich ausstehend.','Nach dem Abgleich sind die Beträge verfügbar.');
+      return cards;
+    }
+    function index(rows){
+      const map=new Map();
+      for(const x of list(rows)){
+        const key=Number(x.id);
+        map.set(key,!own(x)||!id(x.id)||x.geloescht||map.has(key)?null:x);
+      }
+      return map;
+    }
+    const customers=index(db.kunden),cars=index(db.fahrzeuge),jobs=index(db.auftraege);
+    const active=list(db.rechnungen).filter(b=>!b.geloescht&&b.status!=='storniert'),bills=index(active),links=new Map();
+    for(const b of active)for(const key of new Set([Number(b.auftragId),Number(b.snapshot?.auftrag?.id)])){
+      if(id(key))links.set(key,links.has(key)?null:b);
+    }
+    function assigned(a){
+      const f=cars.get(a?.fahrzeugId);
+      return a&&jobs.get(a.id)===a&&ahKundenauftrag(a)&&!a.schnellinfo&&customers.get(a.kundeId)&&
+        (a.fahrzeugId==null||f?.kundeId===a.kundeId&&(!vin(a)||!vin(f)||vin(a)===vin(f)));
+    }
+    function verified(b){
+      const s=b.snapshot,a=jobs.get(b.auftragId),f=cars.get(a?.fahrzeugId);
+      if(bills.get(b.id)!==b||!date(b.datum)||b.datum>today||!customers.get(b.kundeId)||
+        ![b,s,s?.auftrag,s?.kunde,s?.fahrzeug,s?.firma].every(own)||list(b.positionen).some(p=>!own(p)))return false;
+      if(b.auftragId!=null&&(!assigned(a)||links.get(a.id)!==b||a.kundeId!==b.kundeId))return false;
+      return (s?.auftrag?.id==null||s.auftrag.id===a?.id)&&(s?.kunde?.id==null||s.kunde.id===b.kundeId)&&
+        (s?.fahrzeug?.id==null||s.fahrzeug.id===f?.id)&&[b,s,s?.auftrag,s?.kunde,s?.fahrzeug].every(x=>
+          (x?.kundeId==null||x.kundeId===b.kundeId)&&(x?.fahrzeugId==null||x.fahrzeugId===a?.fahrzeugId||
+          x.fahrzeugId===''&&a?.fahrzeugId==null)&&(!vin(x)||!vin(f)||vin(x)===vin(f)));
+    }
+    const open=[],month=new Map();
+    let total=0,late=0,unclear=0;
+    for(const b of active){
+      if(!own(b)||!['ausstehend','mahnung','bezahlt'].includes(b.status))continue;
+      const ok=verified(b);
+      if(ok&&b.datum.startsWith(today.slice(0,7))&&id(b.auftragId))month.set(b.auftragId,b);
+      if(b.status==='bezahlt')continue;
+      if(!ok||!amount(b.bezahlt??0)||(b.total==null?
+        !amount(b.subtotal??b.betrag)||!amount(b.mwstBetrag??0):!amount(b.total))){unclear++;continue;}
+      const cents=Math.round(rSaldo(b)*100);
+      if(!id(cents)||!Number.isSafeInteger(total+cents)){unclear++;continue;}
+      const term=b.snapshot?.firma?.zahlungsfrist_tage??paymentDays;
+      // Kalenderdatum in Zürich. Das Fälligkeitsdatum selbst zählt noch nicht als überfällig.
+      const due=['string','number'].includes(typeof term)&&/^\d{1,4}$/.test(String(term))?
+        new Date(Date.parse(b.datum)+Number(term)*86400000).toISOString().slice(0,10):'';
+      if(!due)unclear++;
+      total+=cents;
+      if(due&&due<today)late+=cents;
+      open.push({due,b,cents});
+    }
+    open.sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999')||b.cents-a.cents);
+    add(late?'late':'open',late?'urgent':unclear?'attention':'normal',late?'Überfällige Rechnungen':'Offene Rechnungen',
+      late?money(late)+' überfällig von '+money(total)+' offen.':total?money(total)+' offen.':unclear?'Offene Beträge prüfen.':'Keine offenen Rechnungen.',
+      'Restbeträge inkl. MwSt. nach Teilzahlungen, ohne Mahngebühren.'+(unclear?' '+unclear+(unclear===1?' Beleg':' Belege')+' auf Betrag, Zuordnung oder Frist prüfen.':''),
+      open.map(({b,cents,due})=>({bill:b.id,kid:b.kundeId,label:rechnungNr(b)+' · '+money(cents),
+        detail:!due?'Zahlungsfrist prüfen':due<today?'Überfällig · fällig am '+format(due):'Fällig am '+format(due)})));
+
+    const p=own(finance)&&own(finance?.period)?finance?.period:null;
+    const audit=index(own(control)?control?.rows:null),costs=new Set(list(p?.needsCosts));
+    const ready=own(control)&&control?.approvalsReady===true;
+    // Die Gruppen stammen aus der Nachkalkulation dieses Monats. Kein Rückschluss auf einzelne Verlustaufträge.
+    const complete=p&&Array.isArray(p.records)&&p.count===p.records.length&&p.records.every(r=>{
+      const b=bills.get(r?.id);
+      return b&&own(r)&&b.datum===r.datum&&month.get(b.auftragId)===b;
+    });
+    const weak=complete&&list(p.services).filter(x=>own(x)&&typeof x.label==='string'&&Number.isSafeInteger(x.margin)&&x.margin<0)
+      .sort((x,y)=>x.margin-y.margin)[0];
+    const unbilled=[],review=[];
+    let eligible=0,potential=0;
+    for(const a of jobs.values()){
+      if(!a||!ahKundenauftrag(a)||a.schnellinfo)continue;
+      const row=audit.get(a.id);
+      if(!links.has(a.id)&&['freigegeben','erledigt'].includes(a.status)){
+        eligible++;
+        if(!ready||!assigned(a)||!id(row?.cents)||row.date!==a.datum||row.date>today||!date(row.date)||
+          !Number.isSafeInteger(potential+row.cents))continue;
+        potential+=row.cents;
+        unbilled.push({job:a.id,kid:a.kundeId,fid:a.fahrzeugId,label:auftragNr(a)+' · '+money(row.cents),detail:'Netto · '+format(row.date),cents:row.cents});
+      }
+      const b=month.get(a.id);
+      if(!b||!assigned(a)||costsReady!==true)continue;
+      const hints=list(row?.notes).filter(t=>typeof t==='string'&&
+        /Materialverkauf liegt|Material ohne Marge|Rechnung fehlend|Nettobetrag weicht|h erfasst ·|keine separate Arbeitsposition|Zugesagte Zusatzarbeit|Verbautes Material|Verrechnung prüfen/.test(t));
+      if(costs.has(a.id))hints.push('Kosten oder Arbeitszeit ergänzen.');
+      else if(weak){
+        const net=Math.round(Number(b.subtotal??b.betrag)*100);
+        const group=dnaFinance.breakdown(b,net)?.label||'Ohne eindeutige Arbeitsposition';
+        if(group.toLocaleLowerCase('de-CH')===weak.label.toLocaleLowerCase('de-CH'))
+          hints.push('Leistungsgruppe mit negativem Deckungsbeitrag. Kostenblatt prüfen.');
+      }
+      if(hints.length)review.push({job:a.id,kid:a.kundeId,fid:a.fahrzeugId,label:rechnungNr(b)+(date(a.datum)?' · '+auftragNr(a):''),detail:hints.join(' ')});
+    }
+    if(eligible){
+      const partial=unbilled.length<eligible;
+      add('unbilled','attention',potential?'Noch zu verrechnen':'Verrechnung prüfen',potential?money(potential)+' netto aus '+unbilled.length+
+        (partial?' von '+eligible:'')+(eligible===1?' Auftrag.':' Aufträgen.'):eligible+(eligible===1?' Auftrag':' Aufträge')+' ohne aktiven Beleg.',
+        !ready?'Kundenfreigaben und Abgleich prüfen.':'Verrechnung vor der Fakturierung prüfen.'+
+          (partial?' Unklare Beträge sind ausgeklammert.':''),unbilled.sort((a,b)=>b.cents-a.cents));
+    }
+
+    if(!p||costsReady!==true){
+      add('margin','normal','Nachkalkulation','Kostenabgleich ausstehend.','Der Deckungsbeitrag bleibt bis zum Abgleich offen.');
+    }else if(p.count||finance.undated){
+      const service=weak&&weak.label.replace(/\S+@\S+|(?:\+?\d[ ()./-]*){8,}/g,'').trim().slice(0,72);
+      const text=weak?(service||'Leistungsgruppe')+' · '+money(weak.margin)+' Deckungsbeitrag.':
+        complete&&p.covered&&Number.isSafeInteger(p.margin)?money(p.margin)+' Deckungsbeitrag.':'Deckungsbeitrag offen.';
+      const detail=[p.covered+' von '+p.count+(p.count===1?' Rechnung':' Rechnungen')+' kalkuliert.'];
+      if(weak)detail.push('Schwächste Leistungsgruppe im Monat.');
+      if(complete&&Number.isSafeInteger(p.materialMargin)&&p.materialMargin<0)detail.push('Materialmarge separat betrachtet · '+money(p.materialMargin)+'.');
+      if(!complete||p.unclear||p.missing||finance.undated)detail.push('Zuordnung, Datum oder Betrag prüfen.');
+      if(review.length)detail.push('Positionen oder Kosten bei '+review.length+(review.length===1?' Auftrag':' Aufträgen')+' prüfen.');
+      detail.push('Auf Basis der erfassten Kosten, vor Fixkosten.');
+      add('margin',!complete||weak||p.materialMargin<0||review.length||p.unclear||p.missing||finance.undated?'attention':'normal',
+        'Nachkalkulation · laufender Monat',text,detail.join(' '),review);
+    }
+    const order=['urgent','attention','chance','normal'];
+    return cards.sort((a,b)=>order.indexOf(a.level)-order.indexOf(b.level));
+  }
+  return {build};
+})();
+// G4-FIN-END
+
+// G4-SALES-START
+// Nur interne Gesprächsvorbereitung. Verkaufsprofile enthalten keine telefonische Werbefreigabe.
+const g4Sales=(()=>{
+  const id=n=>Number.isSafeInteger(n)&&n>0;
+  const show=d=>d.split('-').reverse().join('.');
+  const mail=x=>String(x||'').trim().toLowerCase();
+  const clean=x=>String(x||'').replace(/\S+@\S+|(?:\+?\d[\s()./-]*){8,}/g,'').replace(/\s+/g,' ').trim().slice(0,90);
+  const model=o=>clean([o.marke,o.modell].filter(Boolean).join(' '));
+  const label=r=>clean(r.k.firma||[r.k.vorname,r.k.nachname].filter(Boolean).join(' '))||'Kundenprofil';
+  const person=(r,detail)=>({kid:r.k.id,fid:r.f.id||0,label:label(r),detail});
+  const status=text=>[{kind:'sales',title:'Verkaufsradar',level:'normal',text,detail:'Kaufwünsche und verfügbare Fahrzeuge im Radar prüfen.',items:[]}];
+  function index(rows){
+    const out=new Map();
+    for(const r of rows)if(id(r?.id))out.set(r.id,out.has(r.id)?null:r);
+    return out;
+  }
+  function build({db,today,garage,admin,radar,details=radar?.details||{}}={}){
+    const own=x=>[x?.garage_id,x?.garageId].every(g=>g==null||g===garage)&&
+      (x?.garage==null||typeof x.garage==='object'||x.garage===garage);
+    const active=x=>id(x?.id)&&own(x)&&!x.geloescht&&x.status!=='inaktiv';
+    if(admin!==true||!garage||!own(db)||!Array.isArray(db?.kunden)||!Array.isArray(db.fahrzeuge)||!rlGueltigerTag(today))return [];
+    if(!radar||radar.garage!==garage||radar.today!==today||!radar.store||!Array.isArray(radar.rows)||!Array.isArray(radar.offers)||
+      Object.values(radar.store).some(record=>!record?.data||typeof record.data!=='object'))
+      return status('Der Abgleich mit dem Verkaufsradar ist offen.');
+    const customers=index(db.kunden),cars=index(db.fahrzeuge);
+    const offers=radar.offers.filter(o=>{
+      const record=radar.store[o?.key];
+      if(o?.garageId!==garage||!own(o)||!id(o.rev)||record?.rev!==o.rev||!own(record)||!own(record.data)||
+        record.data.garageId!==garage||record.data.status!=='active'||o.status!=='active')return false;
+      if(o.kind!=='virtual')return o.kind==='stock';
+      const car=cars.get(o.vehicleId);
+      return active(car)&&active(customers.get(o.ownerId))&&car.kundeId===o.ownerId&&o.identity===r3Stock.identity(car);
+    });
+    // Sperren gelten auch bei geteilten Kontaktzielen und Abmeldungen im Import.
+    const stops=new Set(),people=new Map(),recalls=new Map();
+    for(const {data:p} of Object.values(radar.store))for(const channel of ['wa','mail']){
+      const value=p[channel];
+      if(value?.state!=='stop')continue;
+      const key=channel==='wa'?r3Stock.phone({mobile:value.dest}):mail(value.dest);
+      if(key)stops.add(key);
+    }
+    const recent=new Date(Date.parse(today)-30*86400000).toISOString().slice(0,10);
+    for(const r of radar.rows){
+      const k=r?.k,f=r?.f,p=r?.p;
+      if(!active(k)||customers.get(k.id)!==k||!own(r)||!f||!own(f)||!p||!own(p)||r.key!=='a:'+k.id||
+        r.vkey!=='v:'+(f.id||0)||r.conflict||r.pause||r.lastDate&&r.lastDate>=recent||p.recallAfter>today)continue;
+      const record=radar.store[r.key],car=cars.get(f.id);
+      if(record?record.data!==p||!own(record):Object.keys(p).length)continue;
+      if(f.id!=null&&(!active(car)||!active(f)||car.kundeId!==k.id||r3Stock.identity(f)!==r3Stock.identity(car)))continue;
+      const phone=r3Stock.phone(k),email=mail(k.email);
+      if(stops.has(phone)||stops.has(email)||phone&&radar.phones?.get(phone)!==r.key||
+        ['wa','mail'].some(ch=>p[ch]?.state==='stop'||p[ch]?.state==='ok'&&
+          (!r.ok?.[ch]||!own(p[ch])||p[ch].dest!==(ch==='wa'?phone:email))))continue;
+      const follow=p.radarFollow?.date;
+      if(p.radarFollow&&(!own(p.radarFollow)||!rlGueltigerTag(follow)||follow>today))continue;
+      if(!people.has(r.key))people.set(r.key,r);
+      // Service und MFK nur mit geprüftem Anlass, belegtem Kontaktweg und freiem Terminbedarf.
+      const recall=r.recall;
+      if(!car||!recall||f.booked||!['MFK','Service'].includes(recall.kind)||!rlGueltigerTag(recall.when))continue;
+      if(!['wa','mail'].some(ch=>r.ok?.[ch]===true&&p[ch]?.state==='ok'&&String(p[ch].source||'').trim()))continue;
+      const field=recall.kind==='Service'?'naechsterService':'naechsteMfk',detail=details?.[car.id];
+      if(car.besitzHistory!=null&&!Array.isArray(car.besitzHistory))continue;
+      if(car[field]!==recall.when&&(!detail||detail[field]!==recall.when||!own(detail)||
+        detail.fahrzeugId!=null&&detail.fahrzeugId!==f.id||detail.kundeId!=null&&detail.kundeId!==k.id||
+        detail.vin&&detail.vin!==car.vin||car.besitzHistory?.some(h=>h.bis||h.kundeId!==k.id)&&detail.kundeId!==k.id))continue;
+      if(!recalls.has(r.key)||recall.when<recalls.get(r.key).recall.when)recalls.set(r.key,r);
+    }
+    const ranked=[],counts=new Map();
+    for(const r of people.values()){
+      const p=r.p,follow=p.radarFollow?.date,wish=p.wish===true&&(!p.by||rlGueltigerTag(p.by)&&p.by>=today);
+      let chosen=null,score=0;
+      if(wish)for(const offer of offers){
+        const hit=r3Stock.match(r,offer,today);
+        if(!hit?.exact)continue;
+        counts.set(offer,(counts.get(offer)||0)+1);
+        if(hit.score>score){chosen=offer;score=hit.score;}
+      }
+      const trade=wish&&!!String(p.trade||'').trim();
+      const reason=[];
+      if(follow)reason.push(follow===today?'Wiedervorlage heute':'Wiedervorlage vom '+show(follow));
+      if(chosen)reason.push(model(chosen)+' passt zum Kaufwunsch');
+      else if(wish)reason.push('Kaufwunsch klären');
+      if(trade)reason.push('Eintausch besprechen');
+      if(!reason.length)continue;
+      ranked.push({r,follow,match:!!chosen,trade,reason:reason.join(' · ')});
+    }
+    ranked.sort((a,b)=>(a.follow||'9999-12-31').localeCompare(b.follow||'9999-12-31','en')||
+      Number(b.match)-Number(a.match)||Number(b.trade)-Number(a.trade)||b.r.score-a.r.score||a.r.k.id-b.r.k.id);
+    const out=[];
+    if(ranked.length){
+      const first=ranked[0],due=ranked.filter(x=>x.follow).length,late=ranked.filter(x=>x.follow&&x.follow<today).length;
+      out.push({kind:'calls',title:'Gespräche vorbereiten',level:due?'attention':first.match?'chance':'normal',
+        text:'Gespräch mit '+label(first.r)+' vorbereiten. '+first.reason+'. Vor jedem Anruf die Telefonfreigabe prüfen.',
+        detail:(due?due+(due===1?' Wiedervorlage':' Wiedervorlagen')+' fällig, davon '+late+' überfällig. ':'')+'Wiedervorlagen zuerst, dann passende Fahrzeuge und Eintausch.',
+        items:ranked.map(x=>person(x.r,x.reason))});
+    }
+    if(counts.size){
+      const matches=[...counts].sort((a,b)=>b[1]-a[1]||model(a[0]).localeCompare(model(b[0]),'de-CH'));
+      const [best,n]=matches[0],num=n=>n+(n===1?' passender Kaufwunsch':' passende Kaufwünsche');
+      out.push({kind:'matches',title:'Passende Fahrzeuge',level:'chance',text:model(best)+' · '+num(n)+'.',
+        detail:'Vor jeder Zusage Preis und Verfügbarkeit prüfen.',
+        items:matches.map(([o,count])=>({offer:o.key,label:model(o),detail:num(count)+' · '+(o.kind==='virtual'?'Vermittlung':'Eigenbestand')+' · CHF '+o.price.toLocaleString('de-CH')}))});
+    }
+    if(recalls.size){
+      const list=[...recalls.values()].sort((a,b)=>a.recall.when.localeCompare(b.recall.when));
+      out.push({kind:'service',title:'Werkstatt füllen',level:'chance',
+        text:'Bei '+list.length+(list.length===1?' Kundenprofil ist':' Kundenprofilen ist')+' ein Termin für Service oder MFK offen.',
+        detail:'Kontaktweg prüfen und je zwei freie Termine vorschlagen.',
+        items:list.map(r=>person(r,[model(r.f),r.recall.kind,show(r.recall.when)].join(' · ')))});
+    }
+    return out.length?out:status('Aktuell keine priorisierten Verkaufsgespräche.');
+  }
+  return {build};
+})();
+// G4-SALES-END
+
+// G4-MEMORY-START
+const g4Memory=(()=>{
+  const types={goal:'Ziel',priority:'Priorität',decision:'Entscheid'};
+  const areas={all:'Ganze Garage',workshop:'Werkstatt',finance:'Finanzen',sales:'Verkauf',future:'Zukunft'};
+  const day=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
+  const format=s=>s.split('-').reverse().join('.');
+  const uuid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+  const fields=['id','type','area','text','due','done','confirmedOn'];
+  const only=(v,keys)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).every(k=>keys.includes(k));
+  function valid(entries,today){
+    if(!day(today)||!Array.isArray(entries))return false;
+    const seen=new Set();
+    for(const e of entries){
+      if(!only(e,fields)||typeof e.id!=='string'||!uuid.test(e.id)||seen.has(e.id)||
+        typeof e.type!=='string'||!Object.hasOwn(types,e.type)||typeof e.area!=='string'||!Object.hasOwn(areas,e.area)||
+        typeof e.text!=='string'||!e.text.trim()||e.text.length>400||e.text.includes('\0')||
+        e.due!==''&&!day(e.due)||typeof e.done!=='boolean'||!day(e.confirmedOn)||e.confirmedOn>today)return false;
+      seen.add(e.id);
+    }
+    return true;
+  }
+  // Nur den eigenen, vollständig lesbaren Stand zur Bearbeitung zulassen.
+  function read({record,admin,garage,today}={}){
+    if(admin!==true||typeof garage!=='string'||!garage.trim()||!day(today))return null;
+    if(record==null)return [];
+    const d=record.data;
+    if(!Number.isSafeInteger(record.rev)||record.rev<1||[record.garage,record.garage_id,record.garageId].some(g=>g!=null&&g!==garage)||
+        !only(d,['version','garageId','entries'])||d.version!==1||d.garageId!==garage||!valid(d.entries,today))return null;
+    return d.entries.map(e=>({...e}));
+  }
+  const button=(action,title,id='')=>`<button type="button" data-g4-mem="${action}"${id?` data-id="${esc(id)}"`:''}>${title}</button>`;
+  const select=(key,title,choices,value)=>`<label>${title}<select name="${key}">${Object.entries(choices).map(([id,label])=>
+    `<option value="${id}"${value===id?' selected':''}>${label}</option>`).join('')}</select></label>`;
+  function form(e){
+    return `<form id="g4-memory-form" autocomplete="off">
+      <div class="g4-mem-grid">${select('type','Eintrag',types,e?.type)}${select('area','Bereich',areas,e?.area)}</div>
+      <label>Was soll Autohelfer berücksichtigen?
+        <textarea name="text" rows="4" maxlength="400" required placeholder="z. B. Den Bestand an Occasionen verkleinern und die Marge erhöhen.">${esc(e?.text)}</textarea>
+      </label>
+      <label>Frist (optional)<input type="date" name="due" value="${esc(e?.due)}"></label>
+      <label class="g4-mem-confirm"><input type="checkbox" name="confirmed" required>
+        <span>Ich bestätige diesen Eintrag für die Geschäftsleitung dieser Garage.</span></label>
+      <small>Nur für die interne Planung. Der Eintrag löst keine Bestellung und keinen Versand aus.</small>
+      <div class="g4-mem-grid">${button('cancel','Abbrechen')}<button type="submit">Speichern</button></div>
+    </form>`;
+  }
+  function render({entries,today,edit=null}){
+    const unavailable='<p class="ix-hint">Gedächtnis nicht verfügbar. Bitte neu laden.</p>';
+    if(!valid(entries,today))return unavailable;
+    const item=e=>{
+      const late=e.due&&!e.done&&e.due<today;
+      const due=e.due?(late?'Überfällig seit ':e.due===today&&!e.done?'Heute fällig':'Frist · ')+(e.due===today&&!e.done?'':format(e.due)):'';
+      return `<article>
+        <b>${types[e.type]} · ${areas[e.area]}</b>
+        <p>${esc(e.text)}</p>
+        ${due?`<small class="${late?'g4-mem-late':''}">${due}</small>`:''}
+        <small>Bestätigt am ${format(e.confirmedOn)}</small>
+        <div class="g4-mem-actions">${e.done?'':button('edit','Bearbeiten',e.id)}
+          ${button('done',e.done?'Reaktivieren':'Erledigt',e.id)}${button('delete','Löschen',e.id)}</div>
+      </article>`;
+    };
+    let html;
+    if(edit!==null){
+      const e=entries.find(x=>x.id===edit&&!x.done);
+      if(!e&&edit!=='new')return unavailable;
+      html=form(e);
+    }else{
+      const active=entries.filter(e=>!e.done),past=entries.filter(e=>e.done);
+      html=`<p class="ix-hint">Hier hältst Du Ziele, Prioritäten und Entscheide für die Geschäftsleitung fest.</p>
+        ${button('new','+ Eintrag hinzufügen')}
+        ${active.map(item).join('')}
+        ${past.length?`<details><summary>Erledigt · ${past.length}</summary>${past.map(item).join('')}</details>`:''}`;
+    }
+    return `<div class="g4-mem">${html}<div role="alert" data-g4-mem-error></div></div>`;
+  }
+  function bind(root,{entries,today,admin,garage,edit=null,onEdit,onSave}){
+    const box=root.querySelector('.g4-mem');
+    if(!box||!read({admin,garage,today})||!valid(entries,today))return;
+    const error=msg=>{
+      const node=box.querySelector('[data-g4-mem-error]');
+      node.textContent=msg;node.scrollIntoView({block:'nearest'});
+    };
+    function save(next){
+      if(!box.isConnected||!valid(next,today))return error('Bitte den Eintrag und das Datum prüfen.');
+      const data={version:1,garageId:garage,entries:next};
+      // Die RPC begrenzt den formatierten JSONB-Wert auf 80 000 Bytes.
+      if(new TextEncoder().encode(JSON.stringify(data)).length+16*next.length+8>80000)
+        return error('Gedächtnis voll. Bitte zuerst erledigte Einträge löschen.');
+      onSave(data);
+    }
+    box.onclick=e=>{
+      const b=e.target.closest('[data-g4-mem]');
+      if(!b||!box.isConnected||!box.contains(b))return;
+      const {g4Mem:action,id}=b.dataset;
+      if(action==='cancel')return onEdit(null);
+      if(edit!==null)return;
+      if(action==='new')return onEdit('new');
+      const row=entries.find(x=>x.id===id);
+      if(!row)return;
+      if(action==='edit'&&!row.done)return onEdit(id);
+      if(action==='delete'&&confirm('Diesen Eintrag für die ganze Garage löschen?\n\n'+row.text))
+        return save(entries.filter(x=>x.id!==id));
+      if(action==='done'&&confirm((row.done?'Diesen Eintrag reaktivieren?':'Diesen Eintrag als erledigt markieren?')+'\n\n'+row.text))
+        return save(entries.map(x=>x.id===id?{...x,done:!x.done}:x));
+    };
+    const f=box.querySelector('#g4-memory-form');
+    if(!f)return;
+    const fields=f.elements;
+    const invalidate=e=>{if(e.target!==fields.confirmed)fields.confirmed.checked=false;};
+    f.oninput=f.onchange=invalidate;
+    f.onsubmit=e=>{
+      e.preventDefault();
+      if(!box.isConnected||!fields.confirmed.checked)return error('Bitte den Eintrag zuerst bestätigen.');
+      const text=fields.text.value.trim();
+      if(!text)return error('Bitte einen Text eintragen.');
+      const fresh=edit==='new';
+      if(!fresh&&!entries.some(x=>x.id===edit&&!x.done))return error('Eintrag neu laden.');
+      const entry={id:fresh?crypto.randomUUID():edit,type:fields.type.value,area:fields.area.value,
+        text,due:fields.due.value,done:false,confirmedOn:today};
+      save(fresh?[entry,...entries]:entries.map(x=>x.id===edit?entry:x));
+    };
+  }
+  return {read,render,bind};
+})();
+// G4-MEMORY-END
+
+// G4-BRIEF-START
+// Ein Zürcher Stichtag für alle Geräte. Der Bericht folgt dem aktuellen, bestätigten CRM-Stand.
+const g4Brief=(()=>{
+  const zone='Europe/Zurich',calendar=new Intl.DateTimeFormat('sv-SE',{timeZone:zone});
+  const time=new Intl.DateTimeFormat('de-CH',{timeZone:zone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+  const labels={urgent:'Dringend',finance:'Finanzen',sales:'Verkauf',workshop:'Werkstatt',future:'Zukunft'};
+  const types={goal:'Ziel',priority:'Priorität',decision:'Entscheid'};
+  const colors={normal:'Normalbetrieb',chance:'Neue Chancen',attention:'Handlungsbedarf',urgent:'Dringend'};
+  const rank=k=>['urgent','attention','chance','normal'].indexOf(k);
+  const stamp=d=>d.split('-').reverse().join('.');
+  const shorten=(value,max=140)=>value.length>max?value.slice(0,max-1)+'…':value;
+  function clock(d=new Date()){
+    const today=calendar.format(d),now=time.format(d),preview=now<'07:15';
+    const {week,month}=g4Reports.periods(today);
+    const due=preview?[]:[...(week.to===today?['week']:[]),...(month.to===today?['month']:[])];
+    return {today,now,preview,due,week,month,caption:preview?'Vorschau · ab 07.15 Uhr':'Morgenbriefing'};
+  }
+  function summary(area,rows){
+    const first=rows[0],find=k=>rows.find(c=>c.kind===k);
+    if(first.kind==='memory')return first.title+' · '+shorten(first.text,90);
+    if(area==='finance'){
+      const fees=find('unbilled'),late=find('late');
+      const line=fees?fees.title+' · '+fees.text:'';
+      if(late)return late.text+(fees?' '+line:'');
+      if(first.kind==='unbilled')return line;
+    }
+    if(area==='sales'&&first.kind==='calls'){
+      const hit=first.items[0];
+      return shorten(hit.label,42)+' · '+shorten(hit.detail.split(' · ')[0],58)+'. Telefonfreigabe prüfen.';
+    }
+    if(area==='future'&&find('service')&&find('mfk')){
+      const line=(k,label)=>{
+        const c=find(k);
+        return c.planned+' '+label+(c.candidates?', '+c.candidates+' prüfen':'');
+      };
+      return '30 Tage · '+line('service','Service')+' · '+line('mfk','MFK');
+    }
+    if(area==='urgent'&&first.kind==='deadline'&&find('parts'))return first.text+' '+find('parts').text;
+    return shorten(first.text,120);
+  }
+  function combine({clock,work,finance,sales,entries}){
+    const {today}=clock;
+    const active=(entries||[]).filter(e=>!e.done).sort((a,b)=>
+      Number(!!b.due&&b.due<=today)-Number(!!a.due&&a.due<=today)||
+      Number(b.type==='priority')-Number(a.type==='priority')||(a.due||'9999').localeCompare(b.due||'9999'));
+    const goals=active.map(e=>({title:types[e.type]+(e.due?' · '+stamp(e.due):''),kind:'memory',id:e.id,
+      level:e.due&&e.due<=today?'attention':'normal',text:e.text,area:e.area,items:[],
+      detail:'Bestätigt am '+stamp(e.confirmedOn)+(e.due&&e.due<=today?' · Frist prüfen.':'')}));
+    const groups={urgent:work.urgent.slice(),finance:finance.slice(),sales:sales.slice(),workshop:work.workshop.slice(),future:work.future.slice()};
+    for(const g of goals){
+      const area=g.level==='attention'?'urgent':g.area==='all'?'future':g.area;
+      groups[area]?.push(g);
+    }
+    for(const area of Object.keys(labels)){
+      const rows=groups[area];
+      if(!rows.length)rows.push({kind:'empty',title:labels[area],text:area==='urgent'?'Keine dringenden Werkstatthinweise.':'Zurzeit keine Hinweise.',detail:'',level:'normal',items:[]});
+      rows.sort((a,b)=>rank(a.level)-rank(b.level));
+    }
+    const cards=Object.entries(groups).flatMap(([area,list])=>list.map((card,index)=>({...card,area,ref:area+'-'+index})));
+    const sorted=cards.slice().sort((a,b)=>rank(a.level)-rank(b.level));
+    const urgent=sorted.filter(c=>c.level==='urgent'||c.level==='attention');
+    const lead=sorted.find(c=>c.kind!=='empty');
+    const level=lead?.level||'normal';
+    const next=work.workshop.find(c=>c.kind==='nextWeek'),service=sales.find(c=>c.kind==='service');
+    const days=next?.items?.filter(x=>x.free>0).sort((a,b)=>b.free-a.free).slice(0,2).map(x=>x.label);
+    const fill=[next?.text,next?.free>0&&days?.length?days.join(' · ')+'.':'',next?.free>0?(service?service.text+' '+service.detail:
+      'Prüfe die fälligen Services und MFK-Termine. Vor einer Kontaktaufnahme die Freigabe kontrollieren.'):
+      next?.free===0?'Keine freie Planzeit ausgewiesen. Zuerst die Aufteilung der Arbeit prüfen.':'Zuerst Kapazität und Auftragsdauer prüfen.'].filter(Boolean).join(' ');
+    return {groups,cards,level,goals,lead,urgent,fill,clock};
+  }
+  // Nur klar formulierte Geschäftsfragen. Diktierte Arbeitsaufträge bleiben beim bisherigen Assistenten.
+  function intent(raw,last=''){
+    const t=String(raw||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+    if(/^(?:telefonnotiz|termin |ruckruf|rueckruf|ruckruef|ruggruef|anruf|aaruef|schreib|whatsapp|notiz|rechnungstext|text verbessern|felp)/.test(t))return '';
+    if(last&&/^(?:warum|wieso|weshalb|mehr(?: dazu)?|details|wer genau|welche genau|erzahl mir mehr|was (?:soll ich (?:jetzt )?tun|schlagst du vor|empfiehlst du)|was meinst du damit)[.!? ]*$/.test(t))return 'more';
+    if(/^(?:merk(?:e)? dir|halte als (?:ziel|entscheid|prioritat) fest)\b/.test(t))return 'remember';
+    if(/gedachtnis|(?:meine|unsere|welche|betrieblichen?|was haben wir fur) (?:ziele|prioritaten|entscheide|entscheidungen)|was hast du dir gemerkt/.test(t))return 'memory';
+    if(/wochenbericht|wochenruckblick|wie (?:lief|war) (?:die|unsere) woche/.test(t))return 'week';
+    if(/monatsbericht|monatsanalyse|monatsabschluss|betriebswirtschaftliche analyse/.test(t))return 'month';
+    if(/(?:vergleich|vergleiche|gegenuber|besser|schlechter).*(?:letzte[nmr]? monat|vormonat)|(?:vormonat|letzte[nmr]? monat).*(?:vergleich|besser|schlechter)|wie steht (?:meine|unsere|die) garage/.test(t))return 'current';
+    if(/wo (?:verlieren|verliere|verschenken|verschenke|verbrennen|verbrenne).*(?:geld|marge)|was kostet (?:uns|mich) geld|wo (?:geht|bleibt).*geld/.test(t))return 'loss';
+    if(/uberseh|ubersieh|geht.*\bunter\b|was (?:ist|ware).*dringend|was (?:darf|sollte) ich.*vergessen/.test(t))return 'urgent';
+    if(/\b\d+(?:[.,]\d+)?\s*(?:stunden?|minuten?|h)\b/.test(t))return "";
+    if(/(?:nachste|kommende).*woche.*(?:full|auslast|frei|werkstatt)|werkstatt.*(?:full|nachste woche)|(?:freie|offene) (?:stunden|kapazitat).*nachste\w* woche/.test(t))return 'fill';
+    if(/(?:wen|welche[nr]? kund|wer ).*(?:anruf|kontaktier)|(?:anruf|kontaktier).*welche[nr]? kund/.test(t))return 'calls';
+    if(/wochenbriefing/.test(t))return 'week';
+    if(/(?:morgen|tages|chef)?briefing|geschaftsfuhrer|was (?:muss|soll(?:te)?) ich (?:heute |jetzt )?wissen|^guten morgen(?: auto\s*helfer)?[.!? ]*$/.test(t))return 'today';
+    return '';
+  }
+  function answer(data,key,report,pref='',more=false){
+    const {cards,goals,groups,fill,urgent}=data;
+    const find=(area,kind)=>cards.find(c=>c.area===area&&c.kind===kind);
+    const list=(rows,max=3)=>rows.slice(0,max).map(c=>c.title+' · '+shorten(c.text,185)).join('\n');
+    const memory=area=>goals.find(g=>g.area===area)||goals.find(g=>g.area==='all');
+    const context=area=>{const g=memory(area);return g?'\n'+g.title+' · '+shorten(g.text):'';};
+    let area='',text='',focus=cards.find(c=>c.area+'/'+c.kind+(c.id?'/'+c.id:'')===key),tab='today';
+    if(focus){
+      area=focus.area;text=focus.title+' · '+focus.text+(focus.detail?'\n'+focus.detail:'');
+      if(focus.kind!=='memory')text+=context(area);
+    }else if(['week','month','current'].includes(key)){
+      tab=key;
+      text=report?report.title+'\n'+report.summary+(report.notes?.length?'\n'+report.notes[0]:''):'Auswertung offen. Bitte den Datenabgleich prüfen.';
+      if(report&&!more&&key==='current')text+='\n'+report.lines.filter(c=>['Deckungsbeitrag','Geplante Auslastung'].includes(c.label)).map(c=>c.label+' · '+c.value).join('\n');
+      if(more&&report)text+='\n'+report.lines.slice(0,4).map(c=>c.label+' · '+c.value).join('\n');
+    }else if(key==='loss'){
+      area='finance';
+      const rows=['margin','unbilled','late','pending'].map(k=>find(area,k)).filter(Boolean);
+      text=(rows.map(c=>c.title+' · '+c.text+(c.kind==='margin'?' '+c.detail:'')).join('\n')||
+        'Für die Nachkalkulation fehlen noch Belege.')+'\nOffene Beträge sind kein nachgewiesener Verlust.'+context(area);
+      focus=rows.find(r=>r.items?.length);
+    }else if(key==='fill'){
+      area='workshop';text=fill+context(area);focus=find(area,'nextWeek');
+    }else if(key==='calls'){
+      area='sales';focus=find(area,'calls');
+      text=(focus?.text||find(area,'sales')?.text||'Keine passenden Gespräche für heute. Telefonfreigabe vorab prüfen.')+context(area);
+    }else if(key==='urgent'){
+      area=urgent[0]?.area||'urgent';focus=urgent[0];
+      text=list(urgent,4)||'Aktuell keine dringenden Meldungen im abgeglichenen Bestand. '+groups.workshop[0].text;
+    }else if(key==='memory'||key==='remember'){
+      tab='memory';
+      text=key==='remember'?'Prüfe den vorgeschlagenen Eintrag im Gedächtnis und bestätige ihn vor dem Speichern.':
+        list(goals,more?6:3)||'Noch keine offenen Ziele, Prioritäten oder Entscheide.';
+    }else{
+      const sections=Object.keys(labels).map(area=>labels[area]+' · '+summary(area,groups[area]));
+      text=[pref,...sections,goals.length?'Im Fokus · '+shorten(goals[0].text):''].filter(Boolean).join('\n');
+      area=data.lead?.area;focus=data.lead;
+      if(more)text+='\n'+(list(urgent)||fill);
+    }
+    if(more&&focus){
+      const names=focus.items?.slice(0,3).map(x=>[x.label,x.detail].filter(Boolean).join(' · ')).join('\n');
+      if(names)text+='\n'+names;
+      else if(focus.detail&&!text.includes(focus.detail))text+='\n'+focus.detail;
+    }
+    return {text,tab,area,kind:focus?.kind};
+  }
+  return {labels,colors,clock,combine,intent,answer,shorten,summary};
+})();
+// G4-BRIEF-END
+
 // IX-HUB-START
 // Die Kugel verwendet ausschliesslich den bereits angemeldeten Werkstattbestand.
 // Keine eigene Kundendatei. Beim Wechsel von Garage, Benutzer oder Fahrzeug wird neu geprüft.
@@ -26945,18 +27856,9 @@ const ixHub=(()=>{
   const badge=p=>`<span class="ix-state" data-status="${p.state}">${statuses[p.state]}</span>`;
   const line=p=>`<article><div class="ix-row"><strong>${esc(p.title)}</strong>${badge(p)}</div><p>${esc(p.text)}</p>${hint(p.source)}</article>`;
   const identity=v=>JSON.stringify([v.id,v.kundeId,v.vin||'',v.kennzeichen||'']);
-  let s=null,car=null,signalKey='';
+  let s=null,car=null;
   const revision=()=>[day(),AH_SYNC.appliedKey,bills(),ahBills.revision,rlTodayReady(),ahShared.rev('tires'),
     s?.page==='business'&&s.businessTab!=='sim'?businessKey():''].join('|');
-  function signal(){
-    if(!current()){ixOrb.signal('idle');signalKey='';return;}
-    const key=revision();
-    if(key===signalKey)return;
-    signalKey=key;
-    const urgent=bills()&&db.rechnungen.some(r=>!r.geloescht&&r.status!=='storniert'&&rMahnInfo(r).ueberfaellig);
-    const news=db.auftraege.some(a=>ahKundenauftrag(a)&&['fertig','freigegeben','erledigt'].includes(a.status));
-    ixOrb.signal(urgent?'urgent':news?'news':'idle');
-  }
   function scoped(){
     return s&&AA.isOpen&&allowed()&&s.epoch===AH_SYNC.epoch&&s.garage===AH_SYNC.garage&&s.actor===AH_SYNC.actor;
   }
@@ -26994,6 +27896,8 @@ const ixHub=(()=>{
   }
   function view(key,html){
     if(key!=='radar')s.radar=null;
+    if(key!=='chief')s.chief=null;
+    s.g4Last='';
     release();s.page=key;s.revision=revision();
     panel.dataset.ixView=key;
     root.hidden=false;root.innerHTML=html;root.scrollTop=0;
@@ -27006,6 +27910,7 @@ const ixHub=(()=>{
   }
   function chat(){
     if(!scoped())return;
+    s.chief=null;
     if(s.radar){s.radar=null;root.replaceChildren();}
     release();s.page='chat';panel.dataset.ixView='chat';root.hidden=true;home.title='Intelligence öffnen';
     home.setAttribute('aria-label',home.title);
@@ -27039,7 +27944,7 @@ const ixHub=(()=>{
     const tile=(key,ic,title,copy)=>btn(key,`<span>${icon(ic)}${icon('forward')}</span><b>${esc(title)}</b><small>${esc(copy)}</small>`,'ix-tile');
     const finance=bills()?ahFinanceData(db):null;
     const open=finance?.unbilled.rows.length;
-    view('home',`${suggestion?btn(suggestion[0],icon(suggestion[1])+esc(suggestion[2]),'ix-context'):''}
+    view('home',`${chief.launch()}${suggestion?btn(suggestion[0],icon(suggestion[1])+esc(suggestion[2]),'ix-context'):''}
       <div class="ix-grid">
         ${tile('fleet','fahrzeuge','Fahrzeuge',number(n)+' aktiv · 3D-Zwilling')}
         ${tile('radar','kunden','Verkaufsradar','Kaufwünsche & Bestand')}
@@ -27049,7 +27954,7 @@ const ixHub=(()=>{
       <div class="ix-tools">${btn('chat','Chat & Kurzbefehle','ix-link')}${btn('reset','Kugel andocken','ix-link')}</div>
       ${hint('Kugel ziehen zum Verschieben. Gedrückt halten für eine Sprachfrage.')}`);
     el('av-notice').textContent=done?done+(done===1?' Auftrag wartet':' Aufträge warten')+' auf Deine Abnahme.':'Was möchtest Du prüfen?';
-    signal();
+    chief.watch();
   }
   function fleet(customer=null,filter=''){
     clearVehicle();s.customer=customer;s.filter=filter;s.limit=24;
@@ -27461,16 +28366,16 @@ const ixHub=(()=>{
     const buyers=(a,o)=>a.buyers.map(r=>({r,match:r3Stock.match(r,o,a.today)})).filter(x=>x.match).sort(byScore);
     const permissions=(a,r,o)=>!r.conflict&&!r.pause&&r.ok.wa===true&&!!String(r.p.wa?.source||'').trim()&&/^[1-9]\d{7,14}$/.test(r.dest.wa)&&
       a.phones.get(r.dest.wa)===r.key&&(!o||r3Stock.match(r,o,a.today)?.exact===true);
-    function snapshot(store){
+    function snapshot(store,ctx=context()){
       if(!store||Array.isArray(store)||typeof store!=='object')throw Error('sales');
-      const ctx=context(),details=local(FZ_DETAIL_STORAGE,{});
+      const details=ctx.details||local(FZ_DETAIL_STORAGE,{});
       const rows=r3Chances.build({...ctx,details,rows:ahSales.radarRows(store,details),billsReady:bills()});
       const offers=r3Stock.build({...ctx,store}),phones=new Map();
       for(const k of db.kunden.filter(valid)){
         const n=r3Stock.phone(k)||ahSales.contact(k).wa;
         if(n)phones.set(n,phones.has(n)?null:'a:'+k.id);
       }
-      return {store,rows,offers,phones,buyers:unique(rows.filter(r=>!r.conflict&&r.p.wish===true)),today:ctx.today};
+      return {store,rows,offers,phones,garage:ctx.garage,details,buyers:unique(rows.filter(r=>!r.conflict&&r.p.wish===true)),today:ctx.today};
     }
     function frame(html){
       view('radar',`<div class="r3-shell">${html}<p class="r3-error" data-r3-alert role="alert"></p></div>`);
@@ -27495,6 +28400,10 @@ const ixHub=(()=>{
         const store=await ahSyncRpc('ah_sales_read');
         if(!live(a))return;
         Object.assign(a,snapshot(store));a.busy=false;
+        if(options.offer){
+          const o=item(a,options.offer);
+          return o?.status==='active'?showOffer(a,o):outdated(a,'Angebot nicht mehr verfügbar. Bitte neu prüfen.');
+        }
         if(options.id){
           if(options.fid==null&&a.rows.filter(x=>x.k.id===options.id).length>1){
             a.customer=options.id;a.filter='all';return listing(a);
@@ -27807,7 +28716,343 @@ const ixHub=(()=>{
         'Im Verkaufsradar kannst Du Kaufwünsche, Bestand und Wiedervorlagen prüfen.',label:'Verkaufsradar öffnen',
         run:()=>{if(s===session&&scoped()&&current())return open(opts);}};
     }
-    return {open,contextual,tick,click,query};
+    return {open,contextual,tick,click,query,snapshot};
+  })();
+
+  // Der Geschäftsführer bleibt in der angemeldeten Garage. Nur das bestätigte Gedächtnis wird gespeichert.
+  const chief=(()=>{
+    const memoryKey='a:chief.memory';
+    const {labels,colors,clock,shorten}=g4Brief;
+    const tabs={today:'Heute',week:'Woche',month:'Monat',memory:'Gedächtnis'};
+    const act=(id,label,cls='ix-link',attrs='')=>btn('g4-'+id,label,cls,attrs);
+    const who=()=>[AH_SYNC.epoch,AH_SYNC.garage,AH_SYNC.actor].join('|');
+    const status={normal:'idle',chance:'chance',attention:'news',urgent:'urgent'};
+    const badge=level=>`<span class="g4-badge" data-g4-level="${level}">${esc(colors[level])}</span>`;
+    const greeting=c=>(c.now<'11:00'?'Guten Morgen':c.now<'18:00'?'Guten Tag':'Guten Abend')+
+      (CURRENT_PROFILE?.vorname?' '+CURRENT_PROFILE.vorname:'');
+    const trigger=(c,level)=>`<span><b>Digitaler Geschäftsführer</b><small>${c.caption}${c.preview?'':' · '+colors[level]}${c.due.length?' · '+(c.due.length>1?'2 Berichte':c.due[0]==='week'?'Wochenbericht':'Monatsbericht'):''}</small></span>${icon('forward')}`;
+    const key=c=>[who(),c.today,c.now,AH_SYNC.appliedKey,ahBills.revision,bills(),businessKey()].join('|');
+    const validScope=id=>current()&&who()===id&&!document.hidden;
+    const live=a=>!!a&&scoped()&&current()&&s.page==='chief'&&s.chief===a;
+    let cache=null,reading=null,generation=0,timer=0,background=null;
+    function clear(){
+      cache=null;reading=null;background=null;generation++;
+      clearTimeout(timer);timer=0;
+    }
+    function launch(){
+      const level=cache?.who===who()?cache.level:'normal';
+      return btn('chief',trigger(clock(),level),'g4-launch',`data-g4-level="${level}"`);
+    }
+    function paint(c,level){
+      ixOrb.signal(status[level]||'idle');
+      const button=one('[data-ix=chief]');
+      if(button&&scoped()){
+        const body=trigger(c,level);
+        if(button.innerHTML!==body)button.innerHTML=body;
+        button.dataset.g4Level=level;
+      }
+    }
+    function source(c){
+      return {db,today:c.today,now:c.now,garage:AH_SYNC.garage,admin:current(),billsReady:bills(),
+        capacityReady:capacityReady(),plans:loadMechKap(),staff:loadMitarbeiter(),details:local(FZ_DETAIL_STORAGE,{})};
+    }
+    function report(c,tab,ctx=source(c)){
+      const range=tab==='current'?g4Reports.current(c.today):c[tab];
+      return g4Reports.build({...ctx,range,finance:(from,to)=>ahCost.overview(from,c.today,to)});
+    }
+    function calculate(c,store,previous=null){
+      const ctx=source(c),work=g4Work.build(ctx);
+      if(!work)throw Error('G4_SCOPE');
+      const control=dnaControl.build({...ctx,rate:Number(GARAGE.stundenansatz),approvals:ahApproval.pendingView(),
+        materialMargin:ahCost.costsReady?ahCost.materialMargin:null});
+      const finance=g4Fin.build({...ctx,control,finance:ahCost.overview(c.today.slice(0,7)+'-01',c.today),
+        costsReady:ahCost.costsReady,paymentDays:FIRMA.zahlungsfrist_tage});
+      const record=store?.[memoryKey],entries=previous?previous.entries:store?g4Memory.read({...ctx,record}):null;
+      let radarData=null;
+      if(store)try{radarData=radar.snapshot(store,ctx);}catch{}
+      const sales=previous?.sales||g4Sales.build({...ctx,radar:radarData});
+      const data=g4Brief.combine({clock:c,work,finance,sales,entries});
+      const reports={};
+      for(const tab of c.due)reports[tab]=report(c,tab,ctx);
+      return {...data,who:who(),key:key(c),entries,sales,rev:previous?.rev||record?.rev||0,reports,loaded:previous?.loaded??Date.now(),workKey:AH_SYNC.appliedKey};
+    }
+    // Nur während einer aktiven Sitzung. Ein eingeklappter Assistent braucht keine dauernde Verkaufsabfrage.
+    async function read(force=false){
+      const id=who(),now=clock();
+      if(!validScope(id))return null;
+      if(!force&&cache?.key===key(now)&&Date.now()-cache.loaded<30000)return cache;
+      if(!force&&reading?.who===id)return reading.promise;
+      const seq=++generation;
+      const promise=(async()=>{
+        const store=await ahSyncRpc('ah_sales_read').catch(e=>{
+          if(/AH_ADMIN_REQUIRED|AH_PROFILE_REQUIRED|42501|PGRST301/.test(String(e.code)+' '+e.message)){
+            if(who()===id){clear();ahDesk.reset();}
+            throw e;
+          }
+          return null;
+        });
+        if(!validScope(id)||seq!==generation)return null;
+        const c=clock(),data=calculate(c,store);
+        cache=data;paint(c,data.level);
+        return data;
+      })();
+      reading={who:id,promise};
+      try{return await promise;}finally{if(reading?.promise===promise)reading=null;}
+    }
+    function watch(){
+      if(!current()){
+        if(cache||reading||timer)clear();
+        ixOrb.signal('idle');return;
+      }
+      if(document.hidden)return;
+      const c=clock(),id=who();
+      if(cache&&cache.who!==id||reading&&reading.who!==id)clear();
+      // Der nächste Minutenwechsel trifft auch 07.15 Uhr und Mitternacht. Nach Standby sofort nachholen.
+      if(!timer)timer=setTimeout(()=>{timer=0;sync();},60025-Date.now()%60000);
+      const match=cache?.key===key(c);
+      if(s?.page==='home')paint(c,cache?.level||'normal');
+      if(reading||background||s?.chief?.busy)return;
+      if(match&&Date.now()-cache.loaded<(s?.page==='chief'?45000:240000))return;
+      if(!match&&cache&&cache.clock.today===c.today&&cache.clock.preview===c.preview&&
+          cache.workKey===AH_SYNC.appliedKey&&Date.now()-cache.loaded<60000*4&&s?.page!=='chief'){
+        cache=calculate(c,null,cache);paint(c,cache.level);return;
+      }
+      const task={};background=task;
+      // Der Login und ein laufender Werkstattabgleich haben Vorrang vor dem Briefing.
+      setTimeout(()=>{
+        if(background!==task)return;
+        background=null;
+        if(!validScope(id)||reading||s?.chief?.busy)return;
+        void read().then(data=>{if(data&&s?.page==='chief')update(s.chief,data);})
+          .catch(()=>{if(validScope(id)){cache=null;paint(clock(),'normal');}});
+      },180);
+    }
+    function menu(tab){
+      return `<div class="g4-top"><h2>Geschäftsführer</h2>${act('refresh','<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10a8 8 0 1 0-1 7 M20 4v6h-6"/></svg>','ix-link','aria-label="Aktualisieren" title="Aktualisieren"')}</div>
+        <div class="ix-tabs" role="group" aria-label="Geschäftsführer">${Object.entries(tabs).map(([k,t])=>
+          act(k,t,'',`aria-pressed="${tab===k||tab==='current'&&k==='month'}"`)).join('')}</div>`;
+    }
+    function card(a,row){
+      const id=`data-ref="${row.ref}"`,items=row.items||[],max=a.limits[row.ref]||5;
+      const link=(x,i)=>{
+        const text=`<span><b>${esc(x.label)}</b>${x.detail?`<small>${esc(x.detail)}</small>`:''}</span>`;
+        if(!x.job&&!x.bill&&!x.fid&&!x.kid&&!x.date&&!x.offer)return `<div class="ix-item">${text}</div>`;
+        return act('item',text+icon('forward'),'ix-item',id+` data-item="${i}"`);
+      };
+      const action=row.kind==='memory'?['memory','Zum Gedächtnis']:row.area==='sales'?['sales','Zum Verkaufsradar']:
+        row.area==='finance'?(['open','late'].includes(row.kind)?['cash','Zu den Debitoren']:['control','Auftragskontrolle']):
+        row.kind==='review'?['orders','Aufträge prüfen']:row.kind==='empty'?null:['calendar','Kalender'];
+      return `<div class="g4-card" data-g4-kind="${esc(row.kind)}">
+        <b>${esc(row.title)}</b><p>${esc(row.text)}</p>${row.detail?hint(row.detail):''}
+        ${items.slice(0,max).map(link).join('')}${items.length>max?act('more','Weitere anzeigen · '+(items.length-max),'ix-link',id):''}
+        ${row.kind==='empty'?'':`<div class="g4-actions">${act('discuss','Besprechen','ix-link',id)}
+        ${action?act(...action):''}</div>`}</div>`;
+    }
+    function today(a){
+      const d=a.data,c=d.clock;
+      const priority=d.goals[0];
+      const sections=Object.entries(labels).map(([area,label])=>{
+        const rows=d.cards.filter(card=>card.area===area),first=rows[0];
+        const sub=g4Brief.summary(area,rows);
+        return `<details data-g4-area="${area}"${a.expanded.has(area)?' open':''}>
+          <summary><span><b><i class="g4-dot" data-g4-level="${first.level}"></i>${label}</b><small>${esc(sub)}</small></span></summary>
+          ${rows.map(cardRow=>card(a,cardRow)).join('')}</details>`;
+      }).join('');
+      return `<div class="g4-hero" data-g4-brief data-g4-level="${d.level}">
+        <small>${c.caption} · ${date(c.today)} · ${c.now}</small>
+        <h3>${esc(greeting(c))}</h3>
+        <div class="g4-actions">${badge(d.level)}${act('talk','Briefing besprechen')}</div>
+        ${priority?act('memory','<span><small>'+esc(priority.title)+'</small>'+esc(shorten(priority.text,130))+'</span>','g4-focus'):''}
+        ${c.due.map(t=>act('due',tabs[t]+(t==='week'?'n':'s')+'bericht öffnen','ix-link',`data-tab="${t}"`)).join('')}
+      </div>${sections}
+      ${d.entries===null?hint('Gedächtnis noch nicht abgeglichen.'):''}
+      ${hint('Ab 07.15 Uhr Schweizer Zeit · Freitag Wochenbericht · Monatsende Auswertung. Bei jedem Aufruf mit aktuellen CRM-Daten.') }`;
+    }
+    function figures(a){
+      const d=a.data,t=a.tab,r=d.reports[t]||report(d.clock,t);
+      if(!r)return note('Bericht nicht verfügbar. Bitte Zuordnung und Abgleich prüfen.');
+      const row=l=>`<div class="g4-metric"><div>${esc(l.label)}<b>${esc(l.value)}</b></div>${hint(l.detail)}</div>`;
+      return `<div class="g4-report">
+        <article><b>${esc(r.title)}</b><p>${esc(r.summary)}</p></article>
+        ${r.notes.map(hint).join('')}${r.lines.map(row).join('')}
+        ${t==='week'?`<h3>Ausblick auf nächste Woche</h3>${hint(d.fill)}`:''}
+        <div class="g4-actions">${act('talk','Besprechen')}${act('overview','Cockpit')}</div>
+        ${t==='month'?act('current','Dieser Monat im Vergleich'):t==='current'?act('last','Zum Monatsbericht'):''}
+      </div>`;
+    }
+    function error(a,text){
+      if(!live(a))return;
+      const node=one('[data-g4-error]');
+      if(!node)return;
+      node.textContent=text;node.scrollIntoView({block:'nearest'});
+    }
+    function render(a,keep=false){
+      if(!live(a))return;
+      const y=keep?root.scrollTop:0;
+      const {entries,clock:c}=a.data;
+      const body=a.tab==='memory'?`<h3>Betriebliches Gedächtnis</h3>${g4Memory.render({entries,today:c.today,edit:a.edit})}`:
+        a.tab==='today'?today(a):figures(a);
+      view('chief',`<div class="g4-shell">${menu(a.tab)}${body}<p data-g4-error role="alert"></p></div>`);
+      if(a.tab==='memory'&&entries){
+        g4Memory.bind(root,{entries,admin:true,today:c.today,garage:s.garage,edit:a.edit,
+          onEdit:id=>{if(live(a)&&!a.busy){a.edit=id;render(a);}},
+          onSave:doc=>void save(a,doc)});
+        if(a.draft){
+          const f=one('#g4-memory-form');
+          if(f){
+            f.elements.text.value=a.draft.slice(0,400);
+            f.elements.type.value=/priorit/i.test(a.draft)?'priority':/entscheid/i.test(a.draft)?'decision':'goal';
+          }
+          a.draft='';
+        }
+      }
+      for(const box of root.querySelectorAll('[data-g4-area]'))box.ontoggle=()=>{
+        if(box.isConnected)a.expanded[box.open?'add':'delete'](box.dataset.g4Area);
+      };
+      root.scrollTop=y;
+      if(a.jump){
+        const box=one('[data-g4-area="'+a.jump+'"]');
+        const focus=box&&a.focus&&Array.from(box.querySelectorAll('[data-g4-kind]')).find(el=>el.dataset.g4Kind===a.focus);
+        (focus||box)?.scrollIntoView({block:'start'});a.jump='';
+      }
+    }
+    function update(a,data){
+      if(!live(a)||!data||a.busy||a.data===data||a.edit||a.failed)return;
+      if(a.tab==='today')a.expanded=new Set(Array.from(root.querySelectorAll('[data-g4-area][open]'),e=>e.dataset.g4Area));
+      if(a.data?.key===data.key&&a.tab==='memory'&&a.data.rev===data.rev)return;
+      a.data=data;render(a,true);
+    }
+    async function open(tab='today',area='',kind='',draft=''){
+      if(!current()||!scoped())return;
+      clearVehicle();
+      const a=s.chief={tab,edit:draft?'new':null,draft,limits:{},expanded:new Set(area?[area]:[]),jump:area,focus:kind,busy:true};
+      view('chief',`<div class="g4-shell"><h2>Geschäftsführer</h2>${hint('Werkstatt, Finanzen und Verkauf abgleichen …')}</div>`);
+      try{
+        if(!ahApproval.pendingView())await ahApproval.overview();
+        if(!live(a))return;
+        const data=await read(true);
+        if(!live(a))return;
+        if(!data)throw Error('G4_STALE');
+        a.busy=false;a.data=data;render(a);
+      }catch{
+        if(!live(a))return;
+        a.busy=false;
+        view('chief',note('Daten konnten nicht abgeglichen werden. Bitte nochmals versuchen.')+act('refresh','Aktualisieren'));
+      }
+    }
+    async function save(a,doc){
+      if(!live(a)||a.tab!=='memory'||a.busy||!a.data.entries)return;
+      if(a.failed)return error(a,'Bitte aktualisieren und den letzten Stand prüfen.');
+      const garage=s.garage,today=day(),rev=a.data.rev;
+      if(a.data.who!==who()||today!==a.data.clock.today||!g4Memory.read({record:{rev:rev+1,data:doc},admin:true,garage,today}))
+        return error(a,'Datum oder Zuordnung prüfen. Bitte neu laden.');
+      a.busy=true;
+      const form=one('.g4-mem');form.inert=true;
+      try{
+        const saved=await ahSyncRpc('ah_sales_save',{p_key:memoryKey,p_rev:rev,p_data:doc});
+        cache=null;
+        if(!live(a))return;
+        if(saved?.rev!==rev+1)throw Error('G4_STALE');
+        const fresh=await read(true);
+        if(!live(a))return;
+        if(!fresh?.entries||fresh.rev!==saved.rev)throw Error('G4_STALE');
+        a.busy=false;a.data=fresh;a.edit=null;render(a);
+      }catch(e){
+        if(!live(a))return;
+        if(/AH_ADMIN_REQUIRED|AH_PROFILE_REQUIRED|42501|PGRST301/.test(String(e.code)+' '+e.message))return ahDesk.reset();
+        form.inert=false;a.busy=false;a.failed=true;
+        error(a,/AH_SALES_CONFLICT/.test(e.message)?'Auf einem anderen Gerät geändert. Bitte aktualisieren und nochmals prüfen.':
+          'Speicherung nicht bestätigt. Bitte Verbindung prüfen und aktualisieren.');
+      }
+    }
+
+    function jump(a,row,x){
+      if(!x||!live(a))return;
+      const stale=()=>error(a,'Zuordnung prüfen. Bitte aktualisieren und erneut öffnen.');
+      const unique=(array,id)=>{
+        const hits=array.filter(v=>v.id===id);
+        return Number.isSafeInteger(id)&&hits.length===1&&valid(hits[0])?hits[0]:null;
+      };
+      if(a.data.who!==who()||a.data.key!==key(clock()))return stale();
+      if(x.offer)return radar.open({offer:x.offer});
+      if(x.date&&rlGueltigerTag(x.date)){aaToggle();return calJumpToDate(x.date);}
+      if(x.bill){
+        const r=unique(db.rechnungen,x.bill);
+        if(!bills()||!r||r.status==='storniert'||r.kundeId!==x.kid||!unique(db.kunden,r.kundeId))return stale();
+        aaToggle();return showRechnungDetail(r.id);
+      }
+      if(x.job){
+        const job=unique(db.auftraege,x.job);
+        if(!job||!ahKundenauftrag(job)||job.schnellinfo||job.status==='storniert'||
+          !unique(db.kunden,job.kundeId)||job.fahrzeugId&&unique(db.fahrzeuge,job.fahrzeugId)?.kundeId!==job.kundeId||
+          x.kid&&job.kundeId!==x.kid||x.fid&&job.fahrzeugId!==x.fid)return stale();
+        aaToggle();return ahSheet.open(job.id);
+      }
+      const v=x.fid&&unique(db.fahrzeuge,x.fid);
+      if(!unique(db.kunden,x.kid)||x.fid&&(!v||v.kundeId!==x.kid))return stale();
+      if(row.area==='sales')return radar.open({id:x.kid,fid:x.fid,identity:v?identity(v):null});
+      if(v)return pick(v.id,identity(v),'future');
+      aaToggle();showKundeDetail(x.kid);
+    }
+    function click(k,b){
+      const a=s?.chief;
+      if(!live(a)||a.busy)return;
+      if(k==='refresh')return open(a.tab);
+      if(!a.data)return;
+      if(Object.hasOwn(tabs,k)||['due','current','last'].includes(k)){
+        const tab=k==='due'?b.dataset.tab:k==='last'?'month':k;
+        if(a.failed||a.data.who!==who()||a.data.key!==key(clock())||tab==='memory'&&a.tab!=='memory')return open(tab);
+        a.edit=null;a.tab=tab;return render(a);
+      }
+      if(k==='sales')return radar.open();
+      if(k==='overview'||k==='control')return business(k);
+      if(k==='cash'){aaToggle();return showPage('debitoren');}
+      if(k==='orders'){aaToggle();return showPage('auftraege');}
+      if(k==='calendar'){aaToggle();return calJumpToDate(day());}
+      if(k==='talk')return ahDesk.shortcut(({today:'Was muss ich heute wissen?',week:'Wochenbericht',month:'Monatsbericht',current:'Vergleich zum Vormonat'})[a.tab]);
+      const row=a.data.cards.find(x=>x.ref===b.dataset.ref);
+      if(!row)return;
+      if(k==='more'){a.limits[row.ref]=(a.limits[row.ref]||5)+10;return render(a,true);}
+      if(k==='discuss'){
+        s.g4Prompt=row.area+'/'+row.kind+(row.id?'/'+row.id:'');
+        return ahDesk.shortcut('Besprechen · '+row.title);
+      }
+      if(k==='item')return jump(a,row,row.items[Number(b.dataset.item)]);
+    }
+    function query(t,raw){
+      const given=s?.g4Prompt;
+      if(s)s.g4Prompt=null;
+      const match=given||g4Brief.intent(t,s?.g4Last);
+      if(!match){if(s)s.g4Last='';return null;}
+      if(!scoped())return Promise.resolve({text:'Diese Abfrage ist nur für die Geschäftsleitung verfügbar.'});
+      if(!current())return Promise.resolve({text:'Bitte den Datenabgleich prüfen.'});
+      const choice=match==='more'?s.g4Last:match,session=s;
+      s.g4Last=choice;
+      const run=async()=>{
+        if(!ahApproval.pendingView())await ahApproval.overview();
+        if(!scoped()||!current()||session!==s||s.page!=='chat')return;
+        const data=await read(true);
+        if(!data||!scoped()||!current()||session!==s||s.page!=='chat')return;
+        if(choice.includes('/')&&!data.cards.some(c=>choice===c.area+'/'+c.kind+(c.id?'/'+c.id:'')))
+          return {text:'Diese Meldung hat sich geändert. Bitte das Briefing erneut öffnen.',label:'Morgenbriefing',run:()=>open()};
+        const r=['week','month','current'].includes(choice)?data.reports[choice]||report(data.clock,choice):null;
+        const draft=choice==='remember'?raw.replace(/^.*?(?:merk(?:e)? dir|halte als (?:ziel|entscheid|priorität) fest)[,\s:–.-]*/i,''):'';
+        const out=g4Brief.answer(data,choice,r,greeting(data.clock)+'. '+data.clock.caption+'.',match==='more');
+        if(!data.entries&&out.tab==='memory')out.text='Gedächtnis nicht abgeglichen. Bitte die Verbindung prüfen.';
+        const label=({week:'Wochenbericht öffnen',month:'Monatsbericht öffnen',current:'Vergleich öffnen',memory:'Gedächtnis öffnen'})[out.tab]||
+          (out.area?labels[out.area]+' öffnen':'Briefing öffnen');
+        return {text:out.text,label,run:()=>{
+          if(session===s&&scoped()&&current())return open(out.tab,choice==='today'?'':out.area,out.kind,draft);
+        }};
+      };
+      return run().catch(()=>({text:'Auswertung nicht verfügbar. Bitte den Datenabgleich prüfen.'}));
+    }
+    function tick(){
+      const a=s?.chief;
+      if(!live(a)||a.busy||a.edit||a.failed||!a.data)return;
+      if(cache?.key===key(clock()))update(a,cache);
+    }
+    return {open,click,query,launch,tick,watch,clear};
   })();
 
   function open(job=null){
@@ -27842,6 +29087,7 @@ const ixHub=(()=>{
       if(s.page!=='notice')blocked('Daten geändert. Bitte Zuordnung und Abgleich prüfen.');
       return;
     }
+    if(s.page==='chief')return chief.tick();
     if(s.page==='radar')return radar.tick();
     if(s.page==='business'&&s.businessTab!=='sim')approvalCheck();
     if(s.revision===revision())return;
@@ -27944,6 +29190,8 @@ const ixHub=(()=>{
     if(['health','history','future'].includes(key))return show(key);
     if(key==='business')return business('overview');
     if(key.startsWith('dna-'))return businessClick(key.slice(4),button);
+    if(key==='chief')return chief.open();
+    if(key.startsWith('g4-'))return chief.click(key.slice(3),button);
     if(key==='radar')return radar.open();
     if(key==='radar-context')return radar.contextual();
     if(key.startsWith('r3-'))return radar.click(key.slice(3),button);
@@ -27971,12 +29219,13 @@ const ixHub=(()=>{
     const prompt={office:'Tagesplan',review:'Rechnungskontrolle',receivables:'Offene Rechnungen',space:'Freie Stunden heute'}[key];
     if(prompt)ahDesk.shortcut(prompt);
   };
-  // Die Ansicht ist rein lesend. Fehlende oder unerwartete Altdaten dürfen den CRM-Abgleich nie stören.
+  // Die Auswertung hat keinen Einfluss auf den Werkstattabgleich.
   function sync(){
-    try{signal();refresh();}
-    catch{reset();ixOrb.signal('idle');}
+    try{chief.watch();}catch{chief.clear();ixOrb.signal('idle');}
+    try{refresh();}catch{reset();ixOrb.signal('idle');}
   }
-  return {open,reset,ask,sync,businessQuery,radarQuery:radar.query,voice(){
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync();});
+  return {open,reset,ask,sync,businessQuery,radarQuery:radar.query,chiefQuery:chief.query,clearChief:chief.clear,voice(){
     if(scoped()&&s.page!=='chat'){
       if(['health','history','future'].includes(s.page))s.lastTab=s.page;
       chat();
@@ -28052,7 +29301,7 @@ const ahDesk=(()=>{
     continuous=false;release();state(next,notice);
   }
   function reset(){
-    ixHub.reset();ixOrb.reset();ixOrb.signal('idle');
+    ixHub.clearChief();ixHub.reset();ixOrb.reset();ixOrb.signal('idle');
     session++;last=null;speak=false;AA.history=[];AA.isOpen=false;
     el('aa-messages').replaceChildren();input.value='';
     panel.classList.remove('aa-visible','av-used');panel.inert=true;
@@ -28744,6 +29993,20 @@ const ahDesk=(()=>{
       .replace(/\b(?:stund|stunde)\b/g,'stunden');
     const prior=last;
     last=null;
+    const briefing=ixHub.chiefQuery(t,text);
+    if(briefing){
+      const question=el('aa-messages').lastElementChild,token=session,epoch=AH_SYNC.epoch;
+      if(AA.history.at(-1)?.role==='user'&&AA.history.at(-1).content===raw)AA.history.pop();
+      if(question?.classList.contains('aa-user'))question.dataset.dnaChat='question';
+      void briefing.then(answer=>{
+        if(!answer||epoch!==AH_SYNC.epoch||token!==session||!AA.isOpen||!question?.isConnected||
+          el('aa-messages').lastElementChild!==question||document.hidden||answer.run&&!manager())return;
+        const box=say(answer.text);
+        box.dataset.dnaChat='answer';
+        if(answer.run)action(box,answer.label,answer.run);
+      });
+      return true;
+    }
     const business=ixHub.radarQuery(t)||ixHub.businessQuery(t);
     if(business){
       const box=say(business.text);
