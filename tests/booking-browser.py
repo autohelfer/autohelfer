@@ -1,4 +1,4 @@
-"""Test der Abrechnung mit synthetischen Daten und isolierten Browsern."""
+"""Digitale Terminangebote mit synthetischen Daten und isolierten Browsern."""
 import json,subprocess,urllib.request,os,shutil
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -56,17 +56,49 @@ try:
         panel.locator('#ahb-list input').first.wait_for()
         assert panel.evaluate('e=>e.scrollWidth<=e.clientWidth+1')
         assert admin.evaluate("ahBooking.options({...db.auftraege[0]},loadMitarbeiter()[0],5,isoDate(1)).every(v=>v.at.endsWith('07:30'))")
+        # Zwei verschiedene Fahrzeuge und Mechaniker. Der erste Vorschlag beginnt
+        # um 07.30 Uhr, die andere Arbeit erst um 08.00 Uhr desselben Werktags.
+        warning=panel.locator('#ahb-list .ahb-machine')
+        for work,other in [('Radwechsel','Reifenwechsel'),('Reifenwechsel','Radwechsel'),('Reifenwechsel','Reifenwechsel')]:
+            panel.locator('#ahb-close').click()
+            admin.evaluate("""async ([work,other])=>{
+              const a=db.auftraege.find(x=>x.id===1),b=db.auftraege.find(x=>x.id===3);
+              const day=ahBooking.options(a,loadMitarbeiter()[0],1,isoDate(1))[0].at.slice(0,10);
+              Object.assign(a,{beschreibung:work,positionen:[],geplantH:1});
+              Object.assign(b,{beschreibung:other,datum:day,abholDatum:day,ankunft:'08:00',abholung:'09:00',geplantH:1});
+              saveDb();await ahSyncFlush();
+            }""",[work,other])
+            admin.locator('[data-sheet=book]').click()
+            panel.locator('#ahb-list input').first.wait_for()
+            assert '07:30' in panel.locator('#ahb-list').inner_text()
+            if 'Radwechsel' in (work,other):
+                assert warning.count()==0,(work,other)
+        assert warning.count()==1 and warning.is_visible()
+        assert 'Achtung, um diese Zeit ist die Reifenmontiermaschine besetzt.' in warning.inner_text()
+        assert '08:00–09:00 Uhr' in warning.inner_text()
+        assert panel.evaluate('e=>e.scrollWidth<=e.clientWidth+1')
+        # Direkt aneinandergrenzende Termine überschneiden sich nicht.
+        panel.locator('#ahb-h').fill('0.5')
+        assert warning.count()==0
+        panel.locator('#ahb-h').fill('1')
+        assert warning.count()==1
         for i in [0,1]: panel.locator('#ahb-list input').nth(i).check()
         panel.locator('#ahb-start').click()
         assert not panel.locator('#ahb-link').count()
         panel.locator('#ahb-ok').check()
-        panel.locator('#ahb-start').click()
+        with admin.expect_request(lambda req: req.url==base+'/__test/rpc' and
+                                  req.post_data_json['name']=='ah_book_manage' and req.post_data_json['args']['p_action']=='create') as create:
+            panel.locator('#ahb-start').click()
+        slots=create.value.post_data_json['args']['p_data']['slots']
+        assert len(slots)==2 and all(set(slot)=={'at','capacity'} for slot in slots)
+        assert slots[0]['at'].endswith('07:30') and slots[1]['at'].endswith('13:00')
         admin.wait_for_function("el('ahb-link')||el('ah-book').querySelector('[role=status]').textContent.includes('nicht bestätigt')")
         assert panel.locator('#ahb-link').count(),panel.inner_text()
         link=panel.locator('#ahb-link').input_value()
         assert link.startswith(base+'/termin.html#')
         panel.locator('#ahb-message').click()
         assert 'termin.html?lang=de#' in admin.locator('#ahx-text').input_value()
+        assert 'Reifenmontiermaschine' not in admin.locator('#ahx-text').input_value()
         admin.locator('#ahx-lang').select_option('fr')
         assert 'termin.html?lang=fr#'+link.split('#')[-1] in admin.locator('#ahx-text').input_value()
         assert 'date de dépôt' in admin.locator('#ahx-text').input_value()
@@ -90,6 +122,7 @@ try:
         guest.goto(link)
         guest.get_by_text('Termin auswählen',exact=True).wait_for()
         assert 'Meier' not in guest.locator('body').inner_text()
+        assert 'Reifenmontiermaschine' not in guest.locator('body').inner_text()
         assert guest.locator('#actions button').count()==2
         guest.locator('#actions button').first.click()
         guest.get_by_text('Zurück').click()
@@ -106,7 +139,7 @@ try:
         assert admin.evaluate("db.auftraege[0].abholung")=='' and admin.evaluate("db.auftraege[0].status")== 'geplant'
         assert 'Digital gebucht' in admin.locator('#ah-sheet').inner_text()
         assert not errors,errors
-        print('Terminvorschläge, Entwurf, Auswahl, Bestätigung, Abgleich und erneuter Aufruf bestanden')
+        print('Terminvorschläge, interne Maschinenwarnung, Entwurf, Auswahl, Bestätigung, Abgleich und erneuter Aufruf bestanden')
         browser.close()
 finally:
     server.terminate()

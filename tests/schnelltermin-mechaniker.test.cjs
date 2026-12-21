@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const html = fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
-const code = ['stSave','stDefaults','stTireIntent','stTireCalc','rlMountParts','stKurzinfo','stCustomerCars','stTeamRefresh','wpPositiveHours','stZeitNorm'].map(name=>{
+const code = ['stSave','stDefaults','stTireIntent','tmMounting','stTireCalc','rlMountParts','stKurzinfo','stCustomerCars','stTeamRefresh','wpPositiveHours','stZeitNorm'].map(name=>{
   const start=html.indexOf((name==='stSave'?'async ':'')+'function '+name+'(');
   const end=html.indexOf('\n}',start);
   assert.ok(start>=0&&end>start,name);
@@ -16,6 +16,7 @@ const day='2026-12-17', person='Luca Vogt';
 function app(form={}){
   const noop=()=>{}, open=new Set(['schnelltermin-overlay']);
   const c={
+    tmShow:noop,
     _st:{step:1,kundeId:1,fahrzeugId:2,datum:day,ankunft:'10:00',abholung:'',
       dauer:'4.00',beschreibung:'Service',mechanikerName:person,...form},
     db:{kunden:[{id:1,nachname:'Muster'}],fahrzeuge:[{id:2,kundeId:1}],auftraege:[]},

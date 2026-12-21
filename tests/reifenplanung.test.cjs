@@ -15,6 +15,7 @@ const env={isoDate:()=>day};
 vm.runInNewContext([
   section('rlProfilwert','stRlTip'),
   section('rlTodayMatches','renderReifenlager'),
+  section('tmMounting','tmWindow'),
   section('stTireIntent','stDefaults'),
   section('stDefaults','stTireHTML')
 ].join('\n'),env);
