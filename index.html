@@ -6558,7 +6558,14 @@ button {touch-action:manipulation}
 #modal-auftrag .ae-times {grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1.4fr) minmax(0,1fr)}
 #modal-auftrag .ae-times :is(button,input,select) {height:48px;width:100%;min-width:0;max-width:100%;padding-inline:8px}
 #modal-auftrag .ae-times .datum-val span:not(.datum-placeholder),#modal-auftrag .ae-times svg {display:none!important}
-#modal-auftrag .ae-times input::-webkit-date-and-time-value {text-align:left}
+/* Das native Abholdatum soll auch in iOS in derselben Spalte und Feldhöhe bleiben. */
+#modal-auftrag .ae-times #a-datum-btn {font-size:var(--ui-body,16px)}
+#modal-auftrag .ae-times select {padding-block:0;line-height:normal}
+#modal-auftrag .ae-times #a-abholdatum {
+  display:block;box-sizing:border-box;min-inline-size:0;margin:0;
+  -webkit-appearance:none;appearance:none;text-align:left;padding-block:12px;line-height:22px
+}
+#modal-auftrag #a-abholdatum::-webkit-date-and-time-value {min-width:0;margin:0;text-align:left}
 #modal-auftrag .ae-main textarea {min-height:66px;line-height:1.35}
 #modal-auftrag .ae-checks {display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
 #modal-auftrag .ae-checks label {flex:auto;display:flex;gap:6px;align-items:center;justify-content:center;min-height:44px;font-size:15px;font-weight:600;cursor:pointer;border-radius:10px;border:1px solid var(--border);background:var(--surface2);padding:6px}

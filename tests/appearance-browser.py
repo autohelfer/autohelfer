@@ -259,8 +259,19 @@ try:
         assert 'Heute sind keine Termine geplant.' in orders.inner_text()
         assert not orders.locator('[data-at-job]').count()
         # Ältere Formulare müssen dieselbe Lesbarkeit und Touchfläche bieten.
-        for width in (320,390,768,1366):
+        for width in (320,390,440,768,1366):
             admin.set_viewport_size(dict(width=width,height=800))
+            admin.evaluate("openModal('auftrag',null,false,'2026-12-21')")
+            assert admin.locator('#modal-auftrag.open .ae-times').evaluate("""row => {
+                const fields = ['a-datum-btn','a-ankunft','a-abholdatum','a-abholung'].map(id=>row.querySelector('#'+id));
+                const [day,start,pickup,end] = fields.map(el=>el.getBoundingClientRect());
+                return fields.every(el=>el.offsetHeight===48 && el.scrollWidth<=el.clientWidth+1) &&
+                    getComputedStyle(fields[2]).appearance==='none' &&
+                    getComputedStyle(fields[0]).fontSize===getComputedStyle(fields[2]).fontSize &&
+                    Math.abs(day.width-pickup.width)<1 && Math.abs(pickup.top-end.top)<1 &&
+                    Math.abs((start.left-day.right)-(end.left-pickup.right))<1 && end.left-pickup.right>=11;
+            }"""),width
+            admin.evaluate("closeModal('auftrag')")
             admin.evaluate("openModal('kunde')")
             admin.locator('#k-art-firma').click()
             assert admin.locator('#modal-kunde.open').evaluate("""dialog => {
