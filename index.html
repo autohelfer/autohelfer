@@ -6487,6 +6487,17 @@ button {touch-action:manipulation}
 #page-vorlagen .template-links button,#page-einstellungen .settings-links button {flex:auto;font-size:15px;font-weight:650;min-height:44px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:11px;padding:8px;cursor:pointer}
 #page-vorlagen .template-links button[aria-pressed=true] {background:var(--accent);color:#192534;border-color:var(--accent)}
 #page-einstellungen [id^="settings-"] {scroll-margin-top:8px}
+/* Jede Mahnstufe behält ihre Beschriftungen auch bei schmalen Formularen. */
+#settings-firma .fd-reminders {border-top:1px solid var(--border);padding-top:20px;margin-top:22px}
+#settings-firma .fd-reminders h3 {font-size:18px;font-weight:700;line-height:1.3;margin:0}
+#settings-firma .fd-reminders p {font-size:14px;line-height:1.45;color:var(--text-muted);margin:6px 0 18px}
+#settings-firma .fd-stage {min-inline-size:0;margin:0;padding:0;border:0}
+#settings-firma .fd-stage:not(:last-child) {padding-bottom:16px;margin-bottom:16px;border-bottom:1px solid var(--border)}
+#settings-firma .fd-stage legend {padding:0;margin:0 0 10px;font-size:16px;font-weight:700;color:var(--text)}
+#settings-firma .fd-pair {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,128px),1fr));gap:12px}
+#settings-firma .fd-pair label {display:block;font-size:15px;line-height:1.3;font-weight:500;color:var(--text-muted);margin-bottom:6px}
+#settings-firma .fd-pair input {display:block;font-variant-numeric:tabular-nums}
+
 @media(max-width:760px){
   #ew-wagenbuch :is(table,tbody,thead) {display:block!important;width:100%;min-width:0}
   #ew-wagenbuch tr {display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr));margin:0;padding:0;border:0}
@@ -20862,7 +20873,7 @@ function mahnungTextStufe(r, k, stufe) {
   const nr    = rechnungNr(r);
   const dat   = formatDateDE(r.datum || '');
   const name  = k ? (k.firma || (k.vorname + ' ' + k.nachname).trim()) : 'Kunde';
-  const firma = ((FIRMA.name || '') + ' ' + (FIRMA.rechtsform || '')).trim();
+  const firma = firmaVollname(FIRMA);
   const geb   = stufe > 0 ? (parseFloat(FIRMA['mahnung' + stufe + '_gebuehr']) || 0) : 0;
   const tot   = chf(roundRp(rSaldo(r) + geb));
   const gebTxt = geb > 0 ? ` (inkl. Mahngebühr CHF ${chf(geb)})` : '';
@@ -34801,7 +34812,7 @@ const ahArchive=(()=>{
         const ref=rechnungNr(r),path=dir+'/'+ref+(dir==='Rechnungen'?'':'-'+(i+1));
         const a=r.snapshot?.auftrag||orders.get(r.auftragId);
         const f=r.snapshot?r.snapshot.fahrzeug:cars.get(a?.fahrzeugId);
-        await page(path,r.snapshot?.firma?.name||company,r.status==='storniert'?'Rechnung · storniert':'Rechnung',ref,
+        await page(path,firmaVollname(r.snapshot?.firma)||company,r.status==='storniert'?'Rechnung · storniert':'Rechnung',ref,
           billRows(r,r.snapshot?.kunde||people.get(r.kundeId),f,a));
         if(dir==='Rechnungen'&&r.snapshot&&r.status!=='storniert'){
           const doc=generatePdfRechnung(r.id,r);
@@ -34920,8 +34931,8 @@ let GARAGE = loadGarage();
 // Flache, API-ready Struktur (spaetere Supabase-Migration). Key: 'firma'.
 // ============================================================
 const FIRMA_DEFAULTS = {
-  name:               'Garage Fuoco',       // Firmenname ohne Rechtsform
-  rechtsform:         'GmbH',               // Rechtsform-Zusatz
+  name:               'Garage Fuoco GmbH',
+  rechtsform:         '',                   // Kompatibilität mit älteren Firmendaten
   strasse:            'Frohburgerstrasse',  // Strasse (ohne Nr. — QR-Rechnung braucht getrennt)
   nr:                 '11',                 // Hausnummer
   plz:                '4132',
@@ -34941,11 +34952,22 @@ const FIRMA_DEFAULTS = {
   mahnung3_frist_tage: 14, mahnung3_gebuehr: 40,
 };
 
+// Alte Stammdaten und Rechnungskopien können die Rechtsform separat enthalten.
+// Nur beim Lesen zusammensetzen. Bereits ausgestellte Belege bleiben unverändert.
+function firmaVollname(firma) {
+  const name=String(firma?.name??'').trim(), zusatz=String(firma?.rechtsform??'').trim();
+  if(!name||!zusatz)return name;
+  const key=s=>s.normalize('NFC').toLowerCase().replace(/\s+/g,' ');
+  const full=key(name), suffix=key(zusatz);
+  return full===suffix||full.endsWith(' '+suffix)?name:name+' '+zusatz;
+}
+
 function loadFirma() {
   const defaults=ahStorage.legacy?FIRMA_DEFAULTS:{...FIRMA_DEFAULTS,name:'',rechtsform:'',strasse:'',nr:'',plz:'',ort:'',uid:'',telefon:'',email:'',website:''};
   try {
     const saved = ahStorage.getItem('firma');
-    return saved ? Object.assign({},defaults,JSON.parse(saved)) : {...defaults};
+    const firma = saved ? {...defaults,...JSON.parse(saved)} : {...defaults};
+    return {...firma, name:firmaVollname(firma), rechtsform:''};
   } catch(e) { return {...defaults}; }
 }
 
@@ -35058,7 +35080,7 @@ function firmaSave() {
 
   FIRMA = Object.assign(FIRMA, {
     name:               name,
-    rechtsform:         (el('fd-rechtsform')?.value || '').trim(),
+    rechtsform:         '',
     strasse:            (el('fd-strasse')?.value || '').trim(),
     nr:                 (el('fd-nr')?.value || '').trim(),
     plz:                (el('fd-plz')?.value || '').trim(),
@@ -35403,7 +35425,7 @@ function buildQRBillHTML(r, k, opts) {
   const ref    = rechnungQRR(r);
   const refFmt = qrRefFormat(ref);
 
-  const empfName   = (FIRMA.name||'') + (FIRMA.rechtsform ? ' ' + FIRMA.rechtsform : '');
+  const empfName   = firmaVollname(FIRMA);
   const empfAdr    = (FIRMA.strasse||'') + (FIRMA.nr ? ' ' + FIRMA.nr : '');
   const empfPlzOrt = ((FIRMA.plz||'') + ' ' + (FIRMA.ort||'')).trim();
 
@@ -42903,21 +42925,15 @@ function renderEinstellungen() {
         <div style="padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px">
           <div>
             <div style="font-weight:700;font-size:15px">Firmendaten</div>
-            <div style="font-size:11px;color:var(--text-muted);margin-top:2px">Basis fuer QR-Rechnung und Mahnwesen</div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:2px">Für QR-Rechnungen und Mahnungen</div>
           </div>
           <button class="btn btn-primary" id="btn-firma-save" style="font-size:12px;white-space:nowrap">Speichern</button>
         </div>
         <div style="padding:20px">
-          <div class="form-row">
-            <div class="form-group">
-              <label>Firmenname *</label>
-              <input class="form-input" id="fd-name" value="${esc(f.name)}" placeholder="Garage Muster" />
-              <div id="fd-name-msg" style="font-size:10px;margin-top:4px;display:none"></div>
-            </div>
-            <div class="form-group">
-              <label>Rechtsform-Zusatz</label>
-              <input class="form-input" id="fd-rechtsform" value="${esc(f.rechtsform)}" placeholder="GmbH" />
-            </div>
+          <div class="form-group">
+            <label for="fd-name">Firmenname inkl. Rechtsform *</label>
+            <input class="form-input" id="fd-name" value="${esc(firmaVollname(f))}" placeholder="Garage Muster GmbH" required aria-describedby="fd-name-msg" />
+            <div id="fd-name-msg" role="alert" style="font-size:10px;margin-top:4px;display:none"></div>
           </div>
           <div class="form-row">
             <div class="form-group" style="flex:2">
@@ -42979,28 +42995,28 @@ function renderEinstellungen() {
             </div>
           </div>
           <div class="form-group">
-            <label>Zahlungsfrist (Tage)</label>
+            <label for="fd-frist">Zahlungsfrist der Rechnung (Tage)</label>
             <input class="form-input" id="fd-frist" type="number" min="1" max="365" value="${esc(f.zahlungsfrist_tage)}" placeholder="30" />
           </div>
 
-          <div style="font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--text-muted);font-weight:700;margin:20px 0 10px">Mahnwesen</div>
-          <div style="display:grid;grid-template-columns:auto 1fr 1fr;gap:8px 12px;align-items:center">
-            <div style="font-size:11px;color:var(--text-muted)"></div>
-            <div style="font-size:10px;color:var(--text-muted);font-weight:600">Frist (Tage)</div>
-            <div style="font-size:10px;color:var(--text-muted);font-weight:600">Gebuehr (CHF)</div>
-
-            <div style="font-size:12px;font-weight:600">1. Mahnung</div>
-            <input class="form-input" id="fd-m1-frist" type="number" min="0" value="${esc(f.mahnung1_frist_tage)}" />
-            <input class="form-input" id="fd-m1-geb"   type="number" min="0" step="0.05" value="${esc(f.mahnung1_gebuehr)}" />
-
-            <div style="font-size:12px;font-weight:600">2. Mahnung</div>
-            <input class="form-input" id="fd-m2-frist" type="number" min="0" value="${esc(f.mahnung2_frist_tage)}" />
-            <input class="form-input" id="fd-m2-geb"   type="number" min="0" step="0.05" value="${esc(f.mahnung2_gebuehr)}" />
-
-            <div style="font-size:12px;font-weight:600">3. Mahnung</div>
-            <input class="form-input" id="fd-m3-frist" type="number" min="0" value="${esc(f.mahnung3_frist_tage)}" />
-            <input class="form-input" id="fd-m3-geb"   type="number" min="0" step="0.05" value="${esc(f.mahnung3_gebuehr)}" />
-          </div>
+          <section class="fd-reminders" aria-labelledby="fd-reminder-title">
+            <h3 id="fd-reminder-title">Mahnwesen</h3>
+            <p>Die erste Frist zählt ab Fälligkeit, die weiteren ab der letzten Mahnung. Die jeweilige Frist gilt auch für die Zahlung nach der Mahnung.</p>
+            ${[1,2,3].map(n=>`
+              <fieldset class="fd-stage">
+                <legend>${n}. Mahnung</legend>
+                <div class="fd-pair">
+                  <div>
+                    <label for="fd-m${n}-frist">Frist in Tagen</label>
+                    <input class="form-input" id="fd-m${n}-frist" type="number" min="0" inputmode="numeric" value="${esc(f['mahnung'+n+'_frist_tage'])}" />
+                  </div>
+                  <div>
+                    <label for="fd-m${n}-geb">Gebühr in CHF</label>
+                    <input class="form-input" id="fd-m${n}-geb" type="number" min="0" step="0.05" inputmode="decimal" value="${esc(f['mahnung'+n+'_gebuehr'])}" />
+                  </div>
+                </div>
+              </fieldset>`).join('')}
+          </section>
         </div>
       </div>
 
@@ -43032,7 +43048,7 @@ function renderEinstellungen() {
           </div>
           <div class="form-row">
             <div class="form-group">
-              <label>Firmenname *</label>
+              <label for="g-name">Garagenname im Briefkopf *</label>
               <input class="form-input" id="g-name" value="${esc(g.name)}" placeholder="Garage Muster GmbH" />
             </div>
             <div class="form-group">
