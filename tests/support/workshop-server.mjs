@@ -33,7 +33,7 @@ window.supabase={createClient:()=>({
   rpc:async(name,args={})=>{const response=await fetch('/__test/rpc',{method:'POST',headers:{'content-type':'application/json','x-test-user':sessionStorage.getItem('test-user')},body:JSON.stringify({name,args})});const result=await response.json();
     if(name==='ah_pilot_accept'&&result.data)testProfiles[sessionStorage.getItem('test-user')].garage_id=result.data.garage;
     return result;},
-  channel:()=>{const channel={callback:null,eventSource:null,on(event,filter,callback){this.callback=callback;return this;},subscribe(callback){this.eventSource=new EventSource('/__test/events');this.eventSource.onmessage=()=>this.callback?.({});setTimeout(()=>callback?.('SUBSCRIBED'),0);return this;}};return channel;},
+  channel:()=>{const channel={callbacks:{},eventSource:null,on(event,filter,callback){this.callbacks[filter.table]=callback;return this;},subscribe(callback){this.eventSource=new EventSource('/__test/events');this.eventSource.onmessage=e=>{const msg=JSON.parse(e.data);this.callbacks[msg.table||'ah_workshop_revisions']?.(msg);};setTimeout(()=>callback?.('SUBSCRIBED'),0);return this;}};return channel;},
   removeChannel:async channel=>channel.eventSource?.close()
 })};`;
 
@@ -64,7 +64,12 @@ const server=http.createServer(async(request,response)=>{
         // Beim Lesen des Modus und beim Abruf des Echtbetriebs keine weitere Synchronisation auslösen.
         const op=name==='ah_operation_rpc'?args.p_rpc:name;
         const input=name==='ah_operation_rpc'?args.p_args||{}:args;
-        if(!(op==='ah_shared'&&!input.p_area)&&!(['ah_workshop_tire_change','ah_vehicle_intake'].includes(op)&&!input.p_data)&&
+        if(op==='ah_garage_settings'){
+          if(input.p_change){
+            const msg={table:'ah_settings_signals',new:{actor:user,live:input.p_garage.startsWith('live-')}};
+            for(const target of events)target.write('data: '+JSON.stringify(msg)+'\n\n');
+          }
+        }else if(!(op==='ah_shared'&&!input.p_area)&&!(['ah_workshop_tire_change','ah_vehicle_intake'].includes(op)&&!input.p_data)&&
            !['ah_operation_state','ah_operation_start','ah_dashboard_layout','ah_sales_read','ah_workshop_snapshot','ah_workshop_command_status','ah_invoice_state','ah_approval_manage','ah_approval_customer','ah_cost_sheet','ah_callbacks','ah_callbacks_v2','ah_subscriptions','ah_garage_archive','ah_book_manage'].includes(op))
           for(const target of events)target.write('data: {}\n\n');
       } catch(error) {response.writeHead(200,{'content-type':'application/json'});response.end(JSON.stringify({data:null,error:{message:error.message,code:error.code}}));}

@@ -74,7 +74,9 @@ def edit(page):
     for key, value in inputs.items():
         page.locator('#' + key).fill(str(value))
     page.locator('#btn-firma-save').click()
-    saved = page.evaluate("JSON.parse(ahStorage.getItem('firma'))")
+    page.wait_for_function("ahSettings.rev===1 && !ahSettings.busy")
+    saved = page.evaluate("FIRMA")
+    assert page.evaluate("JSON.parse(ahStorage.getItem('firma')).name") == legacy['name']
     assert saved['zusatz'] == legacy['zusatz']
     assert saved['name'] == 'Garage Fluss AG' and not saved.get('rechtsform')
     page.reload()
@@ -113,7 +115,7 @@ try:
                     expect(page.locator(f'#fd-m{n}-{key}')).to_have_value(str(old[f'mahnung{n}_{suffix}']))
             for theme in ('light','dark'):
                 layout(page, width, theme)
-            if width == 440:
+            if width == 1440:
                 edit(page)
             ctx.close()
             print(f'Firmendaten und Mahnstufen bei {width} × {height} geprüft.', flush=True)

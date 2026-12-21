@@ -6487,6 +6487,16 @@ button {touch-action:manipulation}
 #page-vorlagen .template-links button,#page-einstellungen .settings-links button {flex:auto;font-size:15px;font-weight:650;min-height:44px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:11px;padding:8px;cursor:pointer}
 #page-vorlagen .template-links button[aria-pressed=true] {background:var(--accent);color:#192534;border-color:var(--accent)}
 #page-einstellungen [id^="settings-"] {scroll-margin-top:8px}
+#page-einstellungen #ah-settings-sync {background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 18px;margin-bottom:18px;overflow-wrap:anywhere}
+#page-einstellungen #ah-settings-sync h2 {font-size:16px;line-height:1.35;margin:0}
+#page-einstellungen #ah-settings-sync p,#page-einstellungen #ah-settings-history {font-size:14px;line-height:1.5;color:var(--text-muted);margin:6px 0}
+#page-einstellungen #ah-settings-sync.as-warning p {color:var(--accent-ink);font-weight:600}
+#page-einstellungen #ah-settings-sync summary {font-size:15px;font-weight:600;cursor:pointer;min-height:44px;padding:12px 0;color:var(--accent-ink)}
+#page-einstellungen #ah-settings-history {list-style:none;padding:0;margin:0}
+#page-einstellungen #ah-settings-history li {border-top:1px solid var(--border);padding:10px 0}
+#page-einstellungen #ah-settings-history b {color:var(--text)}
+#page-einstellungen #ah-settings-reload {white-space:normal}
+#page-einstellungen #ah-settings-reload[hidden] {display:none!important}
 /* Jede Mahnstufe behält ihre Beschriftungen auch bei schmalen Formularen. */
 #settings-firma .fd-reminders {border-top:1px solid var(--border);padding-top:20px;margin-top:22px}
 #settings-firma .fd-reminders h3 {font-size:18px;font-weight:700;line-height:1.3;margin:0}
@@ -20472,7 +20482,7 @@ function ahCheckDraft(submit=false){
   if(missing)stop.push('Ein Preisfeld ist leer. Bei einer kostenlosen Leistung ausdrücklich 0 eingeben.');
   if(!val('r-datum'))stop.push('Das Rechnungsdatum fehlt.');
   if(!['8.1','2.6','0'].includes(val('r-mwst')))stop.push('MwSt-Satz prüfen.');
-  const key=JSON.stringify([_positionen,stop,review,info,a.id,val('r-datum'),val('r-status'),val('r-mwst'),snapshot.kunde,snapshot.fahrzeug]);
+  const key=JSON.stringify([_positionen,stop,review,info,a.id,val('r-datum'),val('r-status'),val('r-mwst'),snapshot.kunde,snapshot.fahrzeug,ahSettings.rev]);
   root.hidden=false;
   if(root.ahKey!==key){
     root.ahKey=key;
@@ -20604,6 +20614,8 @@ const ahBills=(()=>{
       if(action==='issue'){
         if(!ahCanInvoice(a)||ahInvoiceKey(a)!==ahInvoiceSource)throw Error('AH_BILL_ORDER');
         const draft=rows[0];
+        if(!await ahSettings.refresh(true)||epoch!==AH_SYNC.epoch||
+           !ahSyncEqual(draft.snapshot,ahBillSnapshot(a)))throw Error('AH_BILL_SETTINGS');
         draft.id=last+1;
         draft.qrr=buildQRR(rechnungNr(draft).replace(/\D/g,''));
         if(!buildQRBillHTML(draft,draft.snapshot.kunde).includes('data:image/png'))throw Error('AH_BILL_QR');
@@ -20621,6 +20633,7 @@ const ahBills=(()=>{
       const msg=error.message||'';
       problem=/AH_BANK_/.test(msg)?'Bankbuchung bereits erfasst oder Beleg abweichend. Bitte Stand prüfen.':
         /AH_BILL_CONFLICT|AH_BILL_DUPLICATE|AH_CONFLICT/.test(msg)?'Rechnung bereits vorhanden oder geändert. Bitte aktuellen Stand prüfen.':
+        /AH_BILL_SETTINGS/.test(msg)?'Firmen- oder Auftragsdaten geändert oder nicht erreichbar. Bitte Angaben prüfen und erneut versuchen.':
         /AH_BILL_ORDER/.test(msg)?'Bitte Auftrag und Kunde neu prüfen.':
         /AH_BILL_QR/.test(msg)?'Zahlteil nicht erstellbar. Bitte QR-IBAN und Adressen prüfen.':
         /AH_BAD_BILL/.test(msg)?'Bitte Rechnungspositionen und Summen prüfen.':'Keine Speicherbestätigung. Vor erneutem Buchen den Stand unter Rechnungen prüfen.';
@@ -23061,7 +23074,7 @@ function closeTeilzahlOverlay(){el('teilzahl-overlay')?.dismiss();}
 function walleeZahlungslink(rId) {
   const r=db.rechnungen.find(x=>x.id===Number(rId)&&!x.geloescht);
   if(!r||!rMahnInfo(r).offen)return;
-  const g=loadGarage(),baseLink=g.wallee_payment_link||'';
+  const g=GARAGE,baseLink=g.wallee_payment_link||'';
   if(!baseLink){
     showToast('Kein Wallee-Zahlungslink konfiguriert. Bitte in den Einstellungen eintragen.','warning');
     showPage('einstellungen');
@@ -34844,7 +34857,9 @@ const ahArchive=(()=>{
       if(AH_SYNC.outbox.length||AH_SYNC.conflict)throw Error('AH_CONFLICT');
       const all=await ahSyncRpc('ah_garage_archive');verify();
       if(!all?.workshop?.data||all.garage!==AH_SYNC.garage||!Array.isArray(all.billing?.rows))throw Error('AH_EXPORT_INCOMPLETE');
-      const content=clean({...all,shared:ahShared.archive(),device:device()});
+      if(!await ahSettings.refresh())throw Error('AH_EXPORT_INCOMPLETE');
+      verify();
+      const content=clean({...all,settings:ahSettings.archive(),shared:ahShared.archive(),device:device()});
       const blob=await build(content,msg=>{verify();status.textContent=msg;});verify();
       url=URL.createObjectURL(blob);link.href=url;link.download='Autohelfer-'+isoDate(0)+'.zip';
       link.hidden=false;link.style.display='inline-block';
@@ -34928,7 +34943,7 @@ let GARAGE = loadGarage();
 
 // ============================================================
 // FIRMENDATEN — kanonische Stammdaten (Basis QR-Rechnung + Mahnwesen)
-// Flache, API-ready Struktur (spaetere Supabase-Migration). Key: 'firma'.
+// Lokale Ausgangswerte für die erste bewusste Übernahme in Supabase.
 // ============================================================
 const FIRMA_DEFAULTS = {
   name:               'Garage Fuoco GmbH',
@@ -34983,7 +34998,7 @@ let FIRMA = loadFirma();
 function firmaCheckUid(raw) {
   const v = String(raw || '').trim();
   if (!v) return { empty: true, valid: false };
-  const ok = /^CHE-\d{3}\.\d{3}\.\d{3}(\s+(MWST|HR))?$/i.test(v);
+  const ok = /^CHE-\d{3}\.\d{3}\.\d{3}(\s+(MWST|HR|IVA|TVA))?$/i.test(v);
   return { empty: false, valid: ok };
 }
 
@@ -35053,8 +35068,9 @@ function firmaShowQriban() {
   return true;
 }
 
-function firmaSave() {
+async function firmaSave() {
   const btn = el('btn-firma-save');
+  if(btn){clearTimeout(btn.ahSaved);btn.textContent='Speichern';}
   const name = (el('fd-name')?.value || '').trim();
 
   // Validierung (Meldungen live aktualisieren)
@@ -35066,19 +35082,19 @@ function firmaSave() {
   if (!firmaShowQriban()) ok = false;
 
   if (!ok) {
-    if (btn) {
-      const orig = btn.textContent;
-      btn.textContent = 'Bitte Fehler korrigieren';
-      btn.style.background = 'var(--danger)';
-      setTimeout(() => { btn.textContent = orig; btn.style.background = ''; }, 2200);
-    }
+    showToast('Bitte die markierten Firmendaten prüfen.','warning');
     return;
   }
 
+  for(const input of document.querySelectorAll('#settings-firma input[type=number]')){
+    if(!input.value||!input.validity.valid){
+      input.focus();showToast('Bitte Steuersatz, Fristen und Mahngebühren prüfen.','warning');return;
+    }
+  }
   const numOr = (id, def) => { const n = parseFloat(el(id)?.value); return isNaN(n) ? def : n; };
   const intOr = (id, def) => { const n = parseInt(el(id)?.value, 10); return isNaN(n) ? def : n; };
 
-  FIRMA = Object.assign(FIRMA, {
+  const next = Object.assign({},FIRMA, {
     name:               name,
     rechtsform:         '',
     strasse:            (el('fd-strasse')?.value || '').trim(),
@@ -35098,14 +35114,9 @@ function firmaSave() {
     mahnung2_frist_tage: intOr('fd-m2-frist', 14), mahnung2_gebuehr: numOr('fd-m2-geb', 20),
     mahnung3_frist_tage: intOr('fd-m3-frist', 14), mahnung3_gebuehr: numOr('fd-m3-geb', 40),
   });
-  saveFirma(FIRMA);
+  if(!await ahSettings.save('f',next)||!btn?.isConnected)return;
 
-  if (btn) {
-    const orig = btn.textContent;
-    btn.textContent = '✓ Gespeichert';
-    btn.style.background = 'var(--green)';
-    setTimeout(() => { btn.textContent = orig; btn.style.background = ''; }, 2000);
-  }
+  ahSettings.confirmSave(btn);
 }
 
 function firmaWire() {
@@ -37106,7 +37117,7 @@ async function kiAuftragGenerieren() {
   if (result)  result.style.display  = 'none';
   if (genBtn)  genBtn.disabled = true;
 
-  const g = loadGarage();
+  const g = GARAGE;
   const kundeName = k ? (k.firma || k.vorname + ' ' + k.nachname) : '';
   const fzText    = fz ? fz.marke + ' ' + (fz.modell||'') + (fz.kennzeichen ? ' (' + kz(fz.kennzeichen) + ')' : '') + (fz.km ? ', ' + Number(fz.km).toLocaleString('de-CH') + ' km' : '') : '';
 
@@ -37220,7 +37231,7 @@ async function kiDiagnoseStarten() {
   if (result)  result.style.display  = 'none';
   if (btn)     btn.disabled = true;
 
-  const g = loadGarage();
+  const g = GARAGE;
   const prompt =
     'Du bist ein erfahrener KFZ-Meister in der Schweizer Autogarage ' + g.name + '. ' +
     'Analysiere folgendes Diagnoseproblem und gib eine strukturierte Antwort auf Deutsch (ss statt ß).' +
@@ -42891,19 +42902,211 @@ function debBackToList() {
 // EINSTELLUNGEN — Garage-Konfiguration
 // ============================================================
 
+// Nur freigegebene Betriebsdaten übertragen. Die gemeinsame Fassung bleibt im
+// Arbeitsspeicher der aktiven Admin-Sitzung, nie im lokalen Speicher der Garage.
+const ahSettings=(()=>{
+  const common={name:'Name',strasse:'Strasse',plz:'PLZ',ort:'Ort',uid:'UID',iban:'IBAN',telefon:'Telefon',email:'E-Mail'};
+  const labels={
+    f:{...common,rechtsform:'Rechtsform',nr:'Hausnummer',qr_iban:'QR-IBAN',bank:'Bank',website:'Website',
+      mwst_satz:'MwSt-Satz',zahlungsfrist_tage:'Zahlungsfrist',
+      ...Object.fromEntries([1,2,3].flatMap(n=>[['mahnung'+n+'_frist_tage','Frist '+n+'. Mahnung'],['mahnung'+n+'_gebuehr','Gebühr '+n+'. Mahnung']]))},
+    g:{...common,web:'Website',claim:'Slogan',tagline:'Unterzeile',zahlungsbedingungen:'Zahlungsbedingungen',
+      zahlungsfrist:'Zahlungsfrist',stundenansatz:'Stundenansatz',mwstPflichtig:'MwSt-Pflicht',mwstSatz:'MwSt-Satz'}
+  };
+  const section={f:'Firmendaten',g:'Garage und Zahlungsdaten'};
+  const keys=k=>Object.keys(labels[k]);
+  const select=(k,v)=>Object.fromEntries(keys(k).map(key=>[key,v[key]]));
+  const manager=()=>AH_SYNC.phase==='ready'&&CURRENT_PROFILE?.rolle==='admin'&&
+    !!AH_SYNC.actor&&AH_SYNC.actor===CURRENT_USER?.id&&AH_SYNC.actor===CURRENT_PROFILE.id&&
+    AH_SYNC.garage===CURRENT_PROFILE.garage_id&&AH_SYNC.garage===ahStorage.garage&&m51.live()===ahStorage.live;
+  let rev=-1,shared={},history=[],busy=false,reading=null,problem='',offline=false,conflict=false;
+  const dirty=new Set();
+  function reset(){
+    rev=-1;shared={};history=[];busy=false;reading=null;problem='';offline=false;conflict=false;dirty.clear();
+    el('einstellungen-content')?.replaceChildren();
+  }
+  function panel(){
+    if(!manager())return '';
+    return `<section id="ah-settings-sync" aria-labelledby="ah-settings-title">
+      <h2 id="ah-settings-title">Gemeinsame Einstellungen${m51.live()?' · Echtbetrieb':document.documentElement.dataset.m51==='test'?' · Testbetrieb':''}</h2>
+      <p id="ah-settings-status" role="status"></p>
+      <button type="button" hidden class="btn btn-secondary" id="ah-settings-reload">Entwurf verwerfen und neu laden</button>
+      <details><summary>Änderungsverlauf</summary><ol id="ah-settings-history"></ol></details>
+    </section>`;
+  }
+  function paint(){
+    const root=el('ah-settings-sync');
+    if(!root||!manager())return;
+    const missing=Object.keys(section).filter(k=>!shared[k]).map(k=>section[k]);
+    const message=busy?'Wird gespeichert …':conflict?'Auf einem anderen Gerät geändert. Dein Entwurf bleibt sichtbar. Bitte vor dem Speichern den aktuellen Stand laden.':
+      problem||(offline?'Abgleich unterbrochen. Die Angaben können veraltet sein.':rev<0?'Wird geladen …':
+        missing.length?missing.join(' sowie ')+' sind noch lokal. Prüfe und speichere die Angaben einmal auf dem Gerät mit dem richtigen Stand.':
+        'Firmendaten, Garage und Zahlungsdaten sind auf Deinen Geräten synchronisiert.');
+    const status=el('ah-settings-status');
+    if(status.textContent!==message)status.textContent=message;
+    root.classList.toggle('as-warning',!!(conflict||offline||problem));
+    const reload=el('ah-settings-reload');
+    reload.hidden=!conflict&&!offline;reload.disabled=busy;
+    reload.textContent=conflict?'Entwurf verwerfen und neu laden':'Erneut verbinden';
+    for(const id of ['btn-firma-save','btn-garage-save','ah-settings-reset']){
+      const btn=el(id);if(btn)btn.disabled=busy||conflict||rev<0;
+    }
+    for(const id of ['settings-firma','settings-garage','settings-zahlung','settings-wallee']){
+      const card=el(id);if(card)card.inert=busy;
+    }
+    const list=el('ah-settings-history');
+    if(list.dataset.rev===String(rev))return;
+    list.dataset.rev=String(rev);
+    list.innerHTML=history.map(entry=>{
+      const changes=Object.keys(section).flatMap(k=>{
+        const fields=entry.fields.filter(s=>s.startsWith(k+'.')).map(s=>labels[k][s.slice(2)]).filter(Boolean);
+        if(!fields.length)return [];
+        return [section[k]+(fields.length===keys(k).length?' erstmals gespeichert':' · '+fields.join(', '))];
+      });
+      const when=new Date(entry.at).toLocaleString('de-CH',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Zurich'});
+      return '<li><b>'+esc(entry.actor||'Administration')+'</b> · '+esc(when)+'<br>'+esc(changes.join(' / '))+'</li>';
+    }).join('')||'<li>Noch keine zentralen Änderungen.</li>';
+  }
+  function wire(){
+    if(!el('ah-settings-sync'))return;
+    dirty.clear();conflict=false;problem='';
+    for(const id of ['settings-firma','settings-garage','settings-zahlung','settings-wallee']){
+      const card=el(id);
+      card.oninput=card.onchange=()=>{
+        const company=id==='settings-firma',btn=el(company?'btn-firma-save':'btn-garage-save');
+        dirty.add(company?'f':'g');
+        clearTimeout(btn.ahSaved);btn.textContent='Speichern';
+      };
+    }
+    el('ah-settings-reload').onclick=async()=>{
+      const epoch=AH_SYNC.epoch,discard=conflict;
+      if(await refresh(true)&&epoch===AH_SYNC.epoch&&discard)renderEinstellungen();
+      else if(epoch===AH_SYNC.epoch&&offline)showToast('Der aktuelle Stand ist nicht erreichbar. Dein Entwurf bleibt erhalten.','warning');
+    };
+    paint();
+  }
+  function accept(d,own=false){
+    if(!d||d.garage!==AH_SYNC.garage||!Number.isSafeInteger(d.rev)||d.rev<0)throw Error('AH_SETTINGS_SCOPE');
+    if(d.rev<rev)return;
+    if(!d.data&&d.rev===rev&&!own)return;
+    if(!d.data||!Array.isArray(d.history))throw Error('AH_SETTINGS_RESPONSE');
+    for(const k of Object.keys(section)){
+      if(d.data[k]&&!keys(k).every(key=>typeof d.data[k][key]===typeof (k==='f'?FIRMA_DEFAULTS:GARAGE_DEFAULTS)[key]))
+        throw Error('AH_SETTINGS_RESPONSE');
+    }
+    const changed=d.rev!==rev;
+    rev=d.rev;shared=d.data;history=d.history;
+    if(shared.f)FIRMA={...FIRMA,...select('f',shared.f)};
+    if(shared.g)GARAGE={...GARAGE,...select('g',shared.g)};
+    if(changed&&el('modal-rechnung')?.classList.contains('open'))ahCheckDraft();
+    if(changed&&!own&&el('ah-settings-sync')){
+      if(dirty.size||conflict){
+        if(!conflict&&el('page-einstellungen')?.classList.contains('active'))showToast('Einstellungen wurden auf einem anderen Gerät geändert. Bitte oben prüfen.','warning');
+        conflict=true;
+      }else renderEinstellungen();
+    }
+  }
+  async function read(epoch){
+    try{
+      const d=await ahSyncRpc('ah_garage_settings',{p_garage:AH_SYNC.garage,p_actor:AH_SYNC.actor,p_rev:rev});
+      if(epoch!==AH_SYNC.epoch||!manager()||busy)return false;
+      accept(d);offline=false;
+      return true;
+    }catch{
+      if(epoch===AH_SYNC.epoch&&!busy)offline=true;
+      return false;
+    }finally{
+      if(epoch===AH_SYNC.epoch){reading=null;paint();}
+    }
+  }
+  async function refresh(fresh=false){
+    const epoch=AH_SYNC.epoch;
+    if(fresh&&reading)await reading;
+    if(epoch!==AH_SYNC.epoch||!manager()||busy)return false;
+    if(!reading)reading=read(epoch);
+    return reading;
+  }
+  function localExtras(v){
+    // Überschreibe weder die alten Stammdaten noch unbekannte lokale Zusatzfelder.
+    const extras={logo:v.logo,wallee_space_id:v.wallee_space_id,wallee_payment_link:v.wallee_payment_link};
+    if(Object.entries(extras).every(([key,x])=>GARAGE[key]===x))return;
+    const stored=JSON.parse(ahStorage.getItem('ah_garage_settings')||'{}');
+    ahStorage.setItem('ah_garage_settings',JSON.stringify({...stored,...extras}));
+    Object.assign(GARAGE,extras);
+  }
+  async function save(k,v){
+    if(!ahSyncUsesCloud()){
+      if(k==='f'){FIRMA=v;saveFirma(v);}else{GARAGE=v;saveGarage(v);}
+      return true;
+    }
+    if(!manager()||rev<0||busy||conflict)return false;
+    const epoch=AH_SYNC.epoch,expected=rev,form=el('ah-settings-sync'),prev=shared[k]||{};
+    const change=select(k,v);
+    const norm=x=>String(x||'').replace(/\s+/g,'').toUpperCase();
+    const bank=['iban','qr_iban','bank'].filter(a=>a in change&&norm(change[a])!==norm(prev[a]));
+    busy=true;problem='';paint();
+    try{
+      if(bank.length){
+        const details=bank.map(a=>labels[k][a]+(!change[a]?' entfernen':a==='bank'?' speichern':' mit Endung '+norm(change[a]).slice(-4)));
+        if(!await appConfirm('Bankverbindung bestätigen',details.join(' · ')+
+           '. Diese Änderung gilt für alle Geräte in diesem Betrieb.','Bestätigen'))return false;
+      }
+      if(epoch!==AH_SYNC.epoch||!manager())return false;
+      const d=await ahSyncRpc('ah_garage_settings',{p_actor:AH_SYNC.actor,p_garage:AH_SYNC.garage,p_rev:expected,p_change:{[k]:change}});
+      if(epoch!==AH_SYNC.epoch||!manager())return false;
+      if(!ahSyncEqual(d?.data?.[k],change)||d.rev<expected)throw Error('AH_SETTINGS_RESPONSE');
+      accept(d,true);dirty.delete(k);offline=false;
+      if(k==='g'){
+        try{localExtras(v);}catch{problem='Zentral gespeichert. Logo oder Wallee konnten auf diesem Gerät nicht gespeichert werden.';showToast(problem,'warning');return false;}
+      }
+      if(form!==el('ah-settings-sync')&&el('ah-settings-sync'))renderEinstellungen();
+      showToast(section[k]+' zentral gespeichert.','success');
+      return true;
+    }catch(error){
+      if(epoch!==AH_SYNC.epoch)return false;
+      if(/AH_SETTINGS_CONFLICT/.test(error.message)){
+        conflict=true;
+        showToast('Anderer Stand gespeichert. Bitte oben neu laden.','warning');
+      }else{
+        problem=error.code==='22023'?'Bitte Namen, Bankdaten, Fristen und Beträge prüfen.':
+          error.code==='42501'?'Keine Berechtigung für diese Garage.':'Speichern nicht bestätigt. Bitte Verbindung und aktuellen Stand prüfen.';
+        showToast(problem,'warning');
+      }
+      return false;
+    }finally{
+      if(epoch===AH_SYNC.epoch){
+        busy=false;paint();
+        if(conflict)void refresh();
+      }
+    }
+  }
+  function confirmSave(btn){
+    clearTimeout(btn.ahSaved);
+    btn.textContent='✓ Gespeichert';
+    btn.ahSaved=setTimeout(()=>{btn.textContent='Speichern';},1800);
+  }
+  return {reset,refresh,save,wire,panel,manager,confirmSave,get busy(){return busy;},get rev(){return rev;},
+    has:k=>!!shared[k],archive:()=>manager()?{rev,data:shared,history}:null};
+})();
+
 function resetGarageSettings() {
-  appConfirm('Einstellungen zurücksetzen', 'Alle Einstellungen auf Standard zurücksetzen?', 'Zurücksetzen', true)
-    .then(function(ok) {
-      if (!ok) return;
-      ahStorage.removeItem('ah_garage_settings');
-      GARAGE = loadGarage();
-      renderEinstellungen();
+  const epoch=AH_SYNC.epoch;
+  appConfirm('Garagendaten zurücksetzen', 'Die Standardwerte für Garage und Zahlungsdaten ins Formular laden? Erst Speichern übernimmt sie auf alle Geräte. Die Firmendaten bleiben erhalten.', 'Vorbereiten', true)
+    .then(ok=>{
+      if(!ok||epoch!==AH_SYNC.epoch)return;
+      const empty=ahStorage.legacy?GARAGE_DEFAULTS:{...GARAGE_DEFAULTS,name:'',claim:'',strasse:'',plz:'',ort:'',telefon:'',email:'',web:'',uid:'',iban:''};
+      for(const [id,key] of Object.entries({name:'name',claim:'claim',strasse:'strasse',plz:'plz',ort:'ort',telefon:'telefon',email:'email',web:'web',uid:'uid',iban:'iban',frist:'zahlungsfrist',stundenansatz:'stundenansatz','mwst-satz':'mwstSatz','mwst-pflichtig':'mwstPflichtig',zb:'zahlungsbedingungen'})){
+        setVal('g-'+id,empty[key]);
+      }
+      el('g-name')?.dispatchEvent(new Event('input',{bubbles:true}));
+      el('settings-garage')?.scrollIntoView({block:'start'});
     });
 }
 
 function renderEinstellungen() {
   const wrap = el('einstellungen-content');
   if (!wrap) return;
+  if(ahSyncUsesCloud()&&!ahSettings.manager()){wrap.replaceChildren();return;}
   const g = GARAGE;
   const f = FIRMA;
 
@@ -42916,6 +43119,7 @@ function renderEinstellungen() {
         <button type="button" data-setting="ki">KI</button>
         <button type="button" data-setting="pdf">PDF</button>
       </div>
+      ${ahSettings.panel()}
       ${ahArchive.settings()}
       ${ahPilot.settings()}
       ${ahStorage.live?'':ahSub.settings()}
@@ -42925,7 +43129,7 @@ function renderEinstellungen() {
         <div style="padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px">
           <div>
             <div style="font-weight:700;font-size:15px">Firmendaten</div>
-            <div style="font-size:11px;color:var(--text-muted);margin-top:2px">Für QR-Rechnungen und Mahnungen</div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:2px">Für QR-Rechnungen und Mahnungen · separat speichern</div>
           </div>
           <button class="btn btn-primary" id="btn-firma-save" style="font-size:12px;white-space:nowrap">Speichern</button>
         </div>
@@ -43025,15 +43229,15 @@ function renderEinstellungen() {
         <div style="padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between">
           <div>
             <div style="font-weight:700;font-size:15px">Garage-Einstellungen</div>
-            <div style="font-size:11px;color:var(--text-muted);margin-top:2px">Erscheinen auf Rechnungen und PDF</div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:2px">Briefkopf und Zahlungsdaten gemeinsam speichern</div>
           </div>
           <button class="btn btn-primary" id="btn-garage-save" style="font-size:12px">Speichern</button>
-          <button class="btn btn-secondary" onclick="appBackup()" style="font-size:12px;white-space:nowrap"><svg style="width:13px;height:13px;display:inline-block;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> Backup</button>
+          <button class="btn btn-secondary" onclick="appBackup()" title="Lokales Backup dieses Geräts. Für den gemeinsamen Stand den Datenexport verwenden." style="font-size:12px;white-space:nowrap"><svg style="width:13px;height:13px;display:inline-block;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> Backup</button>
         </div>
         <div style="padding:20px">
           <!-- Logo -->
           <div class="form-group" style="margin-bottom:16px">
-            <label>Logo (PNG/JPG/SVG)</label>
+            <label>Logo · nur auf diesem Gerät</label>
             <div style="display:flex;align-items:center;gap:12px">
               <div id="g-logo-preview" style="width:80px;height:48px;border:1px solid var(--border);border-radius:6px;background:var(--surface2);display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0">
                 ${g.logo ? `<img src="${esc(g.logo)}" style="max-width:78px;max-height:46px;object-fit:contain">` : '<span style="font-size:10px;color:var(--text-muted)">Kein Logo</span>'}
@@ -43041,7 +43245,7 @@ function renderEinstellungen() {
               <div style="flex:1">
                 <input type="file" id="g-logo-file" accept="image/*" style="display:none">
                 <button type="button" class="btn btn-secondary" style="font-size:11px;margin-bottom:4px" onclick="document.getElementById('g-logo-file').click()">Bild wählen</button>
-                ${g.logo ? '<button type="button" class="btn btn-ghost" style="font-size:11px;color:var(--danger)" onclick="removeLogo()">Entfernen</button>' : ''}
+                <button type="button" class="btn btn-ghost" id="g-logo-remove" style="font-size:11px;color:var(--danger)" ${g.logo?'':'hidden'}>Entfernen</button>
                 <div style="font-size:10px;color:var(--text-muted);margin-top:2px">Wird auf der Rechnung angezeigt</div>
               </div>
             </div>
@@ -43097,11 +43301,11 @@ function renderEinstellungen() {
       <div id="settings-zahlung" tabindex="-1" style="background:var(--surface);border:1px solid var(--border);border-radius:8px;margin-bottom:20px;overflow:hidden">
         <div style="padding:14px 20px;border-bottom:1px solid var(--border)">
           <div style="font-weight:700;font-size:14px">Zahlungsdaten</div>
-          <div style="font-size:11px;color:var(--text-muted);margin-top:2px">Erscheinen auf Rechnung und QR-Rechnung</div>
+          <div style="font-size:11px;color:var(--text-muted);margin-top:2px">Für neue Aufträge und den Briefkopf. QR-IBAN und Rechnungsfrist legst Du unter Firmendaten fest.</div>
         </div>
         <div style="padding:20px">
           <div class="form-group">
-            <label>IBAN *</label>
+            <label for="g-iban">IBAN für den Briefkopf</label>
             <input class="form-input" id="g-iban"
               value="${esc(g.iban)}"
               placeholder="CH…"
@@ -43143,10 +43347,10 @@ function renderEinstellungen() {
       </div>
 
       <!-- Wallee / PostFinance Checkout -->
-      <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;margin-bottom:20px;overflow:hidden">
+      <div id="settings-wallee" style="background:var(--surface);border:1px solid var(--border);border-radius:8px;margin-bottom:20px;overflow:hidden">
         <div style="padding:14px 20px;border-bottom:1px solid var(--border)">
           <div style="font-weight:700;font-size:14px">Wallee / PostFinance Checkout</div>
-          <div style="font-size:11px;color:var(--text-muted);margin-top:2px">Für Zahlungslinks per WhatsApp/Mail (TWINT, Visa, Mastercard)</div>
+          <div style="font-size:11px;color:var(--text-muted);margin-top:2px">Zahlungslinks für WhatsApp und E-Mail · nur auf diesem Gerät</div>
         </div>
         <div style="padding:20px">
           <div class="form-group">
@@ -43192,8 +43396,8 @@ function renderEinstellungen() {
 
       <!-- Reset -->
       <div style="text-align:right">
-        <button class="btn btn-secondary" onclick="resetGarageSettings()" style="font-size:11px;color:var(--text-muted)">
-          Auf Standard zurücksetzen
+        <button class="btn btn-secondary" id="ah-settings-reset" onclick="resetGarageSettings()" style="font-size:11px;color:var(--text-muted)">
+          Standardwerte für Garage laden
         </button>
       </div>
     </div>`;
@@ -43210,6 +43414,7 @@ function renderEinstellungen() {
 
   // Firmendaten-Abschnitt verdrahten (Live-Validierung + Speichern)
   firmaWire();
+  ahSettings.wire();
 
   // KI-API-Key verdrahten (localStorage 'ah_ocr_key' — historischer Name, siehe getApiKey)
   const akInp = el('apikey-input');
@@ -43226,34 +43431,41 @@ function renderEinstellungen() {
     });
   }
 
-  // Speichern
-  el('btn-garage-save')?.addEventListener('click', () => {
-    const walleeSpaceEl = document.getElementById('g-wallee-space');
-    const walleeLinkEl  = document.getElementById('g-wallee-link');
-function removeLogo() {
-  GARAGE.logo = '';
-  saveGarage(GARAGE);
-  renderEinstellungen();
-}
-
-// Logo-Upload Handler
-    var logoFile = document.getElementById('g-logo-file');
-    if (logoFile) {
-      logoFile.onchange = function(e) {
-        var file = e.target.files[0];
-        if (!file) return;
-        var reader = new FileReader();
-        reader.onload = function(ev) {
-          GARAGE.logo = ev.target.result;
-          saveGarage(GARAGE);
-          var prev = document.getElementById('g-logo-preview');
-          if (prev) prev.innerHTML = '<img src="'+ev.target.result+'" style="max-width:78px;max-height:46px;object-fit:contain">';
-        };
-        reader.readAsDataURL(file);
-      };
+  // Gerätebezogene Anhänge und Zahlungslinks bleiben ausserhalb der gemeinsamen Daten.
+  const logoFile=el('g-logo-file'),preview=el('g-logo-preview');
+  let logo=g.logo||'';
+  function showLogo(value){
+    logo=value;
+    preview.replaceChildren();
+    if(logo){
+      const img=document.createElement('img');img.src=logo;
+      img.style.cssText='max-width:78px;max-height:46px;object-fit:contain';preview.append(img);
+    }else preview.textContent='Kein Logo';
+    el('g-logo-remove').hidden=!logo;
+    logoFile.dispatchEvent(new Event('input',{bubbles:true}));
+  }
+  el('g-logo-remove').onclick=()=>{logoFile.value='';showLogo('');};
+  logoFile.onchange=()=>{
+    const file=logoFile.files[0];
+    if(!file)return;
+    const reader=new FileReader();
+    reader.onload=()=>{
+      if(!logoFile.isConnected||logoFile.files[0]!==file)return;
+      if(/^data:image\/(?:png|jpe?g|webp|gif|svg\+xml);base64,/i.test(reader.result))showLogo(reader.result);
+      else showToast('Bitte ein Bild als PNG, JPG, WebP, GIF oder SVG wählen.','warning');
+    };
+    reader.onerror=()=>showToast('Logo konnte nicht geladen werden.','warning');
+    reader.readAsDataURL(file);
+  };
+  el('btn-garage-save')?.addEventListener('click', async () => {
+    const btn=el('btn-garage-save');clearTimeout(btn.ahSaved);btn.textContent='Speichern';
+    const walleeSpaceEl=el('g-wallee-space'),walleeLinkEl=el('g-wallee-link');
+    const iban=firmaCheckIban(val('g-iban'));
+    if(!val('g-name')||(!iban.empty&&!iban.valid)||!val('g-frist')||!el('g-frist').validity.valid||!(Number(val('g-stundenansatz'))>0)){
+      showToast('Bitte Garagenname, IBAN, Zahlungsfrist und Stundenansatz prüfen.','warning');
+      return;
     }
-
-    GARAGE = Object.assign(GARAGE, {
+    const next = Object.assign({}, GARAGE, {
       name:                document.getElementById('g-name').value.trim(),
       claim:               document.getElementById('g-claim').value.trim(),
       strasse:             document.getElementById('g-strasse').value.trim(),
@@ -43271,16 +43483,11 @@ function removeLogo() {
       zahlungsbedingungen: document.getElementById('g-zb').value.trim(),
       wallee_space_id:     walleeSpaceEl ? walleeSpaceEl.value.trim() : '',
       wallee_payment_link: walleeLinkEl  ? walleeLinkEl.value.trim()  : '',
-      logo:                GARAGE.logo || '',
+      logo,
     });
-    saveGarage(GARAGE);
+    if(!await ahSettings.save('g',next)||!logoFile.isConnected)return;
 
-    // Kurze Bestätigung
-    const btn = el('btn-garage-save');
-    const orig = btn.textContent;
-    btn.textContent = '✓ Gespeichert';
-    btn.style.background = 'var(--green)';
-    setTimeout(() => { btn.textContent = orig; btn.style.background = ''; }, 2000);
+    ahSettings.confirmSave(btn);
   });
 }
 
@@ -44094,7 +44301,7 @@ async function ahSyncRefresh() {
       const snapshot=await ahSyncRpc('ah_workshop_snapshot');
       if (epoch!==AH_SYNC.epoch) return;
       if (snapshot) { if(!AH_SYNC.conflict)AH_SYNC.error=''; ahSyncApply(snapshot); }
-      await Promise.all([ahBills.refresh(),ahShared.refresh()]);
+      await Promise.all([ahBills.refresh(),ahShared.refresh(),ahSettings.refresh()]);
       if(epoch===AH_SYNC.epoch)ixHub.sync();
     } while(epoch===AH_SYNC.epoch && AH_SYNC.refreshAgain && AH_SYNC.phase==='ready');
   })().catch(error=>{if(epoch===AH_SYNC.epoch){AH_SYNC.error=ahSyncMessage(error);ahSyncRenderStatus();ixHub.sync();}})
@@ -44164,7 +44371,7 @@ async function ahSyncFinishConnection(snapshot,keepLegacy=false) {
   }
   db.ahBillsChecked=true;
   AH_SYNC.phase='ready';AH_SYNC.error='';
-  await Promise.all([ahBills.start(db.rechnungen),ahShared.start()]);
+  await Promise.all([ahBills.start(db.rechnungen),ahShared.start(),ahSettings.refresh()]);
   if(connection!==AH_SYNC.epoch)return;
   ahSales.nav();
   ahSyncApply(snapshot);
@@ -44172,9 +44379,12 @@ async function ahSyncFinishConnection(snapshot,keepLegacy=false) {
   if(connection!==AH_SYNC.epoch)return;
   const old=el('ah-sync-setup');if(old)old.remove();
   const epoch=AH_SYNC.epoch;
-  AH_SYNC.channel=_sb.channel('workshop:'+AH_SYNC.garage+':'+ahSyncTabId())
-    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'ah_workshop_revisions',filter:'garage_id=eq.'+AH_SYNC.garage},()=>{void ahSyncRefresh();})
-    .subscribe(status=>{if(epoch===AH_SYNC.epoch && status==='SUBSCRIBED')void ahSyncRefresh();});
+  const channel=_sb.channel('workshop:'+AH_SYNC.garage+':'+ahSyncTabId())
+    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'ah_workshop_revisions',filter:'garage_id=eq.'+AH_SYNC.garage},()=>{void ahSyncRefresh();});
+  if(ahSettings.manager())channel.on('postgres_changes',{event:'*',schema:'public',table:'ah_settings_signals',filter:'actor=eq.'+AH_SYNC.actor},event=>{
+    if(epoch===AH_SYNC.epoch&&event.new?.actor===AH_SYNC.actor&&event.new.live===ahStorage.live)void ahSyncRefresh();
+  });
+  AH_SYNC.channel=channel.subscribe(status=>{if(epoch===AH_SYNC.epoch && status==='SUBSCRIBED')void ahSyncRefresh();});
   AH_SYNC.poll=setInterval(()=>{if(!document.hidden){void ahApproval.refresh();void ahCost.refresh();if(el('page-dashboard')?.classList.contains('active')){void ahApproval.overview();void ahCalls.refresh();void ahWidgets.refresh();}void ahSyncRefresh();void ahSyncFlush().catch(()=>{});}},10000);
   void ahSyncFlush().catch(()=>{});
   renderDashboard();
@@ -44248,7 +44458,7 @@ function ahSyncDisconnect(clearData=false) {
   ahIntake.close();ahSheet.close();ahApproval.reset();ahCost.reset();ahArchive.reset();
   const flight=el('ah-preflight');if(flight){flight.hidden=true;flight.ahKey=null;flight.replaceChildren();}
   ahMoneySelection='';ahMoneyHidden=false;
-  ahToday.reset();ahWidgets.disconnect();ahReviewOpen=false;ahShared.reset();ahBills.reset();ahStorage.garage=null;ahStorage.legacy=false;
+  ahToday.reset();ahWidgets.disconnect();ahReviewOpen=false;ahShared.reset();ahBills.reset();ahSettings.reset();ahStorage.garage=null;ahStorage.legacy=false;
   GARAGE=loadGarage();FIRMA=loadFirma();
   AH_SYNC.legacyApp=null;AH_SYNC.importData=null;
   db=ahSyncCopy(EMPTY_DB);
@@ -44949,6 +45159,12 @@ const m51=(()=>{
   }
   function call(name,args){
     const g=AH_SYNC.garage;
+    // Die Einstellungen prüfen die Betriebsart über ihren eigenen Endpunkt.
+    if(name==='ah_garage_settings'){
+      if(!ahSettings.manager()||g!==active?.garage||active.actor!==AH_SYNC.actor||
+        args.p_garage!==g||args.p_actor!==active.actor)return fail();
+      return _sb.rpc(name,args);
+    }
     if(live()||isLive(g)||isLive(CURRENT_PROFILE?.garage_id)){
       if(!live()||g!==active.garage||active.actor!==AH_SYNC.actor||active.actor!==CURRENT_USER?.id||
          CURRENT_PROFILE?.garage_id!==g||CURRENT_PROFILE?.rolle!=='admin')return fail();
@@ -45022,7 +45238,7 @@ const m51=(()=>{
     active.garage===AH_SYNC.garage&&ahStorage.garage===active.garage&&CURRENT_PROFILE?.rolle==='admin'&&
     CURRENT_PROFILE.garage_id===active.garage&&AH_SYNC.phase==='ready';
   const pending=()=>!consistent()||AH_SYNC.outbox.length||AH_SYNC.storageError||AH_SYNC.conflict||AH_SYNC.error||
-    AH_SYNC.timeBusy||!ahShared.ready||ahShared.busy||ahBills.busy||ahBills.pending()||!!document.querySelector('.modal-overlay.open,dialog[open]:not(#m51-dialog)');
+    AH_SYNC.timeBusy||!ahShared.ready||ahShared.busy||ahSettings.busy||ahBills.busy||ahBills.pending()||!!document.querySelector('.modal-overlay.open,dialog[open]:not(#m51-dialog)');
   function open(){
     if(busy||!consistent())return;
     warning.hidden=true;cancel.disabled=false;go.disabled=false;panel.inert=false;
@@ -45217,7 +45433,7 @@ async function startApp() {
   document.getElementById('login-screen').style.display = 'none';
 
   // Garage-Einstellungen aus Supabase in GARAGE-Objekt übertragen
-  if (!m51.live() && CURRENT_GARAGE && typeof GARAGE !== 'undefined') {
+  if (!m51.live() && CURRENT_GARAGE && !ahSettings.has('g') && !ahStorage.getItem('ah_garage_settings')) {
     GARAGE.name    = CURRENT_GARAGE.name    || GARAGE.name;
     GARAGE.strasse = CURRENT_GARAGE.strasse || GARAGE.strasse;
     GARAGE.plz     = CURRENT_GARAGE.plz     || GARAGE.plz;
