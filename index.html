@@ -17479,7 +17479,7 @@ function aeInit(job){
    aeSnapshot=null;
    if(job){
      _apos.forEach(p=>syncApos(p._id));
-     const form=aeDraft();
+     const form=aeDraft(job);
      form.abholDatum=val('a-abholdatum')||form.datum;
      aeSnapshot=JSON.parse(JSON.stringify({job,form}));
    }
@@ -18025,7 +18025,7 @@ function aeUpdate(fields,current,now){
    }
  }
 let aeSnapshot=null;
-function aeDraft(){
+function aeDraft(source=aeSnapshot?.job){
   const positionen=_apos.filter(p=>p.beschreibung?.trim()||p.preis).map(p=>({ typ:p.typ, beschreibung:p.beschreibung, menge:p.menge, preis:p.preis, rabatt:p.rabatt||0, zwischensumme:posZwischensumme(p.menge,p.preis,p.rabatt||0) }));
   const kosten=positionen.reduce((s,p)=>s+p.zwischensumme,0);
   const _erWagen=el('a-ersatzwagen'); const _reHotel=el('a-reifenhotel'); const _warteK=el('a-wartekunde');
@@ -18033,7 +18033,15 @@ function aeDraft(){
   _amat.forEach(p=>syncAmat(p._id));
   const _matArr = _amat
     .filter(p => p.beschreibung && p.beschreibung.trim())
-    .map(p => ({ typ: 'material', artNr:p.artNr||'', lieferant:p.lieferant||'', bestellStatus:p.bestellStatus||'offen', beschreibung: p.beschreibung, menge: p.menge, preis: p.preis, zwischensumme: posZwischensumme(p.menge, p.preis, p.rabatt||0), rabatt: p.rabatt||0 }));
+    .map(p => {
+      const row={ typ:'material', artNr:p.artNr||'', lieferant:p.lieferant||'', bestellStatus:p.bestellStatus||'offen',
+        beschreibung:p.beschreibung, menge:p.menge, preis:p.preis, zwischensumme:posZwischensumme(p.menge,p.preis,p.rabatt||0), rabatt:p.rabatt||0 };
+      // Die Suchnummer gehört nur zur ursprünglichen AUTEON-Zeile, auch nach einer Preisänderung.
+      const original=source?.material?.[p._bmIndex];
+      if(original?.auteonSuchNr&&row.artNr===original.artNr&&row.lieferant===original.lieferant)
+        row.auteonSuchNr=original.auteonSuchNr;
+      return row;
+    });
   const _divArr = _adiv
     .filter(p => p.beschreibung && p.beschreibung.trim())
     .map(p => ({ typ: 'diverses', beschreibung: p.beschreibung, menge: p.menge, preis: p.preis, zwischensumme: posZwischensumme(p.menge, p.preis, 0) }));

@@ -757,6 +757,23 @@ def check_demo_replacement():
     expect(panel.locator('#ahad-preview')).to_contain_text('Zuordnung prüfen')
     check_calls(page, ['status', 'status', 'pull', 'pull'], live_calls=(1, 2, 3))
     assert page.evaluate('db.auftraege[0]') == saved
+    panel.locator('#ahp-close').click()
+    page.locator('#ah-sheet [data-sheet=edit]').click()
+    page.wait_for_function("_amat.some(p=>p.artNr==='F 026 407 233') && val('a-fahrzeug')==='1'")
+    # Bei geänderter Artikel- oder Lieferantenzuordnung darf die alte Suchnummer nicht mitwandern.
+    page.evaluate("""()=>{
+      const row=_amat.find(p=>p.artNr==='F 026 407 233'), field=el('amart-'+row._id);
+      field.value='FREMDE-NR';
+      if(aeDraft().material[0].auteonSuchNr)throw Error('Fremder Artikel');
+      field.value='F 026 407 233';
+      row.lieferant='Anderer Lieferant';
+      if(aeDraft().material[0].auteonSuchNr)throw Error('Fremder Lieferant');
+      row.lieferant='Lorch';
+      el('ampreis-'+row._id).value='31.50';
+      saveAuftrag();
+    }""")
+    page.wait_for_function(ready)
+    assert page.evaluate('db.auftraege[0].material') == [dict(saved['material'][0], preis=31.50, zwischensumme=31.50)]
     page.context.close()
 
 
