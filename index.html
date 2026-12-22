@@ -9439,6 +9439,169 @@ main.main>.topbar {padding-inline:var(--ui-inset)}
 @container (max-width:360px) {
   #page-auftraege .ao-filters button {font-size:15px;padding-inline:2px;gap:3px;flex-wrap:wrap;row-gap:0}
 }
+</style><style id="ae-workspaces">
+/* Nur der Auftragseditor. Der Werkstattmodus behält seine durchgehende Ansicht. */
+#modal-auftrag {
+  & [data-ae-pane][hidden] {display:none!important}
+  & .modal:not(.modal-auftrag-mechmode) {
+    display:flex;flex-direction:column;overflow:hidden;
+    height:min(686px,calc(100dvh - 24px));max-height:calc(100dvh - 24px)!important;
+    &>.modal-body {flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scroll-padding:14px;padding:17px 24px 14px!important}
+    &>.modal-actions {position:relative;flex:none;bottom:auto;padding:12px 24px calc(12px + env(safe-area-inset-bottom,0px))}
+  }
+  & .modal .modal-header {
+    flex:none;gap:10px;padding:12px 22px 2px!important;border:0;
+    &::before {display:none}
+    & h2 {flex:1;min-width:0;overflow-wrap:anywhere}
+    & #btn-close-auftrag {height:44px;width:44px;flex:none;line-height:1;color:var(--text-muted);border:none;background:none}
+    & #a-status {width:154px;min-height:44px;height:44px;font-size:16px!important;padding-block:0;background-color:var(--surface2);border-color:transparent}
+  }
+  & .modal .job-jump {
+    flex:none;display:flex;gap:clamp(16px,3vw,32px);align-items:center;flex-wrap:nowrap;
+    padding:0 24px;margin:0;border-bottom:1px solid var(--border);
+    & button {position:relative;flex:none;color:var(--text-muted);font-weight:570;font-size:16px;
+      padding:0;height:48px;background:none;border:0;border-radius:0;white-space:nowrap}
+    & button[aria-pressed=true] {color:var(--text);font-weight:720}
+    & button[aria-pressed=true]::after {content:'';position:absolute;bottom:-1px;left:0;right:0;height:3px;background:var(--accent);border-radius:3px}
+    & #btn-mehr-optionen {color:var(--text-muted)!important}
+    & #btn-mehr-optionen[aria-pressed=true] {color:var(--text)!important}
+    & button:focus-visible {outline:2px solid var(--accent);outline-offset:-1px}
+  }
+  & .ae-customer {display:flex;align-items:center;gap:18px;border-bottom:1px solid var(--border);padding-bottom:14px;margin-bottom:14px}
+  & .ae-customer:has(details[open]) {display:block}
+  & .ae-customer .ae-info {border:0;flex:1;min-width:0;padding:0;margin:0}
+  & .ae-info summary {padding:0;list-style:none;line-height:1.32}
+  & .ae-info summary::-webkit-details-marker {display:none}
+  & .ae-info summary strong {font-size:18px;font-weight:710}
+  & .ae-info summary em {padding:0;margin-top:2px;font-style:normal}
+  & .ae-info summary span {line-height:44px;display:block;color:var(--text-muted);padding-left:8px;font-weight:550}
+  & .ae-info[open] summary span {font-size:0}
+  & .ae-info[open] summary span::after {content:'Fertig';font-size:15px;color:var(--accent-ink)}
+  & .ae-customer #ae-intake:not([hidden]) {padding-inline:14px;font-weight:620;background:none;color:var(--text);border-color:var(--border)}
+  & .ae-work-label {display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;min-height:22px}
+  & .ae-work-label label {margin:0!important}
+  & #ae-add-note {font:550 15px/1.3 var(--at-font);color:var(--text-muted);background:none;border:0;padding:9px 0;margin:-9px 0;cursor:pointer;white-space:nowrap}
+  & #ae-basics:not(.ae-show-note) .ae-main:has(#a-notizen:placeholder-shown) {grid-template-columns:minmax(0,1fr)}
+  & .modal:not(.modal-intern-mode) #ae-basics:not(.ae-show-note) .ae-hint:has(:placeholder-shown),
+  & #ae-basics.ae-show-note #ae-add-note,& .ae-main:has(#a-notizen:not(:placeholder-shown)) #ae-add-note {display:none}
+  & .modal-intern-mode .ae-main {grid-template-columns:minmax(0,1fr)}
+  & .ae-main textarea {display:block;min-height:62px;padding:10px 12px;line-height:1.36}
+  & .ae-times label {margin-bottom:6px}
+  & #ae-basics:has(#a-wartekunde:checked) .ae-times {grid-template-columns:repeat(2,minmax(0,1fr))}
+  & #ae-basics:has(#a-wartekunde:checked) .ae-times .form-group:nth-child(n+3) {display:none}
+  & .ae-checks {align-items:center;gap:6px 24px;margin:-6px 0 10px;border-bottom:1px solid var(--border);padding-bottom:9px}
+  & .ae-checks label,& .ae-checks label:has(:checked) {flex:0 0 auto;color:var(--text);background:none;border:none;font-weight:500;padding:0;gap:8px}
+  & .ae-checks input {margin:0;accent-color:var(--accent);width:18px;height:18px}
+  & #ae-arrival {order:3;margin-left:auto}
+  & .ac-wrap {margin:0}
+  & .ae-plan {margin:0 0 8px}
+  & .ae-plan .ac-hours select {width:102px}
+  & #ac-team button {min-height:64px;padding:10px 12px;border-radius:12px}
+  & #ac-team button[data-tone] b {color:var(--text)}
+  & #ac-team button[aria-pressed=true] b::after {color:var(--accent-ink)}
+  & #ac-team button span {font-size:14px;font-weight:500;color:var(--text-muted)}
+  & #ac-team button[data-tone] span::before {background:var(--ac-color)}
+  & .ae-extras {margin-top:10px;padding-top:12px;gap:10px}
+  & .ae-extras button {background:var(--surface2)}
+  & .ae-extras button[aria-expanded=true] {background:var(--accent-dim);color:var(--accent-ink)}
+  & .ae-subpanel {padding:16px 0;margin-top:12px}
+  & #mehr-optionen-body .form-section-label:first-child {margin-top:0!important}
+  & #a-grand-total-row {margin-top:18px!important}
+  & .modal:not(.modal-auftrag-mechmode) .modal-actions :is(#btn-save-auftrag,#ac-save) {min-height:48px}
+}
+@media(max-width:700px){
+  #modal-auftrag {
+    & .modal:not(.modal-auftrag-mechmode) {height:calc(100dvh - 12px);max-height:calc(100dvh - 12px)!important;
+      &>.modal-body {padding:14px 16px!important}
+      &>.modal-actions {padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px))}
+    }
+    & .modal .modal-header {padding:8px 8px 0 16px!important;gap:5px}
+    & .modal .modal-header h2 {font-size:18px;line-height:1.2}
+    & .modal .modal-header #a-status {width:125px;padding-inline:8px 22px}
+    & .modal .job-jump {justify-content:space-between;gap:4px;padding:0 14px}
+    & .modal .job-jump button, & .modal .job-jump #btn-mehr-optionen {font-size:15px!important;min-width:38px;height:46px}
+    & .ae-customer {flex-wrap:wrap;gap:8px;padding-bottom:12px;margin-bottom:10px}
+    & .ae-info summary {min-height:44px}
+    & .ae-customer .ae-info {flex:1 1 100%}
+    & .ae-customer #ae-intake:not([hidden]) {width:100%}
+    & #ae-add-note {font-size:14px}
+    & .ae-checks {gap:0 12px;justify-content:space-between;padding-bottom:6px;margin-bottom:6px}
+    & .ae-checks label {font-size:14px;gap:5px}
+    & .ae-checks input {width:16px;height:16px}
+    & #ae-arrival {margin-left:0}
+    & #ac-team button {min-height:58px;padding:8px 10px}
+    & #ac-clear {font-size:14px}
+    & .ae-plan .ac-hours select {width:85px}
+    & .ae-plan .ac-hours {gap:5px}
+  }
+}
+@media(max-width:500px){
+  #modal-auftrag .modal .job-jump button span {display:none}
+}
+@media(max-width:365px){
+  #modal-auftrag .modal .job-jump {padding:0 9px}
+  #modal-auftrag .modal .job-jump button,#modal-auftrag .modal .job-jump #btn-mehr-optionen {font-size:14px!important}
+  #modal-auftrag .modal .modal-header h2 {font-size:16px}
+  #modal-auftrag #ae-add-note {font-size:13px}
+}
+@media(max-height:510px){
+  #modal-auftrag .modal:not(.modal-auftrag-mechmode) {display:block;overflow-y:auto}
+}
+#modal-auftrag .modal {
+  & #ae-context {font-size:15px;color:var(--text-muted);margin-bottom:14px;overflow-wrap:anywhere}
+  & #ae-context:empty {display:none}
+  & .ae-work-label label {color:var(--text);font-weight:650}
+  & #ae-contact[open] summary span {display:block}
+  & #ae-contact[open] summary {margin-bottom:14px}
+  & #ae-contact summary :is(strong,em) {overflow-wrap:anywhere}
+  & :is(#amat-tbody,#adiv-tbody) .apos-total:not(:empty)::before {content:none}
+  & #amat-tbody .amat-bst-badge {width:100%;text-transform:none;letter-spacing:0;font-weight:600;padding:5px;overflow-wrap:anywhere;border-radius:9px}
+  & #mehr-optionen-body .form-section-label {padding-block:0 3px;min-height:0!important;border:0;margin-bottom:4px;line-height:1.3}
+  & #mehr-optionen-body .form-section-label span {display:block;margin:5px 0 0!important;line-height:1.4}
+  & #a-mangel-input {min-width:0}
+  & #mehr-optionen-body .apos-list {border:0;overflow:visible}
+  & #mehr-optionen-body .apos-row {padding-inline:0;gap:7px 8px}
+  & #mehr-optionen-body .apos-row+.apos-row {border-top:0}
+  & #mehr-optionen-body .apos-subtotal-row {padding:4px 0;border:0;margin:0}
+  & #a-grand-total-row {padding-top:14px!important;border-width:1px!important;gap:7px!important}
+  & #a-grand-total-row>div {gap:8px}
+  & #a-grand-total-row b, & #a-grand-total-row strong {white-space:nowrap}
+  & #a-grand-total-row>div:last-child {border-width:1px!important}
+  & #a-mfkdatum {padding-left:8px}
+}
+#modal-auftrag:not(.rv-quote) #mehr-optionen-body .apos-row.apos-empty:has(.apos-desc:placeholder-shown):not(:focus-within):not(:has(.amat-art:not(:placeholder-shown))) {
+   grid-template-rows:auto;grid-template-columns:minmax(0,1fr);
+   &::before,&>:not(.apos-desc){display:none!important}
+   & .apos-desc {grid-area:1/1/2/2;background:none;border-style:dashed}
+}
+@media(min-width:701px) {
+  #modal-auftrag:not(.rv-quote) #mehr-optionen-body .apos-row {
+    grid-template-columns:minmax(0,1fr) auto 70px 128px 44px;grid-template-rows:auto;
+    & .apos-desc {grid-area:1/1/2/2}
+    & .apos-del {grid-area:1/5}
+    &::before {grid-area:1/2;padding-left:6px}
+    & .apos-menge {grid-area:1/3}
+    & .apos-total {grid-area:1/4}
+    & .amat-art {grid-area:2/1}
+    & .amat-bst-badge {grid-area:2/2/3/4}
+  }
+}
+@media(max-width:500px) {
+  #modal-auftrag .modal div:has(>#a-mangel-input) {display:grid!important;grid-template-columns:minmax(0,1fr) auto}
+  #modal-auftrag #a-mangel-input {grid-column:1/-1}
+  #modal-auftrag #a-mangel-prio {width:100%!important}
+  #modal-auftrag .modal #ae-context {font-size:14px}
+  #modal-auftrag .modal #a-mfkdatum {padding-right:28px!important}
+}
+
+#modal-auftrag [data-ae-pane="work parts"] {margin-top:16px}
+#modal-auftrag #mehr-optionen-body .apos-subtotal-row strong {font:600 15px/1.25 var(--at-font);font-variant-numeric:tabular-nums}
+#modal-auftrag .modal #ae-basics .ae-checks label {min-height:44px}
+#modal-auftrag .modal-header h2 {text-wrap:balance}
+#modal-auftrag .modal #ae-contact[open] summary span {font-size:0!important}
+#modal-auftrag .ae-main .ae-work-label label {line-height:1.3}
+#modal-auftrag .ae-customer .ae-info[open] summary {cursor:pointer}
+body:has(#modal-auftrag.open) #aa-bubble {visibility:hidden}
 </style>
 </head>
 <body>
@@ -10478,11 +10641,29 @@ main.main>.topbar {padding-inline:var(--ui-inset)}
   <div class="modal modal-wide" style="max-width:730px">
     <div class="modal-header" style="display:flex;align-items:center;justify-content:space-between">
       <h2 id="modal-auftrag-title">Neuer Auftrag</h2>
-      <button class="btn-close-x" id="btn-close-auftrag">×</button>
+      <div class="ae-status"><select class="form-select" id="a-status" aria-label="Status">
+            <option value="offerte">Offerte</option>
+            <option value="offen">Offen</option>
+            <option value="geplant">Geplant</option>
+            <option value="in_arbeit">In Arbeit</option>
+            <option value="fertig">Zur Abnahme</option>
+            <option value="freigegeben">Freigegeben</option>
+            <option value="erledigt">Erledigt</option>
+            <option value="fakturiert">Fakturiert</option>
+          </select></div>
+      <button class="btn-close-x" id="btn-close-auftrag" type="button" aria-label="Auftrag schliessen">×</button>
     </div>
+    <nav class="job-jump hide-for-mech" aria-label="Bereiche des Auftrags">
+      <button type="button" data-ae-view="plan" aria-pressed="true">Auftrag</button>
+      <button type="button" data-target="apos-list" data-ae-view="work" aria-pressed="false">Arbeit<span>en</span></button>
+      <button type="button" data-target="amat-list" data-ae-view="parts" aria-pressed="false">Material</button>
+      <button type="button" data-target="a-vorlage-select" data-ae-view="list" aria-pressed="false">Check<span>liste</span></button>
+      <button type="button" data-ae-view="more" aria-pressed="false" id="btn-mehr-optionen">Mehr</button>
+    </nav>
     <div class="modal-body" style="padding:20px 24px">
       <input type="hidden" id="a-auftragstyp" value="kunde" />
 
+      <div id="ae-basics" data-ae-pane="plan">
       <!-- INTERN: Objekt/Beschreibung direkt -->
       <div class="form-group show-for-intern">
         <label>Objekt / Aufgabe *</label>
@@ -10496,6 +10677,7 @@ main.main>.topbar {padding-inline:var(--ui-inset)}
         </select>
       </div>
 
+      <div class="ae-customer hide-for-intern hide-for-mech">
       <details id="ae-contact" class="ae-info hide-for-intern hide-for-mech">
         <summary><span id="ae-action">Ändern</span><strong id="ae-name"></strong><em id="ae-car"></em></summary>
         <!-- STEP 1: KUNDE & FAHRZEUG -->
@@ -10525,35 +10707,23 @@ main.main>.topbar {padding-inline:var(--ui-inset)}
       <div id="a-reifenhotel-info" style="display:none;margin-top:4px"></div>
 
       </details>
+        <button type="button" id="ae-intake" hidden></button>
+      </div>
       <div id="ahq-editor"></div>
       <!-- EDITOR: Werkstattauftrag -->
       <div class="ae-main hide-for-mech">
         <div class="form-group hide-for-intern">
-          <label for="a-beschreibung">Arbeitsauftrag</label>
+          <div class="ae-work-label"><label for="a-beschreibung">Arbeitsauftrag</label>
+            <button type="button" id="ae-add-note" aria-controls="a-notizen">+ Werkstatthinweis</button>
+          </div>
           <textarea rows="2" class="form-textarea" id="a-beschreibung" placeholder="Was ist zu tun?"></textarea>
         </div>
-        <div class="form-group">
-          <label for="a-notizen">Hinweis für die Werkstatt</label>
+        <div class="form-group ae-hint">
+          <label for="a-notizen">Werkstatthinweis</label>
           <textarea rows="2" class="form-textarea" id="a-notizen" placeholder="Optional"></textarea>
         </div>
       </div>
       <details id="l5-draft" class="hide-for-intern hide-for-mech" hidden></details>
-      <div class="ae-plan hide-for-mech">
-        <div class="ac-heading"><strong id="ac-label">Mechaniker</strong><button type="button" id="ac-clear" hidden>Zuteilung lösen</button><select hidden class="ac-hidden" id="a-mechaniker" aria-label="Mechaniker"></select></div>
-        <div class="form-group ac-hours">
-          <label for="a-geplant">Dauer</label>
-          <select class="form-select" id="a-geplant">
-            <option value="">—</option>
-            <option value="0.25">0:15 h</option><option value="0.50">0:30 h</option><option value="0.75">0:45 h</option>
-            <option value="1.00">1 h</option><option value="1.25">1:15 h</option><option value="1.50">1:30 h</option><option value="1.75">1:45 h</option>
-            <option value="2.00">2 h</option><option value="2.50">2:30 h</option><option value="3.00">3 h</option>
-            <option value="3.50">3:30 h</option><option value="4.00">4 h</option><option value="4.50">4:30 h</option>
-            <option value="5.00">5 h</option><option value="6.00">6 h</option><option value="7.00">7 h</option>
-            <option value="8.00">8 h</option>
-          </select>
-        </div>
-      </div>
-      <div class="ac-wrap hide-for-mech"><div id="ac-team" role="group" aria-labelledby="ac-label"></div><div id="ac-note" role="status"></div></div>
       <div class="ae-times hide-for-mech">
         <div class="form-group"><label for="a-datum-btn">Datum</label><button type="button" class="a-datum-btn" id="a-datum-btn" onclick="openCalPicker()">
             <svg class="icon-svg" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
@@ -10597,25 +10767,30 @@ main.main>.topbar {padding-inline:var(--ui-inset)}
           </select></div>
       </div>
       <div class="ae-checks hide-for-intern hide-for-mech">
-        <button type="button" id="ae-intake" hidden></button>
         <label id="ae-arrival" for="a-angekommen"><input id="a-angekommen" type="checkbox">Fahrzeug da</label>
         <label><input id="a-wartekunde" type="checkbox">Wartekunde</label>
         <label><input id="a-ersatzwagen" type="checkbox">Ersatzwagen</label>
       </div>
-      <nav class="job-jump hide-for-mech" aria-label="Zum Auftragsabschnitt">
-        <button type="button" data-target="apos-list">Positionen</button>
-        <button type="button" data-target="amat-list">Material</button>
-        <button type="button" data-target="a-vorlage-select">Checkliste</button>
-      </nav>
-      <div class="ae-extras">
-        <button type="button" id="btn-mehr-optionen" class="hide-for-mech" aria-expanded="false" aria-controls="mehr-optionen-body">
-          <svg id="mehr-optionen-icon" class="icon-svg" viewBox="0 0 24 24" width="14" height="14"><polyline points="6 9 12 15 18 9"/></svg>
-          <span class="job-more">Alle Details</span>
-        </button>
-        <button type="button" id="ae-sign-toggle" aria-expanded="false" aria-controls="a-sig-wrap">Unterschrift</button>
-        <button type="button" id="ae-text-toggle" aria-expanded="false" aria-controls="auftrag-ki-box">KI-Text</button>
+      <div class="ae-plan hide-for-mech">
+        <div class="ac-heading"><strong id="ac-label">Mechaniker</strong><button type="button" id="ac-clear" hidden>Zuteilung lösen</button><select hidden class="ac-hidden" id="a-mechaniker" aria-label="Mechaniker"></select></div>
+        <div class="form-group ac-hours">
+          <label for="a-geplant">Dauer</label>
+          <select class="form-select" id="a-geplant">
+            <option value="">—</option>
+            <option value="0.25">0:15 h</option><option value="0.50">0:30 h</option><option value="0.75">0:45 h</option>
+            <option value="1.00">1 h</option><option value="1.25">1:15 h</option><option value="1.50">1:30 h</option><option value="1.75">1:45 h</option>
+            <option value="2.00">2 h</option><option value="2.50">2:30 h</option><option value="3.00">3 h</option>
+            <option value="3.50">3:30 h</option><option value="4.00">4 h</option><option value="4.50">4:30 h</option>
+            <option value="5.00">5 h</option><option value="6.00">6 h</option><option value="7.00">7 h</option>
+            <option value="8.00">8 h</option>
+          </select>
+        </div>
       </div>
-      <div id="mehr-optionen-body" style="display:none;padding-top:8px">
+      <div class="ac-wrap hide-for-mech"><div id="ac-team" role="group" aria-labelledby="ac-label"></div><div id="ac-note" role="status"></div></div>
+      </div>
+      <div id="mehr-optionen-body" style="display:none">
+        <div id="ae-context" class="hide-for-mech hide-for-intern"></div>
+        <div id="ae-more" data-ae-pane="more">
 
       <!-- AUFTRAGSTYP-TOGGLE -->
       <div class="auftragstyp-toggle hide-for-mech">
@@ -10626,21 +10801,6 @@ main.main>.topbar {padding-inline:var(--ui-inset)}
           Interner Auftrag
         </button>
       </div>
-
-        <!-- Status -->
-        <div class="form-group">
-          <label>Status</label>
-          <select class="form-select" id="a-status">
-            <option value="offerte">Offerte</option>
-            <option value="offen">Offen</option>
-            <option value="geplant">Geplant</option>
-            <option value="in_arbeit">In Arbeit</option>
-            <option value="fertig">Zur Abnahme</option>
-            <option value="freigegeben">Freigegeben</option>
-            <option value="erledigt">Erledigt</option>
-            <option value="fakturiert">Fakturiert</option>
-          </select>
-        </div>
 
         <!-- MFK: Datum mit Auto-Format + Wochentag, Zeit mit Viertelstunden-Liste
              (gleicher Stil wie Ankunft/Abholung im Schnelltermin) -->
@@ -10657,6 +10817,12 @@ main.main>.topbar {padding-inline:var(--ui-inset)}
           </div>
         </div>
 
+        <div class="ae-extras">
+        <button type="button" id="ae-sign-toggle" aria-expanded="false" aria-controls="a-sig-wrap">Unterschrift</button>
+        <button type="button" id="ae-text-toggle" aria-expanded="false" aria-controls="auftrag-ki-box">KI-Text</button>
+      </div>
+        </div>
+        <div data-ae-pane="work">
         <!-- Positionen -->
         <div class="form-section-label">Arbeiten</div>
         <div id="amat-katalog-wrap" style="display:none"></div>
@@ -10670,13 +10836,11 @@ main.main>.topbar {padding-inline:var(--ui-inset)}
           </div>
           <div id="apos-tbody"></div>
         </div>
-        <div class="apos-subtotal-row" id="a-subtotal-row" style="display:none">
-          <span style="color:var(--text-muted);font-size:11px">Arbeit</span>
-          <strong id="a-subtotal-val">0.00</strong>
-        </div>
 
+        </div>
+        <div data-ae-pane="parts">
         <!-- Material -->
-        <div class="form-section-label" style="margin-top:16px">Material</div>
+        <div class="form-section-label">Material</div>
         <div id="amat-katalog-wrap2" style="margin-bottom:8px"></div>
         <div class="apos-list" id="amat-list">
           <div class="apos-header">
@@ -10690,11 +10854,9 @@ main.main>.topbar {padding-inline:var(--ui-inset)}
           </div>
           <div id="amat-tbody"></div>
         </div>
-        <div class="apos-subtotal-row" id="amat-subtotal-row" style="display:none">
-          <span style="color:var(--text-muted);font-size:11px">Material</span>
-          <strong id="amat-subtotal-val">0.00</strong>
-        </div>
 
+        </div>
+        <div data-ae-pane="work">
         <!-- Diverses -->
         <div class="form-section-label" style="margin-top:16px">Diverses</div>
         <div id="adiv-katalog-wrap" style="margin-bottom:8px"></div>
@@ -10708,11 +10870,21 @@ main.main>.topbar {padding-inline:var(--ui-inset)}
           </div>
           <div id="adiv-tbody"></div>
         </div>
+
+        </div>
+        <div data-ae-pane="work parts">
+        <div class="apos-subtotal-row" id="a-subtotal-row" style="display:none">
+          <span style="color:var(--text-muted);font-size:11px">Arbeit</span>
+          <strong id="a-subtotal-val">0.00</strong>
+        </div>
+        <div class="apos-subtotal-row" id="amat-subtotal-row" style="display:none">
+          <span style="color:var(--text-muted);font-size:11px">Material</span>
+          <strong id="amat-subtotal-val">0.00</strong>
+        </div>
         <div class="apos-subtotal-row" id="adiv-subtotal-row" style="display:none">
           <span style="color:var(--text-muted);font-size:11px">Diverses</span>
           <strong id="adiv-subtotal-val">0.00</strong>
         </div>
-
         <!-- Grand Total -->
         <div id="a-grand-total-row" style="display:none;flex-direction:column;gap:4px;padding:10px 0;border-top:2px solid var(--border);margin-top:4px">
           <div style="display:flex;justify-content:space-between;align-items:center">
@@ -10729,8 +10901,10 @@ main.main>.topbar {padding-inline:var(--ui-inset)}
           </div>
         </div>
 
+        </div>
+        <div data-ae-pane="list">
         <!-- Checkliste -->
-        <div class="form-section-label" style="margin-top:16px">Checkliste</div>
+        <div class="form-section-label">Checkliste</div>
         <div class="form-group">
           <div style="display:flex;gap:8px;align-items:center">
             <select class="form-select" id="a-vorlage-select" style="flex:1">
@@ -10747,11 +10921,11 @@ main.main>.topbar {padding-inline:var(--ui-inset)}
         <!-- Mängel / Empfehlungen -->
         <div class="form-section-label" style="margin-top:16px">
           Mängel &amp; Empfehlungen
-          <span style="font-size:10px;color:var(--text-muted);font-weight:400;margin-left:6px">werden auf Rechnung gedruckt + als offene Punkte am Fahrzeug gespeichert</span>
+          <span style="font-size:10px;color:var(--text-muted);font-weight:400;margin-left:6px">Erscheinen auf der Rechnung und bleiben als offene Punkte beim Fahrzeug gespeichert.</span>
         </div>
         <div id="a-maengel-list" style="margin-bottom:6px"></div>
         <div style="display:flex;gap:8px">
-          <input class="form-input" id="a-mangel-input" placeholder="z.B. Bremsbeläge vorne verschlissen, Stossdämpfer hinten undicht..." style="flex:1" autocomplete="off" />
+          <input class="form-input" id="a-mangel-input" placeholder="z. B. Bremsbeläge vorne abgenutzt" style="flex:1" autocomplete="off" />
           <select class="form-select" id="a-mangel-prio" style="width:110px">
             <option value="normal">Normal</option>
             <option value="dringend">Dringend</option>
@@ -10759,6 +10933,7 @@ main.main>.topbar {padding-inline:var(--ui-inset)}
           <button type="button" class="btn btn-secondary" id="btn-add-mangel" style="white-space:nowrap">+ Hinzufügen</button>
         </div>
 
+        </div>
       </div><!-- /mehr-optionen-body -->
 
       <!-- UNTERSCHRIFT: nur im Mechaniker-Modus sichtbar -->
@@ -10767,7 +10942,6 @@ main.main>.topbar {padding-inline:var(--ui-inset)}
         <div id="mech-sig-inner"><!-- wird per JS befuellt --></div>
       </div>
 
-    </div><!-- /modal-body -->
     <!-- KI Offerte Generator -->
     <div id="auftrag-ki-box" class="ae-subpanel" hidden>
       <strong>Offerte oder Text mit KI erstellen</strong>
@@ -10813,6 +10987,7 @@ main.main>.topbar {padding-inline:var(--ui-inset)}
       <div style="font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-muted);font-weight:700;margin-bottom:10px">Kunde informieren</div>
       <div id="a-ki-content"></div>
     </div>
+    </div><!-- /modal-body -->
     <div class="modal-actions">
       <div id="a-machine-warning" role="status" hidden></div>
       <button class="btn btn-primary" id="btn-save-auftrag" style="flex:1;justify-content:center;padding:14px">Speichern</button>
@@ -14491,6 +14666,7 @@ function openModal(type, editId=null, mechMode=false, preselectedDatum=null){
   // Unterschrift-Canvas initialisieren wenn Auftrag-Modal öffnet
   if (type === 'auftrag') {
     modalEl.querySelector('.modal').scrollTop=0;
+    modalEl.querySelector('.modal-body').scrollTop=0;
     aSigClear();
     aSigLoad(editId==null?null:db.auftraege.find(x=>x.id===editId));
   }
@@ -14502,9 +14678,7 @@ function openModal(type, editId=null, mechMode=false, preselectedDatum=null){
       innerModal.classList.add('modal-auftrag-mechmode');
       // Positionen-Bereich sofort aufklappen
       const body = document.getElementById('mehr-optionen-body');
-      const icon = document.getElementById('mehr-optionen-icon');
       if (body) body.style.display = 'block';
-      if (icon) icon.style.transform = 'rotate(180deg)';
     } else {
       innerModal.classList.remove('modal-auftrag-mechmode');
       _mechModeCleanup(modalEl);
@@ -14662,9 +14836,7 @@ function closeModal(type){
     _mechMode = false;
     // Positionen-Bereich wieder zuklappen
     const body = document.getElementById('mehr-optionen-body');
-    const icon = document.getElementById('mehr-optionen-icon');
     if (body) body.style.display = 'none';
-    if (icon) icon.style.transform = '';
     // Unterschrift-Sektion verbergen
     const sigSec = document.getElementById('mech-sig-section');
     if (sigSec) sigSec.style.display = 'none';
@@ -14706,46 +14878,53 @@ document.getElementById('btn-save-auftrag')?.addEventListener('click',saveAuftra
 el('ac-save').addEventListener('click',saveAuftrag);
 document.getElementById('btn-save-rechnung')?.addEventListener('click',saveRechnung);
 
+// Jeweils einen Bereich anzeigen. Die Eingabefelder bleiben mitsamt Entwurf im DOM.
 function aeCloseExtras(){
-  for(const button of document.querySelectorAll('#modal-auftrag .ae-extras button:not(#btn-mehr-optionen)')){
+  for(const button of document.querySelectorAll('#modal-auftrag .ae-extras button')){
     button.setAttribute('aria-expanded','false');
     el(button.getAttribute('aria-controls')).hidden=true;
   }
 }
-// Mehr Optionen Toggle
+function aeShowPane(view){
+  const root=el('modal-auftrag');
+  const all=_mechMode;
+  const next=all?'all':view;
+  if(root.dataset.aeCurrent!==next||!root.classList.contains('open')){
+    aeCloseExtras();
+    root.querySelector('.modal-body').scrollTop=0;
+  }
+  root.dataset.aeCurrent=next;
+  el('ae-context').textContent=val('a-kunde')||el('ae-car').textContent?
+    [el('ae-name').textContent,el('ae-car').textContent].filter(Boolean).join(' · '):'';
+  for(const button of root.querySelectorAll('[data-ae-view]')){
+    button.setAttribute('aria-pressed',String(button.dataset.aeView===next));
+  }
+  for(const pane of root.querySelectorAll('[data-ae-pane]')){
+    pane.hidden=!all&&!pane.dataset.aePane.split(' ').includes(next);
+  }
+  el('mehr-optionen-body').style.display=next==='plan'?'none':'block';
+}
 (function(){
-  const btn  = el('btn-mehr-optionen');
-  const body = el('mehr-optionen-body');
-  const icon = el('mehr-optionen-icon');
-  if (!btn || !body) return;
-  for(const toggle of document.querySelectorAll('#modal-auftrag .ae-extras button:not(#btn-mehr-optionen)')){
+  const root=el('modal-auftrag');
+  root.querySelectorAll('[data-ae-view]').forEach(b=>b.onclick=()=>aeShowPane(b.dataset.aeView));
+  el('a-notizen').addEventListener('focus',()=>el('ae-basics').classList.add('ae-show-note'));
+  el('ae-add-note').onclick=()=>{
+    el('ae-basics').classList.add('ae-show-note');
+    el('a-notizen').focus();
+  };
+  for(const toggle of root.querySelectorAll('.ae-extras button')){
     toggle.onclick=()=>{
       const section=el(toggle.getAttribute('aria-controls')),expand=section.hidden;
       aeCloseExtras();
       if(!expand)return;
-      if(!_mechMode&&body.style.display!=='none')btn.click();
       section.hidden=false;
       toggle.setAttribute('aria-expanded','true');
       if(section.id==='a-sig-wrap')aSigInit();
       section.scrollIntoView({block:'nearest'});
     };
   }
-  document.querySelectorAll('#modal-auftrag .job-jump button').forEach(link=>link.onclick=()=>{
-    const target=el(link.dataset.target);
-    if(!target)return;
-    if(body.style.display==='none')btn.click();
-    target.scrollIntoView({block:'center'});
-    
-  });
-  btn.addEventListener('click', () => {
-    const open = body.style.display !== 'none';
-    aeCloseExtras();
-    btn.setAttribute('aria-expanded',String(!open));
-    body.style.display = open ? 'none' : 'block';
-    if (icon) icon.style.transform = open ? '' : 'rotate(180deg)';
-    btn.style.color = open ? 'var(--text-subtle)' : 'var(--text-muted)';
-  });
 })();
+
 
 // Wartekunde: Abholung-Feld deaktivieren
 (function(){
@@ -16960,17 +17139,17 @@ function updateAposSubtotal(){
   const subArbeit = _apos.reduce((s,p)=>s+posZwischensumme(p.beschreibung?p.menge:0,p.preis,p.rabatt||0),0);
   _apos.forEach(p=>{ const e=el('aptotal-'+p._id); if(e){ const t=posZwischensumme(p.menge,p.preis,p.rabatt||0); e.textContent=t>0?chf(t):''; e.className='apos-total'+(t>0?' has-val':''); } });
   const rowA=el('a-subtotal-row'); if(rowA) rowA.style.display=subArbeit>0?'flex':'none';
-  const svA=el('a-subtotal-val'); if(svA) svA.textContent=chf(subArbeit);
+  const svA=el('a-subtotal-val'); if(svA) svA.textContent='CHF '+chf(subArbeit);
 
   // Material
   const subMat = _amat.reduce((s,p)=>s+posZwischensumme(p.beschreibung?p.menge:0,p.preis,p.rabatt||0),0);
   const rowM=el('amat-subtotal-row'); if(rowM) rowM.style.display=subMat>0?'flex':'none';
-  const svM=el('amat-subtotal-val'); if(svM) svM.textContent=chf(subMat);
+  const svM=el('amat-subtotal-val'); if(svM) svM.textContent='CHF '+chf(subMat);
 
   // Diverses
   const subDiv = _adiv.reduce((s,p)=>s+posZwischensumme(p.beschreibung?p.menge:0,p.preis,p.rabatt||0),0);
   const rowD=el('adiv-subtotal-row'); if(rowD) rowD.style.display=subDiv>0?'flex':'none';
-  const svD=el('adiv-subtotal-val'); if(svD) svD.textContent=chf(subDiv);
+  const svD=el('adiv-subtotal-val'); if(svD) svD.textContent='CHF '+chf(subDiv);
 
   // Grand Total + MwSt
   const total = subArbeit + subMat + subDiv;
@@ -17146,7 +17325,7 @@ function updateAmatSubtotal() {
   if (row) row.style.display = sub > 0 ? 'flex' : 'none';
   const sv = el('amat-subtotal-val');
   if (sv) sv.textContent = 'CHF ' + chf(sub);
-  if(el('modal-auftrag').classList.contains('rv-quote'))updateAposSubtotal();
+  updateAposSubtotal();
 }
 
 // Verbrauchsmaterial-Katalog Dropdown im Auftrag-Modal
@@ -17318,6 +17497,7 @@ function updateAdivSubtotal() {
   _adiv.forEach(p => { const e=el('adtotal-'+p._id); if(e){const t=posZwischensumme(p.menge,p.preis,0);e.textContent=t>0?'CHF '+chf(t):'';e.classList.toggle('has-val',t>0);} });
   const row = el('adiv-subtotal-row');
   if (row) row.style.display = sub > 0 ? 'flex' : 'none';
+  updateAposSubtotal();
   const sv = el('adiv-subtotal-val');
   if (sv) sv.textContent = 'CHF ' + chf(sub);
 }
@@ -17719,8 +17899,9 @@ function aeWorkers(name){
 function aeInit(job){
    const date=val('a-datum');
    const typeSwitch=el('btn-typ-kunde').closest('.auftragstyp-toggle');
-   if(job)el('mehr-optionen-body').prepend(typeSwitch);
-   else el('ae-contact').before(typeSwitch);
+   if(job)el('ae-more').prepend(typeSwitch);
+   else el('ae-basics').prepend(typeSwitch);
+   el('ae-basics').classList.remove('ae-show-note');
    const pickup=el('a-abholdatum');
    pickup.min=date;
    pickup.value=job?.abholDatum||date;
@@ -17750,10 +17931,7 @@ function aeInit(job){
    template.dataset.geladeneVorlageId='';
    template.textContent='Laden';
    template.style.color='';
-   el('mehr-optionen-body').style.display='none';
-   el('mehr-optionen-icon').style.transform='';
-   aeCloseExtras();
-   el('btn-mehr-optionen').setAttribute('aria-expanded','false');
+   aeShowPane('plan');
    el('a-status').dataset.aeInitial=val('a-status');
    el('a-mechaniker').dataset.aeInitial=job?.mechanikerName||'';
    el('a-angekommen').defaultChecked=!!job?.eingetroffenAm;
@@ -18262,7 +18440,7 @@ function aeCanSave(current){
      const guest=current?.schnellinfo&&!client&&!vehicle&&!val('a-kunde-search');
      const invalidVehicle=vehicle&&!db.fahrzeuge.some(f=>f.id===vehicle&&f.kundeId===client&&!f.geloescht&&f.status!=='inaktiv');
      if(!guest&&(!client||!db.kunden.some(k=>k.id===client&&!k.geloescht)||invalidVehicle||(current?.schnellinfo&&!vehicle))){
-       el('ae-contact').open=true;
+       aeShowPane('plan');el('ae-contact').open=true;
        el(client?'a-fahrzeug':'a-kunde-search').focus();
        showToast(client?'Bitte ein Fahrzeug dieses Kunden wählen.':'Bitte Kunden wählen.','warning');
        return false;
@@ -18273,7 +18451,7 @@ function aeCanSave(current){
    }
    const day=val('a-datum'),until=val('a-abholdatum')||day;
    if(!el('a-wartekunde').checked&&day&&(until<day||(day===until&&val('a-abholung')&&val('a-ankunft')>val('a-abholung')))){
-     el(until<day?'a-abholdatum':'a-abholung').focus();
+     aeShowPane('plan');el(until<day?'a-abholdatum':'a-abholung').focus();
      showToast('Die Abholung liegt vor der Ankunft.','warning');
      return false;
    }
@@ -18388,6 +18566,8 @@ function saveAuftrag(event){
   if(!aeCanSave(current))return;
   _apos.forEach(p=>syncApos(p._id));
   if(_apos.length&&!validatePositionen(_apos,'auftrag')){
+    aeShowPane('work');
+    el('apos-list').querySelector('.pos-error')?.focus();
     showToast('Bitte Menge und Preis bei allen Positionen korrekt eingeben.','warning');
     return;
   }
@@ -39514,6 +39694,7 @@ function kiAuftragEinfuegen() {
   const notiz = document.getElementById('a-notizen');
   if (!t || !notiz) return;
   notiz.value = t.value;
+  aeShowPane('plan');
   notiz.scrollIntoView({ behavior: 'smooth', block: 'center' });
   showToast('In Notizen eingefügt');
 }
@@ -39745,7 +39926,7 @@ function rvOffer(c){
     el('modal-auftrag').rvSource={key:c.key,identity:rvIdentity(c),epoch:AH_SYNC.epoch};
     showToast('Dimension und Stückzahl prüfen, Stückpreis ergänzen.','info');
   }
-  if(el('mehr-optionen-body').style.display==='none')el('btn-mehr-optionen').click();
+  aeShowPane('parts');
   updateAmatSubtotal();
   el('amat-tbody').scrollIntoView({block:'center'});
 }
@@ -39762,7 +39943,7 @@ function rvCheckPrices(){
   const items=_amat.filter(p=>val('amdesc-'+p._id)||val('ampreis-'+p._id));
   const bad=items.find(p=>!val('amdesc-'+p._id)||!(Number(val('ampreis-'+p._id))>0&&Number(val('ammenge-'+p._id))>0));
   if(!items.length||bad){
-    if(el('mehr-optionen-body').style.display==='none')el('btn-mehr-optionen').click();
+    aeShowPane('parts');
     el('amat-tbody').scrollIntoView({block:'center'});
     showToast('Bitte Reifen, Stückzahl und Stückpreis ergänzen.','warning');
     return false;
