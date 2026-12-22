@@ -1,12 +1,15 @@
 // AUTEON DMS API v1 – CartItem[] und JobOrders aus /job/{id}/cartItems und /orders.
 // Hüllen, Namensvarianten und Betragsobjekte bleiben aus Kompatibilitätsgründen erlaubt.
 // Nur serverseitig verwenden. Der Aufrufer entfernt purchase für Nicht-Admins.
-function check(ok) {
-  if (!ok) throw Error('AUTEON_CART_INVALID');
+function check(ok, code) {
+  if (ok) return;
+  const error = Error('AUTEON_CART_INVALID');
+  if (code) error.code = code;
+  throw error;
 }
-function record(value) {
+function record(value, code) {
   check(value && typeof value === 'object' && !Array.isArray(value) &&
-    value.error == null && value.success !== false);
+    value.error == null && value.success !== false, code);
   return value;
 }
 function text(value, max = 100) {
@@ -27,28 +30,44 @@ function same(...values) {
   check(ids.every(v => v === ids[0]));
   return ids[0] || '';
 }
-function currency(...objects) {
-  for (const obj of objects) {
-    if (obj?.currency != null) check(text(obj.currency, 3).toUpperCase() === 'CHF');
-  }
+// Die Währung kommt pro Position aus dem Angebot. Angaben auf übergeordneten
+// Objekten dürfen sie einschränken, aber nie fehlende Währungen ersetzen.
+function requiredCurrency(obj, expected) {
+  const value = Object.hasOwn(obj, 'currency') ? obj.currency : null;
+  check(value != null && (typeof value !== 'string' || value.trim()), 'currency_missing');
+  check(value === 'CHF' || value === 'EUR', 'currency_unsupported');
+  check(expected == null || expected === value, 'currency_conflict');
+  return value;
 }
-function decimal(value) {
+function currencies(expected, ...objects) {
+  for (const obj of objects) {
+    if (obj != null && Object.hasOwn(obj, 'currency')) expected = requiredCurrency(obj, expected);
+  }
+  return expected;
+}
+function decimal(value, code) {
   check((typeof value === 'string' || typeof value === 'number') &&
-    /^\d{1,7}(?:\.\d{1,4})?$/.test(String(value)));
+    /^\d{1,7}(?:\.\d{1,4})?$/.test(String(value)), code);
   return Number(value);
 }
-function price(value) {
-  if (value == null) return null;
-  if (typeof value !== 'object') return decimal(value);
-  currency(record(value));
-  check((value.amount != null) !== (value.value != null));
-  return decimal(value.amount ?? value.value);
+function price(value, currency, purchase = false) {
+  if (value == null && !purchase) return null;
+  const invalid = purchase ? 'purchase_invalid' : undefined;
+  if (value != null && typeof value === 'object') {
+    record(value, invalid);
+    const hasAmount = Object.hasOwn(value, 'amount');
+    check(hasAmount !== Object.hasOwn(value, 'value'), invalid);
+    requiredCurrency(value, currency);
+    value = hasAmount ? value.amount : value.value;
+  }
+  if (purchase) check(value != null && (typeof value !== 'string' || value.trim()), 'purchase_missing');
+  return decimal(value, invalid);
 }
-function payload(raw, jobId, keys) {
+function payload(raw, jobId, keys, currency) {
   let body = raw;
   for (let depth = 0; depth < 2 && !Array.isArray(body); depth++) {
     record(body);
-    currency(body, body.job);
+    currency = currencies(currency, body, body.job);
     same(jobId, body.id, body.job_id, body.job == null ? null : record(body.job).id);
     const fields = keys.concat(depth ? [] : ['data']).filter(key => Object.hasOwn(body, key));
     check(fields.length === 1);
@@ -56,16 +75,17 @@ function payload(raw, jobId, keys) {
     if (fields[0] !== 'data') break;
   }
   check(Array.isArray(body) && body.length <= 500);
-  return body;
+  return {rows: body, currency};
 }
-function orderIndex(raw, jobId, dmsJobId) {
+function orderIndex(raw, jobId, dmsJobId, cartCurrency) {
   const body = record(raw).data == null ? raw : record(raw.data);
   check(body.id != null);
   same(dmsJobId, raw.dms_job_identifier, body.dms_job_identifier);
   const byId = new Map();
   const orderIds = new Set(), itemIds = new Set();
   const states = new Map([['SUCCESS', 'ordered'], ['PENDING', 'pending'], ['ERROR', 'error']]);
-  for (const order of payload(raw, jobId, ['supplier_orders'])) {
+  const {rows, currency} = payload(raw, jobId, ['supplier_orders'], cartCurrency);
+  for (const order of rows) {
     const state = states.get(record(order).status);
     check(state && Array.isArray(order.items) && order.items.length && order.items.length <= 500);
     if (order.id != null) {
@@ -74,7 +94,7 @@ function orderIndex(raw, jobId, dmsJobId) {
       orderIds.add(orderId);
     }
     if (order.supplier != null) record(order.supplier);
-    currency(order, order.supplier);
+    const orderCurrency = currencies(currency, order, order.job, order.supplier);
     same(jobId, order.job_id, order.job?.id);
     for (const item of order.items) {
       const id = same(record(item).cart_item_id);
@@ -84,10 +104,12 @@ function orderIndex(raw, jobId, dmsJobId) {
         check(!itemIds.has(itemId));
         itemIds.add(itemId);
       }
-      byId.set(id, {order, item, state});
+      const itemCurrency = requiredCurrency(item, orderCurrency);
+      currencies(itemCurrency, item.job, item.supplier, item.offer, item.product);
+      byId.set(id, {order, item, state, itemCurrency});
     }
   }
-  return byId;
+  return {orders: byId, currency};
 }
 
 function checkTimestamp(value) {
@@ -100,14 +122,14 @@ function checkTimestamp(value) {
 
 export function normalizeCart(cartResponse, ordersResponse, jobId, dmsJobId) {
   check(same(jobId));
-  const rows = payload(cartResponse, jobId, ['cart_items', 'cartItems', 'items']);
-  const orders = orderIndex(ordersResponse, jobId, dmsJobId);
+  const {rows, currency: cartCurrency} = payload(cartResponse, jobId, ['cart_items', 'cartItems', 'items']);
+  const {orders, currency: jobCurrency} = orderIndex(ordersResponse, jobId, dmsJobId, cartCurrency);
   const seen = new Set();
   const result = rows.map(row => {
     const id = same(record(row).id, row.cart_item_id);
     check(id && row.id != null && row.job_id != null && !seen.has(id));
     seen.add(id);
-    const {order, item, state} = orders.get(id) ?? {};
+    const {order, item, state, itemCurrency} = orders.get(id) ?? {};
     orders.delete(id);
     const product = record(row.product), offer = record(row.offer);
     const orderedProduct = item?.product == null ? null : record(item.product);
@@ -115,8 +137,9 @@ export function normalizeCart(cartResponse, ordersResponse, jobId, dmsJobId) {
     const supplierObject = typeof supplierData === 'object' && supplierData !== null ? record(supplierData) : null;
     const supplier = text(supplierObject ? supplierObject.name ?? supplierObject.supplier_name :
       supplierData ?? offer.supplier_name);
-    check(supplier && offer.currency != null && (!item || item.currency != null));
-    currency(row, product, offer, supplierObject, item, orderedProduct);
+    check(supplier);
+    const currency = requiredCurrency(offer, itemCurrency ?? jobCurrency);
+    currencies(currency, row, row.job, product, row.supplier, supplierObject);
     same(jobId, row.job_id, row.job?.id, item?.job_id, item?.job?.id);
     same(order?.id, item?.order_id);
     same(row.task_id, item?.task_id);
@@ -150,15 +173,13 @@ export function normalizeCart(cartResponse, ordersResponse, jobId, dmsJobId) {
     check(!orderNumber || !state || state === 'ordered');
 
     // Ein fehlender Bestellpreis darf nicht durch den früheren Suchpreis ersetzt werden.
-    const offeredPrice = price(offer.purchase_price);
-    const purchase = item ? price(item.purchase_price) : offeredPrice;
-    check(offeredPrice != null && purchase != null);
-    price(offer.retail_price);
-    price(orderedProduct?.recommended_retail_price);
+    const offeredPrice = price(offer.purchase_price, currency, true);
+    const purchase = item ? price(item.purchase_price, currency, true) : offeredPrice;
+    price(offer.retail_price, currency);
+    price(orderedProduct?.recommended_retail_price, currency);
     return {
-      id, article, supplierArticle, description, supplier, qty, currency: 'CHF',
-      purchase,
-      rrp: price(product.recommended_retail_price),
+      id, article, supplierArticle, description, supplier, qty, currency, purchase,
+      rrp: price(product.recommended_retail_price, currency),
       availability: text(offer.availability_status), originalQuery,
       state: state ?? (placed ? 'pending' : 'open'), orderNumber
     };

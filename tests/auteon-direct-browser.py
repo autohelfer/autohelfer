@@ -325,6 +325,9 @@ def check_calls(page, actions, with_vehicle=False):
         assert call['name'] == 'auteon'
         body = call['body']
         fields = {'action', 'garage', 'job', 'kid', 'fid', 'version'}
+        if body['action'] == 'pull':
+            fields.add('originalCurrency')
+            assert body['originalCurrency'] is True
         if body['action'] == 'push':
             fields.add('preview')
             assert body['preview'] == 'a' * 64
@@ -334,6 +337,157 @@ def check_calls(page, actions, with_vehicle=False):
         assert set(body) == fields, body
         assert body['job'] == body['kid'] == body['fid'] == 1
         assert body['garage'] == 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+
+
+def check_original_currency():
+    # Lokale Testwerkstatt mit zwei voneinander unabhängigen Angeboten.
+    oil = dict(new, id='cart-D', article='HU 719/7 x', supplierArticle='MF-7197',
+               description='MANN-FILTER Ölfilter', supplier='Testhandel Mitte',
+               currency='EUR', purchase=11.38, rrp=24.90, qty=2)
+    seal = dict(new, id='cart-E', article='DR-14', supplierArticle='S-14', description='Dichtring')
+    page = session(390, 844)
+    before = page.evaluate('db.auftraege[0]')
+    page.evaluate('items=>api.items=items', [oil, seal])
+    panel = show(page, 'auteon-cart')
+    cards = panel.locator('#ahad-preview .ahp-part')
+    expect(cards).to_have_count(2)
+    eur, chf = cards.first, cards.last
+    expect(eur).to_contain_text(oil['supplier'])
+    expect(eur).to_contain_text('EK EUR 11.38')
+    expect(eur).to_contain_text('UVP EUR 24.90')
+    expect(eur).not_to_contain_text(re.compile(r'CHF\s*(11\.38|24\.90)'))
+    expect(eur).to_contain_text(re.compile(r'Netto-VK.*CHF'))
+    expect(chf).to_contain_text('EK CHF 13.77')
+    expect(chf).to_contain_text('UVP CHF 85.99')
+    expect(chf).not_to_contain_text('EUR')
+    price = eur.locator('.ahad-price')
+    ok, add = panel.locator('#ahad-ok'), panel.locator('#ahad-add')
+    expect(price).to_have_value('')
+    expect(chf.locator('.ahad-price')).to_have_value('')
+    eur.locator('.ahad-pick').check()
+    for invalid in ('', '0', '11.38 EUR'):
+        price.fill(invalid)
+        ok.check()
+        if add.is_enabled():
+            add.click()
+        expect(panel).to_be_visible()
+        check_calls(page, ['status', 'pull'])
+        assert page.evaluate('db.auftraege[0]') == before
+    price.fill('26,50')
+    expect(ok).not_to_be_checked()
+    if add.is_enabled():
+        add.click()
+    check_calls(page, ['status', 'pull'])
+
+    # Auch bei identischen Beträgen müssen Währung und Lieferant beim zweiten Abruf noch stimmen.
+    for change in [dict(currency='CHF'), dict(supplier='Anderer Testhandel')]:
+        ok.check()
+        page.evaluate('change=>Object.assign(api.items[0],change)', change)
+        add.click()
+        expect(panel.locator('#ahad-status')).to_contain_text('Auswahl geändert')
+        expect(ok).not_to_be_checked()
+        assert page.evaluate('db.auftraege[0]') == before
+        page.evaluate('item=>api.items[0]=item', oil)
+        panel.locator('#ahad-load').click()
+        expect(price).to_have_value('')
+        eur.locator('.ahad-pick').check()
+        price.fill('26,50')
+
+    chf.locator('.ahad-pick').check()
+    chf.locator('.ahad-price').fill('18.30')
+    expect(panel.locator('#ahad-note')).to_contain_text('CHF 71.30')
+    ok.check()
+    add.click()
+    expect(panel).to_be_hidden()
+    check_calls(page, ['status'] + ['pull'] * 6)
+    page.context.close()
+
+    # In einem frischen Kontext den effektiv gespeicherten Auftrag prüfen.
+    page = session(390, 844)
+    lines = page.evaluate('db.auftraege[0].material')
+    assert lines[:-2] == before['material']
+    for row, item, vk in [(lines[-2], oil, 26.50), (lines[-1], seal, 18.30)]:
+        assert row['artNr'] == item['article'] and row['lieferant'] == item['supplier']
+        assert row['menge'] == item['qty'] and row['bestellStatus'] == 'offen'
+        assert row['preis'] == vk and row['zwischensumme'] == vk * item['qty']
+    assert not any(x in json.dumps(lines[-2:]) for x in
+                   ('11.38', '24.9', '13.77', '85.99', 'purchase', 'rrp', 'currency', 'EUR'))
+    # Ein bereits anderweitig bestellter Filter darf weder ersetzt noch doppelt angelegt werden.
+    page.evaluate("""item=>{
+      const a=db.auftraege[0];
+      bmSet(a,'material',a.material.length-2,'bestellt','Anderer Testhandel');
+      api.items=[item];
+    }""", oil)
+    existing = page.evaluate('db.auftraege[0]')
+    panel = show(page, 'auteon-cart')
+    expect(panel.locator('.ahad-pick')).to_be_disabled()
+    expect(panel.locator('#ahad-preview')).to_contain_text('Zuordnung prüfen')
+    check_calls(page, ['status', 'pull'])
+    assert page.evaluate('db.auftraege[0]') == existing
+    page.context.close()
+
+
+def check_manual_filter_price():
+    # Der Lieferant des manuell erfassten Filters steht nur in der Teilelogistik.
+    raw = dict(typ='material', artNr='2193141', beschreibung='Ölfilter', menge=1,
+               lieferant='', bestellStatus='offen', preis=0, rabatt=0, zwischensumme=0)
+    oil = dict(new, id='cart-F', article='2193141', originalQuery='2193141', supplierArticle='DE-2193141',
+               description='Testmarke Ölfilter', supplier='auteon demo 01', currency='EUR', purchase=11.38, rrp=24.90)
+    page = session(390, 844)
+    page.evaluate("""async line=>{
+      const a=db.auftraege[0];
+      a.material=[line];
+      a.teileLogistik={};
+      bmSet(a,'material',0,'offen','auteon demo 01');
+      a.updatedAt=new Date().toISOString();
+      if(!saveDb())throw Error('Testfilter');
+      await ahSyncFlush();
+    }""", raw)
+    page.wait_for_function(ready)
+    logistics = page.evaluate('db.auftraege[0].teileLogistik')
+    assert logistics['material:0']['lieferant'] == oil['supplier']
+
+    def show_filter():
+        page.evaluate('item=>api.items=[item]', oil)
+        panel = show(page, 'auteon-cart')
+        expect(panel.locator('.ahad-pick')).to_have_count(1)
+        expect(panel.locator('.ahad-pick')).to_be_enabled()
+        expect(panel.locator('#ahad-preview')).to_contain_text('Nur Netto-VK aktualisieren')
+        expect(panel.locator('#ahad-preview')).to_contain_text('EK EUR 11.38')
+        expect(panel.locator('.ahad-price')).to_have_value('')
+        return panel
+
+    panel = show_filter()
+    panel.locator('.ahad-pick').check()
+    panel.locator('.ahad-price').fill('25')
+    panel.locator('#ahad-ok').check()
+    panel.locator('#ahad-add').click()
+    expect(panel).to_be_hidden()
+    check_calls(page, ['status', 'pull', 'pull'])
+    page.context.close()
+
+    page = session(390, 844)
+    saved = page.evaluate('db.auftraege[0]')
+    assert saved['material'] == [dict(raw, preis=25, zwischensumme=25)]
+    assert saved['teileLogistik'] == logistics
+    panel = show_filter()
+    expect(panel.locator('#ahad-preview')).to_contain_text('bisher CHF 25.00')
+    panel.locator('#ahp-close').click()
+    # Abweichender Lieferant und ungültiger Bezug müssen jeweils für sich sperren.
+    for item, ref in [(dict(oil, supplier='auteon demo 02'), logistics['material:0']['ref']),
+                      (oil, 'fremder Bezug')]:
+        page.evaluate("""([item,ref])=>{
+          api.items=[item];
+          db.auftraege[0].teileLogistik['material:0'].ref=ref;
+        }""", [item, ref])
+        panel = show(page, 'auteon-cart')
+        expect(panel.locator('.ahad-pick')).to_be_disabled()
+        expect(panel.locator('#ahad-preview')).to_contain_text('Zuordnung prüfen')
+        expect(panel.locator('.ahad-price')).to_have_count(0)
+        panel.locator('#ahp-close').click()
+    check_calls(page, ['status', 'pull'] * 3)
+    assert page.evaluate('db.auftraege[0].material') == saved['material']
+    page.context.close()
 
 
 def preview(panel):
@@ -520,8 +674,10 @@ try:
         assert desktop.evaluate('db.auftraege[0].material') == result
         assert len(portal_visits) == 1
         check_empty_order()
+        check_original_currency()
+        check_manual_filter_price()
         assert not errors, errors
-        print('OK · AUTEON simuliert · 4 Breiten, leerer Auftrag, VIN, Portal, Warenkorb, Rollen, Status, EK, Wechsel und CSV')
+        print('OK · AUTEON simuliert · 4 Breiten, leerer Auftrag, VIN, Portal, Warenkorb, Rollen, Status, EK, EUR/CHF, Wechsel und CSV')
         browser.close()
 finally:
     server.terminate()

@@ -66,3 +66,38 @@ test('Fehlende oder doppelte Spalten und ungültige Artikeldaten werden nicht ü
     assert.equal(run([head,bad]).invalid,1);
   }
 });
+
+test('Nur im Testbetrieb wird bei fehlender Währung ein eigener CHF-VK verlangt',()=>{
+  const original=[['Pos.','Typ','Teilenummer','Beschreibung','TG','UPE','Menge','Gesamtpreis'],
+    ['1','TEXT','Testanbieter | A-260001','','','','',''],
+    ['2','TNR','2193141','Ölfilter','0','11.38','1.00','11.38']];
+  function testRows(rows,before=[]){return api.prepare(rows,api.schema(rows[0]).map,before,'',true);}
+  const result=testRows(original);
+  assert.equal(result.rows.length,1);
+  const [row]=result.rows;
+  assert.equal(row.artNr,'2193141');
+  assert.equal(row.menge,1);
+  assert.ok(row.priceUnclear);
+  assert.equal(row.preis,null);
+  assert.equal(row.upe,null);
+  assert.equal(run(original).rows[0].upe,11.38);
+  assert.equal(testRows(original,[row]).duplicates,1);
+  const sales=[['Teilenummer','Bezeichnung','Menge','VK netto'],['12345','Teil','1','25.00']];
+  assert.equal(testRows(sales).rows[0].preis,null);
+  for(const table of [
+    [sales[0].map(x=>x==='VK netto'?'VK netto CHF':x),sales[1]],
+    [sales[0],[...sales[1].slice(0,3),'CHF 25.00']],
+    [[...sales[0],'Währung'],[...sales[1],'CHF']]
+  ]) assert.equal(testRows(table).rows[0].preis,25);
+  assert.throws(()=>testRows([[...sales[0],'Währung'],[...sales[1],'EUR']]),/Fremdwährung/);
+  assert.throws(()=>testRows([sales[0],[...sales[1].slice(0,3),'25 EUR']]),/Fremdwährung/);
+});
+
+test('Fremdwährungen bleiben ausserhalb der Testvorschau gesperrt, auch bei eindeutigem Artikel',()=>{
+  const item={article:'2193141',description:'Ölfilter',qty:1,supplier:'Test',state:'open',currency:'EUR'};
+  assert.ok(api.matchCart([item],[],{})[0].blocked);
+  assert.equal(api.matchCart([item],[],{},{})[0].blocked,false);
+  assert.ok(api.matchCart([{...item,currency:'GBP'}],[],{},{})[0].blocked);
+  assert.ok(api.matchCart([item],[],{},{mechMaterial:[{artNr:item.article}]})[0].blocked);
+  assert.ok(api.matchCart([item],[],{},{positionen:[{typ:'material',artNr:item.article}]})[0].blocked);
+});

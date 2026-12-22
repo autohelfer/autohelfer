@@ -19887,7 +19887,7 @@ const ahAuteon=(()=>{
     const available=keys.flatMap((k,i)=>k&&!sensitive.test(k)&&!vinFields.includes(k)?[i]:[]);
     return {map,available,price:priceCols.length===1?priceCols[0]:-1,list:listCols.length===1?listCols[0]:-1};
   }
-  function prepare(table,map,before,vin){
+  function prepare(table,map,before,vin,testMode=false){
     const [head,...body]=table,keys=head.map(key),layout=schema(head);
     const required=[map.artNr,map.beschreibung,map.menge];
     const mapped=map.lieferant===-1?required:required.concat(map.lieferant);
@@ -19913,9 +19913,19 @@ const ahAuteon=(()=>{
       if(seen.has(id)){duplicates++;continue;}
       const preis=amount(row[layout.price]),upe=amount(row[layout.list]);
       const line={artNr,beschreibung,menge,lieferant,preis,upe};
+      // Der DMS-Export kann die Währung selbst bei einer EUR-Offerte weglassen.
+      // Eine Überschrift oder ein Betrag in CHF gilt nur für die betreffende Spalte.
+      if(testMode){
+        const rowCHF=currencies.length===1&&row[currencies[0]]?.trim().toUpperCase()==='CHF';
+        const marked=i=>rowCHF||/\bCHF\b/i.test(head[i]||'')||/^CHF\s*|\s*CHF$/i.test(row[i]||'');
+        if((preis&&!marked(layout.price))||(upe&&!marked(layout.list))){
+          line.priceUnclear=true;line.preis=null;line.upe=null;
+        }
+      }
       const earlier=found.get(id);
       if(earlier){
-        if(earlier.menge!==menge||earlier.preis!==preis||earlier.upe!==upe||earlier.lieferant!==lieferant||earlier.beschreibung!==beschreibung)
+        if(earlier.menge!==menge||earlier.preis!==line.preis||earlier.upe!==line.upe||earlier.lieferant!==lieferant||earlier.beschreibung!==beschreibung||
+          earlier.priceUnclear||line.priceUnclear)
           throw Error('Zuordnung prüfen. Artikel '+artNr+' kommt mit unterschiedlichen Angaben vor. Bitte die Datei bereinigen.');
         duplicates++;continue;
       }
@@ -19924,7 +19934,7 @@ const ahAuteon=(()=>{
     return {rows,duplicates,invalid};
   }
   // Ein AUTEON-Artikel ersetzt nur nach Prüfung eine eindeutige, offene Zeile.
-  function matchCart(items,before,logistics){
+  function matchCart(items,before,logistics,testJob=null){
     const keys=p=>[...new Set([article(p.article),article(p.originalQuery)].filter(Boolean))];
     const counts=new Map();
     for(const p of items)for(const k of keys(p))counts.set(k,(counts.get(k)||0)+1);
@@ -19932,13 +19942,25 @@ const ahAuteon=(()=>{
       const ids=keys(p),matches=[];
       before.forEach((row,i)=>{if(ids.includes(article(row.artNr)))matches.push(i);});
       const index=matches[0],old=before[index],change=!!old&&article(old.artNr)!==article(p.article);
+      const assigned=!!old&&Object.hasOwn(logistics||{},'material:'+index);
+      const extra=assigned&&logistics['material:'+index];
       const ambiguous=matches.length>1||ids.some(k=>counts.get(k)!==1)||
-        (old&&(Number(old.menge)!==p.qty||Object.hasOwn(logistics||{},'material:'+index)||
-        (old.bestellStatus||'offen')!=='offen'));
-      const blocked=ambiguous||!['open','ordered'].includes(p.state)||!p.article||!p.supplier||
-        !Number.isSafeInteger(p.qty)||p.qty<=0||p.qty>9999||p.currency!=='CHF'||
-        (!p.description&&(!old||change));
-      return {p,old,index,change,blocked:!!blocked};
+        (testJob&&[...(testJob.mechMaterial||[]),...(testJob.positionen||[]).filter(x=>x.typ==='material')]
+          .some(row=>ids.includes(article(row.artNr))));
+      // Eine manuell erfasste Zeile darf ihren Logistikbezug behalten. Nur der
+      // CHF-Preis ändert sich. Die Rohdaten der Zuordnung bleiben identisch.
+      const priceOnly=!!(testJob&&extra&&!ambiguous&&!change&&old.artNr===p.article&&
+        old.typ==='material'&&old.menge===p.qty&&old.bestellStatus==='offen'&&p.state==='open'&&
+        extra.ref===bmRef(testJob,old)&&extra.bestellStatus==='offen'&&!extra.wareneingang&&
+        extra.lieferant===p.supplier&&(!old.lieferant||old.lieferant===p.supplier));
+      const reason=ambiguous?'Artikel mehrfach zugeordnet.':
+        !p.article||!p.supplier||(!p.description&&(!old||change))?'Artikel oder Lieferant fehlt.':
+        !Number.isSafeInteger(p.qty)||p.qty<=0||p.qty>9999||old&&Number(old.menge)!==p.qty?'Menge prüfen.':
+        !(p.currency==='CHF'||(testJob&&p.currency==='EUR'))?'Währung prüfen.':
+        !['open','ordered'].includes(p.state)?'Bestellung noch nicht bestätigt.':
+        old&&(old.bestellStatus||'offen')!=='offen'?'Position im Auftrag bereits bearbeitet.':
+        assigned&&!priceOnly?'Lieferant oder Bestellstatus im Auftrag prüfen.':'';
+      return {p,old,index,change,priceOnly,blocked:!!reason,reason};
     });
   }
   function eligible(a){
@@ -19996,7 +20018,12 @@ const ahAuteon=(()=>{
     const errors={
       disabled:'Zugang noch nicht eingerichtet.',credentials:'AUTEON akzeptiert den API-Zugang nicht.',
       mismatch:'Zuordnung prüfen. Fahrzeug, Auftrag oder Artikel sind nicht eindeutig.',stale:'Auftrag geändert. Bitte erneut öffnen.',
-      cart:'Zuordnung prüfen. Artikel, Währung oder Bestellstatus sind unklar.',
+      cart:mode==='test'?'Zuordnung prüfen. Artikel, Lieferant, Menge oder Bestellstatus stimmen nicht überein.':'Zuordnung prüfen. Artikel, Währung oder Bestellstatus sind unklar.',
+      currency_missing:'AUTEON meldet keine Währung. Bitte das Angebot beim Händler prüfen.',
+      currency_conflict:'Die Währungen innerhalb einer Position widersprechen sich. Bitte Angebot und Bestellung prüfen.',
+      currency_unsupported:'Unbekannte Währung. Im Testbetrieb sind CHF und EUR möglich.',
+      purchase_missing:'Der Einkaufspreis fehlt. Bitte das Angebot in AUTEON prüfen.',
+      purchase_invalid:'Der Einkaufspreis ist ungültig. Bitte das Angebot in AUTEON prüfen.',
       changed:'Auswahl geändert. Bitte erneut holen und prüfen.',missing:'Kein verknüpfter Auftrag gefunden. Zuerst «Auftrag anlegen oder öffnen» wählen.',
       archived:'Auftrag in AUTEON abgeschlossen. Die Auswahl kann abgerufen werden.',
       uncertain:'Übergabe unbestätigt. Bitte in AUTEON prüfen. Kein automatischer Zweitversuch.',
@@ -20011,7 +20038,10 @@ const ahAuteon=(()=>{
     }
     async function call(action){
       if(!active())throw Error('stale');
-      const {data,error}=await _sb.functions.invoke('auteon',{body:{...identity,action,...(action==='push'?{preview:snapshot,...(vehicle?{vehicle:true}:{})}:{})}});
+      const body={...identity,action};
+      if(action==='push')Object.assign(body,{preview:snapshot,...(vehicle?{vehicle:true}:{})});
+      if(action==='pull'&&mode==='test')body.originalCurrency=true;
+      const {data,error}=await _sb.functions.invoke('auteon',{body});
       if(!active())throw Error('stale');
       if(error){
         let code;
@@ -20023,7 +20053,18 @@ const ahAuteon=(()=>{
         if(!data.ready||!ahSyncEqual(queries,data.queries)||!ahSyncEqual(vehicle,data.vehicle??null))throw Error('stale');
         if(!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(data.remoteId)||
            (remoteId&&data.remoteId!==remoteId))throw Error('mismatch');
-        if(action==='pull'&&!Array.isArray(data.items))throw Error('cart');
+        if(action==='pull'){
+          if(!Array.isArray(data.items))throw Error('cart');
+          for(const item of data.items){
+            if(!item?.currency)throw Error('currency_missing');
+            if(item.currency!=='CHF'&&!(mode==='test'&&item.currency==='EUR'))throw Error('currency_unsupported');
+            if(mode==='test'){
+              if(item.purchase==null)throw Error('purchase_missing');
+              if(!Number.isFinite(item.purchase)||item.purchase<0)throw Error('purchase_invalid');
+              if(item.rrp!=null&&(!Number.isFinite(item.rrp)||item.rrp<0))throw Error('cart');
+            }
+          }
+        }
       }
       return data;
     }
@@ -20094,7 +20135,9 @@ const ahAuteon=(()=>{
             }catch{popup=null;}
           }
         }else{
-          msg.textContent=data.items.length?'Einkaufspreise bleiben in der Vorschau.':'Noch keine Artikel ausgewählt.';
+          msg.textContent=data.items.some(item=>item.currency==='EUR')?
+            'Einkauf in Originalwährung. Netto-VK in CHF eingeben. Keine automatische Umrechnung.':
+            data.items.length?'Einkaufspreise bleiben in der Vorschau.':'Noch keine Artikel ausgewählt.';
           if(data.items.length)draw(data.items,seq);
         }
       }catch(e){
@@ -20114,34 +20157,38 @@ const ahAuteon=(()=>{
       const available=new Map([['AVAILABLE','Verfügbar'],['IN_STOCK','An Lager'],['OUT_OF_STOCK','Nicht an Lager'],['UNAVAILABLE','Nicht verfügbar'],
         ['UNVAILABLE','Nicht verfügbar'],['TODAY','Heute'],['NEXT_BUSINESSDAY','Nächster Werktag'],
         ['OTHER','Anderer Liefertermin'],['UNKNOWN','Verfügbarkeit unbekannt']]);
-      const rows=matchCart(items,before,a.teileLogistik);
+      const rows=matchCart(items,before,a.teileLogistik,mode==='test'?a:null);
+      // Die Schnittstelle liefert bis zu vier Nachkommastellen. Mindestens zwei anzeigen.
+      const original=(p,value)=>esc(p.currency)+' '+(mode==='test'?value.toFixed(4).replace(/0{1,2}$/,''):chf(value));
       const status={open:'Im Warenkorb',pending:'Bestätigung ausstehend',ordered:'Bestellt',error:'Bestellfehler'};
       const valid=rows.filter(r=>!r.blocked).length;
       preview.innerHTML=`<button type="button" class="btn btn-secondary" id="ahad-all" ${valid?'':'disabled'}>Alle auswählen<span>${valid} von ${rows.length} verfügbar</span></button>
-        <div class="ahp-cart">${rows.map(({p,old,blocked,change})=>`<div class="ahp-part">
+        <div class="ahp-cart">${rows.map(({p,old,blocked,change,reason,priceOnly})=>`<div class="ahp-part">
         <label class="ahp-entry"><input type="checkbox" class="ahad-pick" ${blocked?'disabled':''}><span>
           <b>${esc(p.qty)} × ${esc(p.article)}</b> · ${esc(p.description||old?.beschreibung)}
           <small>${esc(p.supplier)} · ${esc(status[p.state])}${p.orderNumber?' · Nr. '+esc(p.orderNumber):''}</small>
-          <small>${p.purchase!=null?'EK CHF '+chf(p.purchase)+' / Stk.':''} ${p.rrp!=null?' · UVP CHF '+chf(p.rrp):''} ${esc(available.get(p.availability)||p.availability)}</small>
-          <strong>${blocked?'Zuordnung prüfen':change?'Ersetzt '+esc(old.artNr):old?'Position aktualisieren':'Neue Position'}</strong>
-          ${!blocked&&old?`<small>${esc(old.beschreibung)} · bisher ${esc(old.lieferant||'ohne Lieferant')}${old.rabatt?' · '+esc(old.rabatt)+' % Rabatt':''}</small>`:''}
+          <small>${p.purchase!=null?'EK '+original(p,p.purchase)+' / Stk.':''} ${p.rrp!=null?' · UVP '+original(p,p.rrp):''} ${esc(available.get(p.availability)||p.availability)}</small>
+          <strong>${blocked?'Zuordnung prüfen'+(mode==='test'?' · '+esc(reason):''):priceOnly?'Nur Netto-VK aktualisieren':change?'Ersetzt '+esc(old.artNr):old?'Position aktualisieren':'Neue Position'}</strong>
+          ${!blocked&&old?`<small>${esc(old.beschreibung)}${priceOnly?'':' · bisher '+esc(old.lieferant||'ohne Lieferant')}${p.currency==='EUR'&&amount(old.preis)?' · bisher CHF '+chf(old.preis):''}${old.rabatt?' · '+esc(old.rabatt)+' % Rabatt':''}</small>`:''}
         </span></label>
         ${blocked?'':`<label>Netto-VK pro Stück · CHF<input class="ahad-price" type="text" inputmode="decimal" autocomplete="off"
-          value="${!change&&old&&amount(old.preis)?chf(old.preis):''}" placeholder="VK eingeben"></label>`}</div>`).join('')}</div>
+          value="${p.currency==='CHF'&&!change&&old&&amount(old.preis)?chf(old.preis):''}" placeholder="VK eingeben"></label>`}</div>`).join('')}</div>
         <label class="ahp-entry"><input id="ahad-ok" type="checkbox">Zuordnung, Status, Lieferant und Netto-VK geprüft</label>
         <button type="button" id="ahad-add" class="btn btn-primary">Material übernehmen</button>
         <small id="ahad-note" aria-live="polite">Keine Bestellung durch Autohelfer.</small>`;
       const cards=[...preview.querySelectorAll('.ahp-part')],ok=el('ahad-ok'),add=el('ahad-add'),note=el('ahad-note');
       function selected(){
         const result=[...before];let count=0,total=0;
-        for(const [i,{p,old,index,blocked,change}] of rows.entries()){
+        for(const [i,{p,old,index,blocked,change,priceOnly}] of rows.entries()){
           if(blocked||!cards[i].querySelector('.ahad-pick').checked)continue;
           const preis=amount(cards[i].querySelector('.ahad-price').value);
           if(!preis)return null;
           const rabatt=old?.rabatt||0;
-          const line={...(change?{}:old),typ:'material',artNr:p.article,menge:p.qty,lieferant:p.supplier,preis,rabatt,
-            beschreibung:!change&&old?.beschreibung?old.beschreibung:p.description,
-            bestellStatus:p.state==='ordered'?'bestellt':'offen',zwischensumme:posZwischensumme(p.qty,preis,rabatt)};
+          const zwischensumme=posZwischensumme(p.qty,preis,rabatt);
+          const line=priceOnly?{...old,preis,zwischensumme}:
+            {...(change?{}:old),typ:'material',artNr:p.article,menge:p.qty,lieferant:p.supplier,preis,rabatt,
+              beschreibung:!change&&old?.beschreibung?old.beschreibung:p.description,
+              bestellStatus:p.state==='ordered'?'bestellt':'offen',zwischensumme};
           if(old)result[index]=line;else result.push(line);
           total+=line.zwischensumme;count++;
         }
@@ -20162,7 +20209,11 @@ const ahAuteon=(()=>{
       };
       add.onclick=async()=>{
         const s=selected();
-        if(!ok.checked||!s?.count){note.textContent='Artikel wählen, Netto-VK ergänzen und bestätigen.';return;}
+        if(!ok.checked||!s?.count){
+          note.textContent=mode!=='test'?'Artikel wählen, Netto-VK ergänzen und bestätigen.':
+            !s?'Netto-VK in CHF grösser als 0 eingeben.':!s.count?'Bitte mindestens einen Artikel auswählen.':'Bitte die Auswahl und den Netto-VK bestätigen.';
+          return;
+        }
         const confirmed=()=>seq===ticket&&active()&&ok.checked&&ahSyncEqual(s,selected());
         busy(true);add.disabled=true;note.textContent='Auswahl wird erneut geprüft …';
         try{
@@ -20189,7 +20240,9 @@ const ahAuteon=(()=>{
   function open({d,a,before,unchanged,save,intent}){
     const vin=ahPartLinks.vin(a),car=db.fahrzeuge.find(f=>f.id===a.fahrzeugId&&f.kundeId===a.kundeId&&!f.geloescht);
     const vehicle=car?[car.kennzeichen,car.marke,car.modell].filter(Boolean).join(' · '):'Fahrzeug nicht zugeordnet';
-    const current=()=>unchanged()&&ahPartLinks.vin(db.auftraege.find(j=>j.id===a.id))===vin;
+    const testMode=document.documentElement.dataset.m51==='test';
+    const current=()=>unchanged()&&(document.documentElement.dataset.m51==='test')===testMode&&
+      ahPartLinks.vin(db.auftraege.find(j=>j.id===a.id))===vin;
     d.innerHTML=`<header><h2>${intent==='auteon-search'?'Teile suchen':intent==='auteon-cart'?'AUTEON-Warenkorb':'AUTEON-Import'}</h2><button class="btn btn-secondary" type="button" id="ahp-close">Schliessen</button></header>
       <p><strong>${esc(auftragNr(a))} · ${esc(vehicle)}</strong></p>
       <section id="ahad-box" hidden></section>
@@ -20236,15 +20289,19 @@ const ahAuteon=(()=>{
       preview.replaceChildren();common.hidden=true;msg.textContent='';
       const map=Object.fromEntries([...mapping.querySelectorAll('select')].map(s=>[s.dataset.part,Number(s.value)]));
       let result;
-      try{result=prepare(table,map,before,vin);}
-      catch(e){msg.textContent=e.message;mapping.querySelector('details').open=true;return;}
+      try{result=prepare(table,map,before,vin,testMode);}
+      catch(e){
+        msg.textContent=testMode&&e.message.startsWith('Fremdwährung')?
+          'Fremdwährung in der Datei. Für EUR bitte «Warenkorb holen» wählen oder eine CSV ohne Preise verwenden.':e.message;
+        mapping.querySelector('details').open=true;return;
+      }
       const {rows,duplicates,invalid}=result;
       const summary=rows.length+' verwendbar · '+duplicates+' doppelt · '+invalid+' ungültig';
       if(!rows.length){msg.textContent=summary;return;}
       common.hidden=rows.every(p=>p.lieferant);
       preview.innerHTML=`<details class="ahp-info"><summary>${summary}</summary>Netto-Verkaufspreis pro Stück in CHF prüfen. Einkaufspreise und Gesamtpreise werden ignoriert.</details>
         <div class="ahp-cart">${rows.map((p,i)=>`<div class="ahp-part">
-          <label class="ahp-entry"><input class="ahp-pick" type="checkbox"><span><b>${esc(p.artNr)}</b> · ${esc(p.beschreibung)}<small>${p.menge} Stück${!p.preis&&p.upe?' · Listenpreis '+chf(p.upe):''}</small></span></label>
+          <label class="ahp-entry"><input class="ahp-pick" type="checkbox"><span><b>${esc(p.artNr)}</b> · ${esc(p.beschreibung)}<small>${p.menge} Stück${p.priceUnclear?' · Währung fehlt. Netto-VK in CHF eingeben.':!p.preis&&p.upe?' · Listenpreis '+chf(p.upe):''}</small></span></label>
           <div class="ahp-grid"><label>Lieferant<input class="ahp-supplier" maxlength="100" type="text" value="${esc(p.lieferant)}" autocomplete="off"></label>
           <label>VK/Stk. · CHF<input class="ahp-price" type="text" inputmode="decimal" placeholder="Preis fehlt" value="${p.preis?chf(p.preis):''}" autocomplete="off"></label></div>
           ${!p.preis&&p.upe?'<button type="button" class="btn btn-secondary" data-upe="'+i+'">Listenpreis als Netto-VK übernehmen</button>':''}</div>`).join('')}</div>
@@ -20332,10 +20389,16 @@ const ahParts=(()=>{
       try{
         await ahSyncRefresh();
         if(!unchanged()||!button.isConnected||!confirmed()||AH_SYNC.error||AH_SYNC.conflict||AH_SYNC.outbox.length)throw Error();
-        const now=job();now.material=replacement??[...before,...add];now.updatedAt=new Date().toISOString();saveDb();
+        const now=job(),expected=replacement??[...before,...add];
+        const verifyTestCart=!!replacement&&auteon&&document.documentElement.dataset.m51==='test';
+        const savedLogistics=verifyTestCart?ahSyncCopy(now.teileLogistik??null):null;
+        now.material=expected;now.updatedAt=new Date().toISOString();
+        const persisted=saveDb();
+        if(verifyTestCart&&persisted===false)throw Error();
         await ahSyncFlush();
         if(!same())return;
         if(AH_SYNC.conflict||AH_SYNC.outbox.length||AH_SYNC.error)throw Error();
+        if(verifyTestCart&&(!ahSyncEqual(expected,job()?.material)||!ahSyncEqual(savedLogistics,job()?.teileLogistik??null)))throw Error();
         close();ahSheet.render();showToast('Material übernommen.','success');
       }catch{
         if(same())d.querySelector('[role=status]').textContent='Übernahme nicht bestätigt. Bitte Auftrag und Abgleich prüfen und neu öffnen.';

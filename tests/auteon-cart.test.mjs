@@ -21,8 +21,10 @@ function ordered(status = 'SUCCESS', id = 'line-1') {
   const order = {supplier_id: 'S1', supplier_order_id: null, status, items: [item]};
   return {row, item, order};
 }
-function invalid(rows, data = orders()) {
-  assert.throws(() => normalizeCart(rows, data, job), {name: 'Error', message: 'AUTEON_CART_INVALID'});
+function invalid(rows, data = orders(), code) {
+  assert.throws(() => normalizeCart(rows, data, job), {
+    name: 'Error', message: 'AUTEON_CART_INVALID', ...(code ? {code} : {})
+  });
 }
 
 test('Die Auswahl im Portal bestimmt den Artikel. Nur freigegebene Felder gelangen in die Vorschau', () => {
@@ -160,7 +162,79 @@ test('Abweichende IDs, Mengen und Bestellnummern werden nie automatisch zugeordn
     invalid([cart('valid'),o.row], orders(o.order));
   }
 });
-test('CHF muss ausdrücklich gesetzt sein, auch verschachtelte Widersprüche blockieren', () => {
+test('CHF und EUR bleiben im gemischten Warenkorb pro Position ohne Umrechnung erhalten', () => {
+  const loose = cart('open-eur'), swiss = ordered('SUCCESS', 'ordered-chf');
+  const euro = ordered('SUCCESS', 'ordered-eur');
+  loose.offer.currency = 'EUR';
+  loose.offer.purchase_price = 17.2834;
+  loose.product.recommended_retail_price = null;
+  euro.row.offer.currency = euro.item.currency = euro.order.currency = 'EUR';
+  euro.row.offer.purchase_price = {currency:'EUR', amount: 17.64};
+  euro.item.purchase_price = {currency:'EUR', value: '15.1245'};
+  euro.row.product.recommended_retail_price = {currency:'EUR', amount: '28.475'};
+  const rows = [loose, cart('open-chf'), swiss.row, euro.row];
+  const data = orders(euro.order, swiss.order);
+  const snapshot = structuredClone({rows, data});
+  const result = normalizeCart(rows, data, job);
+  assert.deepEqual(result.map(p => [p.id, p.currency, p.purchase, p.rrp]), [
+    ['open-eur', 'EUR', 17.2834, null], ['open-chf', 'CHF', 13.5, 29.95],
+    ['ordered-chf', 'CHF', 14, 29.95], ['ordered-eur', 'EUR', 15.1245, 28.475]
+  ]);
+  assert.deepEqual({rows, data}, snapshot);
+  invalid({currency:'EUR', items:rows}, data, 'currency_conflict');
+  invalid(rows, {...data,currency:'CHF'}, 'currency_conflict');
+});
+test('Gemeinsame Währungen in Hüllen, Auftrag und Preisobjekten müssen übereinstimmen', () => {
+  const {row, item, order} = ordered();
+  row.offer.purchase_price = {amount: 10};
+  row.product.recommended_retail_price = {amount: 30};
+  row.offer.retail_price = {value: 22};
+  item.purchase_price = {value: 11};
+  item.product.recommended_retail_price = {amount: 30};
+  const rows = {job:{id:job}, data:{items:[row]}};
+  const data = {job:{id:job}, data:orders(order)};
+  const nested = [
+    rows, rows.job, rows.data, data, data.job, data.data, order, order.supplier = {},
+    order.job = {id:job}, row, row.job = {id:job}, row.offer, row.offer.supplier, row.product,
+    item, item.job = {id:job}, item.product, item.purchase_price, item.product.recommended_retail_price,
+    row.offer.purchase_price, row.offer.retail_price, row.product.recommended_retail_price
+  ];
+  for (const object of nested) object.currency = 'EUR';
+  assert.equal(normalizeCart(rows, data, job)[0].currency, 'EUR');
+  for (const object of nested) {
+    for (const [bad, code] of [['CHF','currency_conflict'], ['USD','currency_unsupported'], [null,'currency_missing']]) {
+      object.currency = bad;
+      invalid(rows, data, code);
+    }
+    object.currency = 'EUR';
+  }
+  for (const object of [row.offer, item, row.offer.purchase_price, item.purchase_price,
+    row.offer.retail_price, row.product.recommended_retail_price, item.product.recommended_retail_price]) {
+    delete object.currency;
+    invalid(rows, data, 'currency_missing');
+    object.currency = 'EUR';
+  }
+  invalid({currency:'CHF',items:[]}, {...orders(),currency:'EUR'}, 'currency_conflict');
+});
+test('Unbekannte und leere Währungen sowie fehlende und ungültige Einkaufspreise erhalten sichere Fehlercodes', () => {
+  for (const target of ['offer', 'item']) {
+    const {row, item, order} = ordered();
+    const source = target === 'offer' ? row.offer : item;
+    for (source.currency of ['EUR ', 'chf', 'eur', '€', 0, ['CHF'], {}, 'vertraulich']) {
+      invalid([row], orders(order), 'currency_unsupported');
+    }
+    for (source.currency of [undefined, null, '', '  ']) invalid([row], orders(order), 'currency_missing');
+    source.currency = 'CHF';
+    for (source.purchase_price of [undefined, null, '', '  ', {amount:null,currency:'CHF'}]) {
+      invalid([row], orders(order), 'purchase_missing');
+    }
+    for (source.purchase_price of [-1, NaN, Infinity, false, [], {}, 'CHF 4', '12.12345', '1e2',
+      {amount:1,value:1,currency:'CHF'}, {amount:'vertraulich',currency:'CHF'}]) {
+      invalid([row], orders(order), 'purchase_invalid');
+    }
+  }
+});
+test('Fehlende Preisangaben und verschachtelte Widersprüche blockieren die gesamte Vorschau', () => {
   for (const change of [
     o => delete o.row.offer.currency, o => o.row.offer.currency = 'EUR',
     o => delete o.item.currency, o => delete o.item.purchase_price, o => delete o.row.offer.purchase_price,

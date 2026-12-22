@@ -406,3 +406,47 @@ test('Eine fehlende oder andere VIN in AUTEON stoppt vor Suche und Warenkorbabfr
   f.afterOrders={vin:'TESTF0CUS12345679'};
   assert.equal((await f.call('pull')).data.error,'stale');
 });
+
+test('Originalwährung nur nach ausdrücklichem Abruf im Testbetrieb',async()=>{
+  const settings={originalCurrency:true};
+  for(const mode of ['live','test']){
+    const f=fixture(mode);
+    for(const action of ['push','status'])assert.equal((await f.call(action,settings)).data.error,'input');
+    for(const flag of [false,'true',1,{}])assert.equal((await f.call('pull',{originalCurrency:flag})).data.error,'input');
+    assert.equal(f.external().length,0);
+    assert.ok((await f.call('push')).ok);
+    const [line]=f.cart;
+    const eur=structuredClone(line);
+    eur.offer.currency='EUR';eur.offer.purchase_price='11.38';eur.id='second';
+    eur.product.manufacturer_article_id='2193141';eur.original_query='2193141';
+    f.cart.push(eur);
+    assert.equal((await f.call('pull')).data.error,'cart');
+    const calls=f.external().length;
+    const {data}=await f.call('pull',settings);
+    if(mode==='live'){
+      assert.equal(data.error,'forbidden');
+      assert.equal(f.external().length,calls);
+      f.cart.pop();
+      assert.equal((await f.call('pull')).data.items[0].currency,'CHF');
+    }else{
+      assert.deepEqual(data.items.map(x=>[x.article,x.currency,x.purchase]),
+        [['X456','CHF',8.25],['2193141','EUR',11.38]]);
+      assert.ok(f.external().slice(calls).every(c=>c.method==='GET'||c.path==='/oauth2/token'));
+    }
+  }
+});
+
+test('Die neue Vorschau meldet Währungs- und Preisfehler ohne Händlerdaten',async()=>{
+  const f=fixture();
+  assert.ok((await f.call('push')).ok);
+  const [row]=f.cart;
+  for(const [diff,expected] of [
+    [{currency:null},'currency_missing'],[{currency:'USD'},'currency_unsupported'],
+    [{purchase_price:null},'purchase_missing'],[{purchase_price:'Vertraulich'},'purchase_invalid'],
+    [{purchase_price:{currency:'EUR',amount:11.38}},'currency_conflict']
+  ]){
+    f.cart=[{...row,offer:{...row.offer,...diff}}];
+    assert.deepEqual((await f.call('pull',{originalCurrency:true})).data,{error:expected});
+    assert.deepEqual((await f.call('pull')).data,{error:'cart'});
+  }
+});

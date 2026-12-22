@@ -7,15 +7,22 @@ Der Direktabgleich ist für aktive Admins in einem eingerichteten Betriebspaar v
 1. **AUTEON · Teile suchen** prüft den Zugang und zeigt die offenen Artikelnummern. **Auftrag anlegen oder öffnen** bestätigt die Übergabe und öffnet den zugehörigen Auftrag. Auch ohne Artikelnummern wird ein Auftrag angelegt. Den Warenkorb befüllt die Werkstatt erst durch Auswahl der Angebote. Bei blockierten Pop-ups bleibt der direkte Link verfügbar.
 2. Artikel und Lieferant in AUTEON auswählen. Bestellungen ausschliesslich im Portal auslösen. Autohelfer hat keinen Bestellaufruf.
 3. Zurück im selben Auftrag **Warenkorb übernehmen** wählen. Die Vorschau lädt den diesem Auftrag zugeordneten Warenkorb und die Bestellstatus. **Alle auswählen** erfasst nur freigegebene Zeilen. Bereits im CRM bestellte Teile, offene Bestellbestätigungen und widersprüchliche Zuordnungen bleiben gesperrt.
-4. Lieferanten, Mengen und Netto-VK in CHF prüfen, Auswahl bestätigen und **Material übernehmen** wählen. Ein erneuter Abruf prüft auf Änderungen. Einkaufspreise bleiben in der Admin-Vorschau. Der Verkaufspreis einer bestehenden identischen Position wird vorgeschlagen, Ersatzartikel erfordern einen eigenen VK.
+4. Lieferanten, Mengen und Netto-VK in CHF prüfen, Auswahl bestätigen und **Material übernehmen** wählen. Ein erneuter Abruf prüft auf Änderungen. Einkaufspreise bleiben in der Admin-Vorschau. Bei CHF wird der Verkaufspreis einer bestehenden identischen Position vorgeschlagen. Ersatzartikel erfordern einen eigenen VK.
 
 ## Fahrzeug und manueller Zugriff
 
 - **partslink24** kopiert eine eindeutige VIN und öffnet den Katalog. Die VIN im Katalog einfügen. Automatische Übernahme erfordert eine freigeschaltete Schnittstelle wie OrderBridge.
 - Die AUTEON-Vorschau zeigt die Auftragsnummer und, falls vorhanden, die eindeutige VIN. Erst die Bestätigung gibt die Übergabe frei. Der Server liest die VIN aus dem gespeicherten Fahrzeug und sendet sie bei der Neuanlage als `vehicle_vin`. Die Referenz `reference_name` enthält nur die Auftragsnummer. Weder Kennzeichen noch Kundennamen werden gesendet. Im Link steht ausschliesslich die AUTEON-Auftrags-ID.
 - Ohne hinterlegte VIN ist ein Auftrag ohne Fahrzeugidentifikation möglich. Bei ungültiger oder mehrfach vorhandener VIN, geänderten Daten oder abweichender VIN im Partnerauftrag stoppt der Abgleich. Bestehende Aufträge werden weder überschrieben noch dupliziert. Das Übergeben der VIN garantiert keine automatische Fahrzeugerkennung im AUTEON-Portal.
-- Der Warenkorb wird dem Auftrag anhand der IDs zugeordnet. Widersprüchliche Lieferanten, Artikel oder Mengen sowie fehlende CHF-Einkaufspreise sperren den Import. Es findet keine Währungsumrechnung statt.
+- Der Warenkorb wird dem Auftrag anhand der IDs zugeordnet. Widersprüchliche Lieferanten, Artikel oder Mengen sowie fehlende Einkaufspreise sperren den Import. Es findet keine Währungsumrechnung statt.
 - Fehlt die Verbindung, zeigt das CRM den Grund und dem Inhaber die Einrichtung für die gewählte Betriebsart. **Portal öffnen** führt separat ins echte Portal. Bei einer eindeutigen offenen Artikelnummer kopiert das CRM diese, sonst die geprüfte VIN, wenn vorhanden. Ein manuell angelegter Auftrag bleibt separat und kann per CSV übernommen werden. Keine Testdaten ins echte Portal einfügen.
+
+## Preise in der Testwerkstatt
+
+- Nur im Testbetrieb fordert die neue Vorschau beim Abruf mit `originalCurrency: true` Beträge in Originalwährung an. Der Server prüft die Betriebsart unabhängig vom Client. Im Echtbetrieb und für ältere Clients bleibt die Übernahme auf CHF beschränkt.
+- Pro Position zeigt die Admin-Vorschau den EK und die verfügbare UVP in EUR oder CHF. Fehlende, widersprüchliche und unbekannte Währungen stoppen den Abruf. Bei EUR bleibt der Netto-VK leer, bis ein CHF-Preis eingegeben wird. Ein bereits gespeicherter CHF-Preis dient als Hinweis.
+- Bei einer bereits zugeordneten offenen Materialzeile lässt sich ausschliesslich der CHF-Preis mit Zwischensumme aktualisieren, wenn Artikel, Menge, Lieferant, Status und Logistikreferenz eindeutig stimmen. Bei Mehrdeutigkeit bleibt die Zeile gesperrt. Vor dem Speichern werden der Warenkorb erneut abgerufen und die Zuordnung geprüft.
+- Ein CSV-Export kann Preisangaben ohne Währung enthalten. In der Testwerkstatt werden solche Beträge nicht als CHF vorgeschlagen. Für EUR den direkten Warenkorb verwenden.
 
 ## Einrichtung
 

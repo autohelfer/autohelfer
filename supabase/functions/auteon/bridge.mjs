@@ -165,7 +165,9 @@ export function createHandler({env,request}){
       check(typeof data?.garage==='string' && uuid.test(data.garage.replace(/^live-/,'')),'input',400);
       if(isSetup)check(validSetup(data),'input',400);
       else check(['status','push','pull'].includes(data.action) &&
-        Object.keys(data).every(k=>k==='action'||keys.includes(k)||(data.action==='push'&&(k==='preview'||(k==='vehicle'&&data.vehicle===true)))) &&
+        Object.keys(data).every(k=>k==='action'||keys.includes(k)||
+          (data.action==='push'&&(k==='preview'||(k==='vehicle'&&data.vehicle===true)))||
+          (data.action==='pull'&&k==='originalCurrency'&&data.originalCurrency===true)) &&
         [data.job,data.kid,data.fid].every(n=>Number.isSafeInteger(n)&&n>0) &&
         typeof data.version==='string' && data.version.length<=100,'input',400);
 
@@ -190,6 +192,10 @@ export function createHandler({env,request}){
       }
       const base=await context();
       const {mode}=base;
+      // Nur die neue Testvorschau kennt Originalwährungen. Alte Clients beschriften
+      // alle Beträge mit CHF. Der Server bestimmt die Betriebsart aus der Garage.
+      const originalCurrency=data.originalCurrency===true;
+      if(originalCurrency)check(mode==='test'&&!garage.startsWith('live-'),'forbidden',403);
       let client=credentials(env,base),ready=!!client;
       if(!client && ['test','live'].includes(mode) && !credentials(env,base,true) && env('SUPABASE_SERVICE_ROLE_KEY')){
         const state=await connection(send,env,actor,garage,mode,action==='status'?'state':'read');
@@ -278,7 +284,11 @@ export function createHandler({env,request}){
       const [cart,orders]=await Promise.all([get(path+'cartItems'),get(path+'orders')]);
       let items;
       try { items=normalizeCart(cart,orders,remoteId,jobKey); }
-      catch { throw new Failure('cart',409); }
+      catch (err) {
+        const codes=['currency_missing','currency_conflict','currency_unsupported','purchase_missing','purchase_invalid'];
+        throw new Failure(originalCurrency&&codes.includes(err?.code)?err.code:'cart',409);
+      }
+      check(items.every(item=>item.currency==='CHF'||(originalCurrency&&item.currency==='EUR')),'cart',409);
       await verify();
       return reply({...summary,remoteId,items});
     } catch (err) {
