@@ -82,7 +82,8 @@ def open_change(page):
 def review(page, capture=False, validate=False):
     page.locator('#rw-store').select_option('sommer')
     page.locator('#rw-umfang').select_option('komplett')
-    expect(page.locator('#rw-slot')).to_have_value('A-01')
+    expect(page.locator('#rw-slot')).to_have_value('')
+    page.locator('#rw-slot').fill('A-01')
     for corner, value in zip(('vl', 'vr', 'hl'), ('2,5', '3', '4')):
         page.locator('#rw-' + corner).fill(value)
     page.locator('[name="rw-replace"][value="yes"]').check()

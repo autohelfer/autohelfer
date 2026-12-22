@@ -63,14 +63,13 @@ try:
         source = page.locator('#st-tire-source')
         kind = page.locator('#st-tire-kind')
         balance = page.locator('#st-tire-balance')
-        order = page.locator('#st-tire-order')
+        order = page.locator('#st-tire-request')
         extra = page.locator('#st-tire-extra')
         capacity = page.locator('#st-balance')
 
         def expand():
             plan.wait_for()
-            if not plan.evaluate('e=>e.open'):
-                plan.locator('summary').click()
+            page.locator('#st-time-more').evaluate('e=>e.open=true')
 
         def check_minutes(minutes):
             actual = duration.input_value()
@@ -93,6 +92,14 @@ try:
             assert page.evaluate('db.auftraege.filter(a=>a.id<=4)') == orders
 
         try:
+            page.evaluate("stOpenFor(1,1,isoDate(1))")
+            page.evaluate('stClose()')
+            page.evaluate("stOpenFor(1,2,'2027-06-08')")
+            work.fill('Radwechsel')
+            page.locator('#st-season-confirm').click()
+            assert 'Winterreifen montieren' in work.input_value()
+            assert page.evaluate('_st.tirePlan.set[0]===3')
+            page.evaluate('stClose()')
             page.evaluate("stOpenFor(1,1,isoDate(1))")
             work.fill('Ölwechsel')
             assert plan.is_hidden()
@@ -145,7 +152,7 @@ try:
             check_minutes(60)
             kind.select_option('komplett')
             check_minutes(30)
-            order.check()
+            order.select_option('order')
             check_minutes(60)
             extra.select_option('30')
             check_minutes(90)
@@ -224,7 +231,7 @@ try:
             page.evaluate("stOpenFor(1,3,isoDate(2))")
             work.fill('Radwechsel')
             expand()
-            order.check()
+            order.select_option('order')
             check_minutes(60)
             expected_count += 1
             save_and_reload(expected_count)

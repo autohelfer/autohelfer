@@ -8906,6 +8906,10 @@ main.main>.topbar {padding-inline:var(--ui-inset)}
 #modal-auftrag.rv-quote #amat-tbody .apos-total:not(:empty)::before {content:none}
 </style>
 <style id="st-tire-style">
+#st-tire-plan .st-tire-more{justify-content:space-between;flex-wrap:wrap}
+#st-tire-plan .st-tire-grid select{width:100%;max-width:100%}
+#st-tire-plan .st-tire-grid label{display:block}
+#rl-missing[aria-pressed=true]{border-color:var(--accent);color:var(--accent-ink)}
 #schnelltermin-overlay #st-tire-plan {margin-top:10px;border:1px solid var(--border);background:var(--surface2);border-radius:13px;min-width:0;overflow-wrap:anywhere}
 #schnelltermin-overlay #st-tire-plan [hidden],#schnelltermin-overlay :is(#st-tire-plan,#st-tire-hint)[hidden] {display:none!important}
 #st-tire-plan summary {display:grid;grid-template-columns:minmax(0,1fr) auto 18px;align-items:center;gap:9px;padding:10px 12px;min-height:50px;list-style:none;cursor:pointer;font-size:16px;line-height:1.3}
@@ -8915,7 +8919,9 @@ main.main>.topbar {padding-inline:var(--ui-inset)}
 #st-tire-plan #st-tire-time {color:var(--accent-ink);background:var(--accent-dim);padding:5px 9px;border-radius:9px;font-size:16px}
 #st-tire-plan :is(#st-tire-line,#st-tire-breakdown,.st-tire-check span) {display:block;font-size:14px;font-weight:500;color:var(--text-muted);margin-top:3px;line-height:1.4}
 #st-tire-plan .st-tire-body {background:var(--surface);padding:12px;border-radius:0 0 13px 13px;border-top:1px solid var(--border)}
-#st-tire-plan .st-tire-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(165px,100%),1fr));gap:8px}
+#st-tire-plan .st-tire-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#st-tire-plan #st-season-confirm{max-width:100%;white-space:normal;margin-bottom:10px}
+@media(max-width:520px){#st-tire-plan .st-tire-grid{grid-template-columns:minmax(0,1fr)}}
 #schnelltermin-overlay #st-tire-plan label {font-size:15px;margin:0;min-width:0}
 #schnelltermin-overlay #st-tire-plan select {margin:5px 0;min-height:44px;font-size:16px!important;padding:0 8px!important;line-height:normal}
 #schnelltermin-overlay #st-tire-plan :is(.st-tire-check,.st-tire-more) {display:flex;align-items:center;gap:9px;min-height:45px;cursor:pointer}
@@ -13186,7 +13192,7 @@ function rwSummary(r){
   const lines=['Montiert · '+stRlName({saison:r.mounted,umfang:r.setId?r.issuedUmfang:'komplett'})+(r.setId?' · Nr. '+(r.issuedNr||r.setId):' · neu oder mitgebracht')];
   if(r.store==='none')lines.push(r.setId?'Keine Einlagerung':'Keine Lagerbuchung');
   else {
-    lines.push('Eingelagert · '+stRlName({saison:r.store,umfang:r.umfang})+(r.newNr?' · Nr. '+r.newNr:'')+' · '+r.slot);
+    lines.push('Eingelagert · '+stRlName({saison:r.store,umfang:r.umfang})+(r.newNr?' · Nr. '+r.newNr:'')+' · '+(r.slot||'Lagerplatz fehlt'));
     if(Array.isArray(r.profiles))lines.push(['VL','VR','HL','HR'].map((p,i)=>p+' '+r.profiles[i]).join(' · ')+' mm');
     lines.push(r.replace?'Ersatz notwendig':'Kein Ersatz'+(Array.isArray(r.profiles)&&!rlProfilOk(r.profiles)?' · Profil prüfen':''));
   }
@@ -13246,10 +13252,14 @@ const rwChange=(()=>{
       if(!replace)return missing('rw-no','Bitte angeben, ob Ersatz notwendig ist.');
       data.replace=replace.value==='yes';
       data.slot=val('rw-slot');
-      if(!data.slot)return missing('rw-slot','Bitte den Lagerplatz eintragen.');
+      if(!el('rw-return').hidden){
+        const key=val('rw-id');
+        if(!key)return missing('rw-id','Bitte den Satz anhand der Nummer auswählen.');
+        data.returnId=key==='new'?'new':Number(key);
+      }
     }
     s.data=data;
-    el('rw-summary').textContent=rwSummary({...data,issuedNr:r?.einlagerungsNr,issuedUmfang:r?.umfang});
+    el('rw-summary').textContent=rwSummary({...data,newNr:s.view.returns?.find(x=>x.id===data.returnId)?.nr,issuedNr:r?.einlagerungsNr,issuedUmfang:r?.umfang});
     el('rw-unchanged').hidden=!!data.setId||store!=='none';
     el('rw-fields').hidden=true;el('rw-receipt').hidden=false;
     el('rw-back').hidden=false;el('rw-confirm').hidden=false;el('rw-review').hidden=true;
@@ -13318,17 +13328,23 @@ const rwChange=(()=>{
         (r?'<option value="stock">'+esc(stRlName(r)+' · Nr. '+r.einlagerungsNr+(slot?' · '+slot:''))+'</option>':'')+
         '<optgroup label="Neu oder mitgebracht">'+options+'</optgroup><option value="none">Kein Wechsel durchgeführt</option></select></label>'+
         '<div class="rw-muted" id="rw-origin"></div>'+
-        '<label>Was wird neu eingelagert?<select id="rw-store"><option value="">Bitte wählen</option>'+options+
+        '<label>Welcher Satz kommt ins Lager?<select id="rw-store"><option value="">Bitte wählen</option>'+options+
         '<option value="none">Keine Einlagerung</option></select></label>'+
-        '<div id="rw-extra" hidden><label>Umfang<select id="rw-umfang"><option value="komplett">Kompletträder mit Felgen</option><option value="reifen">Reifen ohne Felgen</option></select></label>'+
+        '<div id="rw-extra" hidden><label id="rw-return" hidden>Einlagerungs-Nr.<select id="rw-id"></select></label><label>Umfang<select id="rw-umfang"><option value="komplett">Kompletträder mit Felgen</option><option value="reifen">Reifen ohne Felgen</option></select></label>'+
         '<fieldset><legend>Profiltiefe in mm</legend><div class="rw-profile">'+
           ['vl','vr','hl','hr'].map((pos,i)=>'<label>'+positions[i]+'<input type="text" inputmode="decimal" placeholder="–" maxlength="5" autocomplete="off" id="rw-'+pos+'"></label>').join('')+
         '</div><div class="rw-warning" id="rw-low" hidden>Profil unter 3 mm. Der Satz wird nicht als montagebereit angezeigt.</div></fieldset>'+
         '<fieldset><legend>Ist Ersatz notwendig?</legend><div class="rw-choice"><label><input id="rw-no" type="radio" name="rw-replace" value="no">Nein</label><label><input type="radio" name="rw-replace" value="yes">Ja</label></div></fieldset>'+
-        '<label>'+(slot?'Lagerplatz behalten oder ändern':'Neuer Lagerplatz')+'<input type="text" id="rw-slot" maxlength="20" placeholder="z. B. A-01" autocomplete="off" value="'+esc(slot)+'"></label></div></div>'+
+        '<label>Lagerplatz (auch später möglich)<input type="text" id="rw-slot" maxlength="20" placeholder="z. B. A-01" autocomplete="off"></label></div></div>'+
       '<div tabindex="-1" id="rw-receipt" hidden><strong>Angaben prüfen</strong><p id="rw-summary"></p>'+
       '<p id="rw-unchanged" class="rw-warning">Der Lagerbestand bleibt unverändert.</p>'+
       '<p class="rw-muted">Mit der Bestätigung wird die Arbeitszeit gestoppt und der Auftrag abgeschlossen.</p></div>';
+    let previous;
+    function chooseSet(){
+      const x=view.returns?.find(x=>String(x.id)===val('rw-id'));
+      if(x?.umfang)setVal('rw-umfang',x.umfang==='nur_reifen'?'reifen':x.umfang);
+    }
+    el('rw-id').onchange=chooseSet;
     function changed(){
       error('');
       const source=val('rw-mounted'),external=source&&source!=='stock',skip=source==='none';
@@ -13340,6 +13356,16 @@ const rwChange=(()=>{
       for(const option of el('rw-store').options)option.disabled=!!option.value&&option.value!=='none'&&!allow;
       if(!allow&&val('rw-store')!=='none')setVal('rw-store','');
       el('rw-extra').hidden=!val('rw-store')||val('rw-store')==='none';
+      const season=val('rw-store');
+      if(previous!==season){
+        previous=season;
+        const sets=(view.returns||[]).filter(x=>x.saison===season);
+        el('rw-return').hidden=!sets.length;
+        const pick=el('rw-id');
+        pick.replaceChildren(new Option('Nummer wählen',''),...sets.map(x=>new Option('Nr. '+x.nr+(x.mounted?' · Am Fahrzeug':''),x.id)),new Option('Neuer Satz · neue Nummer','new'));
+        const current=sets.filter(x=>x.mounted);
+        if(current.length===1){pick.value=String(current[0].id);chooseSet();}
+      }
       el('rw-low').hidden=!['vl','vr','hl','hr'].some(p=>{const n=rlProfilwert(val('rw-'+p));return n!==null&&n<3;});
     }
     el('rw-fields').oninput=changed;
@@ -24041,7 +24067,7 @@ function stTireCalc(intent,choice={},stock={}){
   const explicit=choice.source&&choice.source!=='auto'?choice.source:intent.source;
   const source=explicit!=='auto'?explicit:stock.row?'stock':'auto';
   const row=source==='stock'?stock.row:null;
-  const kind=choice.kind&&choice.kind!=='auto'?choice.kind:intent.kind!=='auto'?intent.kind:row?.umfang||'auto';
+  const kind=choice.kind&&choice.kind!=='auto'?choice.kind:intent.kind!=='auto'?intent.kind:row?.umfang==='nur_reifen'?'reifen':row?.umfang||'auto';
   const order=choice.order??intent.order;
   const fitting=kind==='reifen'||order||intent.fresh;
   const balance=choice.balance??intent.balance??fitting;
@@ -24049,15 +24075,15 @@ function stTireCalc(intent,choice={},stock={}){
   const base=fitting?45:30,handling=source==='stock'?15:0;
   const minutes=base+handling+(balance?15:0)+extra;
   const hours=intent.mixed?'':(minutes/60).toFixed(2);
-  const mismatch=!!row&&['komplett','reifen'].includes(row.umfang)&&row.umfang!==kind;
+  const mismatch=!!row&&['komplett','reifen','nur_reifen'].includes(row.umfang)&&(row.umfang==='nur_reifen'?'reifen':row.umfang)!==kind;
   const conflict=mismatch||intent.conflict||intent.source!=='auto'&&source!==intent.source||
     intent.kind!=='auto'&&kind!==intent.kind||intent.balance!=null&&balance!==intent.balance||intent.order&&!order;
   const review=source!=='brought'&&(!!stock.review||source==='stock'&&!row||
-    !!row&&(!['komplett','reifen'].includes(row.umfang)||row.umfang!==kind));
+    !!row&&(!['komplett','reifen','nur_reifen'].includes(row.umfang)||(row.umfang==='nur_reifen'?'reifen':row.umfang)!==kind));
   const hint=mismatch?'Zuordnung prüfen · Ausführung stimmt nicht mit dem Lager überein':
-    conflict?'Arbeit und Auswahl widersprechen sich':review?'Zuordnung prüfen':
+    conflict?'Arbeit und Auswahl widersprechen sich':review?'Zuordnung prüfen · Bitte Satz und Felgen kontrollieren':
     row&&stock.action&&!order?'Handlungsbedarf · Bestellung prüfen':order?'Liefertermin prüfen':'';
-  const origin=source==='brought'?'Mitgebracht':source==='stock'?'Eingelagert':'Herkunft offen';
+  const origin=source==='brought'?'Mitgebracht':source==='stock'?'Eingelagert':'Bitte Satz wählen';
   const type=kind==='reifen'?'Lose Reifen':kind==='komplett'?'Kompletträder':'Ausführung offen';
   const steps=[(intent.mounting?'Reifenwechsel':fitting?'Reifenmontage':'Radwechsel')+' '+base+' Min.',handling?'Lager +15 Min.':'',
     balance?'Auswuchten +15 Min.':'',extra?'Zusatz +'+extra+' Min.':''].filter(Boolean);
@@ -24075,7 +24101,8 @@ function stTireStock(rows,orders,vehicles,customers,kid,fid,day,work){
   const plan=rlWorkPlan(rows,[...orders,draft],vehicles,customers,day);
   const item=plan.items.find(i=>i.order===draft);
   const row=item?.sets.length===1?item.sets[0]:null;
-  if(!row||item.reason||!Number.isSafeInteger(row.id)||row.id<=0||row.fahrzeugId!==fid||row.kundeId!==kid)return {review:true};
+  if(!row||!Number.isSafeInteger(row.id)||row.id<=0||row.fahrzeugId!==fid||row.kundeId!==kid)return {review:true,reason:item?.reason};
+  if(item.reason)return {review:true,reason:item.reason,confirmSeason:item.reason==='Saison im Auftrag bestätigen'?row:null};
   return {row,action:item.grade?.state==='action'||[row.ptVL,row.ptVR,row.ptHL,row.ptHR].some(v=>{
     const depth=rlProfilwert(v);return depth!==null&&depth<3;
   })};
@@ -24117,40 +24144,43 @@ function stService(a,work,plan){
     source:plan.source,setId:plan.set?.[0]||null,note:plan.note};
 }
 function stTireHTML(){
-  return `<details id="st-tire-plan" hidden>
-    <summary><span><strong>Reifenplanung</strong><span id="st-tire-line"></span></span>
-      <b id="st-tire-time"></b>${stRlIcon('expand')}</summary>
+  return `<section id="st-tire-plan" hidden aria-label="Radwechsel und Montage">
     <div class="st-tire-body">
+      <button type="button" class="btn btn-secondary" id="st-season-confirm" hidden></button>
       <div class="st-tire-grid">
-        <label>Herkunft<select class="form-select" id="st-tire-source">
-          <option value="auto">Automatisch</option><option value="stock">Eingelagert</option><option value="brought">Mitgebracht</option>
+        <label>Welcher Satz?<select class="form-select" id="st-tire-source">
+          <option value="auto">Bitte wählen</option><option value="stock">Bei uns eingelagert</option><option value="brought">Kunde bringt mit</option>
         </select></label>
-        <label>Ausführung<select class="form-select" id="st-tire-kind">
-          <option value="auto">Automatisch</option><option value="komplett">Kompletträder</option><option value="reifen">Lose Reifen</option>
+        <label>Was montieren?<select class="form-select" id="st-tire-kind">
+          <option value="auto">Bitte wählen</option><option value="komplett">Kompletträder</option><option value="reifen">Lose Reifen</option>
+        </select></label>
+        <label>Demontierter Satz<select class="form-select" id="st-tire-destination">
+          <option value="">Noch abklären</option><option value="store">Einlagern</option><option value="client">Kunde nimmt mit</option>
+        </select></label>
+        <label>Neue Reifen<select class="form-select" id="st-tire-request">
+          <option value="">Kein Bedarf</option><option value="offer">Offerte vorbereiten</option><option value="order">Bestellung vormerken</option>
         </select></label>
       </div>
-      <label class="st-tire-check"><input type="checkbox" id="st-tire-balance">Auswuchten <span>+15 Min.</span></label>
-      <label class="st-tire-check"><input type="checkbox" id="st-tire-order">Neue Reifen bestellen</label>
-      <label class="st-tire-more">Zusatzzeit<select class="form-select" id="st-tire-extra">
+      <div class="st-tire-more"><label class="st-tire-check"><input type="checkbox" id="st-tire-balance">Auswuchten</label><b id="st-tire-time"></b></div>
+      <details id="st-time-more"><summary>Zusatzzeit und Berechnung</summary>
+      <label>Zusatzzeit <select class="form-select" id="st-tire-extra">
         <option value="0">Keine</option>${[15,30,45,60,90].map(n=>`<option value="${n}">+${n} Min.</option>`).join('')}
       </select></label>
-      <div id="st-tire-breakdown"></div>
-      <button type="button" class="st-link" id="st-tire-auto" hidden>Vorschlag übernehmen</button>
+      <div id="st-tire-breakdown"></div></details>
+      <div role="status" id="st-order-note" hidden></div>
+      <button type="button" class="st-link" id="st-tire-auto" hidden>Zur berechneten Dauer</button>
     </div>
-  </details><div id="st-options-tire" hidden>
-    <div><button type="button" id="st-brought" aria-pressed="false">Mitgebracht</button>
-      <button type="button" id="st-balance-quick" aria-pressed="false">Auswuchten</button></div>
-    <div id="st-diameter" role="group" aria-label="Felgengrösse in Zoll, optional"></div>
+  </section><div id="st-options-tire" hidden>
+    <span>Felgengrösse (optional)</span><div id="st-diameter" role="group" aria-label="Felgengrösse in Zoll, optional"></div>
   </div><div id="st-tire-hint" role="status" hidden></div>`;
 }
 function stTireBind(){
   const panel=el('st-tire-plan');
-  panel.open=!!_st.tireChoice?.expanded;
-  panel.ontoggle=()=>{if(panel.isConnected&&_st.tireChoice)_st.tireChoice.expanded=panel.open;};
   panel.onchange=e=>{
     if(!_st.tireChoice)return;
     const field=e.target,key=field.id.slice('st-tire-'.length);
     _st.tireChoice[key]=field.type==='checkbox'?field.checked:key==='extra'?Number(field.value):field.value;
+    if(key==='request')_st.tireChoice.order=field.value==='order';
     stTireUpdate();
     stRlHinweise();
     stBalance();
@@ -24164,10 +24194,17 @@ function stTireBind(){
   el('st-options-tire').onclick=e=>{
     const b=e.target.closest('button'),choice=_st.tireChoice,plan=_st.tirePlan;
     if(!b||!choice||!plan||_st.saving)return;
-    if(b.id==='st-brought')choice.source=plan.source==='brought'?'auto':'brought';
-    else if(b.id==='st-balance-quick')choice.balance=!plan.balance;
-    else if(b.dataset.inch)choice.inch=choice.inch===Number(b.dataset.inch)?0:Number(b.dataset.inch);
+    if(b.dataset.inch)choice.inch=choice.inch===Number(b.dataset.inch)?0:Number(b.dataset.inch);
     stTireUpdate();stRlHinweise();stBalance();
+  };
+  el('st-season-confirm').onclick=()=>{
+    const work=el('st-work'),season=el('st-season-confirm').dataset.season;
+    const name={sommer:'Sommerräder',winter:'Winterräder'}[season];
+    if(!name||!_st.tireChoice||_st.saving)return;
+    const loose=el('st-tire-kind').value==='reifen';
+    work.value=work.value.trim()+', '+(loose?name.replace('räder','reifen'):name)+' montieren';
+    _st.tireChoice.source='stock';
+    work.dispatchEvent(new Event('input',{bubbles:true}));
   };
   el('st-tire-auto').onclick=()=>{
     _st.durationEdited=false;
@@ -24184,7 +24221,7 @@ function stTireUpdate(suggestion){
   const intent=work.tires;
   if(!intent||_st.tireChoice?.scope!==scope){
     _st.tireChoice=intent?{scope}:null;
-    panel.open=false;
+    el('st-time-more').open=false;
   }
   panel.hidden=!intent;
   el('st-options-tire').hidden=!intent;
@@ -24196,14 +24233,27 @@ function stTireUpdate(suggestion){
     const rows=el('st-rl-box')?.tireRows;
     const stock=_st.gast?{}:stTireStock(rows,db.auftraege,db.fahrzeuge,db.kunden,_st.kundeId,_st.fahrzeugId,_st.datum,work.description);
     const plan=stTireCalc(intent,choice,stock);
+    const seasonBtn=el('st-season-confirm');
+    seasonBtn.hidden=!stock.confirmSeason||plan.source==='brought';
+    seasonBtn.dataset.season=stock.confirmSeason?.saison||'';
+    if(!seasonBtn.hidden)seasonBtn.textContent=stRlName(stock.confirmSeason).split(' · ')[0]+' Nr. '+stock.confirmSeason.einlagerungsNr+' bestätigen';
+    if(plan.review&&stock.reason&&!plan.conflict)plan.hint='Zuordnung prüfen · '+stock.reason;
+    if(plan.review&&stock.row&&!['komplett','reifen','nur_reifen'].includes(stock.row.umfang))plan.hint='Felgenangabe fehlt im Reifenlager. Bitte beim Satz ergänzen.';
     plan.set=plan.source==='stock'&&stock.row?rlSetIdentity(stock.row):null;
     const size=stInches(work.description,plan.set?stock.row:null);
     plan.inch=size||choice.inch||0;
     if(plan.inch>0)plan.note=(plan.note||'Reifenplanung')+' · '+plan.inch+' Zoll';
-    el('st-brought').setAttribute('aria-pressed',String(plan.source==='brought'));
-    el('st-brought').disabled=intent.source==='brought';
-    el('st-balance-quick').setAttribute('aria-pressed',String(plan.balance));
-    el('st-balance-quick').disabled=intent.balance!==null;
+    const destination=choice.destination==='store'?'Demontierten Satz einlagern':choice.destination==='client'?'Demontierter Satz geht mit dem Kunden':'';
+    plan.note=[plan.note,destination,choice.request==='offer'?'Neue Reifen offerieren':''].filter(Boolean).join(' · ');
+    el('st-options-tire').hidden=!!size;
+    el('st-tire-destination').value=choice.destination||'';
+    el('st-tire-request').value=plan.order?'order':choice.request||'';
+    const src=el('st-tire-source'),kind=el('st-tire-kind');
+    src.options[0].textContent=stock.row?'Lager · Nr. '+stock.row.einlagerungsNr:'Bitte wählen';
+    src.options[1].hidden=!!stock.row&&choice.source!=='stock'&&intent.source!=='stock';
+    kind.options[0].textContent='Bitte wählen';
+    const automaticKind=intent.kind!=='auto'?intent.kind:!seasonBtn.hidden?(['reifen','nur_reifen'].includes(stock.confirmSeason.umfang)?'reifen':'komplett'):plan.source==='stock'&&stock.row?
+      (stock.row.umfang==='nur_reifen'?'reifen':stock.row.umfang||'auto'):intent.mounting?'reifen':'komplett';
     for(const b of el('st-diameter').children){
       b.setAttribute('aria-pressed',String(Number(b.dataset.inch)===plan.inch));
       b.disabled=!!size;
@@ -24211,14 +24261,16 @@ function stTireUpdate(suggestion){
     _st.tirePlan=plan;
     proposed=plan.hours;
     el('st-tire-source').value=choice.source||'auto';
-    el('st-tire-kind').value=choice.kind||'auto';
+    kind.value=choice.kind&&choice.kind!=='auto'?choice.kind:automaticKind;
     el('st-tire-balance').checked=plan.balance;
-    el('st-tire-order').checked=plan.order;
+    if(intent.source!=='auto'&&!choice.source)el('st-tire-source').value=plan.source;
     el('st-tire-extra').value=String(plan.extra);
     el('st-tire-auto').hidden=!_st.durationEdited||!proposed;
-    el('st-tire-line').textContent=[plan.origin,plan.type,plan.inch>0?plan.inch+'″':'',plan.balance?'Auswuchten':'',plan.order?'Bestellung':''].filter(Boolean).join(' · ');
-    el('st-tire-time').textContent=plan.minutes+' Min.';
-    el('st-tire-breakdown').textContent=plan.steps.join(' · ')+(plan.order?' · Nur Bestellhinweis, keine Bestellung.':'');
+    el('st-tire-time').textContent=(_st.durationEdited?'Berechnet · ':'')+plan.minutes+' Min.';
+    el('st-tire-breakdown').textContent=plan.steps.join(' · ');
+    el('st-order-note').hidden=!plan.order&&choice.request!=='offer';
+    el('st-order-note').textContent=plan.order?'Nur vorgemerkt. Du bestätigst die Bestellung separat.':'Offertwunsch wird im Auftrag vermerkt.';
+    el('st-time-more').querySelector('summary').textContent=plan.extra?'Zusatzzeit +'+plan.extra+' Min.':'Zusatzzeit und Berechnung';
     const notice=[plan.hint,plan.inch<0?'Unterschiedliche Felgengrössen · Preis separat prüfen':'',intent.mixed?(_st.durationEdited&&_st.dauer?'Nur Reifenzeit · Gesamtdauer manuell gewählt':'Nur Reifenzeit · Gesamtdauer wählen'):
       _st.durationEdited?'Dauer manuell gewählt':''].filter(Boolean).join(' · ');
     hint.textContent=notice;
@@ -24241,7 +24293,7 @@ function stTireUpdate(suggestion){
 async function stTireCheck(){
   const draft=_st;
   if(draft.tirePlan.conflict){
-    el('st-tire-plan').open=true;
+
     el('st-tire-plan').scrollIntoView({block:'nearest'});
     showToast('Bitte die Angaben zur Reifenarbeit prüfen.','warning');return false;
   }
@@ -24769,7 +24821,7 @@ function rlBewertung(r) {
   const check=why=>({state:'check',label:'Prüfen',why});
   if(!r.kundeId||!r.fahrzeugId)return check('Fahrzeugzuordnung prüfen');
   if(!['winter','sommer','allwetter'].includes(r.saison))return check('Saison fehlt');
-  if(!['reifen','komplett'].includes(r.umfang))return check('Mit oder ohne Felgen prüfen');
+  if(!['reifen','nur_reifen','komplett'].includes(r.umfang))return check('Felgenangabe fehlt');
   const values=[r.ptVL,r.ptVR,r.ptHL,r.ptHR];
   if(values.some(v=>rlProfilwert(v)===null))return check('Profildaten unvollständig');
   if(!rlProfilOk(values))return check('Profil gemäss Reifenlager prüfen');
@@ -24782,7 +24834,7 @@ function stRlName(r) {
   const season=r.saison==='winter'?'Winter':r.saison==='sommer'?'Sommer':r.saison==='allwetter'?'Ganzjahres':'';
   if(!season)return r.umfang==='reifen'?'Reifen ohne Felgen · Saison offen':r.umfang==='komplett'?'Räder · Saison offen':'Saison und Umfang offen';
   if(r.umfang==='komplett')return season+'räder';
-  return season+'reifen'+(r.umfang==='reifen'?' ohne Felgen':' · Felgen offen');
+  return season+'reifen'+(['reifen','nur_reifen'].includes(r.umfang)?' ohne Felgen':' · Felgenangabe fehlt');
 }
 function stRlTip(saison,umfang,work,day) {
   if(!rlMountParts(work).length)return '';
@@ -24810,6 +24862,31 @@ function stRlIcon(key) {
   };
   return `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="${Object.hasOwn(paths,key)?paths[key]:paths.tyre}"/></svg>`;
 }
+function rlMounted(r){
+  return r?.status==='ausgegeben'&&(r.amFahrzeug===true||(r.amFahrzeug==null&&/^Montiert · Auftrag /.test(r.abgeholtDurch||'')));
+}
+function rlSpec(r){
+  const one=s=>[r['hersteller'+s],[r['breite'+s],r['quer'+s],r['rad'+s]].every(Boolean)?
+    r['breite'+s]+'/'+r['quer'+s]+' R'+String(r['rad'+s]).replace(/^R/i,''):''].filter(Boolean).join(' ');
+  const a=one(''),b=one('H');
+  return b&&a!==b&&r.breiteH?'Vorne '+a+' · hinten '+b:a||r.reifenInfo||'';
+}
+function rlCheckText(r){
+  const date=rlGueltigerTag(r.pruefDatum)&&r.pruefDatum<=isoDate(0)?formatDateDE(r.pruefDatum):'';
+  return date?'Letzte Prüfung'+(r.pruefAnlass?' · '+r.pruefAnlass:'')+' am '+date:'Kein Prüfdatum erfasst';
+}
+function rlOnCar(rows,kid,fid){
+  const on=rows.filter(r=>rlMounted(r)&&Number(r.kundeId)===kid&&Number(r.fahrzeugId)===fid);
+  if(on.length>1)return '<div class="str-check">Montierten Satz im Reifenlager bestätigen</div>';
+  const r=on[0];
+  if(!r)return '';
+  const info=rlBewertung(r),depth=['VL','VR','HL','HR'].map(k=>rlProfilwert(r['pt'+k])??'–');
+  return `<div class="rl-mounted" style="padding:10px 12px;border:1px solid var(--border);border-radius:12px;line-height:1.45">
+    <strong>Am Fahrzeug · ${esc(stRlName(r))} · Nr. ${esc(r.einlagerungsNr)}</strong>
+    <div>${esc(rlSpec(r)||'Marke und Grösse fehlen')}</div>
+    <div>Profil vorne ${depth.slice(0,2).join(' / ')} mm · hinten ${depth.slice(2).join(' / ')} mm</div>
+    <div>${esc(rlCheckText(r))} · ${esc(info.state==='ok'?'Zustand gut':info.label)}</div></div>`;
+}
 function stRlDetails(r,info) {
   const format=(suffix='')=>{
     const part=k=>String(r[k+suffix]||'').trim();
@@ -24828,7 +24905,7 @@ function stRlDetails(r,info) {
     ${row(rear&&rear!==front?'Vorne':'Reifen',front||r.reifenInfo||'Nicht erfasst')}
     ${rear&&rear!==front?row('Hinten',rear):''}
     ${row('Eingelagert',rlGueltigerTag(r.datumEin)?formatDateDE(r.datumEin):'')}
-    ${row('Geprüft am',rlGueltigerTag(r.pruefDatum)?formatDateDE(r.pruefDatum):'')}</dl>
+    ${row(r.pruefAnlass||'Geprüft am',rlGueltigerTag(r.pruefDatum)?formatDateDE(r.pruefDatum):'')}</dl>
     <table aria-label="Profil und DOT"><thead><tr><th>Position</th><th>Profil</th><th>DOT</th></tr></thead><tbody>${tread}</tbody></table>
     ${r.bemerkung?'<p><b>Bemerkungen</b><br>'+esc(r.bemerkung)+'</p>':''}
     ${r.vermessungErforderlich?'<p>Vermessung erforderlich</p>':''}</div>`;
@@ -24840,7 +24917,10 @@ function stRlCard(r) {
   return `<details class="str-set" data-id="${esc(r.id)}" data-state="${info.state}" data-season="${season}" data-kind="${esc(r.umfang)}">
     <summary>
       <span class="str-season">${stRlIcon(season)}</span>
-      <span class="str-text"><strong>${esc(stRlName(r))} eingelagert</strong>
+      <span class="str-text"><strong>${esc(stRlName(r).replace(' · Felgenangabe fehlt',''))} eingelagert</strong>
+        ${!['komplett','reifen','nur_reifen'].includes(r.umfang)?'<span>Felgenangabe fehlt</span>':''}
+        <span style="display:block">Nr. ${esc(r.einlagerungsNr||'–')} · ${esc(r.regal||r.regalManuell||'Lagerplatz fehlt')}</span>
+        <span style="display:block">${esc(rlSpec(r))}</span>
         <span class="str-state">${stRlIcon(info.state)}<span>${esc(info.label)}</span></span>
         <span class="str-tip" hidden></span>
       </span>
@@ -24913,7 +24993,7 @@ function stRlRefresh() {
     ((fid&&Number(r.fahrzeugId)===fid)||(!Number(r.fahrzeugId)&&Number(r.kundeId)===kid)))
     .map(({foto,...r})=>r):null;
   box.tireRevision=AH_SYNC.revision;
-  box.innerHTML=stRlBoxHTML(rows,kid,fid,validCar);
+  box.innerHTML=(validCar&&rows?rlOnCar(rows,kid,fid):'')+stRlBoxHTML(rows,kid,fid,validCar);
   box.dataset.version=key;
   for(const d of box.querySelectorAll('details')){
     if(keep.has(d.dataset.id))d.open=true;
@@ -39659,6 +39739,8 @@ function renderFzInfos(fzId) {
     : `<div style="font-size:13px;color:var(--text-subtle)">Kein Eintrag</div>`;
 
   // Reifendaten laden
+  const mountedRows=fz&&rlTodayReady()?loadReifenlager():[];
+  const current=mountedRows.find(r=>rlMounted(r)&&r.fahrzeugId===fzId&&r.kundeId===fz.kundeId);
   const reifen = detail.reifen || null;
 
   panel.innerHTML = `
@@ -39694,8 +39776,10 @@ function renderFzInfos(fzId) {
         <div style="font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px">Interne Bemerkungen</div>
         <div style="font-size:13px;color:var(--text-muted);line-height:1.5">${esc(detail.bemerkungen)}</div>
       </div>` : '<div style="color:var(--text-subtle);font-size:12px">Keine internen Bemerkungen.</div>'}
+    ${!current&&fz&&rlTodayReady()?'<button class="btn btn-secondary" onclick="openRlModal(null,'+Number(fz.id)+')">Satz am Fahrzeug erfassen</button>':''}
+    ${current?rlOnCar(mountedRows,fz.kundeId,fzId)+'<button class="btn btn-secondary" onclick="openRlModal('+Number(current.id)+')">Reifenkontrolle erfassen</button>':''}
     <!-- Reifendaten (nicht eingelagerte Reifen) -->
-    <div style="margin-top:16px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:14px">
+    <div ${current?'hidden':''} style="margin-top:16px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:14px">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
         <div style="font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--text-muted);font-weight:700"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#e74c3c;flex-shrink:0;vertical-align:middle"></span> Reifen am Fahrzeug</div>
         <button class="btn btn-secondary" style="font-size:10px;padding:3px 10px" onclick="openReifenModal(${fzId})">Bearbeiten</button>
@@ -42755,9 +42839,9 @@ function renderReifenlager() {
     <details class="rl-row" data-rl-row-id="${esc(r.id)}" ${opened.has(String(r.id))?'open':''}>
       <summary>
         <span class="rl-main"><strong>${esc(customer)}</strong><span class="rl-sub">${esc(car)}</span></span>
-        <span class="rl-slot"><strong>${esc(r.regal||r.regalManuell||'Lager offen')}</strong><span class="rl-sub">Nr. ${esc(r.einlagerungsNr||String(r.id))} · ${esc(stRlName(r))}</span></span>
+        <span class="rl-slot"><strong>${esc(isEin?(r.regal||r.regalManuell||'Lagerplatz fehlt'):rlMounted(r)?'Am Fahrzeug':'Ausgegeben')}</strong><span class="rl-sub">Nr. ${esc(r.einlagerungsNr||String(r.id))} · ${esc(stRlName(r))}</span></span>
         <span class="rl-state">
-          ${isEin?`<span class="rl-grade" data-state="${info.state}">${esc(info.label)}</span>`:'<span class="rl-sub">Ausgegeben</span>'}
+          ${isEin?`<span class="rl-grade" data-state="${info.state}">${esc(info.label)}</span>`:rlMounted(r)?esc(rlCheckText(r)):'<span class="rl-sub">Ausgegeben</span>'}
           ${match?`<span class="${match.reason?'rl-review':'rl-sub'}">${esc(times)} · ${match.reason?'Zuordnung prüfen':'Heute'}</span>`:''}
         </span>
         <span class="rl-chevron">${stRlIcon('expand')}</span>
@@ -42769,6 +42853,7 @@ function renderReifenlager() {
   const search='<input class="form-input" type="search" id="rl-search" aria-label="Reifen suchen" placeholder="Name, Kontrollschild, Nr. oder Grösse">';
   panel.innerHTML = `
     <div class="rl-occupancy" ${onBoard?'hidden':''}>
+      <button class="btn btn-secondary" id="rl-missing" type="button">Lagerplatz fehlt (${eingelagert.filter(r=>!r.regal&&!r.regalManuell).length})</button>
       <div><strong>${eingelagert.length}</strong> eingelagert · <strong>${frei}</strong> frei</div>
       <button class="btn btn-secondary" id="btn-rl-max" aria-label="Lagerkapazität anpassen">Kapazität ${max}</button>
     </div>
@@ -42787,6 +42872,8 @@ function renderReifenlager() {
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         <select class="form-select" id="rl-filter-status" style="flex:1;min-width:120px;font-size:11px">
           <option value="">Alle Status</option>
+          <option value="missing">Lagerplatz fehlt</option>
+          <option value="mounted">Am Fahrzeug</option>
           <option value="eingelagert">Eingelagert</option>
           <option value="ausgegeben">Ausgegeben</option>
         </select>
@@ -42837,6 +42924,7 @@ function renderReifenlager() {
   // Suche + Filter
   const visibleSets=new Set();
   function rlFilterRun() {
+    el('rl-missing').setAttribute('aria-pressed',String(el('rl-filter-status').value==='missing'));
     const q = (el('rl-search')?.value||'').toLowerCase().trim();
     const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
     const fStatus = el('rl-filter-status')?.value || '';
@@ -42866,7 +42954,8 @@ function renderReifenlager() {
       const textOk = !tokens.length || tokens.every(t => suchfelder.some(f => f.includes(t)));
 
       // Status-Filter
-      const statusOk = !fStatus || r.status === fStatus;
+      const statusOk = fStatus==='missing'?r.status==='eingelagert'&&!(r.regal||r.regalManuell):
+        fStatus==='mounted'?rlMounted(r):!fStatus||r.status===fStatus;
 
       // Saison-Filter
       const saisonOk = !fSaison || r.saison === fSaison;
@@ -42944,6 +43033,12 @@ function renderReifenlager() {
       rlFilterRun();
     });
   }
+  el('rl-missing').onclick=()=>{
+    const status=el('rl-filter-status');
+    const active=status.value==='missing';
+    filterIds.forEach(id=>{el(id).value='';});
+    status.value=active?'':'missing';rlFilterRun();
+  };
   el('rl-search')?.addEventListener('input', rlFilterRun);
   for(const id of filterIds.slice(1))el(id).addEventListener('change',rlFilterRun);
   el('btn-rl-filter-reset')?.addEventListener('click', () => {
@@ -43046,7 +43141,7 @@ function renderReifenlager() {
     if (!r) return;
     const name = prompt('Abgeholt durch (Name):','');
     if (name === null) return; // Abbrechen
-    r.status = 'ausgegeben';
+    r.status = 'ausgegeben';r.amFahrzeug=false;r.regal='';r.regalManuell='';
     delete r.bereitstellung;
     r.datumAus = isoDate(0);
     r.abgeholtDurch = name.trim();
@@ -43316,10 +43411,13 @@ function printEinlagerungsschein(id) {
   };
 }
 
-function openRlModal(editId = null) {
+function openRlModal(editId = null, mountedId = null) {
+  const vehicle=mountedId?db.fahrzeuge.find(f=>f.id===mountedId&&!f.geloescht):null;
+  if(mountedId&&(!vehicle||!rlTodayReady()))return showToast('Bitte Fahrzeug und Lager zuerst abgleichen.','warning');
   const sharedVer=ahShared.rev('tires');
   const list = loadReifenlager();
   const r = editId ? list.find(x => x.id === editId) : null;
+  if(editId&&!r)return showToast('Satz nicht mehr vorhanden. Bitte neu laden.','warning');
 
   // Hilfsfunktion: Profiltiefe-Dropdown generieren
   function profilOptionen(val) {
@@ -43377,7 +43475,7 @@ function openRlModal(editId = null) {
     <div class="modal" style="width:660px;max-height:90vh">
       <div class="modal-header" style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px">
         <div>
-          <h2>${r ? 'Einlagerung bearbeiten' : 'R&auml;der einlagern'}</h2>
+          <h2>${vehicle||rlMounted(r)?'Satz am Fahrzeug':r?'Einlagerung bearbeiten':'Räder einlagern'}</h2>
           ${r ? `<div style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--accent-ink);margin-top:2px">Nr. ${einlNr}</div>` : ''}
         </div>
         <button class="btn btn-secondary" onclick="this.closest('.modal-overlay').classList.remove('open')" style="font-size:11px;flex-shrink:0">&#10005;</button>
@@ -43407,9 +43505,9 @@ function openRlModal(editId = null) {
           </div>
           <div class="form-row" style="margin:0">
             <div class="form-group" style="margin:0"><label>Einlagerungs-Nr. *</label>
-              <input class="form-input mono" id="rl-einl-nr" value="${esc(r?.einlagerungsNr || (!editId ? peekRlEinlNr() : ''))}" placeholder="z.B. 1014" maxlength="20" />
+              <input class="form-input mono" id="rl-einl-nr" readonly value="${esc(r?.einlagerungsNr || peekRlEinlNr())}" placeholder="z.B. 1014" maxlength="20" />
             </div>
-            <div class="form-group" style="margin:0"><label>Lagerort / Regal</label>
+            <div class="form-group" style="margin:0"><label>Lagerplatz (optional)</label>
               <div style="display:flex;gap:6px">
                 <select class="form-select" id="rl-regal" style="flex:1">${regalOpt}</select>
                 <input class="form-input" id="rl-regal-manuell" value="${esc(r?.regalManuell||'')}" placeholder="manuell" maxlength="20" style="flex:1" />
@@ -43418,6 +43516,14 @@ function openRlModal(editId = null) {
           </div>
         </div>
 
+        <div class="form-row" style="padding:10px 20px">
+          <label class="form-group">Wo ist der Satz?
+            <select id="rl-location" class="form-select"><option value="eingelagert">Eingelagert</option><option value="mounted">Am Fahrzeug</option><option value="ausgegeben">Beim Kunden</option></select>
+          </label>
+          <label class="form-group">Anlass der Prüfung
+            <select id="rl-reason" class="form-select"><option value="">Keine Angabe</option><option>Service</option><option>Radwechsel</option><option>Reifenmontage</option><option>Kontrolle</option></select>
+          </label>
+        </div>
         <!-- BLOCK 2: Reifentyp -->
         <div style="padding:16px 20px;border-bottom:2px solid var(--border);background:var(--surface2)">
           <div style="font-size:9px;letter-spacing:1.8px;text-transform:uppercase;color:var(--accent-ink);font-weight:700;margin-bottom:10px">Reifentyp</div>
@@ -43441,7 +43547,7 @@ function openRlModal(editId = null) {
               <select class="form-select" id="rl-umfang">
                 <option value="">— wählen —</option>
                 <option value="komplett" ${r?.umfang==='komplett'?'selected':''}>Komplettrad</option>
-                <option value="reifen"   ${r?.umfang==='reifen'?'selected':''}>Nur Reifen</option>
+                <option value="reifen"   ${['reifen','nur_reifen'].includes(r?.umfang)?'selected':''}>Nur Reifen</option>
               </select>
             </div>
           </div>
@@ -43712,6 +43818,7 @@ function openRlModal(editId = null) {
     onSelect:(kid)=>{ buildFzSearch(kid,null); }
   });
   if(r){ rlKundeSearch.setValue(r.kundeId); buildFzSearch(r.kundeId,r.fahrzeugId); }
+  else if(vehicle){rlKundeSearch.setValue(vehicle.kundeId);buildFzSearch(vehicle.kundeId,vehicle.id);}
   else { buildFzSearch(null,null); }
 
   // Auch importierte Sondergrössen bei der Zustandsprüfung erhalten.
@@ -43786,7 +43893,7 @@ function openRlModal(editId = null) {
     if(handlung.required&&!handlung.value.trim()){
       hinweis.textContent='Bitte den Handlungsbedarf angeben.';handlung.focus();return false;
     }
-    if(zustand.value==='ok'&&pruefDatum.value&&pruefDatum.value<el('rl-datum').value){
+    if(el('rl-location').value==='eingelagert'&&zustand.value==='ok'&&pruefDatum.value&&pruefDatum.value<el('rl-datum').value){
       hinweis.textContent='Das Prüfdatum liegt vor der Einlagerung.';pruefDatum.focus();return false;
     }
     if(!pruefDatum.value||!pruefDatum.validity.valid){
@@ -43797,6 +43904,17 @@ function openRlModal(editId = null) {
 
   // Regal: wenn Dropdown gewählt, Manuell leeren und umgekehrt
   const regalSel=el('rl-regal'), regalMan=el('rl-regal-manuell');
+  const locationField=el('rl-location');
+  locationField.value=vehicle||rlMounted(r)?'mounted':r?.status==='ausgegeben'?'ausgegeben':'eingelagert';
+  el('rl-reason').value=r?.pruefAnlass||'';
+  locationField.onchange=()=>{
+    el('rl-datum').closest('.form-group').hidden=locationField.value!=='eingelagert';
+    el('rl-zustand').querySelector('[value="ok"]').textContent=locationField.value==='mounted'?'Zustand gut':'Montagebereit';
+    regalSel.closest('.form-group').hidden=locationField.value!=='eingelagert';
+    if(locationField.value!=='eingelagert'){regalSel.value='';regalMan.value='';}
+    else if(r?.status==='ausgegeben')el('rl-datum').value=isoDate(0);
+  };
+  locationField.onchange();
   if(regalSel&&regalMan){
     regalSel.addEventListener('change',()=>{ if(regalSel.value) regalMan.value=''; });
     regalMan.addEventListener('input',()=>{ if(regalMan.value) regalSel.value=''; });
@@ -43808,10 +43926,11 @@ function openRlModal(editId = null) {
     const kundeId = parseInt(el('rl-kunde').value)||0;
     if(!kundeId){ showToast('Bitte Kunde wählen.','warning'); return; }
     const einlNrVal = el('rl-einl-nr').value.trim();
+    if(!r&&einlNrVal!==peekRlEinlNr())return showToast('Nummer bereits vergeben. Bitte erneut öffnen.','warning');
     if(!einlNrVal){ showToast('Bitte Einlagerungs-Nr. eingeben.','warning'); return; }
     if(!pruefungGueltig())return;
     // Counter hochzählen falls neue Einlagerung
-    if (!r&&!ahSyncUsesCloud()) consumeRlEinlNr(einlNrVal);
+
 
     const sync = el('rl-groesse-sync')?.checked !== false;
     const neu = {
@@ -43859,14 +43978,30 @@ function openRlModal(editId = null) {
       // Rückwärtskompatibilität
       reifenInfo:     [el('rl-hersteller').value, el('rl-breite').value, el('rl-quer').value, el('rl-rad').value].filter(Boolean).join(' ') || el('rl-bem').value.trim(),
     };
-    if(r?.bereitstellung&&neu.zustand!=='nok'&&JSON.stringify(rlSetIdentity(r))===JSON.stringify(rlSetIdentity(neu)))
+    neu.status=locationField.value==='eingelagert'?'eingelagert':'ausgegeben';
+    neu.amFahrzeug=locationField.value==='mounted';
+    neu.pruefAnlass=neu.pruefDatum?val('rl-reason'):'';
+    if(neu.amFahrzeug){
+      if(!neu.fahrzeugId||!db.fahrzeuge.some(f=>f.id===neu.fahrzeugId&&f.kundeId===kundeId))return showToast('Bitte das Fahrzeug wählen.','warning');
+      if(list.some(x=>x.id!==neu.id&&x.fahrzeugId===neu.fahrzeugId&&rlMounted(x)))return showToast('Der bisherige Satz ist noch am Fahrzeug. Bitte zuerst dessen Standort ändern.','warning');
+      neu.datumAus=rlMounted(r)?r.datumAus:isoDate(0);
+      neu.datumEin=r?.datumEin||'';
+      if(!neu.saison||!neu.umfang)return showToast('Bitte Saison und Umfang wählen.','warning');
+    }
+    if(neu.status==='eingelagert'){neu.datumAus=null;neu.abgeholtDurch='';}
+    if(r&&r.pruefDatum&&r.zustand==='offen'&&neu.zustand==='offen'&&stand===reifenStand()&&locationField.value==='eingelagert'){
+      neu.pruefDatum=r.pruefDatum;neu.pruefAnlass=r.pruefAnlass||'';
+    }
+    if(neu.status==='eingelagert'&&r?.bereitstellung&&neu.zustand!=='nok'&&JSON.stringify(rlSetIdentity(r))===JSON.stringify(rlSetIdentity(neu)))
       neu.bereitstellung=r.bereitstellung;
     const updated = loadReifenlager().filter(x=>x.id!==neu.id);
     updated.unshift(neu);
     if(!await saveReifenlager(updated,sharedVer))return;
+    if(!r&&!ahSyncUsesCloud())consumeRlEinlNr(einlNrVal);
     overlay.classList.remove('open');
     renderReifenlager();
     updateFzReifenBadge();
+    if(_currentFzId&&(_currentFzId===neu.fahrzeugId||_currentFzId===r?.fahrzeugId))renderFzInfos(_currentFzId);
   });
 }
 

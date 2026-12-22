@@ -238,3 +238,34 @@ test('Digitaler Reifenwechsel in der Werkstatt',async t=>{
     assert.deepEqual(await state(),before);
   });
 });
+test('Bekannter Sommersatz behält seine Nummer ohne sofortige Platzangabe',async t=>{
+  const {rpc,close}=await workshopDatabase();
+  t.after(close);
+  const seed=seedWorkshop(),job=seed.auftraege[0];
+  Object.assign(job,{beschreibung:'Winterräder montieren',eingetroffenAm:job.datum+'T07:45:00Z'});
+  await rpc('ah_workshop_import',{p_data:seed,p_request_id:randomUUID()},users.admin);
+  const winter={id:1,einlagerungsNr:'1001',kundeId:1,fahrzeugId:1,umfang:'komplett',saison:'winter',
+    regal:'A-01',datumEin:job.datum,status:'eingelagert',zustand:'ok'};
+  winter.bereitstellung=key(job,winter);
+  const summer={id:2,einlagerungsNr:'0027',kundeId:1,fahrzeugId:1,umfang:'komplett',saison:'sommer',
+    status:'ausgegeben',amFahrzeug:true,regal:'E-05',hersteller:'Goodyear',breite:'225',quer:'75',rad:'16'};
+  const rows=[winter,summer,{...summer,id:3,fahrzeugId:2,einlagerungsNr:'1003',regal:'',status:'eingelagert',amFahrzeug:false}];
+  await rpc('ah_shared',{p_area:'tires',p_rev:0,p_value:{rows,next:2001,max:70}},users.admin);
+  await rpc('ah_workshop_time',{p_action:'start',p_order_id:1,p_request_id:randomUUID()},users.pascal);
+  const run=data=>rpc('ah_workshop_tire_change',{p_order_id:1,p_data:data,p_request_id:data?randomUUID():null},users.pascal);
+  const view=await rpc('ah_workshop_tire_change',{p_order_id:1},users.pascal);
+  assert.deepEqual(view.returns,[{id:2,nr:'0027',saison:'sommer',umfang:'komplett',mounted:true}]);
+  const data={revision:view.revision,stockRev:view.stockRev,setId:1,mounted:'winter',store:'sommer',
+    umfang:'komplett',profiles:['4','4','5','5'],replace:false,slot:''};
+  for(const returnId of [null,1,3,9])await assert.rejects(run({...data,returnId}),/AH_TIRE_REVIEW/);
+  const done=await run({...data,returnId:2});
+  assert.equal(done.data.auftraege[0].reifenwechsel.newNr,'0027');
+  const stock=(await rpc('ah_shared',{},users.admin)).areas.tires.value;
+  assert.equal(stock.rows.length,3);
+  assert.equal(stock.next,2001);
+  const back=stock.rows.find(x=>x.id===2),onCar=stock.rows.find(x=>x.id===1);
+  assert.equal(back.regal,'');assert.equal(back.regalManuell,'');
+  assert.equal(back.einlagerungsNr,'0027');assert.equal(back.hersteller,'Goodyear');
+  assert.equal(back.pruefAnlass,'Radwechsel');assert.equal(back.status,'eingelagert');
+  assert.equal(onCar.regal,'');assert.equal(onCar.amFahrzeug,true);
+});

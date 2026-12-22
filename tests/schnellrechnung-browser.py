@@ -93,7 +93,7 @@ def book(page, vehicle):
     page.locator('#st-picks').get_by_role('button', name='Reifenwechsel', exact=True).click()
     expect(page.locator('#st-duration')).to_have_value('1.00')
     expect(page.locator('#st-tire-balance')).to_be_checked()
-    page.locator('#st-brought').click()
+    page.locator('#st-tire-source').select_option('brought')
     page.locator('#st-diameter [data-inch="18"]').click()
     page.locator('#st-team [data-person="Pascal Runser"]').click()
     # Der andere Mechaniker belegt die Maschine erst in der zweiten halben Stunde.
@@ -104,7 +104,7 @@ def book(page, vehicle):
     expect(warning).to_be_hidden()
     page.locator('#st-toggle-warte').click()
     expect(page.locator('#st-duration')).to_have_value('1.00')
-    expect(page.locator('#st-brought')).to_have_attribute('aria-pressed', 'true')
+    expect(page.locator('#st-tire-source')).to_have_value('brought')
     expect(page.locator('#st-diameter [data-inch="18"]')).to_have_attribute('aria-pressed', 'true')
     layout(page, '#st-content', 'termin')
     page.locator('#st-save').click()

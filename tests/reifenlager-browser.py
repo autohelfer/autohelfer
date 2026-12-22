@@ -232,6 +232,41 @@ try:
         editor.wait_for(state='hidden')
         row=admin.evaluate('loadReifenlager().find(r=>r.id===1)')
         assert row['bemerkung']=='Alu Winterräder sauber' and row['datumEin']==row['pruefDatum']==date
+        # Der Platz kann später erfasst werden. Eine Kontrolle behält die Nummer.
+        admin.evaluate("openRlModal(1)")
+        assert editor.locator('#rl-einl-nr').evaluate('n=>n.readOnly')
+        editor.locator('#rl-regal').select_option('')
+        editor.locator('#btn-rl-save').click()
+        editor.wait_for(state='hidden')
+        admin.locator('#rl-search').fill('')
+        admin.locator('#rl-missing').click()
+        assert admin.locator('.rl-row:visible').count()==1
+        assert '1001' in admin.locator('.rl-row:visible').inner_text()
+        admin.evaluate('openRlModal(1)')
+        editor.locator('#rl-regal-manuell').fill('Nord-17')
+        editor.locator('#btn-rl-save').click()
+        editor.wait_for(state='hidden')
+        assert admin.locator('.rl-row:visible').count()==0
+        admin.evaluate('openRlModal(1)')
+        for key,value in [('location','mounted'),('hersteller','Goodyear'),('breite','225'),('quer','75'),('rad','R16'),('reason','Service'),('zustand','ok')]:
+            editor.locator('#rl-'+key).select_option(value)
+        editor.locator('#btn-rl-save').click()
+        editor.wait_for(state='hidden')
+        admin.evaluate("stOpenFor(1,1,isoDate(1))")
+        card=admin.locator('#st-rl-box .rl-mounted')
+        card.wait_for()
+        for token in ['Am Fahrzeug','1001','Goodyear','225/75 R16','Service am','Zustand gut']:
+            assert token in card.inner_text(),card.inner_text()
+        admin.evaluate('stClose()')
+        admin.evaluate("showFahrzeugDetail(1,'infos')")
+        assert 'Service am' in admin.locator('#fzd-infos-content .rl-mounted').text_content()
+        admin.evaluate('openRlModal(1)')
+        editor.locator('#rl-location').select_option('eingelagert')
+        editor.locator('#rl-regal-manuell').fill('B-12')
+        editor.locator('#btn-rl-save').click()
+        editor.wait_for(state='hidden')
+        same=admin.evaluate('loadReifenlager().find(r=>r.id===1)')
+        assert same['einlagerungsNr']=='1001' and same['regal']=='B-12' and not same['amFahrzeug']
         mech=session('pascal')
         mech.wait_for_function("AH_SYNC.phase==='ready' && ahShared.ready")
         assert mech.evaluate("loadReifenlager().length===0")
