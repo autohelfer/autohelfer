@@ -134,22 +134,31 @@ test('AUTEON · Auftragskontext und Reservierungen',async t=>{
 
   await t.test('Getrennte Bereiche, Inhaberprüfung vor und nach dem Aktivieren',async()=>{
     const expected=await read();
+    assert.ok(!Object.hasOwn(expected,'referenceParts'));
     const live=(await db.query('select ah_core.operation_provision($1,$2) as live',[base,admin])).rows[0].live;
-    assert.equal((await read()).mode,'test');
+    const parts={customer:'Meier',brand:'VW',model:'Golf'};
+    assert.deepEqual(await read(),{...expected,mode:'test',referenceParts:parts});
+    for(const user of [users.pascal,users.other])await assert.rejects(read({user}),denied);
     await assert.rejects(read({key:'a'.repeat(64),expected}),/AH_AUTEON_STALE/);
     await assert.rejects(read({garage:live,key:claim}),denied);
     await rpc('ah_operation_start',{p_actor:admin,p_base:base,p_live:live,p_settings:{}});
     await assert.rejects(read({garage:live,key:claim}),/AH_AUTEON_ORDER/);
     const liveData=seedWorkshop();
+    Object.assign(liveData.kunden[0],{kundenArt:'firma',firma:'Süd AG',nachname:'Kontakt',aspName:'Privat'});
+    Object.assign(liveData.fahrzeuge[0],{marke:'Ford',modell:'Kuga'});
     await replace(liveData,live);
     assert.deepEqual(await reserve({garage:live,key:claim}),
       {garage:live,mode:'live',job:1,kid:1,fid:1,version:'',material:[],claimed:true,
-        vin:'',vinProblem:false,reference:reference(liveData.auftraege[0])});
+        vin:'',vinProblem:false,reference:reference(liveData.auftraege[0]),
+        referenceParts:{customer:'Süd AG',brand:'Ford',model:'Kuga'}});
+    for(const user of [users.pascal,users.other])await assert.rejects(read({user,garage:live}),denied);
     assert.equal((await reserve({garage:live,key:claim})).claimed,false);
     assert.equal((await read()).version,version);
     assert.equal((await read()).mode,'test');
+    assert.deepEqual((await read()).referenceParts,parts);
     await db.query('update public.profile set garage_id=$1 where id=$2',[base,users.other]);
     assert.equal((await reserve({user:users.other,key:claim})).claimed,false);
+    assert.deepEqual((await read({user:users.other})).referenceParts,parts);
     await assert.rejects(read({user:users.other,garage:live,key:claim}),denied);
     await assert.rejects(read({garage:'live-'+randomUUID()}),denied);
     await db.query('update public.profile set aktiv=false where id=$1',[admin]);

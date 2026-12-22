@@ -5313,6 +5313,13 @@
     #ah-parts [role=status] {overflow-wrap:anywhere}
     #ah-parts #ahad-box {padding:10px 0 12px;border-block:1px solid var(--border-light);overflow-wrap:anywhere}
     #ah-parts #ahad-status,#ah-parts #ahad-info {margin-block:3px}
+    #ah-parts #ahad-target {margin-block:6px}
+    #ah-parts #ahad-portal {width:100%;min-width:0;min-height:44px;font-size:16px}
+    #ah-parts #ahad-warning {background:var(--accent-dim);color:var(--accent-ink);padding:8px 10px;border-radius:8px;margin-top:6px}
+    #ah-parts #ahad-label {border:1px solid var(--border);border-radius:10px;padding:9px 11px;margin:8px 0}
+    #ah-parts #ahad-reference {display:block;line-height:1.4;margin:3px 0;overflow-wrap:anywhere}
+    #ah-parts #ahad-label .ahp-entry {border:0;padding:5px 0 0;min-height:40px}
+    #ah-parts #ahad-copy-ref {font-size:14px;min-height:44px;white-space:normal;margin-top:6px;max-width:100%}
     #ah-parts .ahad-buttons {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(165px,100%),1fr));gap:8px;margin-top:10px}
     #ah-parts .ahad-buttons .btn {font-size:14px;padding:7px;min-width:0}
     #ah-parts #ahad-link,#ah-parts #ahad-add {width:100%;margin-top:8px;color:#1b160b}
@@ -19845,7 +19852,8 @@ const ahPartLinks=(()=>{
     try{
       navigator.clipboard.writeText(value).then(()=>{
         if(!current())return;
-        fallback.textContent=label+' kopiert. Im Portal ins Suchfeld einfügen.';
+        fallback.textContent=label==='Auftragsbezeichnung'?'Bezeichnung kopiert. In AUTEON beim Stift einfügen.':
+          label+' kopiert. Im Portal ins Suchfeld einfügen.';
         fallback.hidden=false;
       },manual);
     }catch{manual();}
@@ -19969,6 +19977,8 @@ const ahAuteon=(()=>{
       ['offerte','geplant','offen','in_arbeit'].includes(a.status)&&
       ['test','live'].includes(document.documentElement.dataset.m51);
   }
+  // Eine bewusste Demowahl gilt nur für diesen Auftrag in der laufenden Sitzung.
+  const demoChoices=new Set();
   function direct({d,a,before,current,save,file,intent,reset}){
     const box=el('ahad-box');
     if(!eligible(a))return;
@@ -19981,9 +19991,25 @@ const ahAuteon=(()=>{
       (db.auftraege.find(x=>x.id===a.id)?.updatedAt||'')===identity.version&&
       !AH_SYNC.error&&!AH_SYNC.storageError&&!AH_SYNC.conflict&&!AH_SYNC.outbox.length;
     box.hidden=false;
-    box.innerHTML=`<strong>AUTEON · ${mode==='test'?'Testbetrieb':'Echtbetrieb'}</strong>
+    box.innerHTML=`<strong id="ahad-heading">AUTEON · ${mode==='test'?'Testbetrieb':'Echtbetrieb'}</strong>
+      <div id="ahad-target" hidden>
+        <select id="ahad-portal" aria-label="AUTEON-Konto">
+          <option value="live">Garagenkonto · echt</option>
+          <option value="test">Testwerkstatt · Demo</option>
+        </select>
+        <small id="ahad-warning" hidden>Du arbeitest mit echten Händlern. Im AUTEON-Portal sind echte Bestellungen kostenpflichtig.</small>
+      </div>
       <small id="ahad-status" aria-live="polite">Zugang wird geprüft …</small>
       <div id="ahad-actions" hidden>
+        <div id="ahad-label" hidden>
+          <small>Vorschlag für AUTEON und Händlerbelege</small>
+          <strong id="ahad-reference" aria-live="polite"></strong>
+          <label class="ahp-entry" id="ahad-choice"><input id="ahad-include" type="checkbox" checked>Mit Kundenname</label>
+          <div id="ahad-different" hidden>
+            <small>AUTEON hat eine andere Bezeichnung. Bei offenen Aufträgen kannst Du sie im Portal mit dem Stift ändern.</small>
+            <button type="button" id="ahad-copy-ref" class="btn btn-secondary">Bezeichnung kopieren</button>
+          </div>
+        </div>
         <small id="ahad-info"></small>
         <div class="ahad-buttons">
           <button type="button" class="btn btn-secondary" id="ahad-send" disabled>Auftrag anlegen oder öffnen</button>
@@ -20003,6 +20029,41 @@ const ahAuteon=(()=>{
     const preview=el('ahad-preview'),actions=el('ahad-actions'),info=el('ahad-info');
     const alternative=el('ahad-alternative'),setup=el('ahad-setup'),manual=el('ahad-manual'),notice=el('ahad-copy');
     let ticket=0,ready=false,queries=[],remoteId='',snapshot='',vehicle=null;
+    const targetBox=el('ahad-target'),portal=el('ahad-portal'),warning=el('ahad-warning');
+    const choiceKey=JSON.stringify([AH_SYNC.actor,AH_SYNC.epoch,identity.garage,a.id,a.kundeId,a.fahrzeugId]);
+    let ownerLive=false,choiceMade=false;
+    const changePortal=live=>{
+      ownerLive=live;
+      portal.value=live?'live':'test';
+      warning.hidden=!live;
+      el('ahad-heading').textContent='AUTEON · CRM im Testbetrieb';
+      send.textContent=live?'In echtem AUTEON anlegen oder öffnen':'Auftrag anlegen oder öffnen';
+      setup.textContent=live?'Garagenkonto verbinden':'Testzugang einrichten';
+      manual.hidden=live;
+      manual.parentElement.nextElementSibling.hidden=live;
+      remoteId=snapshot='';queries=[];vehicle=null;
+      preview.replaceChildren();preview.oninput=null;
+      link.removeAttribute('href');link.hidden=true;
+      reset();
+    };
+    portal.onchange=()=>{
+      if(portal.disabled||targetBox.hidden||!active())return;
+      const live=portal.value==='live';
+      if(live)demoChoices.delete(choiceKey);else demoChoices.add(choiceKey);
+      changePortal(live);void run('status');
+    };
+    const label=el('ahad-label'),ref=el('ahad-reference'),include=el('ahad-include'),different=el('ahad-different');
+    const style=()=>include.checked?'customer':'vehicle';
+    const updateLabel=()=>{
+      ref.textContent=vehicle?.labels?.[style()]||'';
+      notice.hidden=true;notice.replaceChildren();
+    };
+    include.onchange=updateLabel;
+    el('ahad-copy-ref').onclick=()=>{
+      const value=ref.textContent;
+      const valid=()=>active()&&ready&&!different.hidden&&!label.hidden&&value===vehicle?.labels?.[style()];
+      if(valid())ahPartLinks.copy(value,'Auftragsbezeichnung',notice,valid);
+    };
     manual.onclick=e=>{
       if(!current()||identity.garage!==AH_SYNC.garage||mode!==document.documentElement.dataset.m51||alternative.hidden||ahPartLinks.openArticle(a)!==article){e.preventDefault();message(Error('stale'));return;}
       ahPartLinks.copy(article||vin,article?'Artikelnummer':'VIN',notice,current);
@@ -20010,7 +20071,7 @@ const ahAuteon=(()=>{
     setup.onclick=()=>{
       if(!active()||!ahAuteonSetup.allowed()||setup.hidden||alternative.hidden)return;
       const dialog=el('ahac-dialog');
-      void ahAuteonSetup.open(mode);
+      void ahAuteonSetup.open(ownerLive?'live':mode);
       if(dialog.open)dialog.addEventListener('close',()=>{
         if(active()&&!file.files.length)void run('status');
       },{once:true});
@@ -20031,7 +20092,8 @@ const ahAuteon=(()=>{
     };
     const busy=value=>{
       send.disabled=value||!ready||queries.length>20;
-      load.disabled=value||!ready;
+      load.disabled=include.disabled=value||!ready;
+      portal.disabled=value;
     };
     function message(e){
       msg.textContent=Object.hasOwn(errors,e?.message)?errors[e.message]:'Keine Bestätigung von AUTEON. Dateiimport bleibt verfügbar.';
@@ -20039,7 +20101,18 @@ const ahAuteon=(()=>{
     async function call(action){
       if(!active())throw Error('stale');
       const body={...identity,action};
-      if(action==='push')Object.assign(body,{preview:snapshot,...(vehicle?{vehicle:true}:{})});
+      if(ownerLive){
+        if(mode!=='test'||targetBox.hidden||portal.value!=='live'||warning.hidden)throw Error('stale');
+        body.portal='live';
+        if(action==='pull')body.preview=snapshot;
+      }
+      if(action==='push'){
+        Object.assign(body,{preview:snapshot,...(vehicle?{vehicle:true}:{})});
+        if(vehicle?.labels){
+          if(label.hidden||ref.textContent!==vehicle.labels[style()])throw Error('stale');
+          body.referenceStyle=style();
+        }
+      }
       if(action==='pull'&&mode==='test')body.originalCurrency=true;
       const {data,error}=await _sb.functions.invoke('auteon',{body});
       if(!active())throw Error('stale');
@@ -20049,6 +20122,7 @@ const ahAuteon=(()=>{
         throw Error(code);
       }
       if(data?.job!==identity.job||data.mode!==mode||!Array.isArray(data.queries))throw Error('mismatch');
+      if(ownerLive?(data.portal!=='live'||data.ownerPortal!==true):data.portal!=null)throw Error('mismatch');
       if(action!=='status'){
         if(!data.ready||!ahSyncEqual(queries,data.queries)||!ahSyncEqual(vehicle,data.vehicle??null))throw Error('stale');
         if(!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(data.remoteId)||
@@ -20089,15 +20163,25 @@ const ahAuteon=(()=>{
           }
         }catch{popup?.close();popup=null;}
       }
-      busy(true);preview.replaceChildren();link.hidden=true;
+      busy(true);preview.replaceChildren();link.hidden=true;different.hidden=notice.hidden=true;
+      if(action==='status')label.hidden=true;
       if(action!=='status'){reset();msg.textContent=action==='push'?'Auftrag wird abgeglichen …':'Auswahl wird geholt …';}
       try{
         const data=await call(action);
         if(seq!==ticket)return;
         if(!active())throw Error('stale');
         if(action==='status'){
+          // Zuerst nur den lokalen Status prüfen. Der Server prüft die gesonderte
+          // Inhaberfreigabe erneut bei jedem Zugriff auf den echten Partner.
+          if(mode==='test'&&data.ownerPortal===true){
+            targetBox.hidden=false;
+            if(!choiceMade){
+              choiceMade=true;changePortal(!demoChoices.has(choiceKey));
+              if(ownerLive)return run('status');
+            }
+          }else targetBox.hidden=true;
           if(!data.ready){
-            msg.textContent=(mode==='test'?'Kein Testzugang verbunden.':'Kein freigegebener Garagenzugang.')+
+            msg.textContent=(ownerLive?'Bitte Dein echtes Garagenkonto verbinden.':mode==='test'?'Kein Testzugang verbunden.':'Kein freigegebener Garagenzugang.')+
               ' Es wird kein Auftrag in AUTEON angelegt. Der direkte Warenkorbabruf ist gesperrt.';
             setup.hidden=!ahAuteonSetup.allowed();
             alternative.hidden=false;
@@ -20107,19 +20191,31 @@ const ahAuteon=(()=>{
           vehicle=data.vehicle??null;
           if(vehicle&&(vehicle.problem!==false||vehicle.vin!==vin||
             ![auftragNr(a),'Autohelfer '+a.id].includes(vehicle.reference)))throw Error('mismatch');
+          if(ownerLive&&!vehicle?.labels)throw Error('mismatch');
+          if(vehicle?.labels){
+            const {customer,vehicle:car}=vehicle.labels;
+            if(![customer,car].every(x=>typeof x==='string'&&Array.from(x).length<=80&&
+              (x===vehicle.reference||x.startsWith(vehicle.reference+' · '))&&!/[\p{Cc}\p{Cf}<>@]/u.test(x)))throw Error('mismatch');
+            el('ahad-choice').hidden=customer===car;
+            include.checked=customer!==car;
+            label.hidden=false;updateLabel();
+          }
           snapshot=data.preview;ready=true;queries=data.queries;actions.hidden=false;
           const parts=queries.length>20?errors.limit:(queries.map(q=>q.requested_quantity+' × '+q.query).join(' · ')||
             'Ohne Suchpositionen. Teile direkt im Portal wählen.')+(data.omitted?' · '+data.omitted+' ausgelassen':'');
-          info.textContent=vehicle?vehicle.reference+' · '+(vin?'VIN '+vin:'Keine VIN hinterlegt')+' · '+parts:parts;
+          info.textContent=vehicle?(vehicle.labels?'':vehicle.reference+' · ')+(vin?'VIN '+vin:'Keine VIN hinterlegt')+' · '+parts:parts;
           msg.textContent=vehicle?'Mit «Auftrag anlegen oder öffnen» übergibst Du die angezeigten Angaben und interne Kennungen an '+
             (mode==='test'?'die AUTEON-Testwerkstatt.':'AUTEON.')+' Es wird nichts bestellt.':
             'Ein fehlender Auftrag wird bei Bestätigung angelegt. Übertragen werden anonyme Kennungen, Artikelnummern und Mengen.'+
               (vin&&openOnSend?' Die VIN wird kopiert. Bitte in AUTEON einfügen.':'');
+          if(vehicle?.labels)msg.textContent='Beim Anlegen gehen Bezeichnung, Fahrzeugdaten und Suchpositionen an '+
+            (ownerLive?'Dein echtes AUTEON-Konto.':mode==='test'?'die Testwerkstatt.':'AUTEON.')+' Es wird nichts bestellt.';
           if(intent==='auteon-cart'&&!file.files.length)return run('pull');
           return;
         }
         remoteId=data.remoteId;
-        link.href=(mode==='test'?'https://portal.test.auteon.io':'https://portal.auteon.com')+'/search/job/'+remoteId;
+        different.hidden=!vehicle?.labels||data.referenceMatch!==false;
+        link.href=(mode==='test'&&!ownerLive?'https://portal.test.auteon.io':'https://portal.auteon.com')+'/search/job/'+remoteId;
         link.hidden=false;
         if(action==='push'){
           msg.textContent='Auftrag in AUTEON bestätigt. Teile dort auswählen und hier «Warenkorb holen» wählen.';
@@ -20232,7 +20328,7 @@ const ahAuteon=(()=>{
     send.onclick=()=>run('push',openOnSend);load.onclick=()=>run('pull');
     file.addEventListener('change',()=>{
       if(!ready)return;
-      ticket++;preview.replaceChildren();preview.oninput=null;link.hidden=true;busy(false);
+      ticket++;preview.replaceChildren();preview.oninput=null;link.hidden=different.hidden=notice.hidden=true;busy(false);
       if(ready)msg.textContent='Datei gewählt. Der Direktabgleich ersetzt die Dateivorschau.';
     });
     queueMicrotask(()=>{if(box.isConnected&&d.open)void run('status');});
@@ -44113,7 +44209,7 @@ const ahAuteonSetup=(()=>{
     const garage=AH_SYNC.garage,epoch=AH_SYNC.epoch,d=el('ahac-dialog'),live=mode==='live';
     const portal=live?'https://portal.auteon.com':'https://portal.test.auteon.io';
     d.innerHTML=`<h2 id="ahac-title">AUTEON · ${live?'Garagenkonto':'Testzugang'}</h2>
-      <p>${live?'Nur für den Echtbetrieb. Das CRM bleibt in der gewählten Betriebsart.':'Nur für den separaten AUTEON-Testserver. Hier keine echten Zugangsdaten eintragen.'}</p>
+      <p>${live?'Für Dein bestehendes Garagenkonto. Vorher prüfen, ob die API im Abo enthalten ist. Die CRM-Betriebsart bleibt unverändert.':'Nur für den separaten AUTEON-Testserver. Hier keine echten Zugangsdaten eintragen.'}</p>
       <p id="ahac-message" role="status">Zugang wird geprüft …</p>
       <div id="ahac-entry" hidden>
         <a href="${portal}/profile/integration" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">DMS-Schnittstellen öffnen ↗</a>
@@ -44153,10 +44249,13 @@ const ahAuteonSetup=(()=>{
         if(data?.mode!==mode||typeof data.enabled!=='boolean'||typeof data.configured!=='boolean'||
           (save&&!data.configured))throw Error();
         entry.hidden=go.hidden=data.configured;
+        const inTest=live&&data.ownerPortal===true&&!m51.live();
         if(data.configured){
           id.value=secret.value='';
-          message.textContent=data.enabled?'Verbindung eingerichtet.':'Zugang hinterlegt. Der direkte Abgleich bleibt bis zur Freigabe gesperrt.';
-        }else message.textContent='Noch kein Zugang hinterlegt.';
+          message.textContent=inTest?'Garagenkonto verbunden. Du kannst echtes AUTEON im CRM-Testbetrieb verwenden. Bestellungen im Portal sind verbindlich.':data.enabled?
+            (live?'Verbindung eingerichtet. Nur Aufträge aus dem Echtbetrieb verwenden das Garagenkonto.':'Verbindung eingerichtet. Testaufträge gehen nur an die Testwerkstatt.'):
+            'Zugang hinterlegt. Der direkte Abgleich bleibt bis zur Freigabe gesperrt.';
+        }else message.textContent=inTest?'Noch kein Zugang hinterlegt. Nach der Prüfung ist Dein Garagenkonto im CRM-Testbetrieb verfügbar.':'Noch kein Zugang hinterlegt.';
       }catch(e){
         if(!current())return;
         const reasons={forbidden:'Nur der Inhaber kann diesen Zugang einrichten.',configured:'Ein Zugang ist bereits hinterlegt. Er wurde nicht ersetzt.',

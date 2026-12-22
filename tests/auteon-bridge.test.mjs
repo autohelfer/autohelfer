@@ -357,6 +357,127 @@ function withVehicle(vin=sampleVin,vinProblem=false){
   return f;
 }
 
+const labels={customer:'A-260031 · Meier · VW Golf',vehicle:'A-260031 · VW Golf'};
+function withReferenceParts(mode){
+  const f=fixture(mode);
+  Object.assign(f.context,{vin:sampleVin,vinProblem:false,reference:'A-260031',
+    referenceParts:{customer:'Meier',brand:'VW',model:'Golf'}});
+  return f;
+}
+
+test('Aufschrift bleibt kompakt, ohne doppelte Marke, Steuerzeichen, Kontaktdaten oder VIN',async()=>{
+  for(const [parts,withName,without] of [
+    [{customer:"  D’Amico   & Fils SA ",brand:'Škoda',model:'ŠKODA Octavia 2.0'},' · D’Amico & Fils SA · Škoda Octavia 2.0',' · Škoda Octavia 2.0'],
+    [{customer:'Müller-Meier',brand:'Ford',model:'Ford'},' · Müller-Meier · Ford',' · Ford'],
+    [{customer:'',brand:'',model:''},'',''],
+    [{customer:'123456789',brand:'',model:'Corsa-e'},' · Corsa-e',' · Corsa-e'],
+    [{customer:'Bär',brand:'',model:''},' · Bär',''],
+    ...['079 123 45 67','a@b.ch','www.garage.ch','client\nAdresse','x\u202ex',sampleVin,'<admin>','+formel'].map(
+      customer=>[{customer,brand:'VW',model:sampleVin},' · VW',' · VW'])
+  ]){
+    const f=withReferenceParts('test');f.context.referenceParts=parts;
+    const {vehicle}=(await f.call('status')).data;
+    assert.deepEqual(vehicle.labels,{customer:'A-260031'+withName,vehicle:'A-260031'+without});
+    assert.equal(f.external().length,0);
+  }
+  const f=withReferenceParts('live');
+  f.context.referenceParts={customer:'Für '.repeat(48),brand:'Mercedes-Benz',model:'Sprinter '.repeat(25)};
+  const {vehicle}=(await f.call('status')).data;
+  for(const label of Object.values(vehicle.labels)){
+    assert.match(label,/^A-260031 · .*Mercedes-Benz Sprinter/);
+    assert.ok(Array.from(label).length<=80);
+  }
+});
+
+test('Die gewählte Auftragsbezeichnung verlässt die Garage erst nach bestätigter Vorschau',async()=>{
+  for(const mode of ['test','live'])for(const referenceStyle of ['customer','vehicle']){
+    const f=withReferenceParts(mode);
+    const {preview,vehicle}=(await f.call('status')).data;
+    assert.deepEqual(vehicle,{vin:sampleVin,problem:false,reference:'A-260031',labels});
+    assert.equal(f.external().length,0);
+    const {ok,data}=await f.call('push',{preview,vehicle:true,referenceStyle});
+    assert.ok(ok);
+    assert.equal(f.job.reference_name,labels[referenceStyle]);
+    assert.equal(f.job.vehicle_vin,sampleVin);
+    assert.equal(data.referenceMatch,true);
+    const pulled=await f.call('pull');
+    assert.ok(pulled.ok);
+    assert.equal(pulled.data.referenceMatch,referenceStyle==='customer');
+    assert.deepEqual(f.writes,['/v1/job',prefix+'/addSearchTask']);
+    for(const call of f.external()){
+      assert.doesNotMatch(decodeURIComponent(call.path),/Meier|Golf|A-260031|TESTF0CUS/);
+      if(referenceStyle==='vehicle'||call.path!=='/v1/job')assert.doesNotMatch(call.body,/Meier/);
+    }
+  }
+});
+
+test('Ältere Clients senden nur die Nummer und ältere Kontexte bleiben ohne Namensabgleich',async()=>{
+  for(const mode of ['test','live'])for(const parts of [true,false]){
+    const f=withReferenceParts(mode);
+    if(!parts)delete f.context.referenceParts;
+    const {preview,vehicle}=(await f.call('status')).data;
+    assert.deepEqual(vehicle.labels,parts?labels:undefined);
+    const sent=await f.call('push',{preview,vehicle:true});
+    assert.ok(sent.ok);
+    assert.equal(f.job.reference_name,'A-260031');
+    const pulled=await f.call('pull');
+    assert.ok(pulled.ok);
+    assert.equal(pulled.data.referenceMatch,parts?false:undefined);
+    if(!parts)assert.equal(sent.data.referenceMatch,undefined);
+    for(const call of f.external())assert.doesNotMatch(call.body,/Meier|Golf/);
+  }
+});
+
+test('Auswahl nur beim bestätigten Senden, keine freien Bezeichnungen oder vom Client gelieferten Namensdaten',async()=>{
+  const f=withReferenceParts('test'),{preview}=(await f.call('status')).data;
+  const approved={preview,vehicle:true,referenceStyle:'customer'};
+  for(const action of ['status','pull']){
+    assert.equal((await f.call(action,{referenceStyle:'vehicle'})).ok,false);
+  }
+  for(const referenceStyle of ['Meier','CUSTOMER','constructor',null,true,['customer'],{}]){
+    assert.equal((await f.call('push',{...approved,referenceStyle})).ok,false);
+  }
+  for(const changes of [
+    {vehicle:undefined},{vehicle:false},{preview:undefined},{preview:'0'.repeat(64)},
+    {reference:'Fremd'},{reference_name:'Fremd'},{labels},{referenceParts:{customer:'Fremd'}}
+  ])assert.equal((await f.call('push',{...approved,...changes})).ok,false);
+  assert.equal(f.external().length,0);
+  assert.equal(f.claims.size,0);
+});
+
+test('Geänderte Kunden- und Fahrzeugangaben machen die alte Vorschau ungültig',async()=>{
+  for(const mode of ['test','live'])for(const field of ['customer','brand','model']){
+    const f=withReferenceParts(mode),{preview}=(await f.call('status')).data;
+    f.context.referenceParts[field]='Anders';
+    const sent=await f.call('push',{preview,vehicle:true,referenceStyle:'customer'});
+    assert.equal(sent.data.error,'stale');
+    assert.equal(f.external().length,0);
+    assert.equal(f.claims.size,0);
+  }
+});
+
+test('Bestehende Bezeichnung nur abgleichen, nie spiegeln, überschreiben oder neuen Auftrag anlegen',async()=>{
+  for(const mode of ['test','live']){
+    const f=withReferenceParts(mode),{preview}=(await f.call('status')).data;
+    const params={preview,vehicle:true,referenceStyle:'customer'};
+    assert.ok((await f.call('push',params)).ok);
+    const prior=structuredClone(f.job);
+    assert.equal((await f.call('push',{...params,referenceStyle:'vehicle'})).data.referenceMatch,false);
+    for(const reference_name of ['Vertraulich',null]){
+      f.jobPatch={reference_name};
+      for(const reply of [await f.call('push',params),await f.call('pull')]){
+        assert.ok(reply.ok);
+        assert.equal(reply.data.referenceMatch,false);
+        assert.equal(reply.data.remoteId,remote);
+      }
+    }
+    assert.deepEqual(f.job,prior);
+    assert.deepEqual(f.writes,['/v1/job',prefix+'/addSearchTask']);
+    f.afterOrders={referenceParts:{...f.context.referenceParts,model:'Polo'}};
+    assert.equal((await f.call('pull')).data.error,'stale');
+  }
+});
+
 test('Fahrzeug und Referenz erst nach Vorschau und Bestätigung, nie im Link, keine Dubletten',async()=>{
   for(const vin of [sampleVin,'']){
     const f=withVehicle(vin);

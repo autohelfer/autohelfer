@@ -51,7 +51,7 @@ test('AUTEON · Verbindungen nur serverseitig und je Garage und Betriebsart getr
   }
   await assert.rejects(call(),denied);
   const live=await provision(base,admin);
-  await provision(garages.other,users.other);
+  const otherLive=await provision(garages.other,users.other);
   const staged={garage:live,mode:'live',configured:true,enabled:false};
   const colleague=randomUUID();
   await db.query("insert into public.profile(id,garage_id,rolle,aktiv) values($1,$2,'admin',true)",[colleague,base]);
@@ -160,5 +160,96 @@ test('AUTEON · Verbindungen nur serverseitig und je Garage und Betriebsart getr
     // Bereits beim Öffnen des Auftrags wird nur der Konfigurationsstand gelesen.
     assert.deepEqual(await call(state),on);
     await assert.rejects(call(testKey),existing);
+  });
+
+  // Das zweite Betriebspaar bleibt vollständig im CRM-Testbetrieb.
+  const owner={actor:users.other,garage:garages.other};
+  const ownerState={...owner,mode:'live',action:'owner_state'};
+  const ownerRead={...ownerState,action:'owner_read'};
+  const portalState={garage:otherLive,mode:'live',configured:true,enabled:true,ownerPortal:true};
+  const enablePortal=(enabled,garage=owner.garage)=>db.query(
+    'update ah_core.operation_pairs set auteon_owner_portal=$1 where base=$2',[enabled,garage]);
+  const crmState=()=>rpc('ah_operation_state',{p_actor:owner.actor,p_base:owner.garage},owner.actor);
+
+  await t.test('Separater Inhaberzugang startet gesperrt und öffnet keinen CRM-Echtbestand',async()=>{
+    const initial=await crmState();
+    assert.equal(initial.mode,'test');
+    assert.equal(initial.configured,false);
+    for(const args of [ownerState,ownerRead])await assert.rejects(call(args),denied);
+    await enablePortal(true);
+    for(const args of [ownerState,ownerRead]){
+      assert.deepEqual(await call(args),{...portalState,configured:false,enabled:false});
+      for(const patch of [{mode:'test'},{actor:admin},{actor:users.pascal},{actor:null},
+        {garage:base},{garage:otherLive},{garage:live},{garage:null},{garage:'live-'+randomUUID()}]){
+        await assert.rejects(call({...args,...patch}),denied);
+      }
+      for(const patch of [{id:'x'},{secret:'x'},{mode:null}])await assert.rejects(call({...args,...patch}),input);
+    }
+    assert.deepEqual(await call({...owner,mode:'live'}),{...portalState,enabled:false,configured:false});
+    const unconfigured={garage:owner.garage,mode:'test',configured:false,enabled:false};
+    assert.deepEqual(await call(owner),unconfigured);
+    assert.deepEqual(await call({...owner,...state}),{...unconfigured,ownerPortal:true});
+    assert.deepEqual(await call({...owner,...read}),{...unconfigured,ownerPortal:true});
+    assert.deepEqual(await call({...owner,action:'save',id:'test-C',secret:'test-secret-C'}),
+      {...on,garage:owner.garage});
+    assert.deepEqual(await call({...owner,...read}),{...on,garage:owner.garage,ownerPortal:true,
+      client_id:'test-C',client_secret:'test-secret-C'});
+    assert.deepEqual(await call(ownerRead),{...portalState,configured:false,enabled:false});
+    assert.deepEqual(await call({...owner,mode:'live',action:'save',id:'live-D',secret:'live-secret-D'}),
+      {...portalState,enabled:false});
+    assert.deepEqual(await call(ownerState),portalState);
+    assert.deepEqual(await call(ownerRead),{...portalState,client_id:'live-D',client_secret:'live-secret-D'});
+    for(const role of ['authenticated','anon']){
+      for(const fn of [rpcName,helper]){
+        for(const args of [ownerState,ownerRead])await assert.rejects(call({...args,role,fn}),denied);
+      }
+      assert.equal((await db.query("select has_column_privilege($1,'ah_core.operation_pairs','auteon_owner_portal','UPDATE') as allowed",
+        [role])).rows[0].allowed,false);
+    }
+    assert.deepEqual(await call({...owner,mode:'live'}),{...portalState,enabled:false});
+    for(const action of ['state','read']){
+      for(const garage of [owner.garage,otherLive])await assert.rejects(call({...owner,mode:'live',action,garage}),denied);
+    }
+    assert.deepEqual(await crmState(),initial);
+  });
+
+  await t.test('Kein Zugriff für Kollegen oder fremde Garagen, bei Inaktivität oder nach Widerruf',async()=>{
+    await db.query('update public.profile set garage_id=$1 where id=$2',[owner.garage,colleague]);
+    for(const args of [ownerState,ownerRead]){
+      await assert.rejects(call({...args,actor:colleague}),denied);
+      await assert.rejects(call({...args,actor:admin,garage:base}),denied);
+    }
+    assert.deepEqual(await call({...owner,...state,actor:colleague}),{...on,garage:owner.garage});
+    assert.deepEqual(await call({...owner,...read,actor:colleague}),{...active,garage:owner.garage,
+      client_id:'test-C',client_secret:'test-secret-C'});
+    await db.query('update public.profile set aktiv=false where id=$1',[owner.actor]);
+    for(const args of [ownerState,ownerRead])await assert.rejects(call(args),denied);
+    await db.query('update public.profile set aktiv=true where id=$1',[owner.actor]);
+    await enablePortal(false);
+    for(const args of [ownerState,ownerRead])await assert.rejects(call(args),denied);
+    assert.deepEqual(await call({...owner,...state}),{...on,garage:owner.garage});
+    assert.deepEqual(await call({...owner,mode:'live'}),{...staged,garage:otherLive});
+    // Auch nach einem regulären CRM-Start funktioniert der Sonderweg nur von der Basis aus.
+    await enablePortal(true,base);
+    for(const args of [ownerState,ownerRead])await assert.rejects(call({...args,actor:admin,garage:live}),denied);
+    assert.deepEqual(await call({mode:'live',garage:live,...read}),staged);
+    await enablePortal(false,base);
+  });
+
+  await t.test('Inhaber und Vault-Eintrag müssen zum exakten Ziel passen, Metadaten bleiben schlüsselfrei',async()=>{
+    await enablePortal(true);
+    await db.query('update ah_core.auteon_connections set owner_id=$1 where garage=$2',[colleague,otherLive]);
+    for(const args of [ownerState,ownerRead])await assert.rejects(call(args),denied);
+    await db.query('update ah_core.auteon_connections set owner_id=$1 where garage=$2',[owner.actor,otherLive]);
+    const name='autohelfer.auteon.'+otherLive;
+    const valid={garage:otherLive,mode:'live',client_id:'live-D',client_secret:'live-secret-D'};
+    for(const patch of [{garage:live},{mode:'test'},{client_id:'test-C'},{client_secret:''},{client_secret:42}]){
+      await db.query('update vault.entries set body=$1 where name=$2',[JSON.stringify({...valid,...patch}),name]);
+      await assert.rejects(call(ownerRead),{message:'AH_AUTEON_VAULT'});
+      assert.deepEqual(await call(ownerState),portalState);
+    }
+    await db.query('delete from vault.entries where name=$1',[name]);
+    await assert.rejects(call(ownerRead),{message:'AH_AUTEON_VAULT'});
+    assert.deepEqual(await call(ownerState),portalState);
   });
 });

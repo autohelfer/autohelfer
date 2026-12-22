@@ -12,17 +12,18 @@ test('AUTEON · Fahrzeug und Auftragsreferenz im geprüften Kontext',async t=>{
   data.fahrzeuge[0].vin=' \uFEFFteSt12\n345\u00A067\u202F890\t123 ';
   await rpc('ah_workshop_import',{p_request_id:randomUUID(),p_data:data});
   await rpc('ah_workshop_import',{p_request_id:randomUUID(),p_data:data},users.other);
-  const set=async ({car={},other={},job={}}={})=>{
+  const set=async ({customer={},car={},other={},job={}}={})=>{
     const doc=structuredClone(data);
+    Object.assign(doc.kunden[0],customer);
     Object.assign(doc.auftraege[0],job);
     Object.assign(doc.fahrzeuge[0],car);
     Object.assign(doc.fahrzeuge[1],other);
     await db.query('update public.ah_workshops set document=$1 where garage_id=$2',
       [JSON.stringify(doc),garages.own]);
   };
-  const read=({job=1,user=users.admin,expected=null}={})=>authenticated(user,async tx=>
+  const read=({job=1,user=users.admin,expected=null,key=claim}={})=>authenticated(user,async tx=>
     (await tx.query('select public.ah_auteon_context($1,$2,$3,$4,$5) as result',
-      [user,garages.own,job,expected?claim:null,expected?JSON.stringify(expected):null])).rows[0].result);
+      [user,garages.own,job,expected?key:null,expected?JSON.stringify(expected):null])).rows[0].result);
 
   await t.test('Nur VIN und Referenz ergänzen den Auftrag, ohne fremde Werkstätten zu berücksichtigen',async()=>{
     assert.deepEqual(await read(),{garage:garages.own,mode:'standard',job:1,kid:1,fid:1,
@@ -86,5 +87,52 @@ test('AUTEON · Fahrzeug und Auftragsreferenz im geprüften Kontext',async t=>{
     await set();
     assert.equal((await read({expected})).claimed,true);
     assert.equal((await read({expected})).claimed,false);
+  });
+
+  await db.query('select ah_core.operation_provision($1,$2)',[garages.own,users.admin]);
+  await t.test('Privat, Firma und Altbestände ohne Kundenart enthalten nur die eindeutige Angabe',async()=>{
+    for(const [customer,name] of [
+      [{firma:'Ignorieren',nachname:'Müller'},'Müller'],
+      [{kundenArt:'firma',firma:'Räder & Co.',nachname:'Privat'},'Räder & Co.'],
+      [{kundenArt:'firma',firma:''},''],
+      [{kundenArt:'privat',nachname:undefined,firma:'Falsch'},''],
+      [{kundenArt:undefined},'Meier'],
+      [{kundenArt:null,firma:'Süd AG',nachname:'  '},'Süd AG'],
+      [{kundenArt:'',firma:'Mehrdeutig'},''],
+      [{kundenArt:undefined,firma:'Mehrdeutig'},''],
+      [{kundenArt:undefined,firma:42},''],
+      [{kundenArt:'unbekannt'},''],
+      [{kundenArt:['firma'],firma:'Falsch'},''],
+    ]){
+      await set({customer:{vorname:'Auslassen',aspName:'Vertraulich',...customer}});
+      assert.deepEqual((await read()).referenceParts,{customer:name,brand:'VW',model:'Golf'});
+    }
+  });
+
+  await t.test('Falsche Datentypen, Leerraum und Überlänge nur im betroffenen Feld auslassen',async()=>{
+    const limit='ä'.repeat(256);
+    await set({customer:{nachname:limit},car:{marke:limit,modell:limit}});
+    assert.deepEqual((await read()).referenceParts,{customer:limit,brand:limit,model:limit});
+    for(const value of [undefined,null,false,42,['Text'],{text:'Privat'},' \u00a0\t',limit+'a']){
+      await set({customer:{nachname:value},car:{modell:value,typ:'Kein Ersatz'}});
+      assert.deepEqual((await read()).referenceParts,{customer:'',brand:'VW',model:''});
+      await set({customer:{kundenArt:'firma',firma:value},car:{marke:value}});
+      assert.deepEqual((await read()).referenceParts,{customer:'',brand:'',model:'Golf'});
+    }
+  });
+
+  await t.test('Geänderte Namen oder Fahrzeugangaben ohne neue Auftragsversion sperren die Reservierung',async()=>{
+    const key='fe'.repeat(32);
+    await set();
+    const expected=await read();
+    for(const change of [{customer:{nachname:'Anders'}},{customer:{kundenArt:'firma',firma:'Süd AG'}},
+      {car:{marke:'Ford'}},{car:{modell:'Kuga'}}]){
+      await set(change);
+      await assert.rejects(read({key,expected}),/AH_AUTEON_STALE/);
+    }
+    await set();
+    await assert.rejects(read({key,expected:{...expected,referenceParts:undefined}}),/AH_AUTEON_STALE/);
+    assert.equal((await read({key,expected})).claimed,true);
+    assert.equal((await read({key,expected})).claimed,false);
   });
 });

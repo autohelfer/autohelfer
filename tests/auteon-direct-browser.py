@@ -27,16 +27,19 @@ mock = """config=>{
   window.api={...config,calls:[],ready:true};
   Object.defineProperty(_sb,'functions',{value:{invoke:async(name,{body})=>{
     api.calls.push({name,body});
-    if(body.action==='connection')return {data:{mode:'test',configured:false,enabled:false},error:null};
+    const access=api.ownerPortal?{ownerPortal:true}:{};
+    if(body.action==='connection')return {data:{mode:'test',configured:false,enabled:false,...access},error:null};
     if(api.fail)return {data:null,error:{message:'UNSAFE_INTERNAL_MESSAGE'}};
     const material=db.auftraege[0].material;
     const queries=material.filter(p=>p.bestellStatus==='offen')
       .map(p=>({query:p.artNr,requested_quantity:p.menge}));
     const reply={mode:'test',job:body.job,ready:api.ready,queries,omitted:material.length-queries.length,
-      preview:'a'.repeat(64)};
+      preview:'a'.repeat(64),...access};
+    if(body.portal==='live'){reply.portal='live';reply.preview='b'.repeat(64);}
     if(api.vehicle)reply.vehicle=structuredClone(api.vehicle);
     if(api.waitStatus&&body.action==='status')await new Promise(resolve=>{api.resume=resolve;});
     if(body.action!=='status')reply.remoteId=api.uuid;
+    if(body.action!=='status'&&typeof api.referenceMatch==='boolean')reply.referenceMatch=api.referenceMatch;
     if(body.action==='pull'){
       reply.items=structuredClone(api.items);
       if(api.wait)await new Promise(resolve=>{api.finish=resolve;});
@@ -318,25 +321,179 @@ def inspect_layout(page, panel):
             page.screenshot(path=str(Path(artifacts) / f'auteon-direct-{width}-{theme}.png'))
 
 
-def check_calls(page, actions, with_vehicle=False):
+def check_calls(page, actions, with_vehicle=False, reference_style=None, live_calls=()):
     calls = page.evaluate('api.calls')
     assert [call['body']['action'] for call in calls] == actions, calls
-    for call in calls:
+    for index, call in enumerate(calls):
         assert call['name'] == 'auteon'
         body = call['body']
         fields = {'action', 'garage', 'job', 'kid', 'fid', 'version'}
+        live = index in live_calls
+        if live:
+            fields.add('portal')
+            assert body['portal'] == 'live'
         if body['action'] == 'pull':
             fields.add('originalCurrency')
             assert body['originalCurrency'] is True
-        if body['action'] == 'push':
+        if body['action'] == 'push' or (live and body['action'] == 'pull'):
             fields.add('preview')
-            assert body['preview'] == 'a' * 64
+            assert body['preview'] == ('b' if live else 'a') * 64
+        if body['action'] == 'push':
             if with_vehicle:
                 fields.add('vehicle')
                 assert body['vehicle'] is True
+            if reference_style is not None:
+                fields.add('referenceStyle')
+                assert body['referenceStyle'] == reference_style
         assert set(body) == fields, body
         assert body['job'] == body['kid'] == body['fid'] == 1
         assert body['garage'] == 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+
+
+def check_reference_labels():
+    page = session(390, 844)
+    vin = 'WVWZZZ1KZ6W000001'
+    reference = page.evaluate("""vin=>{
+      const a=db.auftraege[0];
+      Object.assign(db.kunden.find(k=>k.id===a.kundeId),{kundenArt:'privat',firma:'',nachname:'Meier'});
+      Object.assign(db.fahrzeuge.find(f=>f.id===a.fahrzeugId),{vin,marke:'VW',modell:'Golf'});
+      Object.defineProperty(navigator,'clipboard',{value:{
+        writeText:async value=>{api.writes.push(value)}
+      }});
+      return auftragNr(a);
+    }""", vin)
+    labels = dict(customer=reference + ' · Meier · VW Golf', vehicle=reference + ' · VW Golf')
+    vehicle = dict(reference=reference, vin=vin, problem=False, labels=labels)
+    before = page.evaluate('db.auftraege')
+
+    def open_preview(data=vehicle, cart=False, match=False):
+        page.evaluate("""([vehicle,match])=>{
+          api.calls=[];api.writes=[];api.vehicle=vehicle;api.referenceMatch=match;
+        }""", [data, match])
+        panel = show(page, 'auteon-cart' if cart else None)
+        expect(panel.locator('#ahad-reference')).to_have_text(data['labels']['customer'])
+        return panel
+
+    def check_difference(panel, expected):
+        expect(panel.locator('#ahad-link')).to_have_attribute('href', portal)
+        expect(panel.locator('#ahad-different')).to_be_visible()
+        copy = panel.locator('#ahad-copy-ref')
+        expect(copy).to_be_visible()
+        assert not page.evaluate('api.writes')
+        copy.click()
+        assert page.evaluate('api.writes') == [expected]
+        calls = json.dumps(page.evaluate('api.calls'))
+        assert all(value not in calls for value in ('Meier', 'VW Golf', vin, reference))
+
+    # Der Browser sendet nur die Auswahl. Der vollständige Vorschlag bleibt in der Vorschau.
+    for style in ('customer', 'vehicle'):
+        panel = open_preview()
+        include = panel.locator('#ahad-include')
+        expect(include).to_be_visible()
+        expect(include).to_be_checked()
+        expect(panel.locator('#ahad-different')).to_be_hidden()
+        if style == 'vehicle':
+            include.uncheck()
+        expect(panel.locator('#ahad-reference')).to_have_text(labels[style])
+        panel.locator('#ahad-send').click()
+        check_difference(panel, labels[style])
+        check_calls(page, ['status', 'push'], with_vehicle=True, reference_style=style)
+        if style == 'customer':
+            for width in (320, 390, 820, 1440, 390):
+                page.set_viewport_size(dict(width=width, height=844))
+                assert panel.evaluate("""p=>[p,...p.querySelectorAll(
+                  '#ahad-reference,#ahad-include,#ahad-different,#ahad-copy-ref')].every(e=>{
+                    const r=e.getBoundingClientRect();
+                    return r.left>=-1 && r.right<=innerWidth+1 && e.scrollWidth<=e.clientWidth+1;
+                  })"""), width
+        panel.locator('#ahp-close').click()
+
+    panel = open_preview(cart=True)
+    expect(panel.locator('.ahad-pick')).to_have_count(3)
+    check_difference(panel, labels['customer'])
+    check_calls(page, ['status', 'pull'])
+    panel.locator('#ahp-close').click()
+
+    # Ohne Namen gibt es nur eine sinnvolle Bezeichnung und bei Übereinstimmung keinen Kopierhinweis.
+    page.evaluate("db.kunden.find(k=>k.id===db.auftraege[0].kundeId).nachname=''")
+    anonymous = dict(vehicle, labels=dict(labels, customer=labels['vehicle']))
+    panel = open_preview(anonymous, cart=True, match=True)
+    expect(panel.locator('.ahad-pick')).to_have_count(3)
+    expect(panel.locator('#ahad-include')).to_be_hidden()
+    expect(panel.locator('#ahad-different')).to_be_hidden()
+    check_calls(page, ['status', 'pull'])
+    assert not page.evaluate('api.writes') and page.evaluate('db.auftraege') == before
+    page.context.close()
+
+
+def check_owner_portal():
+    # Beide Portale sind simuliert. Der CRM-Datenbestand bleibt im Testbetrieb.
+    page = session(390, 844)
+    initial = len(portal_visits)
+    live_link = 'https://portal.auteon.com/search/job/' + uuid
+    page.evaluate("""item=>{
+      const a=db.auftraege[0],reference=auftragNr(a);
+      api.vehicle={vin:ahPartLinks.vin(a),reference,problem:false,labels:{
+        customer:reference+' · Meier · VW Golf',vehicle:reference+' · VW Golf'
+      }};
+      api.referenceMatch=true;
+      api.items=[item];
+    }""", dict(new, article='D-4705', description='Testdichtung'))
+    before = page.evaluate('db.auftraege')
+    panel = show(page)
+    expect(panel.locator('#ahad-send')).to_be_enabled()
+    expect(panel.locator('#ahad-portal')).to_be_hidden()
+    expect(panel.locator('#ahad-warning')).to_be_hidden()
+    check_calls(page, ['status'])
+    panel.locator('#ahp-close').click()
+
+    # Erst die Antwort des Servers darf die gesonderte Vorschau des Garagenkontos auslösen.
+    page.evaluate('api.calls=[];api.ownerPortal=true')
+    panel = show(page)
+    choice, warning = panel.locator('#ahad-portal'), panel.locator('#ahad-warning')
+    send, link = panel.locator('#ahad-send'), panel.locator('#ahad-link')
+    expect(choice).to_be_visible()
+    expect(choice).to_have_value('live')
+    expect(warning).to_be_visible()
+    expect(warning).to_contain_text(re.compile(r'echte\s+Bestellungen', re.I))
+    expect(send).to_be_enabled()
+    expect(send).to_contain_text('AUTEON')
+    expect(panel.locator('#ahad-include')).to_be_checked()
+    check_calls(page, ['status', 'status'], live_calls=(1,))
+    send.click()
+    expect(link).to_have_attribute('href', live_link)
+    expect(link).to_be_visible()
+    panel.locator('#ahad-load').click()
+    expect(panel.locator('.ahad-pick')).to_have_count(1)
+    expect(link).to_have_attribute('href', live_link)
+    check_calls(page, ['status', 'status', 'push', 'pull'], with_vehicle=True,
+                reference_style='customer', live_calls=(1, 2, 3))
+    panel.locator('.ahad-pick').check()
+    panel.locator('.ahad-price').fill('22.90')
+    panel.locator('#ahad-ok').check()
+
+    # Die Demo darf weder Link noch Auswahl, Preis oder Freigabe des Garagenkontos übernehmen.
+    page.evaluate('api.calls=[]')
+    choice.select_option('test')
+    expect(choice).to_have_value('test')
+    expect(warning).to_be_hidden()
+    expect(send).to_be_enabled()
+    expect(link).to_be_hidden()
+    expect(panel.locator('#ahad-link[href^="https://portal.auteon.com/"]')).to_have_count(0)
+    expect(panel.locator('.ahad-pick,.ahad-price,#ahad-ok:checked')).to_have_count(0)
+    check_calls(page, ['status'])
+    send.click()
+    expect(link).to_have_attribute('href', portal)
+    panel.locator('#ahad-load').click()
+    expect(panel.locator('.ahad-pick')).not_to_be_checked()
+    expect(panel.locator('.ahad-price')).to_have_value('')
+    expect(panel.locator('#ahad-ok')).not_to_be_checked()
+    expect(link).to_have_attribute('href', portal)
+    check_calls(page, ['status', 'push', 'pull'], with_vehicle=True, reference_style='customer')
+    expect(page.locator('#m51-badge')).to_contain_text('Testbetrieb')
+    assert page.evaluate('db.auftraege') == before
+    assert len(portal_visits) == initial and len(page.context.pages) == 1
+    page.context.close()
 
 
 def check_original_currency():
@@ -676,6 +833,8 @@ try:
         check_empty_order()
         check_original_currency()
         check_manual_filter_price()
+        check_reference_labels()
+        check_owner_portal()
         assert not errors, errors
         print('OK · AUTEON simuliert · 4 Breiten, leerer Auftrag, VIN, Portal, Warenkorb, Rollen, Status, EK, EUR/CHF, Wechsel und CSV')
         browser.close()

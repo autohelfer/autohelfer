@@ -51,8 +51,37 @@ function articles(material){
     .map(({query,requested_quantity})=>({query,requested_quantity}));
 }
 
-// Nur serverseitig geprüfte Fahrzeugdaten. Kein Kennzeichen, Kundenname oder
-// Freitext in der Auftragsreferenz, die Händler auf ihre Etiketten drucken.
+// Die Bezeichnung kann auf Händlerbelegen erscheinen. Nur Felder aus dem geprüften
+// Werkstattkontext verwenden, keine Notizen, Kontaktdaten oder Browser-Freitexte.
+function referenceField(raw){
+  if(typeof raw!=='string'||raw.length>512||/[\p{Cc}\p{Cf}\u2028\u2029]/u.test(raw))return '';
+  const text=raw.normalize('NFC').replace(/\s+/gu,' ').trim();
+  if(!/^[\p{L}\p{N}][\p{L}\p{M}\p{N} ,.&'’()+/‐‑–-]*$/u.test(text)||
+    /(?:\d[ .()+/-]*){7}|\b[A-HJ-NPR-Z0-9]{17}\b|\bwww\./i.test(text))return '';
+  return text;
+}
+function referenceLabels(reference,parts){
+  const customer=referenceField(parts.customer),brand=referenceField(parts.brand);
+  let model=referenceField(parts.model);
+  if(brand&&model.toUpperCase()===brand.toUpperCase())model='';
+  else if(brand&&model.toUpperCase().startsWith(brand.toUpperCase()+' '))model=model.slice(brand.length+1);
+  // Interne Lesbarkeitsgrenze von 80 Zeichen. Die Nummer bleibt vollständig.
+  // Bei langen Firmennamen immer Platz für Marke und Modell reservieren.
+  const len=s=>Array.from(s).length;
+  const clip=(s,n)=>len(s)<=n?s:Array.from(s).slice(0,n-1).join('').trimEnd()+'…';
+  const join=(...items)=>items.filter(Boolean).join(' · ');
+  const label=name=>{
+    const room=80-len(reference)-(name?3:0)-(brand||model?3:0);
+    const shortName=clip(name,Math.max(0,room-Math.min(30,len(brand+' '+model))));
+    const carRoom=room-len(shortName);
+    const shortBrand=clip(brand,model?carRoom-Math.min(14,len(model))-1:carRoom);
+    const shortModel=clip(model,carRoom-len(shortBrand)-(brand?1:0));
+    return join(reference,shortName,[shortBrand,shortModel].filter(Boolean).join(' '));
+  };
+  return {customer:label(customer),vehicle:label('')};
+}
+
+// Die eindeutige technische Zuordnung bleibt unabhängig von der Aufschrift.
 function vehiclePreview(ctx){
   const {vin,vinProblem:problem,reference,job}=ctx;
   if (vin===undefined && problem===undefined && reference===undefined) return null;
@@ -60,7 +89,11 @@ function vehiclePreview(ctx){
     (vin===''||(!problem&&/^[A-HJ-NPR-Z0-9]{17}$/.test(vin)&&!/^(.)\1+$/.test(vin))));
   check(typeof reference==='string' && (reference==='Autohelfer '+job ||
     (/^[AO]-\d{2}/.test(reference) && reference.slice(4)===String(job).padStart(4,'0'))));
-  return {vin,problem,reference};
+  if(ctx.referenceParts===undefined)return {vin,problem,reference};
+  check(ctx.referenceParts && ['test','live'].includes(ctx.mode) &&
+    (ctx.mode==='live')===ctx.garage.startsWith('live-') &&
+    ['customer','brand','model'].every(k=>typeof ctx.referenceParts[k]==='string'));
+  return {vin,problem,reference,labels:referenceLabels(reference,ctx.referenceParts)};
 }
 
 async function readJSON(response,limit=2_000_000){
@@ -129,14 +162,19 @@ async function connection(send,env,actor,garage,mode,action,client){
   check(result?.mode===mode && typeof result.configured==='boolean' && typeof result.enabled==='boolean' &&
     (!result.enabled||result.configured) && typeof result.garage==='string' &&
     uuid.test(result.garage.replace(/^live-/,'')) && (mode==='live')===result.garage.startsWith('live-') &&
-    (result.garage===garage || (['status','save'].includes(action) && mode==='live' && !garage.startsWith('live-'))));
+    (result.garage===garage || (['status','save','owner_state','owner_read'].includes(action) &&
+      mode==='live' && !garage.startsWith('live-'))));
+  if(action==='owner_state'||action==='owner_read'){
+    check(result.ownerPortal===true&&result.garage!==garage&&mode==='live'&&!garage.startsWith('live-'),'forbidden',403);
+  }
   return result;
 }
 async function setup(send,env,actor,data){
   const {garage,mode,action}=data;
   const state=await connection(send,env,actor,garage,mode,'status');
   const preset=credentials(env,state,true);
-  if(action==='connection')return reply({configured:preset||state.configured,enabled:preset?!!credentials(env,state):state.enabled,mode});
+  if(action==='connection')return reply({configured:preset||state.configured,enabled:preset?!!credentials(env,state):state.enabled,mode,
+    ...(!preset&&state.ownerPortal===true?{ownerPortal:true}:{})});
   check(!state.configured&&!preset,'configured');
   const client={id:data.client_id,secret:data.client_secret};
   const auth=await authorize(send,mode,client);
@@ -147,7 +185,7 @@ async function setup(send,env,actor,data){
   await absent(probe);
   const saved=await connection(send,env,actor,garage,mode,'save',client);
   check(saved.configured && saved.garage===state.garage && saved.enabled===(mode==='test'),'storage',503);
-  return reply({configured:true,enabled:saved.enabled,mode});
+  return reply({configured:true,enabled:saved.enabled,mode,...(saved.ownerPortal===true?{ownerPortal:true}:{})});
 }
 
 export function createHandler({env,request}){
@@ -166,7 +204,10 @@ export function createHandler({env,request}){
       if(isSetup)check(validSetup(data),'input',400);
       else check(['status','push','pull'].includes(data.action) &&
         Object.keys(data).every(k=>k==='action'||keys.includes(k)||
-          (data.action==='push'&&(k==='preview'||(k==='vehicle'&&data.vehicle===true)))||
+          (k==='portal'&&data.portal==='live')||
+          (data.action==='pull'&&k==='preview'&&data.portal==='live')||
+          (data.action==='push'&&(k==='preview'||(k==='vehicle'&&data.vehicle===true)||
+            (k==='referenceStyle'&&['customer','vehicle'].includes(data.referenceStyle))))||
           (data.action==='pull'&&k==='originalCurrency'&&data.originalCurrency===true)) &&
         [data.job,data.kid,data.fid].every(n=>Number.isSafeInteger(n)&&n>0) &&
         typeof data.version==='string' && data.version.length<=100,'input',400);
@@ -196,33 +237,56 @@ export function createHandler({env,request}){
       // alle Beträge mit CHF. Der Server bestimmt die Betriebsart aus der Garage.
       const originalCurrency=data.originalCurrency===true;
       if(originalCurrency)check(mode==='test'&&!garage.startsWith('live-'),'forbidden',403);
-      let client=credentials(env,base),ready=!!client;
-      if(!client && ['test','live'].includes(mode) && !credentials(env,base,true) && env('SUPABASE_SERVICE_ROLE_KEY')){
-        const state=await connection(send,env,actor,garage,mode,action==='status'?'state':'read');
+      // CRM-Datenbereich und AUTEON-Ziel bleiben unabhängig. Nur eine ausdrücklich
+      // freigegebene Inhaberverbindung darf aus der Testgarage ins echte Portal.
+      const ownerLive=data.portal==='live',target=ownerLive?'live':mode;
+      if(ownerLive)check(mode==='test'&&!garage.startsWith('live-')&&
+        (action!=='push'||data.vehicle===true&&!!data.referenceStyle)&&
+        (action!=='pull'||originalCurrency&&typeof data.preview==='string'),'forbidden',403);
+      let client=ownerLive?null:credentials(env,base),ready=!!client,ownerPortal=false,account='';
+      if(ownerLive||(!client && ['test','live'].includes(mode) && !credentials(env,base,true) && env('SUPABASE_SERVICE_ROLE_KEY'))){
+        const read=action==='status'?'state':'read';
+        const state=await connection(send,env,actor,garage,target,ownerLive?'owner_'+read:read);
+        ownerPortal=state.ownerPortal===true&&mode==='test';
+        if(ownerLive){
+          check(!credentials(env,state,true),'configured');
+          account=state.garage;
+        }
         ready=state.enabled;
         if(ready&&action!=='status'){
-          check(state.client_id&&state.client_secret,'storage',503);
+          check(validSetup({action:'connect',garage,mode:target,
+            client_id:state.client_id,client_secret:state.client_secret}),'storage',503);
           client={id:state.client_id,secret:state.client_secret};
         }
       }
       const queries=articles(base.material);
       const vehicle=vehiclePreview(base);
-      const summary={job,mode,ready,queries,omitted:base.material.length-queries.length,...(vehicle?{vehicle}:{})};
-      const preview=await digest([mode,garage,job,base.kid,base.fid,base.version,queries,...(vehicle?[vehicle]:[])]);
+      const summary={job,mode,ready,queries,omitted:base.material.length-queries.length,...(vehicle?{vehicle}:{}),
+        ...(ownerPortal?{ownerPortal:true}:{}),...(ownerLive?{portal:'live'}:{})};
+      const preview=await digest([mode,garage,job,base.kid,base.fid,base.version,queries,...(vehicle?[vehicle]:[]),
+        ...(ownerLive?['owner',account]:[])]);
       if (action==='status') return reply({...summary,preview});
+      if(ownerLive)check(vehicle?.labels && data.preview===preview,'stale');
       check(!vehicle?.problem);
       // Ein älteres, noch offenes CRM darf keine VIN ohne sichtbare Vorschau senden.
       if (action==='push') check(data.preview===preview && !!vehicle===(data.vehicle===true),'stale');
+      // Ältere Fenster haben nur die Nummer angezeigt und dürfen nie den Namen versenden.
+      if(data.referenceStyle)check(vehicle?.labels && data.vehicle===true,'stale');
+      const label=data.referenceStyle?vehicle.labels[data.referenceStyle]:vehicle?.reference;
       check(client,'disabled',403);
       check(action!=='push'||queries.length<=20,'limit',422);
       const verify=async claim=>{
+        if(ownerLive){
+          const current=await connection(send,env,actor,garage,'live','owner_state');
+          check(current.enabled&&current.garage===account,'forbidden',403);
+        }
         const now=await context(claim);
         check(now.mode===mode && JSON.stringify(base.material)===JSON.stringify(now.material) &&
           JSON.stringify(vehiclePreview(now))===JSON.stringify(vehicle),'stale');
         return now.claimed;
       };
 
-      const host=urls[mode],bearer=await authorize(send,mode,client);
+      const host=urls[target],bearer=await authorize(send,target,client);
       async function get(path,optional=false) {
         const r=await send(host+'/v1/'+path,{headers:bearer});
         if (optional && r.status===404) {await absent(r);return null;}
@@ -235,7 +299,7 @@ export function createHandler({env,request}){
       async function ensure(lookup,path,payload,identifier){
         let resource=await get(lookup,true);
         if (!resource) {
-          const claimed=await verify(await digest([mode,garage,job,identifier]));
+          const claimed=await verify(await digest([namespace,garage,job,identifier]));
           if (claimed===true) {
             try {
               const r=await send(host+'/v1/'+path,{method:'POST',
@@ -249,13 +313,16 @@ export function createHandler({env,request}){
         return resource;
       }
 
-      const scope=[mode,garage,job,base.kid,base.fid];
+      // Separate Auftrags-, Fahrzeug-, Such- und Reservierungskennungen für
+      // Testportal, echtes Portal aus der Testgarage und den CRM-Echtbestand.
+      const namespace=ownerLive?'owner-'+account:mode;
+      const scope=[namespace,garage,job,base.kid,base.fid];
       const jobKey=await identifier('job',...scope);
-      const vehicleKey=await identifier('vehicle',mode,garage,base.kid,base.fid);
+      const vehicleKey=await identifier('vehicle',namespace,garage,base.kid,base.fid);
       const lookup='jobByDmsId/'+jobKey;
       const remote=action==='push' ? await ensure(lookup,'job',{
         dms_job_identifier:jobKey,dms_vehicle_identifier:vehicleKey,
-        reference_name:vehicle?.reference??('Autohelfer '+jobKey.slice(-10)),
+        reference_name:label??('Autohelfer '+jobKey.slice(-10)),
         ...(vehicle?.vin?{vehicle_vin:vehicle.vin}:{})
       },jobKey) : await get(lookup,true);
       check(remote,'missing',404);
@@ -266,6 +333,10 @@ export function createHandler({env,request}){
         check(typeof reported==='string' && reported.replace(/\s/g,'').toUpperCase()===vehicle.vin);
       }
       const remoteId=remote.id,path='job/'+remoteId+'/';
+      // Frühere Aufträge bleiben erhalten. Einen abweichenden Fremdtext weder
+      // überschreiben noch ungeprüft an die Werkstatt zurückgeben.
+      if(vehicle?.labels)summary.referenceMatch=remote.reference_name===
+        (action==='pull'?vehicle.labels.customer:label);
       if (action==='push') {
         check(remote.archived_at==null,'archived');
         for (const item of queries) {

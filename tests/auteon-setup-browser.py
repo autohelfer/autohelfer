@@ -28,7 +28,8 @@ mock = """()=>{
     if(api.error)return {data:null,error:{message:'UNSAFE_INTERNAL_MESSAGE',context:{json:async()=>({error:api.error})}}};
     if(action==='connect')api.configured[mode]=true;
     const configured=api.configured[mode];
-    return {data:{mode,configured,enabled:mode==='test'&&configured},error:null};
+    return {data:{mode,configured,enabled:mode==='test'&&configured,
+      ...(mode==='live'&&api.ownerPortal?{ownerPortal:true}:{})},error:null};
   }}});
 }"""
 
@@ -146,6 +147,14 @@ try:
         jobs = phone.evaluate('db.auftraege')
         setup(phone, 'live')
         setup(phone, 'test')
+        # Das Garagenkonto kann im Testbereich verfügbar sein, während der Echtbetrieb gesperrt bleibt.
+        phone.evaluate('api.ownerPortal=true')
+        phone.locator('#ahac-live').click()
+        expect(phone.locator('#ahac-message')).to_contain_text('Garagenkonto verbunden')
+        expect(phone.locator('#ahac-entry')).to_be_hidden()
+        expect(phone.locator('#ahac-save')).to_be_hidden()
+        check(phone, ('connection', 'live'))
+        phone.locator('#ahac-close').click()
         assert phone.evaluate('db.auftraege') == jobs
         phone.context.close()
 

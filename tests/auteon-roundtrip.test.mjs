@@ -56,19 +56,21 @@ test('Vom gespeicherten Auftrag bis zur Rücknahme einer Alternative ohne Datei'
   const call=async(action,preview)=>{
     const res=await handle(new Request(server+'/functions/v1/auteon',{method:'POST',
       headers:{authorization:'Bearer demo','content-type':'application/json'},
-      body:JSON.stringify({action,garage,job,kid:1,fid:1,version,preview,...(action==="push"?{vehicle:true}:{})})}));
+      body:JSON.stringify({action,garage,job,kid:1,fid:1,version,preview,...(action==="push"?{vehicle:true,referenceStyle:'customer'}:{})})}));
     const result=await res.json();
     assert.equal(res.status,200,result.error);
     return result;
   };
   const {preview,queries,vehicle}=await call('status');
-  assert.deepEqual(vehicle,{vin:'TESTF0CUS12345678',problem:false,reference:'A-260001'});
+  assert.deepEqual(vehicle,{vin:'TESTF0CUS12345678',problem:false,reference:'A-260001',
+    labels:{customer:'A-260001 · Meier · VW Golf',vehicle:'A-260001 · VW Golf'}});
   assert.deepEqual(queries,[{query:'001 77',requested_quantity:2}]);
   assert.equal(posts,0);
   const first=await call('push',preview);
   assert.equal(first.remoteId,remote.id);
   assert.equal(remote.vehicle_vin,vehicle.vin);
-  assert.equal(remote.reference_name,vehicle.reference);
+  assert.equal(remote.reference_name,vehicle.labels.customer);
+  assert.equal(first.referenceMatch,true);
   await call('push',preview);
   const {items}=await call('pull');
   assert.equal(posts,2);
