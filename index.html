@@ -8797,6 +8797,27 @@ main.main>.topbar {padding-inline:var(--ui-inset)}
 #page-kunden #kunden-tbody td>span[style*="color:#aaa"] {color:var(--text)!important;background:var(--surface2)!important;border-color:var(--border)!important}
 #page-debitoren #deb-detail a:is([style*="background:#27ae60" i],[style*="background:#25D366" i]) {color:#192534!important;justify-content:center}
 /* Digitaler Reifenwechsel in der Werkstatt */
+#ti-inspection{position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(480px,calc(100vw - 20px));max-width:none;padding:0;border:1px solid var(--border);border-radius:18px;color:var(--text);background:var(--surface);font-size:16px}
+#ti-inspection::backdrop{background:rgba(0,0,0,.62)}
+#ti-inspection form{display:flex;flex-direction:column;max-height:92dvh;margin:0}
+#ti-inspection [hidden]{display:none!important}
+#ti-inspection :is(header,footer,.ti-body){padding:14px 16px;position:static;height:auto;background:var(--surface);display:block}
+#ti-inspection h2{margin:0 0 5px;font-size:21px}
+#ti-inspection .ti-body{overflow:auto;overscroll-behavior:contain;border-block:1px solid var(--border)}
+#ti-inspection :is(#ti-set,#ti-sales){font-size:15px;color:var(--text-muted);overflow-wrap:anywhere}
+#ti-inspection fieldset{min-width:0;border:0;padding:0;margin:14px 0}
+#ti-inspection legend{margin-bottom:6px;font-weight:700}
+#ti-inspection label{display:block;font-size:15px;margin:0;min-width:0}
+#ti-inspection .ti-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#ti-inspection :is(input:not([type=radio]),select){box-sizing:border-box;width:100%;min-width:0;margin-top:4px;padding:8px 10px;min-height:44px;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:10px;font-size:16px}
+#ti-inspection .ti-option{display:flex;align-items:center;gap:10px;min-height:44px}
+#ti-inspection input[type=radio]{accent-color:var(--accent);width:20px;height:20px}
+#ti-inspection .ti-option:has(:checked){font-weight:700;color:var(--accent-ink)}
+#ti-inspection form footer{display:flex;gap:8px;flex-wrap:wrap}
+#ti-inspection button{flex:1 0 auto;min-height:44px;font-size:15px}
+#ti-inspection #ti-error{color:var(--accent-ink)}
+#mech-fullscreen #ti-open{width:100%;min-height:48px;margin:8px 0;font-size:16px}
+
 #rw-dialog {box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(540px,calc(100vw - 20px));max-width:none;max-height:94vh;max-height:94dvh;padding:0;border:1px solid var(--border);border-radius:21px;overflow:hidden;background:var(--surface);color:var(--text);font:inherit;font-size:16px;line-height:1.4;box-shadow:0 20px 70px #0003;overflow-wrap:anywhere}
 #rw-dialog[open] {display:flex;flex-direction:column}
 #rw-dialog::backdrop {background:rgba(10,18,30,.54)}
@@ -11852,6 +11873,14 @@ function mfsRender(auftragId) {
   const expanded=body.dataset.mfJob===String(auftragId)?new Set([...body.querySelectorAll('details.mf-extra[open]')].map(d=>d.dataset.mfSection)):new Set();
   body.dataset.mfJob=String(auftragId);
   const extra=(key,title)=>'<details class="mf-extra" data-mf-section="'+key+'"'+(expanded.has(key)?' open':'')+'><summary>'+title+'</summary>';
+  const ti=auftrag.reifenKontrolle;
+  if(ti)h+='<div class="mf-hint"><strong>Reifenkontrolle · Nr. '+esc(ti.nr)+'</strong><br>'+
+    esc([ti.occasion,ti.day&&formatDateDE(ti.day),ti.mechanic,ti.km+' km'].filter(Boolean).join(' · '))+'<br>'+
+    esc('VL / VR / HL / HR · '+(Array.isArray(ti.profiles)?ti.profiles:[]).join(' / ')+' mm · '+(ti.note||'In Ordnung'))+'</div>';
+  if(open&&auftrag.fahrzeugId&&auftrag.kundeId&&ahSyncUsesCloud()){
+    h+='<button type="button" class="btn btn-secondary" id="ti-open" onclick="inspectMounted('+Number(auftragId)+')"'+
+      (laufend?'':' disabled')+'>'+(ti?'Reifenkontrolle aktualisieren':'Reifenkontrolle')+(laufend?'':' · Arbeit starten')+'</button>';
+  }
   h+=extra('time','Zeiten und Fahrzeug');
   if (kunde) h+=kontaktButtons({telefon:kunde.telefon,mobile:kunde.mobile,email:kunde.email});
   // Session-Liste
@@ -12093,7 +12122,7 @@ function mfsRender(auftragId) {
   }
   h += '</div>';
 
-  h+='</details>'+extra('km','Kilometer und Reifen');
+  h+='</details>'+extra('km',ahSyncUsesCloud()?'Kilometer':'Kilometer und Reifen');
   // ── 8. KILOMETER ──
   h += '<div class="mfs-section">';
   h += '<div class="mfs-section-hdr">Kilometer</div>';
@@ -12112,6 +12141,9 @@ function mfsRender(auftragId) {
   h += '</div>';
   h += '</div></div>';
 
+  // Die bisherige achsweise Erfassung nur lokal oder für frühere Aufzeichnungen zeigen.
+  if(!ahSyncUsesCloud()||Object.values(auftrag.reifen||{}).some(Boolean)){
+  if(ahSyncUsesCloud())h+='<p>Frühere Auftragsangaben · ohne Verknüpfung zum Radsatz</p>';
   // ── 9. REIFEN ──
   var r = auftrag.reifen;
   var reifenTypen = [['sommer','☀️ Sommer'],['winter','❄️ Winter'],['ganzjahr','⛅ Ganzjahr']];
@@ -12175,6 +12207,7 @@ function mfsRender(auftragId) {
   h += '</div>';
   h += '</div>';
 
+  }
   h+='</details>'+extra('notes','Bericht und Unterschrift');
   // ── 10. NOTIZEN + MIC ──
 
@@ -12575,6 +12608,92 @@ function mfsDocsDel(idx) {
 
 
 // ── km speichern ──
+// Am Fahrzeug prüfen, ohne den Auftrag abzuschliessen oder Räder umzubuchen.
+async function inspectMounted(id){
+  const epoch=AH_SYNC.epoch,job=()=>db.auftraege.find(a=>a.id===id);
+  if(_mfsAuftragId!==id||!job()||document.querySelector('dialog[open]'))return;
+  const d=document.createElement('dialog');
+  d.id='ti-inspection';d.setAttribute('aria-labelledby','ti-title');
+  d.innerHTML=`<form><header><h2 id="ti-title">Reifenkontrolle</h2><div id="ti-set">Montierter Satz wird geprüft …</div></header>
+    <div class="ti-body"><div id="ti-fields" hidden>
+      <label>Kilometerstand<input name="km" required inputmode="numeric" pattern="[0-9]{1,7}" maxlength="7" placeholder="km"></label>
+      <fieldset><legend>Profiltiefe in mm</legend>
+        <div class="ti-grid">${['Vorne links','Vorne rechts','Hinten links','Hinten rechts'].map((name,i)=>
+          '<label>'+name+'<input required inputmode="decimal" name="depth" id="ti-'+i+'" placeholder="–" maxlength="5"></label>').join('')}</div>
+      </fieldset>
+      <fieldset><legend>Beurteilung</legend>
+        ${[['ok','In Ordnung'],['recommend','Ersatz empfehlen'],['replace','Ersatz notwendig']].map(([key,label])=>
+          '<label class="ti-option"><input type="radio" required name="grade" value="'+key+'">'+label+'</label>').join('')}
+      </fieldset>
+      <label id="ti-axis" hidden>Ersatz für<select name="axle"><option value="">Achse wählen</option><option value="front">Vorne</option><option value="rear">Hinten</option><option value="all">Vorne und hinten</option></select></label>
+      <p id="ti-sales" hidden>Wird im Reifenverkauf angezeigt. Es wird nichts bestellt oder versendet.</p>
+    </div><div role="alert" id="ti-error"></div></div>
+    <footer><button type="button" class="btn btn-secondary">Schliessen</button><button type="submit" class="btn btn-primary" hidden>Kontrolle speichern</button></footer></form>`;
+  const form=d.querySelector('form'),f=form.elements,cancel=d.querySelector('button'),save=d.querySelector('[type=submit]');
+  const message=d.querySelector('#ti-error'),head=d.querySelector('#ti-set');
+  let busy=false;
+  const active=()=>d.open&&epoch===AH_SYNC.epoch&&_mfsAuftragId===id;
+  const clean=()=>AH_SYNC.phase==='ready'&&!AH_SYNC.conflict&&!AH_SYNC.storageError&&!AH_SYNC.timeBusy&&!AH_SYNC.outbox.length;
+  const rpc=(data,request)=>ahSyncRpc('ah_workshop_tire_change',{p_order_id:id,p_data:data,...(request?{p_request_id:request}:{})});
+  const error=e=>/AH_TIRE_REVIEW/.test(e.message)?'Kein eindeutiger Satz am Fahrzeug. Bitte den Kundendienst bitten, die Zuordnung im Reifenlager zu prüfen.':
+    /AH_TIRE_PROFILE/.test(e.message)?'Unter 3 mm bitte den Ersatzbedarf prüfen.':ahSyncMessage(e);
+  d.onclose=()=>d.remove();d.oncancel=e=>{if(busy)e.preventDefault();};
+  cancel.onclick=()=>{if(!busy)d.close();};
+  document.body.append(d);d.showModal();
+  try{
+    await ahSyncFlush();
+    if(!active())return;
+    if(!clean())throw Error('AH_CONFLICT');
+    const view=await rpc({action:'inspect_view'});
+    if(!active())return;
+    if(!view?.wheel||view.revision!==AH_SYNC.revision)throw Error('AH_CONFLICT');
+    const r=view.wheel;
+    head.textContent=[stRlName(r),'Nr. '+r.einlagerungsNr,rlSpec(r)||'Marke und Grösse fehlen'].join(' · ');
+    f.km.value=view.km||job().kmEingang||'';
+    d.querySelector('#ti-fields').hidden=save.hidden=false;
+    form.onchange=()=>{
+      const need=f.grade.value!=='ok'&&!!f.grade.value;
+      d.querySelector('#ti-axis').hidden=d.querySelector('#ti-sales').hidden=!need;
+      f.axle.required=need;
+    };
+    form.onsubmit=async event=>{
+      event.preventDefault();
+      if(busy||!active())return;
+      const profiles=Array.from(f.depth,n=>n.value.trim().replace(',','.'));
+      const bad=profiles.findIndex(x=>!/^\d{1,2}(\.\d{1,2})?$/.test(x)||Number(x)>20);
+      if(bad>=0){message.textContent='Bitte 0 bis 20 mm eingeben.';f.depth[bad].focus();return;}
+      if(f.grade.value==='ok'&&!rlProfilOk(profiles)){message.textContent='Unter 3 mm bitte den Ersatzbedarf prüfen.';return;}
+      const data={action:'inspect_save',revision:view.revision,stockRev:view.stockRev,setId:r.id,
+        km:f.km.value,profiles,grade:f.grade.value,axle:f.grade.value==='ok'?'all':f.axle.value};
+      const request=ahSyncUuid();
+      busy=true;cancel.disabled=save.disabled=true;message.textContent='';
+      try{
+        await ahSyncFlush();
+        if(!active())return;
+        if(!clean())throw Error('AH_CONFLICT');
+        let snap;
+        try{
+          snap=await rpc(data,request);
+          if(!snap?.data)throw Error('AH_NETWORK');
+        }catch(e){
+          if(!active()||(/^AH_/.test(e.message)&&e.message!=='AH_NETWORK'))throw e;
+          const check=await ahSyncRpc('ah_workshop_command_status',{p_request_id:request}).catch(()=>null);
+          if(!check?.applied||!check.snapshot)throw Error('TI_UNKNOWN');
+          snap=check.snapshot;
+        }
+        if(!active())return;
+        d.close();ahSyncApply(snap);void ahShared.refresh();
+        showToast('Reifenkontrolle für Nr. '+r.einlagerungsNr+' gespeichert.');
+      }catch(e){
+        if(active()){
+          message.textContent=e.message==='TI_UNKNOWN'?'Speicherung unklar. Bitte vor einer neuen Kontrolle den Auftrag neu laden.':error(e);
+          save.hidden=true;void ahSyncRefresh();
+        }
+      }finally{busy=false;cancel.disabled=save.disabled=false;}
+    };
+  }catch(e){if(active()){head.textContent='Am Fahrzeug';message.textContent=error(e);}}
+}
+
 function mfsSaveKm() {
   var a = db.auftraege.find(function(x){ return x.id === _mfsAuftragId; });
   if (!a) return;
@@ -24815,6 +24934,14 @@ function rlGueltigerTag(day) {
   const d=new Date(day+'T12:00:00Z');
   return Number.isFinite(+d)&&d.toISOString().slice(0,10)===day;
 }
+function rlMounted(r){
+  return r?.status==='ausgegeben'&&(r.amFahrzeug===true||(r.amFahrzeug==null&&/^Montiert · Auftrag /.test(r.abgeholtDurch||'')));
+}
+function rlInspection(r){
+  const x=r?.montagePruefung;
+  return rlMounted(r)&&x&&x.setId===r.id&&x.day===r.pruefDatum&&x.occasion===r.pruefAnlass&&
+    x.note===(r.handlungsbedarf||'')&&Array.isArray(x.profiles)&&['VL','VR','HL','HR'].every((p,i)=>Number(r['pt'+p])===Number(x.profiles?.[i]))?x:null;
+}
 function rlBewertung(r) {
   const reason=String(r.handlungsbedarf||'').trim();
   if(r.zustand==='nok'||reason)return {state:'action',label:reason||'Handlungsbedarf'};
@@ -24862,9 +24989,6 @@ function stRlIcon(key) {
   };
   return `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="${Object.hasOwn(paths,key)?paths[key]:paths.tyre}"/></svg>`;
 }
-function rlMounted(r){
-  return r?.status==='ausgegeben'&&(r.amFahrzeug===true||(r.amFahrzeug==null&&/^Montiert · Auftrag /.test(r.abgeholtDurch||'')));
-}
 function rlSpec(r){
   const one=s=>[r['hersteller'+s],[r['breite'+s],r['quer'+s],r['rad'+s]].every(Boolean)?
     r['breite'+s]+'/'+r['quer'+s]+' R'+String(r['rad'+s]).replace(/^R/i,''):''].filter(Boolean).join(' ');
@@ -24873,7 +24997,9 @@ function rlSpec(r){
 }
 function rlCheckText(r){
   const date=rlGueltigerTag(r.pruefDatum)&&r.pruefDatum<=isoDate(0)?formatDateDE(r.pruefDatum):'';
-  return date?'Letzte Prüfung'+(r.pruefAnlass?' · '+r.pruefAnlass:'')+' am '+date:'Kein Prüfdatum erfasst';
+  const x=rlInspection(r);
+  return date?'Letzte Prüfung'+(r.pruefAnlass?' · '+r.pruefAnlass:'')+' am '+date+
+    (x?' · '+x.mechanic+' · '+Number(x.km).toLocaleString('de-CH')+' km':''):'Kein Prüfdatum erfasst';
 }
 function rlOnCar(rows,kid,fid){
   const on=rows.filter(r=>rlMounted(r)&&Number(r.kundeId)===kid&&Number(r.fahrzeugId)===fid);
@@ -40040,11 +40166,12 @@ function rvCandidates(rows,orders,vehicles,customers,details,day){
   const cars=new Map(vehicles.filter(active).map(f=>[f.id,f]));
   const clients=new Map(customers.filter(active).map(k=>[k.id,k]));
   const stored=rows.filter(r=>r?.status==='eingelagert'&&!r.geloescht);
+  const mounted=rows.filter(r=>rlMounted(r)&&!r.geloescht);
   const counts=new Map(),list=[],year=Number(day.slice(0,4));
   for(const r of stored)counts.set(r.id,(counts.get(r.id)||0)+1);
   const pos=['VL','VR','HL','HR'];
   const seasons={winter:'Winterreifen',sommer:'Sommerreifen',allwetter:'Ganzjahresreifen'};
-  function add(r,stock,f,k){
+  function add(r,stock,f,k,linked=false){
     const depths=pos.map(p=>rlProfilwert(r[(stock?'pt':'profil')+p]));
     const valid=depths.filter(v=>v!==null);
     const min=valid.length?Math.min(...valid):null;
@@ -40064,7 +40191,7 @@ function rvCandidates(rows,orders,vehicles,customers,details,day){
       (rlGueltigerTag(owner?.von)&&rlGueltigerTag(r.erfasstAm)&&r.erfasstAm>owner.von&&r.erfasstAm<=day);
     const safe=!!(k&&f&&f.kundeId===k.id&&(stock?Number.isSafeInteger(r.id)&&r.id>0&&counts.get(r.id)===1:owned));
     const label=Object.hasOwn(seasons,r.saison)?seasons[r.saison]:'Reifen';
-    const key=JSON.stringify(stock?['lager',r.kundeId,r.fahrzeugId,r.id,r.einlagerungsNr,r.saison,r.datumEin]:
+    const key=JSON.stringify(linked?['montiert',r.kundeId,r.fahrzeugId,r.id,r.einlagerungsNr,r.datumAus]:stock?['lager',r.kundeId,r.fahrzeugId,r.id,r.einlagerungsNr,r.saison,r.datumEin]:
       ['auto',f.kundeId,f.id,r.saison,r.baujahr,r.hersteller,r.breite,r.quer,r.rad]);
     const size=s=>[r['breite'+s],r['quer'+s],r['rad'+s]].every(Boolean)?
       r['breite'+s]+'/'+r['quer'+s]+' R'+String(r['rad'+s]).replace(/^R/i,''):'';
@@ -40072,13 +40199,25 @@ function rvCandidates(rows,orders,vehicles,customers,details,day){
     const split=front!==rear||r.groesseSyncHinten===false;
     const spec=[r.lastindex,r.speedindex].filter(Boolean).join('');
     const line=(axis,dim,menge)=>({beschreibung:[label,axis,dim,dim&&spec,r.runflat?'Runflat':''].filter(Boolean).join(' '),menge});
-    const lines=split?[line('vorne',front,2),line('hinten',rear,2)]:[line('',front,4)];
+    const inspection=linked?rlInspection(r):null;
+    if(inspection?.note){const i=reasons.indexOf(inspection.note);if(i>0)reasons.unshift(...reasons.splice(i,1));}
+    const lines=inspection?.grade!=='ok'&&inspection?.axle==='rear'?[line('hinten',rear,2)]:
+      inspection?.grade!=='ok'&&inspection?.axle==='front'?[line('vorne',front,2)]:split?[line('vorne',front,2),line('hinten',rear,2)]:[line('',front,4)];
     const name=k?.firma||[k?.vorname,k?.nachname].filter(Boolean).join(' ')||'Kunde prüfen';
     const car=[f?.marke,f?.modell,f?.kennzeichen].filter(Boolean).join(' ');
-    list.push({key,r,f,k,stock,safe,min,depths,reasons,label,lines,name,car,appointment:null,uncertain:!safe,offer:null});
+    list.push({key,r,f,k,stock:stock&&!linked,linked,safe,min,depths,reasons,label,lines,name,car,appointment:null,uncertain:!safe,offer:null});
   }
   for(const r of stored)add(r,true,cars.get(r.fahrzeugId),clients.get(r.kundeId));
   for(const f of cars.values()){
+    const on=mounted.filter(r=>r.fahrzeugId===f.id);
+    if(on.length){
+      const set=on[0];
+      if(on.length===1&&set.kundeId===f.kundeId){
+        counts.set(set.id,(counts.get(set.id)||0)+1);
+        add(set,true,f,clients.get(f.kundeId),true);
+      }
+      continue;
+    }
     const r=details[f.id]?.reifen;
     if(r)add(r,false,f,clients.get(f.kundeId));
   }
@@ -40235,7 +40374,7 @@ async function openReifenVerkaufsliste(){
   const phoneFor=c=>String(c.k?.mobile||c.k?.telefon||'').replace(/[\s().-]/g,'');
   const when=c=>c.vehicleDay?'Fahrzeugtermin '+formatDateDE(c.vehicleDay)+' · Zuordnung prüfen':c.uncertain?'Zuordnung prüfen':c.appointment?
     [formatDateDE(c.appointment.datum),rlArrival(c.appointment.ankunft)].filter(Boolean).join(' · '):'';
-  const source=c=>c.stock?'Lager Nr. '+(c.r.einlagerungsNr||c.r.id):'Am Fahrzeug';
+  const source=c=>c.linked?'Am Fahrzeug · Nr. '+c.r.einlagerungsNr:c.stock?'Lager Nr. '+(c.r.einlagerungsNr||c.r.id):'Am Fahrzeug';
   function prepare(store){
     const stops=new Set(Object.values(store).filter(x=>x.data?.wa?.state==='stop').map(x=>x.data.wa.dest));
     return rvCurrent().map(c=>{
@@ -40266,7 +40405,7 @@ async function openReifenVerkaufsliste(){
   }
   function card(c,index){
     const critical=c.min!==null&&c.min<2||c.r.zustand==='nok';
-    const location=c.stock&&[source(c),c.r.regal||c.r.regalManuell].filter(Boolean).join(' · ');
+    const location=c.linked?rlCheckText(c.r):c.stock&&[source(c),c.r.regal||c.r.regalManuell].filter(Boolean).join(' · ');
     const phone=phoneFor(c);
     const date=c.at?new Date(c.at).toLocaleDateString('de-CH'):'';
     const info=c.order?'Auftrag vorhanden':[states[c.state],date,c.offer?'Offerte erstellt':''].filter(Boolean).join(' · ');
@@ -43982,6 +44121,12 @@ function openRlModal(editId = null, mountedId = null) {
     neu.amFahrzeug=locationField.value==='mounted';
     neu.pruefAnlass=neu.pruefDatum?val('rl-reason'):'';
     if(neu.amFahrzeug){
+      const inspection=rlInspection(r);
+      if(inspection&&neu.kundeId===r.kundeId&&neu.fahrzeugId===r.fahrzeugId&&neu.saison===r.saison&&
+        neu.pruefDatum===r.pruefDatum&&neu.pruefAnlass===r.pruefAnlass&&neu.handlungsbedarf===r.handlungsbedarf&&
+        rlSpec(neu)===rlSpec(r)&&['VL','VR','HL','HR'].every(p=>Number(neu['pt'+p])===Number(r['pt'+p]))){
+        neu.montagePruefung=inspection;neu.zustand=r.zustand;
+      }
       if(!neu.fahrzeugId||!db.fahrzeuge.some(f=>f.id===neu.fahrzeugId&&f.kundeId===kundeId))return showToast('Bitte das Fahrzeug wählen.','warning');
       if(list.some(x=>x.id!==neu.id&&x.fahrzeugId===neu.fahrzeugId&&rlMounted(x)))return showToast('Der bisherige Satz ist noch am Fahrzeug. Bitte zuerst dessen Standort ändern.','warning');
       neu.datumAus=rlMounted(r)?r.datumAus:isoDate(0);
