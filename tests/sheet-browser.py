@@ -97,7 +97,10 @@ try:
         }""")
         mechanic.locator('.mfs-complete-btn').click()
         mechanic.wait_for_function("db.auftraege[0].status==='fertig' && !AH_SYNC.outbox.length")
-        admin.evaluate("AH_SYNC.channel.callback();releaseRead()")
+        # Die Fertigmeldung aus dem zweiten Browser muss den laufenden Abruf überholen.
+        admin.wait_for_function("AH_SYNC.refreshAgain && db.auftraege[0].status!=='fertig'",timeout=3500)
+        admin.evaluate("releaseRead()")
+        admin.wait_for_function("db.auftraege[0].status==='fertig'",timeout=3500)
         action('approve').click(timeout=3500)
         mechanic.wait_for_function("db.auftraege[0].status==='freigegeben'")
         action('bill').click()

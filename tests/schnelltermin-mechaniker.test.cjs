@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const html = fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
-const code = ['stSave','stDefaults','stTireIntent','tmMounting','stTireCalc','rlMountParts','stKurzinfo','stCustomerCars','stTeamRefresh','wpPositiveHours','stZeitNorm'].map(name=>{
+const code = ['stSave','stService','stDefaults','stTireIntent','tmMounting','stTireCalc','rlMountParts','stKurzinfo','stCustomerCars','stTeamRefresh','wpPositiveHours','stZeitNorm'].map(name=>{
   const start=html.indexOf((name==='stSave'?'async ':'')+'function '+name+'(');
   const end=html.indexOf('\n}',start);
   assert.ok(start>=0&&end>start,name);
