@@ -1,6 +1,7 @@
 """Direkter Abgleich im Testbetrieb. Lokales PostgreSQL, simuliertes Portal und Edge-Antworten."""
 import json
 import os
+import re
 import shutil
 import subprocess
 import urllib.request
@@ -26,6 +27,7 @@ mock = """config=>{
   window.api={...config,calls:[],ready:true};
   Object.defineProperty(_sb,'functions',{value:{invoke:async(name,{body})=>{
     api.calls.push({name,body});
+    if(body.action==='connection')return {data:{mode:'test',configured:false,enabled:false},error:null};
     if(api.fail)return {data:null,error:{message:'UNSAFE_INTERNAL_MESSAGE'}};
     const material=db.auftraege[0].material;
     const queries=material.filter(p=>p.bestellStatus==='offen')
@@ -95,6 +97,8 @@ def show(page, shortcut=None):
 
 def check_shortcuts(page):
     page.evaluate('ahSheet.open(1)')
+    expect(page.locator('#ah-sheet [data-sheet=auteon]')).to_have_count(0)
+    expect(page.locator('#ah-sheet button[data-sheet=auteon-search]')).to_contain_text('AUTEON')
     for key, label in [('auteon-search', 'Teile suchen'), ('auteon-cart', 'Warenkorb übernehmen')]:
         button = page.locator(f'#ah-sheet [data-sheet={key}]')
         expect(button).to_be_visible()
@@ -104,6 +108,97 @@ def check_shortcuts(page):
           return r.left>=0 && r.right<=innerWidth+1 && r.height>=44 &&
             b.scrollWidth<=b.clientWidth+1 && b.scrollHeight<=b.clientHeight+1;
         }"""), (key, page.viewport_size)
+
+
+def check_empty_order():
+    # Ein Service ohne Artikel. Nur in dieser lokalen Sitzung ändern, nie speichern.
+    page = session(390, 844)
+    vin = 'WVWZZZ1KZ6W000001'
+    manual = 'https://portal.auteon.com/'
+    visits = []
+
+    def manual_portal(route):
+        req = route.request
+        visits.append((req.url, req.method, req.post_data, req.headers.get('referer')))
+        route.fulfill(content_type='text/html', body='<title>Lokaler Portaltest</title>')
+
+    page.context.route(manual, manual_portal)
+    page.evaluate("""vin=>{
+      db.fahrzeuge[0].vin=vin;
+      db.auftraege[0].material=[];
+      api.ready=false;
+      api.writes=[];
+      Object.defineProperty(navigator,'clipboard',{value:{
+        writeText:async value=>{api.writes.push(value)}
+      }});
+    }""", vin)
+    before = page.evaluate('db.auftraege')
+    initial = len(portal_visits)
+    check_shortcuts(page)
+    if artifacts := os.environ.get('TEST_ARTIFACT_DIR'):
+        page.locator('#ah-sheet').screenshot(path=str(Path(artifacts) / 'auteon-service-sheet.png'))
+    panel = show(page, 'auteon-search')
+    status = panel.locator('#ahad-status')
+    expect(status).to_contain_text(re.compile('kein Testzugang', re.I))
+    expect(status).to_contain_text(re.compile('kein Auftrag', re.I))
+    expect(panel.locator('#ahad-box #ahad-manual')).to_be_visible()
+    expect(panel.locator('#ahad-manual')).to_have_attribute('href', manual)
+    expect(panel.locator('#ahad-alternative')).to_contain_text('Echtes Portal · keine Testdaten einfügen.')
+    for w in [320,390,820,1440,390]:
+        page.set_viewport_size({'width':w,'height':844})
+        assert panel.evaluate('e=>e.scrollWidth<=e.clientWidth+1 && e.getBoundingClientRect().right<=innerWidth+1')
+        for key in ['#ahad-setup','#ahad-manual']:
+            assert panel.locator(key).evaluate('e=>e.scrollWidth<=e.clientWidth+1 && e.getBoundingClientRect().height>=44')
+
+    assert not visits and not page.evaluate('api.writes')
+    check_calls(page, ['status'])
+    with page.context.expect_page(timeout=5000) as opened:
+        panel.locator('#ahad-manual').click()
+    popup = opened.value
+    popup.wait_for_url(manual, timeout=5000)
+    assert popup.evaluate("window.opener===null && !document.referrer")
+    popup.close()
+    assert visits == [(manual, 'GET', None, None)] and len(portal_visits) == initial
+    assert page.evaluate('api.writes') == [vin]
+    check_calls(page, ['status'])
+    if artifacts := os.environ.get('TEST_ARTIFACT_DIR'):
+        panel.screenshot(path=str(Path(artifacts) / 'auteon-service-offline.png'))
+    expect(panel.locator('#ahad-setup')).to_be_visible()
+    panel.locator('#ahad-setup').click()
+    account = page.locator('#ahac-dialog')
+    expect(account).to_be_visible()
+    expect(account.locator('#ahac-message')).to_contain_text('Noch kein Zugang')
+    expect(account.locator('a')).to_have_attribute('href', 'https://portal.test.auteon.io/profile/integration')
+    account.locator('#ahac-close').click()
+    expect(status).to_contain_text(re.compile('kein Testzugang', re.I))
+    assert page.evaluate('api.calls.map(c=>c.body.action)')==['status','connection','status']
+    # Eine während des Einrichtens geänderte VIN darf niemanden zum falschen Fahrzeug führen.
+    page.evaluate("db.fahrzeuge[0].vin='WVWZZZ1KZ6W000002'")
+    panel.locator('#ahad-manual').click()
+    expect(status).to_contain_text('Auftrag geändert')
+    assert page.evaluate('api.writes')==[vin] and len(visits)==1
+    page.evaluate('v=>db.fahrzeuge[0].vin=v', vin)
+    panel.locator('#ahp-close').click()
+
+    # Mit Verbindung wird erst nach Bestätigung ein leerer Auftrag im Testportal geöffnet.
+    page.evaluate('api.ready=true;api.calls=[];api.writes=[]')
+    panel = show(page, 'auteon-search')
+    send = panel.locator('#ahad-send')
+    expect(send).to_be_enabled()
+    expect(send).to_contain_text('Auftrag')
+    check_calls(page, ['status'])
+    assert not page.evaluate('api.writes') and len(portal_visits) == initial
+    with page.context.expect_page(timeout=5000) as opened:
+        send.click()
+    popup = opened.value
+    popup.wait_for_url(portal, timeout=5000)
+    assert popup.evaluate("window.opener===null && !document.referrer")
+    popup.close()
+    assert portal_visits[initial:] == [('GET', None, None)] and len(visits) == 1
+    check_calls(page, ['status', 'push'])
+    assert page.evaluate('api.writes') == [vin]
+    assert page.evaluate('db.auftraege') == before
+    page.context.close()
 
 
 def search_and_return(page):
@@ -367,8 +462,9 @@ try:
             panel.locator('#ahp-close').click()
         assert desktop.evaluate('db.auftraege[0].material') == result
         assert len(portal_visits) == 1
+        check_empty_order()
         assert not errors, errors
-        print('OK · AUTEON simuliert · 4 Breiten, Teilesuche, Portal, Warenkorb, Rollen, Status, EK, Wechsel und CSV')
+        print('OK · AUTEON simuliert · 4 Breiten, leerer Auftrag, VIN, Portal, Warenkorb, Rollen, Status, EK, Wechsel und CSV')
         browser.close()
 finally:
     server.terminate()

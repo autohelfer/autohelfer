@@ -4,10 +4,16 @@ Der Direktabgleich ist für aktive Admins in einem eingerichteten Betriebspaar v
 
 ## Ablauf
 
-1. **Teile suchen** zeigt die offenen, eindeutigen Artikelnummern und Mengen des Auftrags. Mit **In AUTEON suchen** starten die Suchen und das Portal öffnet den zugehörigen Auftrag. Bei blockierten Pop-ups bleibt der direkte Link verfügbar. Ohne Suchpositionen lässt sich im Portal manuell suchen.
+1. **AUTEON · Teile suchen** prüft den Zugang und zeigt die offenen Artikelnummern. **Auftrag anlegen oder öffnen** bestätigt die Übergabe und öffnet den zugehörigen Auftrag. Auch ohne Artikelnummern wird ein Auftrag angelegt. Den Warenkorb befüllt die Werkstatt erst durch Auswahl der Angebote. Bei blockierten Pop-ups bleibt der direkte Link verfügbar.
 2. Artikel und Lieferant in AUTEON auswählen. Bestellungen ausschliesslich im Portal auslösen. Autohelfer hat keinen Bestellaufruf.
 3. Zurück im selben Auftrag **Warenkorb übernehmen** wählen. Die Vorschau lädt den diesem Auftrag zugeordneten Warenkorb und die Bestellstatus. **Alle auswählen** erfasst nur freigegebene Zeilen. Bereits im CRM bestellte Teile, offene Bestellbestätigungen und widersprüchliche Zuordnungen bleiben gesperrt.
 4. Lieferanten, Mengen und Netto-VK in CHF prüfen, Auswahl bestätigen und **Material übernehmen** wählen. Ein erneuter Abruf prüft auf Änderungen. Einkaufspreise bleiben in der Admin-Vorschau. Der Verkaufspreis einer bestehenden identischen Position wird vorgeschlagen, Ersatzartikel erfordern einen eigenen VK.
+
+## Fahrzeug und manueller Zugriff
+
+- **partslink24** kopiert eine eindeutige VIN und öffnet den Katalog. Die VIN im Katalog einfügen. Automatische Übernahme erfordert eine freigeschaltete Schnittstelle wie OrderBridge.
+- Bei der AUTEON-Teilesuche kopiert das CRM die geprüfte VIN lokal beim bestätigten Öffnen des Auftrags. Im Portal ins Fahrzeugfeld einfügen. Eine anonyme Fahrzeugkennung im API-Auftrag ist keine VIN. Keine VIN im Link, im Auftragsnamen oder in den übermittelten Suchpositionen.
+- Fehlt die Verbindung, zeigt das CRM den Grund und dem Inhaber die Einrichtung für die gewählte Betriebsart. **Portal öffnen** führt separat ins echte Portal. Bei einer eindeutigen offenen Artikelnummer kopiert das CRM diese, sonst die geprüfte VIN, wenn vorhanden. Ein manuell angelegter Auftrag bleibt separat und kann per CSV übernommen werden. Keine Testdaten ins echte Portal einfügen.
 
 ## Einrichtung
 

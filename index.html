@@ -7049,25 +7049,28 @@ button {touch-action:manipulation}
 #ah-sheet .ahs-line+.ahs-line {margin-top:6px}
 #ah-sheet .ahs-line svg {flex:none;align-self:flex-start;margin-top:2px;color:var(--text-muted)}
 #ah-sheet .ahp-portals {display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto;gap:6px;margin-top:10px}
-#ah-sheet .ahp-portals>a {display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-width:0;min-height:52px;padding:8px 10px;border-radius:11px;border:1px solid var(--border-light);background:var(--surface2);color:var(--text);text-decoration:none;line-height:1.25;overflow-wrap:anywhere}
-#ah-sheet .ahp-portals>a b {display:flex;align-items:center;gap:5px;font-size:16px;font-weight:650}
+#ah-sheet .ahp-portals>:is(a,.ahp-search) {display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-width:0;min-height:52px;padding:8px 10px;border-radius:11px;border:1px solid var(--border-light);background:var(--surface2);color:var(--text);text-decoration:none;line-height:1.25;overflow-wrap:anywhere}
+#ah-sheet .ahp-portals>:is(a,.ahp-search) b {display:flex;align-items:center;gap:5px;font-size:16px;font-weight:650}
 #ah-sheet .ahp-portals>a b:after {content:'↗';font-size:15px;color:var(--accent-ink)}
-#ah-sheet .ahp-portals>a span {color:var(--text-muted);font-size:14px}
-#ah-sheet .ahp-portals>a:hover {border-color:var(--accent)}
+#ah-sheet .ahp-portals>:is(a,.ahp-search) span {color:var(--text-muted);font-size:14px}
+#ah-sheet .ahp-portals>:is(a,.ahp-search):hover {border-color:var(--accent)}
 #ah-sheet .ahp-portals .ahp-import {display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;color:var(--text);padding:6px 9px;border:1px solid var(--border-light);border-radius:11px;background:var(--surface2);font-size:14px;font-weight:600}
 #ah-sheet .ahp-import svg {color:var(--accent-ink)}
 @media(max-width:420px){
-  #ah-sheet .ahp-portals>a {padding-inline:7px}
-  #ah-sheet .ahp-portals>a b {font-size:15px;gap:3px}
+  #ah-sheet .ahp-portals>:is(a,.ahp-search) {padding-inline:7px}
+  #ah-sheet .ahp-portals>:is(a,.ahp-search) b {font-size:15px;gap:3px}
   #ah-sheet .ahp-portals .ahp-import {padding-inline:6px}
 }
 @media(max-width:360px){
   #ah-sheet .ahp-portals {grid-template-columns:repeat(2,minmax(0,1fr))}
   #ah-sheet .ahp-portals .ahp-import {grid-column:1/-1;flex-direction:row;gap:6px}
 }
-#ah-sheet .ahp-flow {grid-column:1/-1;display:grid;grid-template-columns:1fr 1.35fr;gap:6px}
-#ah-sheet .ahp-flow button {min-width:0;min-height:46px;padding:7px 8px;white-space:normal;line-height:1.22;font-size:15px;justify-content:center}
-#ah-sheet .ahp-flow button:last-child {border-color:var(--accent);color:var(--accent-ink);background:var(--accent-dim)}
+#ah-sheet .ahp-portals>.ahp-search {font-family:inherit;text-align:left;cursor:pointer}
+#ah-sheet .ahp-portals>.ahp-basket {grid-column:1/-1;min-width:0;min-height:44px;padding:7px;white-space:normal;line-height:1.25;font-size:15px;justify-content:center}
+#ah-parts #ahad-manual,#ah-parts #ahad-setup {display:inline-flex;align-items:center;justify-content:center;font-size:14px;min-width:0;white-space:normal;text-align:center;line-height:1.3;padding:8px;min-height:44px}
+#ah-parts #ahad-manual {text-decoration:none}
+#ah-parts #ahad-copy {font-size:14px;margin-top:5px}
+#ah-parts #ahad-copy input {display:block;margin-top:5px}
 #ah-parts #ahad-all {display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:8px;gap:8px}
 #ah-parts #ahad-all span {font-size:13px;color:var(--text-muted)}
 #ah-sheet .ahp-copy-fallback {grid-column:1/-1;font-size:14px;overflow-wrap:anywhere}
@@ -19775,9 +19778,11 @@ const ahPartLinks=(()=>{
   const catalog=()=>matchMedia('(max-width:640px)').matches?'https://m.partslink24.com/':'https://www.partslink24.com/';
   const vinOf=f=>String(f?.vin||'').toUpperCase().replace(/\s/g,'');
   function vin(a){
-    if(!a.fahrzeugId||!a.kundeId||a.schnellinfo||a.auftragstyp==='intern'||a.typ==='intern')return '';
-    const car=db.fahrzeuge.find(f=>f.id===a.fahrzeugId&&!f.geloescht&&f.status!=='inaktiv');
-    if(!car||car.kundeId!==a.kundeId||!db.kunden.some(k=>k.id===a.kundeId&&!k.geloescht&&k.status!=='inaktiv'))return '';
+    if(!a?.fahrzeugId||!a.kundeId||a.schnellinfo||a.auftragstyp==='intern'||a.typ==='intern')return '';
+    const cars=db.fahrzeuge.filter(f=>f.id===a.fahrzeugId),owners=db.kunden.filter(k=>k.id===a.kundeId);
+    if(cars.length!==1||owners.length!==1||[cars[0],owners[0]].some(x=>x.geloescht||x.status==='inaktiv'))return '';
+    const car=cars[0];
+    if(car.kundeId!==a.kundeId)return '';
     const value=vinOf(car);
     if(!/^[A-HJ-NPR-Z0-9]{17}$/.test(value)||/^(.)\1+$/.test(value))return '';
     return db.fahrzeuge.some(f=>f!==car&&!f.geloescht&&vinOf(f)===value)?'':value;
@@ -19794,14 +19799,13 @@ const ahPartLinks=(()=>{
   const enabled=a=>ahSales.allowed()&&ahParts.allowed(a);
   function panel(a){
     if(!enabled(a))return '';
+    const direct=ahAuteon.eligible(a),hasVin=!!vin(a);
     return `<div class="ahp-portals">
-      <a data-sheet="partslink24" href="${catalog()}" ${links}><b>partslink24</b><span>${vin(a)?'VIN kopieren':'Katalog öffnen'}</span></a>
-      <a data-sheet="auteon" href="${portal}" ${links}><b>AUTEON</b><span>${openArticle(a)?'Nr. kopieren':'Teile vergleichen'}</span></a>
+      <a data-sheet="partslink24" href="${catalog()}" ${links}><b>partslink24</b><span>${hasVin?'VIN kopieren · dort einfügen':'Katalog ohne VIN'}</span></a>
+      ${direct?`<button type="button" class="ahp-search" data-sheet="auteon-search"><b>AUTEON</b><span>Teile suchen</span></button>`:
+        `<a data-sheet="auteon" href="${portal}" ${links}><b>AUTEON</b><span>${openArticle(a)?'Nr. kopieren':hasVin?'VIN kopieren':'Nur Portal'}</span></a>`}
       <button type="button" class="ahp-import" data-sheet="import-quick" aria-label="AUTEON abgleichen oder Datei importieren">${icn('download','',18)} Import</button>
-      ${ahAuteon.eligible(a)?`<div class="ahp-flow" role="group" aria-label="AUTEON für diesen Auftrag">
-        <button type="button" class="btn btn-secondary" data-sheet="auteon-search">Teile suchen</button>
-        <button type="button" class="btn btn-secondary" data-sheet="auteon-cart">Warenkorb übernehmen</button>
-      </div>`:''}
+      ${direct?`<button type="button" class="btn btn-secondary ahp-basket" data-sheet="auteon-cart">Warenkorb übernehmen</button>`:''}
       <div class="ahp-copy-fallback" role="status" hidden></div></div>`;
   }
   function compare(a,p,i){
@@ -19812,19 +19816,25 @@ const ahPartLinks=(()=>{
     const link=e.target.closest('[data-sheet]'),d=link.closest('#ah-sheet');
     const a=db.auftraege.find(j=>j.id===id);
     if(!d?.open||!enabled(a)||d.querySelector('.ahs-body')?.dataset.order!==String(id)){e.preventDefault();return;}
-    const isVin=action==='partslink24';
-    link.href=isVin?catalog():portal;
+    const isVin=action==='partslink24'||(action==='auteon'&&!openArticle(a));
+    link.href=action==='partslink24'?catalog():portal;
     const fallback=d.querySelector('.ahp-copy-fallback');
-    fallback.replaceChildren();fallback.hidden=true;
     let value=isVin?vin(a):openArticle(a);
     if(action==='auteon-part'){
       const row=ahJobLines(a).rows[Number(link.dataset.line)];
       value=row?.key==='material'&&link.textContent===number(row)+' in AUTEON ↗'?number(row):'';
     }
-    if(!value)return;
-    const label=isVin?'VIN':'Artikelnummer';
+    copy(value,isVin?'VIN':'Artikelnummer',fallback,()=>link.isConnected&&d.open&&enabled(a)&&
+      db.auftraege.find(j=>j.id===id)===a&&(!isVin||vin(a)===value));
+  }
+  function copy(value,label,fallback,valid){
+    const attempt=String(Number(fallback.dataset.attempt||0)+1);
+    fallback.dataset.attempt=attempt;
+    fallback.replaceChildren();fallback.hidden=true;
+    if(!value||!valid())return;
+    const current=()=>fallback.isConnected&&fallback.dataset.attempt===attempt&&valid();
     function manual(){
-      if(!fallback.isConnected||!d.open||!enabled(a))return;
+      if(!current())return;
       const input=document.createElement('input');
       input.readOnly=true;input.value=value;input.setAttribute('aria-label',label);
       input.onclick=()=>input.select();
@@ -19834,11 +19844,13 @@ const ahPartLinks=(()=>{
     // Beides im ursprünglichen Klick auslösen, auch wenn Safari den Zugriff ablehnt.
     try{
       navigator.clipboard.writeText(value).then(()=>{
-        if(link.isConnected&&d.open)showToast(label+' kopiert. Im Portal einfügen.','success');
+        if(!current())return;
+        fallback.textContent=label+' kopiert. Im Portal ins Suchfeld einfügen.';
+        fallback.hidden=false;
       },manual);
     }catch{manual();}
   }
-  return {panel,compare,activate,vin};
+  return {panel,compare,activate,vin,copy,openArticle,portal};
 })();
 
 // AUTEON / partslink24. Nur die ausdrücklich gewählten Materialdaten verlassen die Vorschau.
@@ -19939,6 +19951,8 @@ const ahAuteon=(()=>{
     const box=el('ahad-box');
     if(!eligible(a))return;
     const mode=document.documentElement.dataset.m51;
+    const vin=ahPartLinks.vin(a),article=ahPartLinks.openArticle(a);
+    const openOnSend=intent==='auteon-search'||intent==='auteon-cart';
     const identity={garage:AH_SYNC.garage,job:a.id,kid:a.kundeId,fid:a.fahrzeugId,version:a.updatedAt||''};
     const active=()=>box.isConnected&&current()&&window.CURRENT_PROFILE?.rolle==='admin'&&
       mode===document.documentElement.dataset.m51&&identity.garage===AH_SYNC.garage&&
@@ -19950,19 +19964,40 @@ const ahAuteon=(()=>{
       <div id="ahad-actions" hidden>
         <small id="ahad-info"></small>
         <div class="ahad-buttons">
-          <button type="button" class="btn btn-secondary" id="ahad-send" disabled>In AUTEON suchen</button>
+          <button type="button" class="btn btn-secondary" id="ahad-send" disabled>Auftrag anlegen oder öffnen</button>
           <button type="button" class="btn btn-secondary" id="ahad-load" disabled>Warenkorb holen</button>
         </div>
         <a class="btn btn-primary" id="ahad-link" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" hidden>In AUTEON öffnen ↗</a>
-      </div><div id="ahad-preview"></div>`;
+      </div>
+      <div id="ahad-alternative" hidden>
+        <div class="ahad-buttons">
+          <button type="button" class="btn btn-secondary" id="ahad-setup" hidden>${mode==='test'?'Testzugang einrichten':'Garagenkonto verbinden'}</button>
+          <a class="btn btn-secondary" id="ahad-manual" href="${ahPartLinks.portal}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">${article?'Nr. kopieren &amp; ':vin?'VIN kopieren &amp; ':''}Portal öffnen ↗</a>
+        </div>
+        <small>${mode==='test'?'<strong>Echtes Portal · keine Testdaten einfügen.</strong> ':''}Auftrag im Portal selbst anlegen${(article||vin)?' und die '+(article?'Artikelnummer':'VIN')+' einfügen':''}. Für die Übernahme die Datei hier importieren.</small>
+      </div>
+      <div id="ahad-copy" aria-live="polite" hidden></div><div id="ahad-preview"></div>`;
     const msg=el('ahad-status'),send=el('ahad-send'),load=el('ahad-load'),link=el('ahad-link');
     const preview=el('ahad-preview'),actions=el('ahad-actions'),info=el('ahad-info');
+    const alternative=el('ahad-alternative'),setup=el('ahad-setup'),manual=el('ahad-manual'),notice=el('ahad-copy');
     let ticket=0,ready=false,queries=[],remoteId='',snapshot='';
+    manual.onclick=e=>{
+      if(!current()||identity.garage!==AH_SYNC.garage||mode!==document.documentElement.dataset.m51||alternative.hidden||ahPartLinks.openArticle(a)!==article){e.preventDefault();message(Error('stale'));return;}
+      ahPartLinks.copy(article||vin,article?'Artikelnummer':'VIN',notice,current);
+    };
+    setup.onclick=()=>{
+      if(!active()||!ahAuteonSetup.allowed()||setup.hidden||alternative.hidden)return;
+      const dialog=el('ahac-dialog');
+      void ahAuteonSetup.open(mode);
+      if(dialog.open)dialog.addEventListener('close',()=>{
+        if(active()&&!file.files.length)void run('status');
+      },{once:true});
+    };
     const errors={
       disabled:'Zugang noch nicht eingerichtet.',credentials:'AUTEON akzeptiert den API-Zugang nicht.',
       mismatch:'Zuordnung prüfen. Auftrag oder Artikel weichen ab.',stale:'Auftrag geändert. Bitte erneut öffnen.',
       cart:'Zuordnung prüfen. Artikel, Währung oder Bestellstatus sind unklar.',
-      changed:'Auswahl geändert. Bitte erneut holen und prüfen.',missing:'Zuerst «In AUTEON suchen» wählen.',
+      changed:'Auswahl geändert. Bitte erneut holen und prüfen.',missing:'Kein verknüpfter Auftrag gefunden. Zuerst «Auftrag anlegen oder öffnen» wählen.',
       archived:'Auftrag in AUTEON abgeschlossen. Die Auswahl kann abgerufen werden.',
       uncertain:'Übergabe unbestätigt. Bitte in AUTEON prüfen. Kein automatischer Zweitversuch.',
       forbidden:'Keine Freigabe für diesen Auftrag.',limit:'Höchstens 20 Suchpositionen möglich.'
@@ -19995,7 +20030,12 @@ const ahAuteon=(()=>{
     async function run(action,openPortal=false){
       const seq=++ticket;
       let popup;
+      if(action==='status'){
+        ready=false;actions.hidden=true;alternative.hidden=true;
+        msg.textContent='Zugang wird geprüft …';
+      }
       if(openPortal&&active()){
+        ahPartLinks.copy(vin,'VIN',notice,current);
         // Safari erlaubt das Fenster nur direkt im Klick. Die Zieladresse folgt nach der Prüfung.
         try{
           popup=window.open('about:blank','_blank');
@@ -20016,14 +20056,18 @@ const ahAuteon=(()=>{
         if(!active())throw Error('stale');
         if(action==='status'){
           if(!data.ready){
-            msg.textContent=(mode==='test'?'Testzugang':'API-Zugang')+' fehlt. Unter Einstellungen → AUTEON prüfen oder eine Datei importieren.';
+            msg.textContent=(mode==='test'?'Kein Testzugang verbunden.':'Kein freigegebener Garagenzugang.')+
+              ' Es wird kein Auftrag in AUTEON angelegt. Der direkte Warenkorbabruf ist gesperrt.';
+            setup.hidden=!ahAuteonSetup.allowed();
+            alternative.hidden=false;
             return;
           }
           if(!/^[0-9a-f]{64}$/.test(data.preview))throw Error('stale');
           snapshot=data.preview;ready=true;queries=data.queries;actions.hidden=false;
           info.textContent=queries.length>20?errors.limit:(queries.map(q=>q.requested_quantity+' × '+q.query).join(' · ')||
             'Ohne Suchpositionen. Teile direkt im Portal wählen.')+(data.omitted?' · '+data.omitted+' ausgelassen':'');
-          msg.textContent='Nur anonyme Kennungen, Artikelnummern und Mengen. Bestellen kannst Du in AUTEON.';
+          msg.textContent='Ein fehlender Auftrag wird bei Bestätigung angelegt. Übertragen werden anonyme Kennungen, Artikelnummern und Mengen.'+
+            (vin&&openOnSend?' Die VIN wird kopiert. Bitte in AUTEON einfügen.':'');
           if(intent==='auteon-cart'&&!file.files.length)return run('pull');
           return;
         }
@@ -20031,7 +20075,7 @@ const ahAuteon=(()=>{
         link.href=(mode==='test'?'https://portal.test.auteon.io':'https://portal.auteon.com')+'/search/job/'+remoteId;
         link.hidden=false;
         if(action==='push'){
-          msg.textContent='Nach der Bestellung hier «Warenkorb holen» wählen.';
+          msg.textContent='Auftrag in AUTEON bestätigt. Teile dort auswählen und hier «Warenkorb holen» wählen.';
           if(popup&&!popup.closed){
             try{
               if(popup.location.href==='about:blank'){
@@ -20047,7 +20091,14 @@ const ahAuteon=(()=>{
           msg.textContent=data.items.length?'Einkaufspreise bleiben in der Vorschau.':'Noch keine Artikel ausgewählt.';
           if(data.items.length)draw(data.items,seq);
         }
-      }catch(e){if(seq===ticket&&box.isConnected)message(e);}
+      }catch(e){
+        if(seq===ticket&&box.isConnected){
+          message(e);
+          if(action==='status'&&current()&&!['stale','forbidden','mismatch'].includes(e.message)){
+            setup.hidden=true;alternative.hidden=false;
+          }
+        }
+      }
       finally{
         if(seq===ticket)busy(false);
         try{if(popup&&!popup.closed&&popup.location.href==='about:blank')popup.close();}catch{}
@@ -20119,7 +20170,7 @@ const ahAuteon=(()=>{
         }finally{if(seq===ticket)busy(false);}
       };
     }
-    send.onclick=()=>run('push',intent==='auteon-search');load.onclick=()=>run('pull');
+    send.onclick=()=>run('push',openOnSend);load.onclick=()=>run('pull');
     file.addEventListener('change',()=>{
       if(!ready)return;
       ticket++;preview.replaceChildren();preview.oninput=null;link.hidden=true;busy(false);
@@ -44056,7 +44107,7 @@ const ahAuteonSetup=(()=>{
       if(button)button.onclick=()=>open(mode);
     }
   }
-  return {allowed,card,wire,close};
+  return {allowed,card,wire,close,open};
 })();
 window.addEventListener('pagehide',()=>ahAuteonSetup.close());
 

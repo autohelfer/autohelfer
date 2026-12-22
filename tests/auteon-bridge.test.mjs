@@ -205,6 +205,27 @@ test('Falsche Garage oder veralteter Auftrag blockiert jede Übertragung',async(
   }
 });
 
+test('Leerer Serviceauftrag wird nur einmal angelegt, der Warenkorb bleibt leer',async()=>{
+  const f=fixture();
+  f.context.material=[];f.cart=[];f.previewQueries=[];
+  const status=await f.call('status');
+  assert.deepEqual(status.data.queries,[]);
+  assert.equal(f.external().length,0);
+  const missing=await f.call('pull');
+  assert.equal(missing.data.error,'missing');
+  assert.deepEqual(f.writes,[]);
+  for(let i=0;i<2;i++){
+    const created=await f.call('push',{preview:status.data.preview});
+    assert.equal(created.data.remoteId,remote);
+    assert.deepEqual(created.data.queries,[]);
+    const cart=await f.call('pull');
+    assert.deepEqual(cart.data.items,[]);
+    assert.equal(cart.data.remoteId,remote);
+  }
+  assert.deepEqual(f.writes,['/v1/job']);
+  assert.equal(f.claims.size,1);
+});
+
 test('Je Umgebung einmal Auftrag und Suchaufgabe, Wiederholung bleibt lesend',async()=>{
   const identifiers=[];
   for(const mode of ['test','live']){
