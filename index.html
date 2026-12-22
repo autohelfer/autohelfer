@@ -14683,6 +14683,7 @@ function openModal(type, editId=null, mechMode=false, preselectedDatum=null){
       innerModal.classList.remove('modal-auftrag-mechmode');
       _mechModeCleanup(modalEl);
     }
+    aeBackdrop.start();
   }
 }
 
@@ -14826,6 +14827,7 @@ function closeModal(type){
   if (!document.querySelector('.modal-overlay.open')) {
   }
   if (type === 'auftrag') {
+    aeBackdrop.stop();
     delete modalEl.rvSource;
     modalEl.classList.remove('rv-quote');
     const innerModal = modalEl.querySelector('.modal');
@@ -14850,7 +14852,8 @@ document.querySelectorAll('.modal-overlay').forEach(o=>{
     if (e.target === o) e.preventDefault();
   }, {passive: false});
 
-  // Desktop: Klick auf Overlay schliesst
+  // Der Auftrag hat eine eigene Prüfung für Tipp und Klick.
+  if(o.id==='modal-auftrag')return;
   o.addEventListener('click', function(e){
     var isTouch = window.matchMedia('(pointer: coarse)').matches;
     if(isTouch) return;
@@ -14860,7 +14863,67 @@ document.querySelectorAll('.modal-overlay').forEach(o=>{
   });
 });
 
-// Swipe-down to close: entfernt — X-Button schliesst das Modal
+// Nur ein kurzer Tipp auf die abgedunkelte Fläche schliesst den Auftrag.
+// Bis zum Klick offen lassen, damit der Kalender dahinter keinen Klick erhält.
+const aeBackdrop=(()=>{
+  const root=el('modal-auftrag');
+  let current=null,press=null;
+  function inputs(){
+    const fields=Array.from(root.querySelectorAll('input[id],select[id],textarea[id]'))
+      .filter(f=>!f.closest('#l5-draft,#a-ki-wrap,#ahq-editor')&&f.id!=='mech-status-select')
+      .map(f=>[f.id,f.type==='checkbox'||f.type==='radio'?f.checked:f.value]);
+    return JSON.stringify([fields,_aMaengel,_amat.map(p=>p._bmStatus||p.bestellStatus),
+      el('btn-vorlage-laden').dataset.geladeneVorlageId,!!el('a-sig-canvas')._hasInk,
+      root.querySelector('#mech-sig-inner [id^=modal-sig-ph-]')?.style.display==='none']);
+  }
+  function start(){
+    press=null;
+    const s=current={values:inputs(),signature:_aSigData};
+    // Unmittelbare Vorgaben aus Kundenkartei und Reifenverkauf einschliessen.
+    queueMicrotask(()=>{if(current===s)s.values=inputs()});
+  }
+  function stop(){press=null;current=null}
+  function changed(s){return s.values!==inputs()||s.signature!==_aSigData}
+  // Späte Vorgaben nur in denselben, noch unveränderten Entwurf übernehmen.
+  function prefill(fill,delay){
+    const s=current;
+    setTimeout(()=>{
+      if(!s||s!==current||!root.classList.contains('open')||changed(s))return;
+      fill();
+      s.values=inputs();
+    },delay);
+  }
+  const blocked=()=>!current||!root.classList.contains('open')||
+    !!document.querySelector('#modal-confirm.open,dialog[open]');
+  root.addEventListener('pointerdown',e=>{
+    press=e.target===root&&e.button===0&&e.isPrimary&&!blocked()?
+      {id:e.pointerId,x:e.clientX,y:e.clientY,at:e.timeStamp}:null;
+  },true);
+  function moved(e){
+    return !press||press.id!==e.pointerId||Math.hypot(e.clientX-press.x,e.clientY-press.y)>10;
+  }
+  root.addEventListener('pointermove',e=>{if(press&&!press.up&&moved(e))press=null},true);
+  root.addEventListener('pointercancel',()=>{press=null},true);
+  root.addEventListener('pointerup',e=>{
+    if(moved(e)||e.timeStamp-press.at>650||e.target!==root||document.elementFromPoint(e.clientX,e.clientY)!==root)press=null;
+    else press.up=true;
+  },true);
+  root.addEventListener('click',async e=>{
+    const tap=press;press=null;
+    if(e.target!==root||!tap?.up||e.timeStamp-tap.at>1200||blocked())return;
+    e.preventDefault();e.stopPropagation();
+    const s=current;
+    if(changed(s)){
+      const discard=await appConfirm('Änderungen verwerfen?','Deine Änderungen am Auftrag sind noch nicht gespeichert.',
+        'Verwerfen',true,'Weiter bearbeiten');
+      if(!discard||s!==current||blocked())return;
+    }
+    closeModal('auftrag');
+  });
+  return {start,stop,prefill};
+})();
+
+// Schliessen über die Schaltfläche im Kopfbereich
 ['kunde','fahrzeug','auftrag','rechnung'].forEach(t=>{
   document.getElementById('btn-close-'+t).addEventListener('click',()=>closeModal(t));
   // X-Button im Header (falls vorhanden)
@@ -14998,11 +15061,12 @@ function normalizeForWa(phone) {
 // APP-CONFIRM: iOS-kompatibler Ersatz für confirm()
 // Verwendung: appConfirm('Titel', 'Nachricht', okLabel).then(ok => { if(ok)... })
 // ============================================================
-function appConfirm(title, msg, okLabel = 'OK', okDanger = false) {
+function appConfirm(title, msg, okLabel = 'OK', okDanger = false, cancelLabel = 'Abbrechen') {
   // Eine neue Bestätigung darf niemals einen früheren Auftrag auslösen.
   appConfirm.dismiss?.();
   return new Promise(resolve => {
     const previous=document.activeElement;
+    el('confirm-cancel').textContent = cancelLabel;
     el('confirm-title').textContent = title;
     el('confirm-msg').textContent   = msg;
     const okBtn = el('confirm-ok');
@@ -16801,7 +16865,7 @@ el('fz-ki-input')?.addEventListener('input', function() {
 // fahrzeugId: optional — wenn aus Fahrzeug-Zeile geklickt
 function openAuftragFuerKunde(kundeId, fahrzeugId) {
   openModal('auftrag');
-  setTimeout(() => {
+  aeBackdrop.prefill(() => {
     // 1. Kunde vorausfüllen
     const kSel = el('a-kunde');
     if (kSel && kundeId) {
@@ -27309,7 +27373,7 @@ function renderDashboardHeute(){
     </div>`;
   }).join('') : `<div style="padding:24px;text-align:center;color:var(--text-muted);font-size:13px">
     Keine Auftr&auml;ge f&uuml;r heute &mdash;
-    <button class="btn btn-primary" style="font-size:11px;padding:4px 10px;margin-left:6px" onclick="openModal('auftrag');setTimeout(()=>setVal('a-datum','${todayStr}'),30)">+ Auftrag</button>
+    <button class="btn btn-primary" style="font-size:11px;padding:4px 10px;margin-left:6px" onclick="openModal('auftrag');aeBackdrop.prefill(()=>setVal('a-datum','${todayStr}'),30)">+ Auftrag</button>
   </div>`;
 
   const expanded=wrap.querySelector('details')?.open??true;
@@ -34101,7 +34165,7 @@ var AA_INTENTS = [
     fn: function(t) {
       var k = aaFindKunde(t);
       aaAddMsg('bot', k ? 'Auftrag für '+(k.firma||k.vorname+' '+k.nachname)+' vorbereitet ✓' : 'Auftragsformular geöffnet.');
-      aaToggle(); setTimeout(function(){ openModal('auftrag'); if(k){setTimeout(function(){ try{aKundeComboboxSet(k.id);onAKundeSelected(k.id);}catch(e){} },150);} }, 300);
+      aaToggle(); setTimeout(function(){ openModal('auftrag'); if(k){aeBackdrop.prefill(function(){ try{aKundeComboboxSet(k.id);onAKundeSelected(k.id);}catch(e){} },150);} }, 300);
     }
   },
   { kw: ['neuer kunde','kunden anlegen','neuen kunden'],
