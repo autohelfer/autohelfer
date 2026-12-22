@@ -23,13 +23,14 @@ async function digest(parts) {
 async function identifier(...parts) {
   return 'ah-'+(await digest(parts)).slice(0,28);
 }
-function credentials(env,{mode,garage}){
+function credentials(env,{mode,garage},detect=false){
   if (!['test','live'].includes(mode) || (mode==='live')!==garage.startsWith('live-')) return null;
   const tenant = garage.replace(/^live-/,'');
   if (!uuid.test(tenant)) return null;
   const key = 'AUTEON_'+mode.toUpperCase()+'_'+tenant.replaceAll('-','').toUpperCase();
-  if (mode==='live' && env(key+'_VERIFIED')!=='yes') return null;
   const id=env(key+'_ID'), secret=env(key+'_SECRET');
+  if (detect) return !!(id||secret);
+  if (mode==='live' && env(key+'_VERIFIED')!=='yes') return null;
   return id && secret ? {id,secret} : null;
 }
 // Keine Freitexte aus dem Browser und keine geratenen Mengen. Auch Leerzeichen
@@ -71,6 +72,72 @@ async function readJSON(response,limit=2_000_000){
   }
 }
 
+async function authorize(send,mode,client){
+  // OAuth 2.0 client_secret_basic. Ausschliesslich feste AUTEON-Hosts.
+  const encode=value=>new URLSearchParams({v:value}).toString().slice(2);
+  const token=await send(urls[mode]+'/oauth2/token',{
+    method:'POST',headers:{authorization:'Basic '+btoa(encode(client.id)+':'+encode(client.secret)),
+      'content-type':'application/x-www-form-urlencoded'},body:'grant_type=client_credentials'
+  });
+  check(token.ok,'credentials',502);
+  const {access_token:access,token_type:type}=await readJSON(token,65536);
+  check(typeof access==='string' && /^\S+$/.test(access) && (type===undefined||(typeof type==='string'&&/^bearer$/i.test(type))),'credentials',502);
+  return {authorization:'Bearer '+access,accept:'application/json'};
+}
+
+// Nur eine korrekt strukturierte Antwort des DMS gilt als fehlendes Objekt.
+async function absent(response){
+  const result=await readJSON(response,65536);
+  check(String(result?.error?.status)==='404' && typeof result.error.message==='string','format',502);
+}
+
+function validSetup(data){
+  const fields=['action','garage','mode'];
+  if(data.action==='connect'){
+    fields.push('client_id','client_secret');
+    if(![data.client_id,data.client_secret].every((v,i)=>typeof v==='string' && v &&
+        !/[\s\x00-\x1f\x7f]/.test(v) && new TextEncoder().encode(v).length<=(i?2048:512)))return false;
+  }
+  return ['live','test'].includes(data.mode) && Object.keys(data).every(k=>fields.includes(k));
+}
+
+// Die Funktion setzt den Benutzer aus Auth ein. Die DB prüft Inhaber und
+// Betriebsart. Service-Schlüssel verlassen den Projekt-Host nie.
+async function connection(send,env,actor,garage,mode,action,client){
+  const key=env('SUPABASE_SERVICE_ROLE_KEY');
+  check(key,'storage',503);
+  const res=await send(env('SUPABASE_URL')+'/rest/v1/rpc/ah_auteon_connection',{
+    method:'POST',headers:{authorization:'Bearer '+key,apikey:key,'content-type':'application/json'},
+    body:JSON.stringify({p_actor:actor,p_garage:garage,p_mode:mode,p_action:action,
+      ...(action==='save'?{p_client_id:client.id,p_client_secret:client.secret}:{})})
+  });
+  check(res.status!==409,'configured',409);
+  check(res.ok,res.status===403?'forbidden':'storage',res.status===403?403:503);
+  const result=await readJSON(res,16384);
+  check(result?.mode===mode && typeof result.configured==='boolean' && typeof result.enabled==='boolean' &&
+    (!result.enabled||result.configured) && typeof result.garage==='string' &&
+    uuid.test(result.garage.replace(/^live-/,'')) && (mode==='live')===result.garage.startsWith('live-') &&
+    (result.garage===garage || (['status','save'].includes(action) && mode==='live' && !garage.startsWith('live-'))));
+  return result;
+}
+async function setup(send,env,actor,data){
+  const {garage,mode,action}=data;
+  const state=await connection(send,env,actor,garage,mode,'status');
+  const preset=credentials(env,state,true);
+  if(action==='connection')return reply({configured:preset||state.configured,enabled:preset?!!credentials(env,state):state.enabled,mode});
+  check(!state.configured&&!preset,'configured');
+  const client={id:data.client_id,secret:data.client_secret};
+  const auth=await authorize(send,mode,client);
+  // Lesender Funktionstest mit zufälliger, nie vergebener Kennung.
+  // Kein Abruf echter Warenkörbe oder Bestellungen, kein Anlegen eines Auftrags.
+  const probe=await send(urls[mode]+'/v1/jobByDmsId/'+await identifier('probe',crypto.randomUUID()),{headers:auth});
+  check(probe.status===404,'probe',502);
+  await absent(probe);
+  const saved=await connection(send,env,actor,garage,mode,'save',client);
+  check(saved.configured && saved.garage===state.garage && saved.enabled===(mode==='test'),'storage',503);
+  return reply({configured:true,enabled:saved.enabled,mode});
+}
+
 export function createHandler({env,request}){
   return async function handle(req){
     try {
@@ -80,11 +147,13 @@ export function createHandler({env,request}){
       const authorization=req.headers.get('authorization')||'';
       check(/^Bearer \S+$/i.test(authorization),'auth',401);
       check(/^application\/json(?:;|$)/i.test(req.headers.get('content-type')||''),'input',400);
-      const data=await readJSON(req,2048).catch(()=>null);
+      const data=await readJSON(req,4096).catch(()=>null);
+      const isSetup=['connection','connect'].includes(data?.action);
       const keys=['garage','job','kid','fid','version'];
-      check(data && ['status','push','pull'].includes(data.action) &&
+      check(typeof data?.garage==='string' && uuid.test(data.garage.replace(/^live-/,'')),'input',400);
+      if(isSetup)check(validSetup(data),'input',400);
+      else check(['status','push','pull'].includes(data.action) &&
         Object.keys(data).every(k=>k==='action'||keys.includes(k)||(data.action==='push'&&k==='preview')) &&
-        typeof data.garage==='string' && uuid.test(data.garage.replace(/^live-/,'')) &&
         [data.job,data.kid,data.fid].every(n=>Number.isSafeInteger(n)&&n>0) &&
         typeof data.version==='string' && data.version.length<=100,'input',400);
 
@@ -96,6 +165,7 @@ export function createHandler({env,request}){
       check(user.ok,'auth',401);
       const actor=(await readJSON(user)).id;
       check(typeof actor==='string' && uuid.test(actor),'auth',401);
+      if(isSetup)return await setup(send,env,actor,data);
       async function context(claim=null) {
         const res=await send(backend+'/rest/v1/rpc/ah_auteon_context',{
           method:'POST',headers:{...auth,'content-type':'application/json'},
@@ -107,9 +177,18 @@ export function createHandler({env,request}){
         return ctx;
       }
       const base=await context();
-      const {mode}=base, client=credentials(env,base);
+      const {mode}=base;
+      let client=credentials(env,base),ready=!!client;
+      if(!client && ['test','live'].includes(mode) && !credentials(env,base,true) && env('SUPABASE_SERVICE_ROLE_KEY')){
+        const state=await connection(send,env,actor,garage,mode,action==='status'?'state':'read');
+        ready=state.enabled;
+        if(ready&&action!=='status'){
+          check(state.client_id&&state.client_secret,'storage',503);
+          client={id:state.client_id,secret:state.client_secret};
+        }
+      }
       const queries=articles(base.material);
-      const summary={job,mode,ready:Boolean(client),queries,omitted:base.material.length-queries.length};
+      const summary={job,mode,ready,queries,omitted:base.material.length-queries.length};
       const preview=await digest([mode,garage,job,base.kid,base.fid,base.version,queries]);
       if (action==='status') return reply({...summary,preview});
       if (action==='push') check(data.preview===preview,'stale');
@@ -121,20 +200,10 @@ export function createHandler({env,request}){
         return now.claimed;
       };
 
-      // OAuth 2.0 client_secret_basic. Ausschliesslich feste AUTEON-Hosts.
-      const host=urls[mode];
-      const encode=value=>new URLSearchParams({v:value}).toString().slice(2);
-      const token=await send(host+'/oauth2/token',{
-        method:'POST',headers:{authorization:'Basic '+btoa(encode(client.id)+':'+encode(client.secret)),
-          'content-type':'application/x-www-form-urlencoded'},body:'grant_type=client_credentials'
-      });
-      check(token.ok,'credentials',502);
-      const {access_token:access,token_type:type}=await readJSON(token,65536);
-      check(typeof access==='string' && /^\S+$/.test(access) && (!type||/^bearer$/i.test(type)),'credentials',502);
-      const bearer={authorization:'Bearer '+access,accept:'application/json'};
+      const host=urls[mode],bearer=await authorize(send,mode,client);
       async function get(path,optional=false) {
         const r=await send(host+'/v1/'+path,{headers:bearer});
-        if (optional && r.status===404) return null;
+        if (optional && r.status===404) {await absent(r);return null;}
         check(r.ok,'provider',502);
         const result=await readJSON(r);
         check(result && typeof result==='object' && !result.error && result.success!==false,'format',502);

@@ -1,4 +1,4 @@
-"""Direkter Abgleich im Testbetrieb. Lokales PostgreSQL und simulierte Edge-Antworten."""
+"""Direkter Abgleich im Testbetrieb. Lokales PostgreSQL, simuliertes Portal und Edge-Antworten."""
 import json
 import os
 import shutil
@@ -11,6 +11,7 @@ from playwright.sync_api import expect, sync_playwright
 
 root = Path(__file__).resolve().parents[1]
 errors = []
+portal_visits = []
 ready = """AH_SYNC.phase==='ready' && !!AH_SYNC.channel && !AH_SYNC.outbox.length &&
     !AH_SYNC.pump && !AH_SYNC.conflict && !AH_SYNC.error && ahShared.ready"""
 uuid = '12345678-1234-4123-8123-123456789abc'
@@ -48,6 +49,10 @@ def isolate(route):
         return route.continue_()
     if req.url.startswith('https://cdn.jsdelivr.net/npm/@supabase/'):
         return route.fulfill(content_type='text/javascript', body=sdk)
+    if req.url == portal and req.is_navigation_request():
+        portal_visits.append((req.method, req.post_data, req.headers.get('referer')))
+        return route.fulfill(content_type='text/html; charset=utf-8',
+                             body='<title>Lokaler AUTEON-Test</title><button>Testbestellung bestätigen</button>')
     if req.method != 'GET' or req.is_navigation_request() or req.resource_type in ('xhr', 'fetch'):
         errors.append('Externer Aufruf ' + req.url.split('?')[0])
     return route.abort()
@@ -58,7 +63,8 @@ def session(width, height, user='admin'):
                                   timezone_id='Europe/Zurich', service_workers='block',
                                   is_mobile=width < 1000, has_touch=width < 1000, reduced_motion='reduce')
     context.route('**/*', isolate)
-    context.add_init_script("sessionStorage.setItem('test-user'," + json.dumps(users[user]) + ");")
+    context.add_init_script("if(location.origin===" + json.dumps(base) +
+                            ")sessionStorage.setItem('test-user'," + json.dumps(users[user]) + ");")
     page = context.new_page()
     page.set_default_timeout(12000)
     page.on('pageerror', lambda error: errors.append(str(error)))
@@ -69,9 +75,11 @@ def session(width, height, user='admin'):
     return page
 
 
-def show(page):
+def show(page, shortcut=None):
     page.evaluate('ahSheet.open(1)')
-    if page.viewport_size['width'] < 600:
+    if shortcut:
+        page.locator(f'#ah-sheet [data-sheet={shortcut}]').click()
+    elif page.viewport_size['width'] < 600:
         page.locator('#ah-sheet [data-sheet=import-quick]').click()
     else:
         toggle = page.locator('#ah-sheet .ahs-extra > summary')
@@ -82,6 +90,65 @@ def show(page):
     expect(panel).to_be_visible()
     expect(panel.locator('#ahp-file')).to_be_attached()
     expect(panel.locator('#ahad-status')).to_be_visible()
+    return panel
+
+
+def check_shortcuts(page):
+    page.evaluate('ahSheet.open(1)')
+    for key, label in [('auteon-search', 'Teile suchen'), ('auteon-cart', 'Warenkorb übernehmen')]:
+        button = page.locator(f'#ah-sheet [data-sheet={key}]')
+        expect(button).to_be_visible()
+        expect(button).to_contain_text(label)
+        assert button.evaluate("""b=>{
+          const r=b.getBoundingClientRect();
+          return r.left>=0 && r.right<=innerWidth+1 && r.height>=44 &&
+            b.scrollWidth<=b.clientWidth+1 && b.scrollHeight<=b.clientHeight+1;
+        }"""), (key, page.viewport_size)
+
+
+def search_and_return(page):
+    # Softwaresimulation. Erst die Bestätigung im lokalen Portal ändert den Warenkorb.
+    before = page.evaluate('db.auftraege')
+    page.evaluate("api.calls=[];api.items[0].state='open';api.items[0].orderNumber=''")
+    search = show(page, 'auteon-search')
+    expect(search.locator('#ahad-send')).to_be_enabled()
+    expect(search.locator('#ahad-info')).to_contain_text('001258')
+    check_calls(page, ['status'])
+    assert not portal_visits
+    with page.context.expect_page(timeout=5000) as opened:
+        search.locator('#ahad-send').click()
+    popup = opened.value
+    popup.wait_for_url(portal, timeout=5000)
+    assert portal_visits == [('GET', None, None)], portal_visits
+    assert popup.evaluate("window.opener===null && !document.referrer && !sessionStorage.getItem('test-user')")
+    check_calls(page, ['status', 'push'])
+    popup.get_by_role('button', name='Testbestellung bestätigen').click(timeout=5000)
+    popup.close()
+    page.evaluate("item=>api.items[0]=item", part)
+    assert page.evaluate('db.auftraege') == before
+    search.locator('#ahp-close').click()
+    # Der Rückweg muss ohne erneute Auftragssuche direkt in die Vorschau führen.
+    page.locator('#ah-sheet [data-sheet=auteon-cart]').click()
+    panel = page.locator('#ah-parts')
+    picks = panel.locator('.ahad-pick')
+    expect(picks).to_have_count(3)
+    expect(panel.locator('#ahad-preview')).to_contain_text('Order-248')
+    check_calls(page, ['status', 'push', 'status', 'pull'])
+    expect(panel.locator('.ahad-pick:checked')).to_have_count(0)
+    panel.locator('#ahad-all').click()
+    expect(picks.first).to_be_checked()
+    expect(picks.nth(1)).to_be_disabled()
+    expect(picks.nth(1)).not_to_be_checked()
+    expect(picks.last).to_be_checked()
+    # Der zweite übernehmbare Artikel hat nur EK und UVP, keinen Netto-VK.
+    expect(panel.locator('.ahad-price').last).to_have_value('')
+    panel.locator('#ahad-ok').check()
+    panel.locator('#ahad-add').click()
+    expect(panel).to_be_visible()
+    assert page.evaluate('db.auftraege') == before
+    picks.last.uncheck()
+    expect(panel.locator('#ahad-ok')).not_to_be_checked()
+    check_calls(page, ['status', 'push', 'status', 'pull'])
     return panel
 
 
@@ -166,8 +233,10 @@ try:
         mechanic = session(390, 844, 'pascal')
         mechanic.evaluate('ahSheet.open(1);ahParts.open(1,true)')
         expect(mechanic.locator('#ah-parts')).to_be_hidden()
+        expect(mechanic.locator('[data-sheet=auteon-search],[data-sheet=auteon-cart]')).to_have_count(0)
         check_calls(mechanic, [])
 
+        check_shortcuts(phone)
         panel = show(phone)
         expect(panel.locator('#ahad-send')).to_be_enabled()
         check_calls(phone, ['status'])
@@ -206,7 +275,20 @@ try:
         assert phone.evaluate('db.auftraege[0].material') == before['material']
         phone.context.close()
 
+        # Blockiertes neues Fenster. Der geprüfte manuelle Link bleibt verfügbar.
+        small = session(320, 568)
+        check_shortcuts(small)
+        small.evaluate('window.open=()=>null')
+        panel = show(small, 'auteon-search')
+        panel.locator('#ahad-send').click()
+        expect(panel.locator('#ahad-link')).to_be_visible()
+        expect(panel.locator('#ahad-link')).to_have_attribute('href', portal)
+        check_calls(small, ['status', 'push'])
+        assert not portal_visits
+        small.context.close()
+
         tablet = session(820, 1180)
+        check_shortcuts(tablet)
         panel = show(tablet)
         # Eine verspätete Antwort aus einem geschlossenen Dialog wird verworfen.
         tablet.evaluate('api.wait=true')
@@ -217,11 +299,14 @@ try:
         tablet.evaluate('api.wait=false;api.finish()')
         expect(panel.locator('.ahad-pick')).to_have_count(0)
         preview(panel)
+        check_calls(tablet, ['status', 'pull', 'status', 'pull'])
+        panel.locator('#ahp-close').click()
+        panel = search_and_return(tablet)
         inspect_layout(tablet, panel)
         select(panel)
         panel.locator('#ahad-add').click()
         expect(panel).to_be_hidden()
-        check_calls(tablet, ['status', 'pull', 'status', 'pull', 'pull'])
+        check_calls(tablet, ['status', 'push', 'status', 'pull', 'pull'])
         mechanic.wait_for_function(ready + " && db.auftraege[0].material[0].bestellStatus==='bestellt'")
         lines = mechanic.evaluate('db.auftraege[0].material')
         assert len(lines) == 1 and lines[0]['artNr'] == '001258'
@@ -231,8 +316,10 @@ try:
         tablet.context.close()
 
         desktop = session(1440, 900)
-        panel = show(desktop)
-        preview(panel)
+        check_shortcuts(desktop)
+        panel = show(desktop, 'auteon-cart')
+        expect(panel.locator('.ahad-pick')).to_have_count(3)
+        check_calls(desktop, ['status', 'pull'])
         inspect_layout(desktop, panel)
         expect(panel.locator('.ahad-pick').first).to_be_disabled()
         panel.locator('.ahad-pick').last.check()
@@ -269,7 +356,7 @@ try:
         # Bei fehlendem Zugang oder Verbindungsfehler bleibt die Dateivorschau benutzbar.
         for failure in ('api.ready=false', 'api.fail=true'):
             desktop.evaluate('api.calls=[];' + failure)
-            panel = show(desktop)
+            panel = show(desktop, 'auteon-cart')
             desktop.wait_for_function('api.calls.length===1')
             for element in ('#ahad-send', '#ahad-load'):
                 btn = panel.locator(element)
@@ -279,8 +366,9 @@ try:
             check_calls(desktop, ['status'])
             panel.locator('#ahp-close').click()
         assert desktop.evaluate('db.auftraege[0].material') == result
+        assert len(portal_visits) == 1
         assert not errors, errors
-        print('OK · AUTEON-Direktabgleich simuliert · 3 Breiten, Rollen, Auftragslink, Status, EK, Wechsel und CSV')
+        print('OK · AUTEON simuliert · 4 Breiten, Teilesuche, Portal, Warenkorb, Rollen, Status, EK, Wechsel und CSV')
         browser.close()
 finally:
     server.terminate()

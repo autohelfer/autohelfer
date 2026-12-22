@@ -21,7 +21,7 @@ test('Vom gespeicherten Auftrag bis zur Rücknahme einer Alternative ohne Datei'
   const server='https://crm.invalid',vendor='https://dms-api-dev.auteon.io';
   const key='AUTEON_TEST_'+garage.replaceAll('-','').toUpperCase();
   const env={SUPABASE_URL:server,SUPABASE_ANON_KEY:'synthetic',[key+'_ID']:'demo',[key+'_SECRET']:'demo'};
-  const json=x=>Response.json(x),found=x=>x?json(x):new Response(null,{status:404});
+  const json=x=>Response.json(x),found=x=>x?json(x):Response.json({error:{status:404,message:'Missing'}},{status:404});
   let remote,task,posts=0;
   async function request(url,opts){
     if(url===server+'/auth/v1/user')return json({id:actor});
