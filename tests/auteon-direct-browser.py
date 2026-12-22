@@ -647,6 +647,119 @@ def check_manual_filter_price():
     page.context.close()
 
 
+def check_demo_replacement():
+    # Lokale Testgarage mit offenem Demofilter und einer unabhängigen Bestellung der Werkstatt.
+    raw = dict(typ='material', artNr='2193141', beschreibung='Ölfilter', menge=1,
+               lieferant='', bestellStatus='offen', preis=25, rabatt=0, zwischensumme=25)
+    oil = dict(new, id='cart-G', article='F 026 407 233', originalQuery='2193141', supplierArticle='L-233',
+               description='BOSCH Ölfilter', supplier='Lorch', qty=1, currency='CHF', state='open', orderNumber='')
+    page = session(390, 844)
+    page.evaluate("""async line=>{
+      const a=db.auftraege[0];
+      a.material=[line];
+      a.mechMaterial=[{typ:'material',artNr:'DR-17',beschreibung:'Dichtring',menge:1}];
+      a.teileLogistik={};
+      bmSet(a,'material',0,'offen','auteon demo 01');
+      bmSet(a,'mechMaterial',0,'bestellt','Testhandel');
+      a.updatedAt=new Date().toISOString();
+      if(!saveDb())throw Error('Demofilter');
+      await ahSyncFlush();
+    }""", raw)
+    page.wait_for_function(ready)
+    original = page.evaluate('db.auftraege[0]')
+    keep = {'mechMaterial:0': original['teileLogistik']['mechMaterial:0']}
+
+    def fetch_filter(page):
+        page.evaluate("""item=>{
+          const a=db.auftraege[0],reference=auftragNr(a);
+          api.ownerPortal=true;
+          api.vehicle={vin:ahPartLinks.vin(a),reference,problem:false,labels:{
+            customer:reference+' · Meier · VW Golf',vehicle:reference+' · VW Golf'
+          }};
+          api.referenceMatch=true;
+          api.items=[item];
+        }""", oil)
+        panel = show(page, 'auteon-cart')
+        expect(panel.locator('#ahad-portal')).to_have_value('live')
+        expect(panel.locator('.ahad-pick')).to_have_count(1)
+        expect(panel.locator('#ahad-preview')).to_contain_text(oil['article'])
+        check_calls(page, ['status', 'status', 'pull'], live_calls=(1, 2))
+        return panel
+
+    def select_replacement(page):
+        panel = fetch_filter(page)
+        expect(panel.locator('#ahad-all')).to_be_disabled()
+        expect(panel.locator('#ahad-preview')).to_contain_text('Offene Demo-Position ersetzen')
+        pick, price = panel.locator('.ahad-pick'), panel.locator('.ahad-price')
+        expect(pick).to_be_enabled()
+        expect(pick).not_to_be_checked()
+        expect(price).to_have_value('')
+        pick.check()
+        panel.locator('#ahad-ok').check()
+        add = panel.locator('#ahad-add')
+        if add.is_enabled():
+            add.click()
+        check_calls(page, ['status', 'status', 'pull'], live_calls=(1, 2))
+        price.fill('29.50')
+        expect(panel.locator('#ahad-ok')).not_to_be_checked()
+        panel.locator('#ahad-ok').check()
+        return panel
+
+    # Sammelauswahl umfasst nur gewöhnliche Positionen. Der Demo-Ersatz bleibt abgewählt.
+    panel = fetch_filter(page)
+    page.evaluate("item=>api.items.push(item)", new)
+    panel.locator('#ahad-load').click()
+    expect(panel.locator('.ahad-pick')).to_have_count(2)
+    panel.locator('#ahad-all').click()
+    expect(panel.locator('.ahad-pick').first).not_to_be_checked()
+    expect(panel.locator('.ahad-pick').last).to_be_checked()
+    for w, h in [(320, 667), (390, 844), (820, 1180), (1440, 900)]:
+        page.set_viewport_size(dict(width=w, height=h))
+        inspect_layout(page, panel)
+    panel.locator('#ahp-close').click()
+    page.context.close()
+    page = session(390, 844)
+
+    # Während der erneuten Prüfung wird die Bestellung lokal markiert. Der alte Bezug muss erhalten bleiben.
+    panel = select_replacement(page)
+    page.evaluate('api.wait=true')
+    panel.locator('#ahad-add').click()
+    page.wait_for_function('typeof api.finish==="function"')
+    page.evaluate("bmSet(db.auftraege[0],'material',0,'bestellt');api.finish()")
+    expect(panel.locator('#ahad-status')).to_contain_text('Auftrag geändert')
+    interrupted = page.evaluate('db.auftraege[0]')
+    assert interrupted['material'] == [raw]
+    assert interrupted['teileLogistik']['material:0']['bestellStatus'] == 'bestellt'
+    page.context.close()
+
+    # Neu laden verwirft die rein lokale Statusänderung. Die bestätigte Auswahl ersetzt nur den Demoartikel.
+    page = session(390, 844)
+    panel = select_replacement(page)
+    panel.locator('#ahad-add').click()
+    expect(panel).to_be_hidden()
+    check_calls(page, ['status', 'status', 'pull', 'pull'], live_calls=(1, 2, 3))
+    page.context.close()
+
+    page = session(390, 844)
+    saved = page.evaluate('db.auftraege[0]')
+    assert saved['material'] == [dict(raw, artNr=oil['article'], beschreibung=oil['description'],
+                                     lieferant='Lorch', preis=29.50, zwischensumme=29.50, auteonSuchNr='2193141')]
+    assert saved['teileLogistik'] == keep and saved['mechMaterial'] == original['mechMaterial']
+    panel = fetch_filter(page)
+    expect(panel.locator('#ahad-preview')).not_to_contain_text('Neue Position')
+    expect(panel.locator('#ahad-preview')).not_to_contain_text('Offene Demo-Position ersetzen')
+    # Auch die ursprüngliche Suchnummer darf später keine zweite Position erzeugen.
+    page.evaluate("api.items[0].article='2193141'")
+    panel.locator('#ahad-load').click()
+    expect(panel.locator('.ahad-pick')).to_be_disabled()
+    expect(panel.locator('#ahad-add')).to_be_disabled()
+    expect(panel.locator('#ahad-ok')).to_be_disabled()
+    expect(panel.locator('#ahad-preview')).to_contain_text('Zuordnung prüfen')
+    check_calls(page, ['status', 'status', 'pull', 'pull'], live_calls=(1, 2, 3))
+    assert page.evaluate('db.auftraege[0]') == saved
+    page.context.close()
+
+
 def preview(panel):
     panel.locator('#ahad-load').click()
     picks = panel.locator('.ahad-pick')
@@ -835,6 +948,7 @@ try:
         check_manual_filter_price()
         check_reference_labels()
         check_owner_portal()
+        check_demo_replacement()
         assert not errors, errors
         print('OK · AUTEON simuliert · 4 Breiten, leerer Auftrag, VIN, Portal, Warenkorb, Rollen, Status, EK, EUR/CHF, Wechsel und CSV')
         browser.close()

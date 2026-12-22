@@ -2,8 +2,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const html = require('node:fs').readFileSync(require.resolve('../index.html'),'utf8');
+const bmRef = vm.runInNewContext(html.slice(html.indexOf('function bmRef(a,p){'),html.indexOf('function bmSet('))+'\nbmRef');
 const api = vm.runInNewContext(html.slice(html.indexOf('const ahAuteon=(()=>{'),
-  html.indexOf('const ahParts=(()=>{')) + '\nahAuteon');
+  html.indexOf('const ahParts=(()=>{')) + '\nahAuteon',{bmRef});
 const vin='WVWZZZ1KZ6W000001';
 const run=(data,before=[],vehicle=vin)=>api.prepare(data,api.schema(data[0]).map,before,vehicle);
 const head=['Pos','Marke','Teilenummer','Bezeichnung','Rabatt','UPE','Menge','Gesamtpreis'];
@@ -100,4 +101,56 @@ test('Fremdwährungen bleiben ausserhalb der Testvorschau gesperrt, auch bei ein
   assert.ok(api.matchCart([{...item,currency:'GBP'}],[],{},{})[0].blocked);
   assert.ok(api.matchCart([item],[],{},{mechMaterial:[{artNr:item.article}]})[0].blocked);
   assert.ok(api.matchCart([item],[],{},{positionen:[{typ:'material',artNr:item.article}]})[0].blocked);
+});
+
+const job={id:40,kundeId:5,fahrzeugId:6};
+const demo={typ:'material',artNr:'2193141',beschreibung:'Ölfilter',menge:1,lieferant:'',bestellStatus:'offen',preis:25,rabatt:0,zwischensumme:25};
+const entry={lieferant:'auteon demo 01',bestellStatus:'offen',lieferDatum:'',wareneingang:null};
+const genuine={article:'F 026 407 233',originalQuery:'2193141',description:'BOSCH Ölfilter',supplier:'Lorch',qty:1,currency:'CHF',state:'open'};
+function matchDemo({old=demo,item=genuine,extra={},other=[],cart=[],test=job,owner=true}={}){
+  const logistics={'material:0':{...entry,ref:bmRef(job,old),...extra}};
+  return api.matchCart([item,...cart],[old,...other],logistics,test,owner)[0];
+}
+
+test('Nur das freigegebene echte Garagenkonto kann einen offenen, eindeutig verknüpften Demoartikel ersetzen',()=>{
+  for(const supplier of ['auteon demo 01','auteon demo 02']){
+    const r=matchDemo({extra:{lieferant:supplier}});
+    assert.equal(r.blocked,false);
+    assert.equal(r.demoSupplier,supplier);
+    assert.equal(r.priceOnly,false);
+    assert.equal(r.index,0);
+  }
+  for(const values of [{owner:false},{test:null},{test:{...job,fahrzeugId:7}},{test:{...job,id:99}},
+    {other:[demo]},{other:[{artNr:'F026407233'}]},{cart:[{...genuine,article:'ALTERNATIVE'}]},
+    {test:{...job,mechMaterial:[{artNr:'F026407233'}]}},{test:{...job,positionen:[demo]}}]){
+    assert.ok(matchDemo(values).blocked,JSON.stringify(values));
+  }
+});
+
+test('Keine Freigabe für Bestellung, Wareneingang, ungleiche Mengen, echte oder unklare Lieferanten',()=>{
+  for(const extra of [{lieferant:'auteon'},{lieferant:'Lorch'},{lieferant:'auteon demo 01 GmbH'},{ref:'fremd'},
+    {bestellStatus:'bestellt'},{lieferDatum:'2026-12-23'},{wareneingang:'2026-12-23'},{bestellNr:'alt'}]){
+    assert.ok(matchDemo({extra}).blocked,JSON.stringify(extra));
+  }
+  for(const patch of [{bestellStatus:'bestellt'},{lieferant:'Händler'},{typ:'arbeit'},{wareneingang:'heute'},
+    {lieferDatum:'2026-12-23'},{hinweis:'reserviert'},{menge:2},{orderNumber:'123'}]){
+    assert.ok(matchDemo({old:{...demo,...patch}}).blocked,JSON.stringify(patch));
+  }
+  for(const patch of [{state:'ordered'},{state:'pending'},{orderNumber:'123'},{supplier:'auteon demo 02'},
+    {supplier:'auteon'},{supplier:''},{qty:2},{qty:0},{description:''},{currency:'GBP'}]){
+    assert.ok(matchDemo({item:{...genuine,...patch}}).blocked,JSON.stringify(patch));
+  }
+});
+
+test('Die ursprüngliche Ford-Suche bleibt nach Austausch belegt, auch bei einer zweiten Alternative oder im CSV',()=>{
+  const real={...demo,artNr:genuine.article,auteonSuchNr:demo.artNr,beschreibung:genuine.description,lieferant:genuine.supplier};
+  const again=(items,live=true)=>api.matchCart(items,[real],{},job,live);
+  assert.equal(again([genuine])[0].index,0);
+  assert.equal(again([genuine])[0].blocked,false);
+  for(const p of [{article:demo.artNr},{article:'ALTERNATIVE'},{supplier:'Anderer Händler'}]){
+    assert.ok(again([{...genuine,...p}])[0].blocked);
+  }
+  assert.ok(again([genuine],false)[0].blocked);
+  assert.ok(again([{...genuine,originalQuery:''},{...genuine,article:demo.artNr}]).every(r=>r.blocked));
+  assert.equal(run([head,['1','Ford',demo.artNr,'Ölfilter','0','25','1','25']],[real]).duplicates,1);
 });

@@ -19901,7 +19901,7 @@ const ahAuteon=(()=>{
     const mapped=map.lieferant===-1?required:required.concat(map.lieferant);
     if(new Set(mapped).size!==mapped.length||!mapped.every(i=>layout.available.includes(i)))
       throw Error('Bitte Artikelnummer, Bezeichnung und Menge jeweils einer eigenen Spalte zuordnen.');
-    const rows=[],seen=new Set(before.map(p=>article(p.artNr))),found=new Map();
+    const rows=[],seen=new Set(before.flatMap(p=>[article(p.artNr),article(p.auteonSuchNr)].filter(Boolean))),found=new Map();
     let duplicates=0,invalid=0;
     const vins=keys.flatMap((k,i)=>vinFields.includes(k)?[i]:[]);
     const currencies=keys.flatMap((k,i)=>currencyFields.includes(k)?[i]:[]);
@@ -19942,17 +19942,38 @@ const ahAuteon=(()=>{
     return {rows,duplicates,invalid};
   }
   // Ein AUTEON-Artikel ersetzt nur nach Prüfung eine eindeutige, offene Zeile.
-  function matchCart(items,before,logistics,testJob=null){
+  function replaceableDemo(job,old,extra,p){
+    // Nur eine noch unberührte Demo-Zuordnung darf einem echten Angebot weichen.
+    // Unbekannte Felder könnten bereits Logistik- oder Bestellinformationen enthalten.
+    return !!(job&&extra&&old.typ==='material'&&old.menge===p.qty&&old.bestellStatus==='offen'&&
+      extra.ref===bmRef(job,old)&&extra.bestellStatus==='offen'&&!extra.wareneingang&&!extra.lieferDatum&&
+      ['auteon demo 01','auteon demo 02'].includes(extra.lieferant)&&(!old.lieferant||old.lieferant===extra.lieferant)&&
+      Object.keys(extra).every(k=>['ref','lieferant','bestellStatus','lieferDatum','wareneingang'].includes(k))&&
+      Object.keys(old).every(k=>['typ','artNr','beschreibung','menge','preis','rabatt','zwischensumme','lieferant','bestellStatus'].includes(k))&&
+      p.state==='open'&&!p.orderNumber&&p.description&&p.supplier?.trim()&&!/^(auteon$|auteon +demo)|\bdemo\b/i.test(p.supplier.trim())&&
+      article(old.artNr)&&article(old.artNr)===article(p.originalQuery));
+  }
+  function matchCart(items,before,logistics,testJob=null,ownerLive=false){
     const keys=p=>[...new Set([article(p.article),article(p.originalQuery)].filter(Boolean))];
     const counts=new Map();
     for(const p of items)for(const k of keys(p))counts.set(k,(counts.get(k)||0)+1);
-    return items.map(p=>{
-      const ids=keys(p),matches=[];
-      before.forEach((row,i)=>{if(ids.includes(article(row.artNr)))matches.push(i);});
+    // Die alte Suchnummer bleibt nach dem Austausch belegt, auch beim Wechsel ins Demoportal.
+    const matchesByKey=new Map();
+    for(const [i,row] of before.entries()){
+      for(const key of new Set([article(row.artNr),article(row.auteonSuchNr)].filter(Boolean))){
+        if(!matchesByKey.has(key))matchesByKey.set(key,[]);
+        matchesByKey.get(key).push(i);
+      }
+    }
+    const refs=items.map(p=>[...new Set(keys(p).flatMap(k=>matchesByKey.get(k)||[]))]);
+    const hits=new Map();
+    for(const indices of refs)for(const i of indices)hits.set(i,(hits.get(i)||0)+1);
+    return items.map((p,n)=>{
+      const ids=keys(p),matches=refs[n];
       const index=matches[0],old=before[index],change=!!old&&article(old.artNr)!==article(p.article);
       const assigned=!!old&&Object.hasOwn(logistics||{},'material:'+index);
       const extra=assigned&&logistics['material:'+index];
-      const ambiguous=matches.length>1||ids.some(k=>counts.get(k)!==1)||
+      const ambiguous=matches.length>1||hits.get(index)>1||ids.some(k=>counts.get(k)!==1)||
         (testJob&&[...(testJob.mechMaterial||[]),...(testJob.positionen||[]).filter(x=>x.typ==='material')]
           .some(row=>ids.includes(article(row.artNr))));
       // Eine manuell erfasste Zeile darf ihren Logistikbezug behalten. Nur der
@@ -19961,14 +19982,16 @@ const ahAuteon=(()=>{
         old.typ==='material'&&old.menge===p.qty&&old.bestellStatus==='offen'&&p.state==='open'&&
         extra.ref===bmRef(testJob,old)&&extra.bestellStatus==='offen'&&!extra.wareneingang&&
         extra.lieferant===p.supplier&&(!old.lieferant||old.lieferant===p.supplier));
+      const demo=ownerLive===true&&!ambiguous&&replaceableDemo(testJob,old,extra,p);
       const reason=ambiguous?'Artikel mehrfach zugeordnet.':
+        old?.auteonSuchNr&&(!ownerLive||change||old.lieferant!==p.supplier)?'Diese Suche ist bereits '+old.artNr+' bei '+old.lieferant+' zugeordnet.':
         !p.article||!p.supplier||(!p.description&&(!old||change))?'Artikel oder Lieferant fehlt.':
         !Number.isSafeInteger(p.qty)||p.qty<=0||p.qty>9999||old&&Number(old.menge)!==p.qty?'Menge prüfen.':
         !(p.currency==='CHF'||(testJob&&p.currency==='EUR'))?'Währung prüfen.':
         !['open','ordered'].includes(p.state)?'Bestellung noch nicht bestätigt.':
         old&&(old.bestellStatus||'offen')!=='offen'?'Position im Auftrag bereits bearbeitet.':
-        assigned&&!priceOnly?'Lieferant oder Bestellstatus im Auftrag prüfen.':'';
-      return {p,old,index,change,priceOnly,blocked:!!reason,reason};
+        assigned&&!priceOnly&&!demo?'Im Auftrag ist '+old.artNr+' bereits zugeordnet. Lieferant und Bestellstatus prüfen.':'';
+      return {p,old,index,change,priceOnly,demoSupplier:demo&&!reason?extra.lieferant:'',blocked:!!reason,reason};
     });
   }
   function eligible(a){
@@ -20202,7 +20225,7 @@ const ahAuteon=(()=>{
           }
           snapshot=data.preview;ready=true;queries=data.queries;actions.hidden=false;
           const parts=queries.length>20?errors.limit:(queries.map(q=>q.requested_quantity+' × '+q.query).join(' · ')||
-            'Ohne Suchpositionen. Teile direkt im Portal wählen.')+(data.omitted?' · '+data.omitted+' ausgelassen':'');
+            'Ohne Suchpositionen. Teile direkt im Portal wählen.')+(data.omitted?' · '+data.omitted+' bei der Teilesuche ausgelassen':'');
           info.textContent=vehicle?(vehicle.labels?'':vehicle.reference+' · ')+(vin?'VIN '+vin:'Keine VIN hinterlegt')+' · '+parts:parts;
           msg.textContent=vehicle?'Mit «Auftrag anlegen oder öffnen» übergibst Du die angezeigten Angaben und interne Kennungen an '+
             (mode==='test'?'die AUTEON-Testwerkstatt.':'AUTEON.')+' Es wird nichts bestellt.':
@@ -20253,44 +20276,52 @@ const ahAuteon=(()=>{
       const available=new Map([['AVAILABLE','Verfügbar'],['IN_STOCK','An Lager'],['OUT_OF_STOCK','Nicht an Lager'],['UNAVAILABLE','Nicht verfügbar'],
         ['UNVAILABLE','Nicht verfügbar'],['TODAY','Heute'],['NEXT_BUSINESSDAY','Nächster Werktag'],
         ['OTHER','Anderer Liefertermin'],['UNKNOWN','Verfügbarkeit unbekannt']]);
-      const rows=matchCart(items,before,a.teileLogistik,mode==='test'?a:null);
+      const rows=matchCart(items,before,a.teileLogistik,mode==='test'?a:null,ownerLive);
       // Die Schnittstelle liefert bis zu vier Nachkommastellen. Mindestens zwei anzeigen.
       const original=(p,value)=>esc(p.currency)+' '+(mode==='test'?value.toFixed(4).replace(/0{1,2}$/,''):chf(value));
       const status={open:'Im Warenkorb',pending:'Bestätigung ausstehend',ordered:'Bestellt',error:'Bestellfehler'};
       const valid=rows.filter(r=>!r.blocked).length;
-      preview.innerHTML=`<button type="button" class="btn btn-secondary" id="ahad-all" ${valid?'':'disabled'}>Alle auswählen<span>${valid} von ${rows.length} verfügbar</span></button>
-        <div class="ahp-cart">${rows.map(({p,old,blocked,change,reason,priceOnly})=>`<div class="ahp-part">
+      const demos=rows.filter(r=>r.demoSupplier).length;
+      const bulk=demos?'Alle ausser Demo-Ersatz':'Alle auswählen';
+      preview.innerHTML=`<button type="button" class="btn btn-secondary" id="ahad-all" ${valid>demos?'':'disabled'}>${!valid?'Zuordnung prüfen':valid===demos?'Einzeln auswählen':bulk}<span>${valid} von ${rows.length} verfügbar</span></button>
+        <div class="ahp-cart">${rows.map(({p,old,blocked,change,reason,priceOnly,demoSupplier})=>`<div class="ahp-part">
         <label class="ahp-entry"><input type="checkbox" class="ahad-pick" ${blocked?'disabled':''}><span>
           <b>${esc(p.qty)} × ${esc(p.article)}</b> · ${esc(p.description||old?.beschreibung)}
           <small>${esc(p.supplier)} · ${esc(status[p.state])}${p.orderNumber?' · Nr. '+esc(p.orderNumber):''}</small>
           <small>${p.purchase!=null?'EK '+original(p,p.purchase)+' / Stk.':''} ${p.rrp!=null?' · UVP '+original(p,p.rrp):''} ${esc(available.get(p.availability)||p.availability)}</small>
-          <strong>${blocked?'Zuordnung prüfen'+(mode==='test'?' · '+esc(reason):''):priceOnly?'Nur Netto-VK aktualisieren':change?'Ersetzt '+esc(old.artNr):old?'Position aktualisieren':'Neue Position'}</strong>
-          ${!blocked&&old?`<small>${esc(old.beschreibung)}${priceOnly?'':' · bisher '+esc(old.lieferant||'ohne Lieferant')}${p.currency==='EUR'&&amount(old.preis)?' · bisher CHF '+chf(old.preis):''}${old.rabatt?' · '+esc(old.rabatt)+' % Rabatt':''}</small>`:''}
+          <strong>${blocked?'Zuordnung prüfen'+(mode==='test'?' · '+esc(reason):''):demoSupplier?'Offene Demo-Position ersetzen':priceOnly?'Nur Netto-VK aktualisieren':change?'Ersetzt '+esc(old.artNr):old?'Position aktualisieren':'Neue Position'}</strong>
+          ${demoSupplier?`<small>Bisher ${esc(old.menge)} × ${esc(old.artNr)} · ${esc(old.beschreibung)} · ${esc(demoSupplier)}${amount(old.preis)?' · Demo-VK CHF '+chf(old.preis):''}${old.rabatt?' · '+esc(old.rabatt)+' % Rabatt':''}</small>`:
+            !blocked&&old?`<small>${esc(old.beschreibung)}${priceOnly?'':' · bisher '+esc(old.lieferant||'ohne Lieferant')}${p.currency==='EUR'&&amount(old.preis)?' · bisher CHF '+chf(old.preis):''}${old.rabatt?' · '+esc(old.rabatt)+' % Rabatt':''}</small>`:''}
         </span></label>
         ${blocked?'':`<label>Netto-VK pro Stück · CHF<input class="ahad-price" type="text" inputmode="decimal" autocomplete="off"
-          value="${p.currency==='CHF'&&!change&&old&&amount(old.preis)?chf(old.preis):''}" placeholder="VK eingeben"></label>`}</div>`).join('')}</div>
-        <label class="ahp-entry"><input id="ahad-ok" type="checkbox">Zuordnung, Status, Lieferant und Netto-VK geprüft</label>
-        <button type="button" id="ahad-add" class="btn btn-primary">Material übernehmen</button>
+          value="${p.currency==='CHF'&&!demoSupplier&&!change&&old&&amount(old.preis)?chf(old.preis):''}" placeholder="VK eingeben"></label>`}</div>`).join('')}</div>
+        <label class="ahp-entry"><input id="ahad-ok" type="checkbox" ${valid?'':'disabled'}>Zuordnung, Status, Lieferant und Netto-VK geprüft</label>
+        <button type="button" id="ahad-add" class="btn btn-primary" ${valid?'':'disabled'}>Material übernehmen</button>
         <small id="ahad-note" aria-live="polite">Keine Bestellung durch Autohelfer.</small>`;
       const cards=[...preview.querySelectorAll('.ahp-part')],ok=el('ahad-ok'),add=el('ahad-add'),note=el('ahad-note');
       function selected(){
-        const result=[...before];let count=0,total=0;
-        for(const [i,{p,old,index,blocked,change,priceOnly}] of rows.entries()){
+        const result=[...before],replaced=[];let count=0,total=0;
+        for(const [i,{p,old,index,blocked,change,priceOnly,demoSupplier}] of rows.entries()){
           if(blocked||!cards[i].querySelector('.ahad-pick').checked)continue;
           const preis=amount(cards[i].querySelector('.ahad-price').value);
           if(!preis)return null;
           const rabatt=old?.rabatt||0;
           const zwischensumme=posZwischensumme(p.qty,preis,rabatt);
           const line=priceOnly?{...old,preis,zwischensumme}:
-            {...(change?{}:old),typ:'material',artNr:p.article,menge:p.qty,lieferant:p.supplier,preis,rabatt,
-              beschreibung:!change&&old?.beschreibung?old.beschreibung:p.description,
+            {...(change||demoSupplier?{}:old),typ:'material',artNr:p.article,menge:p.qty,lieferant:p.supplier,preis,rabatt,
+              beschreibung:!demoSupplier&&!change&&old?.beschreibung?old.beschreibung:p.description,
               bestellStatus:p.state==='ordered'?'bestellt':'offen',zwischensumme};
+          if(demoSupplier){
+            line.auteonSuchNr=old.artNr;
+            replaced.push(index);
+          }
           if(old)result[index]=line;else result.push(line);
           total+=line.zwischensumme;count++;
         }
-        return {result,count,total};
+        return {result,count,total,replaced};
       }
-      const all=el('ahad-all'),picks=[...preview.querySelectorAll('.ahad-pick:not(:disabled)')];
+      // Der Ersatz einer Demo-Zeile erfordert immer einen eigenen Klick.
+      const all=el('ahad-all'),picks=cards.flatMap((card,i)=>rows[i].blocked||rows[i].demoSupplier?[]:[card.querySelector('.ahad-pick')]);
       all.onclick=()=>{
         const on=!picks.every(p=>p.checked);
         picks.forEach(p=>p.checked=on);
@@ -20299,7 +20330,7 @@ const ahAuteon=(()=>{
       preview.oninput=e=>{
         if(e.target===ok)return;
         ok.checked=false;
-        all.firstChild.textContent=picks.length&&picks.every(p=>p.checked)?'Auswahl aufheben':'Alle auswählen';
+        if(picks.length)all.firstChild.textContent=picks.every(p=>p.checked)?'Auswahl aufheben':bulk;
         const s=selected();
         note.textContent=s?s.count+' ausgewählt · CHF '+chf(s.total)+' exkl. MwSt.':'Netto-VK fehlt.';
       };
@@ -20316,7 +20347,7 @@ const ahAuteon=(()=>{
           const latest=await call('pull');
           if(!confirmed()||!ahSyncEqual(items,latest.items))throw Error('changed');
           add.disabled=false;
-          await save(add,[],confirmed,s.result);
+          await save(add,[],confirmed,s.result,s.replaced);
         }catch(e){
           if(seq===ticket&&add.isConnected){
             ok.checked=false;message(e);note.textContent=msg.textContent;
@@ -20476,10 +20507,12 @@ const ahParts=(()=>{
     const a=job();if(!allowed(a)||!ahSales.allowed())return;
     close();const d=dialog(),epoch=AH_SYNC.epoch;
     const before=ahSyncCopy(a.material||[]),base=JSON.stringify([a.kundeId,a.fahrzeugId,before,a.teileLogistik]);
+    const related=j=>JSON.stringify([j.mechMaterial,j.positionen]);
+    const relatedBefore=auteon?related(a):null;
     let originalFile;
     const same=()=>d.open&&d.querySelector('#ahp-file')===originalFile&&epoch===AH_SYNC.epoch&&ahSales.allowed();
     const unchanged=()=>same()&&allowed(job())&&base===JSON.stringify([job().kundeId,job().fahrzeugId,job().material||[],job().teileLogistik]);
-    async function save(button,add,confirmed,replacement){
+    async function save(button,add,confirmed,replacement,replaced=[]){
       if(button.disabled||!same())return;
       button.disabled=true;
       try{
@@ -20488,6 +20521,12 @@ const ahParts=(()=>{
         const now=job(),expected=replacement??[...before,...add];
         const verifyTestCart=!!replacement&&auteon&&document.documentElement.dataset.m51==='test';
         const savedLogistics=verifyTestCart?ahSyncCopy(now.teileLogistik??null):null;
+        if(replaced.length){
+          if(!verifyTestCart||!savedLogistics||related(now)!==relatedBefore)throw Error();
+          // Nur den geprüften Demo-Eintrag lösen. Lieferant und Status stehen jetzt am Material.
+          for(const index of replaced)delete savedLogistics['material:'+index];
+          now.teileLogistik=ahSyncCopy(savedLogistics);
+        }
         now.material=expected;now.updatedAt=new Date().toISOString();
         const persisted=saveDb();
         if(verifyTestCart&&persisted===false)throw Error();
