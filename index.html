@@ -12451,6 +12451,7 @@ function mfsDocsAdd(input) {
       return;
     }
     var ov = document.createElement('div');
+    ov.dataset.mfsCancel='doc';
     ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:9998;display:flex;align-items:flex-end';
     var pnl = document.createElement('div');
     pnl.style.cssText = 'background:var(--surface);width:100%;border-radius:16px 16px 0 0;padding:20px 16px 32px;max-height:70vh;overflow-y:auto';
@@ -13016,6 +13017,7 @@ function mfsAddZeit() {
   if (!a) return;
 
   var ov = document.createElement('div');
+  ov.dataset.mfsCancel='zeit';
   ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:9999;display:flex;align-items:flex-end';
 
   var opts = ['15 min','30 min','45 min','1h','1h 30min','2h','3h'].map(function(v) {
@@ -14852,16 +14854,88 @@ document.querySelectorAll('.modal-overlay').forEach(o=>{
     if (e.target === o) e.preventDefault();
   }, {passive: false});
 
-  // Der Auftrag hat eine eigene Prüfung für Tipp und Klick.
-  if(o.id==='modal-auftrag')return;
-  o.addEventListener('click', function(e){
-    var isTouch = window.matchMedia('(pointer: coarse)').matches;
-    if(isTouch) return;
-    if(e.target !== o)return;
-    if(o.id==='modal-confirm')appConfirm.dismiss?.();
-    else o.classList.remove('open');
-  });
 });
+
+// Hintergrundtipp für feste und nachträglich erzeugte CRM-Fenster.
+// Die Auftragsmaske prüft ihren vollständigen Entwurf separat.
+(function crmBackdrop(){
+  const selector='.modal-overlay.open:not(#modal-auftrag),dialog[open],#schnelltermin-overlay.open,#mfs-add-panel,#tmsg-name-popup,#mech-drawer-overlay.open,.ri-payment,[data-mfs-cancel],#mech-lightbox.open';
+  const dirty=new WeakSet();
+  let press=null;
+  function note(e){
+    const root=e.target.closest?.(selector);
+    if(!root||root.id==='fa-dialog'||e.target.matches('input[type=search],#at-find input'))return;
+    if(!dirty.has(root)){
+      dirty.add(root);
+      const watch=new MutationObserver(()=>{
+        if(!root.matches(selector)){
+          dirty.delete(root);
+          watch.disconnect();
+        }
+      });
+      watch.observe(root,{attributes:true,attributeFilter:['open','class']});
+    }
+  }
+  document.addEventListener('input',note,true);
+  document.addEventListener('change',note,true);
+  function outside(root,e){
+    if(root.localName!=='dialog')return document.elementFromPoint(e.clientX,e.clientY)===root;
+    const r=root.getBoundingClientRect();
+    return e.clientX<r.left||e.clientX>=r.right||e.clientY<r.top||e.clientY>=r.bottom;
+  }
+  document.addEventListener('pointerdown',e=>{
+    press=null;
+    if(e.target.localName==='canvas')note(e);
+    if(e.isPrimary&&e.button===0&&e.target.matches?.(selector)&&outside(e.target,e))
+      press={root:e.target,id:e.pointerId,x:e.clientX,y:e.clientY,at:e.timeStamp};
+  },true);
+  function moved(e){
+    return press.id!==e.pointerId||Math.hypot(e.clientX-press.x,e.clientY-press.y)>10;
+  }
+  document.addEventListener('pointermove',e=>{if(press&&!press.up&&moved(e))press=null},true);
+  document.addEventListener('pointercancel',()=>{press=null},true);
+  document.addEventListener('pointerup',e=>{
+    if(!press)return;
+    if(moved(e)||e.target!==press.root||!outside(press.root,e)||e.timeStamp-press.at>650)press=null;
+    else press.up=true;
+  },true);
+  document.addEventListener('click',async e=>{
+    const root=e.target,tap=press;
+    press=null;
+    if(!root.matches?.(selector))return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if(!tap?.up||tap.root!==root||e.timeStamp-tap.at>1200||!outside(root,e))return;
+    if(root.id==='modal-confirm')return appConfirm.dismiss?.();
+    if(root.localName==='dialog'){
+      // Native Dialoge liegen über appConfirm. Abbruch wie bei Escape, inklusive Sperren.
+      if(dirty.has(root)&&!confirm('Ungespeicherte Änderungen verwerfen?'))return;
+      if(root.requestClose)root.requestClose();
+      else if(root.dispatchEvent(new Event('cancel',{cancelable:true}))&&root.open)root.close();
+      return;
+    }
+    if(dirty.has(root)){
+      const high=Number(getComputedStyle(root).zIndex)>=Number(getComputedStyle(el('modal-confirm')).zIndex);
+      const discard=high?confirm('Ungespeicherte Änderungen verwerfen?'):
+        await appConfirm('Änderungen verwerfen?','Deine Eingaben sind noch nicht gespeichert.',
+        'Verwerfen',true,'Weiter bearbeiten');
+      if(!discard||!root.isConnected||!root.matches(selector)||!dirty.has(root))return;
+    }
+    if(root.matches('.ri-payment'))return root.dismiss();
+    if(root.dataset.mfsCancel)return root.querySelector('#mfs-doc-cancel,#mfs-zeit-cancel')?.click();
+    switch(root.id){
+      case 'mfs-add-panel':return closeMfsAddPanel();
+      case 'schnelltermin-overlay':return stClose();
+      case 'mech-drawer-overlay':return mechCloseDrawer();
+      case 'tmsg-name-popup':
+      case 'ah-new-loaner':return root.remove();
+      case 'modal-tag-ansicht':return root.querySelector('[data-cd="close"]')?.click();
+    }
+    const close=root.querySelector('.modal-header .btn-close-x');
+    if(close)close.click();
+    else root.classList.remove('open');
+  },true);
+})();
 
 // Nur ein kurzer Tipp auf die abgedunkelte Fläche schliesst den Auftrag.
 // Bis zum Klick offen lassen, damit der Kalender dahinter keinen Klick erhält.
