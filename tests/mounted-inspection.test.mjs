@@ -19,7 +19,9 @@ test('Reifenkontrolle am Fahrzeug – Auftrag, Messwerte und Mandant',async t=>{
   await rpc('ah_workshop_time',{p_action:'start',p_order_id:1,p_request_id:randomUUID()},users.pascal);
   await assert.rejects(view(users.ruben),/AH_OWN_ORDER_REQUIRED/);
   await assert.rejects(view(users.other),/AH_/);
-  for(const rows of [[stored],[{...wheel,kundeId:2}],[wheel,{...wheel,id:3,einlagerungsNr:'1100'}]]){
+  await put([stored]);
+  assert.equal((await view()).createWheel,true);
+  for(const rows of [[{...wheel,kundeId:2}],[wheel,{...wheel,id:3,einlagerungsNr:'1100'}]]){
     await put(rows);await assert.rejects(view(),/AH_TIRE_REVIEW/);
   }
   await put([stored,wheel]);
@@ -42,4 +44,31 @@ test('Reifenkontrolle am Fahrzeug – Auftrag, Messwerte und Mandant',async t=>{
   assert.deepEqual(after.rows[1].montagePruefung,check);assert.equal(after.next,2001);
   v=await view();await save({grade:'replace'});assert.equal((await stock()).value.rows[1].zustand,'nok');
   v=await view();await save({grade:'ok'});assert.equal((await stock()).value.rows[1].handlungsbedarf,'');
+});
+
+test('Erster Besuch ohne Reifenlager – genau ein montierter Satz',async t=>{
+  const {rpc,close}=await workshopDatabase();t.after(close);
+  await rpc('ah_workshop_import',{p_data:seedWorkshop(),p_request_id:randomUUID()},users.admin);
+  const stock=async()=>(await rpc('ah_shared',{},users.admin)).areas.tires;
+  await rpc('ah_workshop_time',{p_action:'start',p_order_id:1,p_request_id:randomUUID()},users.pascal);
+  const view=()=>rpc('ah_workshop_tire_change',{p_order_id:1,p_data:{action:'inspect_view'}},users.pascal);
+  const v=await view();
+  assert.equal(v.createWheel,true);assert.equal(await stock(),undefined);
+  const newWheel={season:'winter',front:{brand:'Goodyear',size:'225/75 R16C'}};
+  const save=(extra={},id=randomUUID())=>rpc('ah_workshop_tire_change',{p_order_id:1,p_request_id:id,p_data:{
+    action:'inspect_save',revision:v.revision,stockRev:v.stockRev,setId:null,grade:'ok',axle:'all',
+    profiles:['6','6','5.5','5.5'],km:'67500',newWheel,...extra}},users.pascal);
+  for(const bad of [{newWheel:null},{newWheel:{...newWheel,season:'?'}},{newWheel:{...newWheel,front:{brand:'X',size:'abc'}}},
+    {newWheel:{...newWheel,rear:{brand:'',size:'215/55 R16'}}},{setId:2},{profiles:['1']}])await assert.rejects(save(bad),/AH_/);
+  assert.equal(await stock(),undefined);
+  const key=randomUUID();
+  const [first,retry]=await Promise.all([save({},key),save({},key)]);
+  assert.equal(first.revision,retry.revision);
+  await assert.rejects(save(),/AH_CONFLICT/);
+  const s=(await stock()).value;
+  assert.equal(s.rows.length,1);assert.equal(s.next,1002);
+  const r=s.rows[0];assert.equal(r.einlagerungsNr,'1001');assert.equal(r.amFahrzeug,true);assert.equal(r.regal,'');
+  assert.equal(r.status,'ausgegeben');assert.equal(r.radH,'R16C');assert.equal(r.herstellerH,'Goodyear');
+  assert.equal(first.data.auftraege[0].reifenKontrolle.setId,r.id);
+  assert.equal((await view()).wheel.einlagerungsNr,'1001');
 });

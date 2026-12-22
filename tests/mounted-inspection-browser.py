@@ -133,16 +133,17 @@ try:
         launch=mech.locator('#ti-open')
         launch.click()
         dialog=mech.locator('#ti-inspection')
-        expect(dialog.locator('#ti-error')).to_contain_text('Kein eindeutiger Satz')
+        expect(dialog.locator('#ti-new')).to_be_visible()
         dialog.locator('button[type=button]').click()
-        assert admin.evaluate("""()=>saveReifenlager([
-          {id:1,status:'ausgegeben',amFahrzeug:true,kundeId:1,fahrzeugId:1,einlagerungsNr:'0077',saison:'winter',
-           umfang:'komplett',hersteller:'Continental',breite:'225',quer:'45',rad:'R18',breiteH:'245',querH:'40',radH:'R18',herstellerH:'Continental'},
-          {id:2,status:'eingelagert',kundeId:1,fahrzeugId:1,einlagerungsNr:'0078',saison:'sommer',umfang:'komplett',regal:'A-01'}
-        ])""")
+        assert not admin.evaluate('loadReifenlager().length')
         launch.click()
-        expect(dialog).to_contain_text('0077')
-        expect(dialog).to_contain_text('245/40 R18')
+        dialog.locator('[name=season]').select_option('winter')
+        dialog.locator('[name=frontBrand]').fill('Continental')
+        dialog.locator('[name=frontSize]').fill('225/45 R18')
+        dialog.locator('[name=same]').uncheck()
+        expect(dialog.locator('[name=rearBrand]')).to_have_value('Continental')
+        dialog.locator('[name=rearSize]').fill('245/40r18')
+        mech.screenshot(path=str(shots/'first-car.png'))
         expect(dialog.locator('input[name=km]')).to_have_value('87500')
         for width,height in [(320,568),(390,844),(820,920),(1440,900)]:
             mech.set_viewport_size({'width':width,'height':height})
@@ -151,7 +152,7 @@ try:
         for i,value in enumerate(['5,5','5','3','3.5']):
             dialog.locator('#ti-'+str(i)).fill(value)
         dialog.locator('[value=recommend]').check()
-        dialog.locator('select').select_option('rear')
+        dialog.locator('[name=axle]').select_option('rear')
         mech.screenshot(path=str(shots/'inspect-mobile.png'))
         dialog.locator('[type=submit]').click()
         expect(dialog).to_be_hidden()
@@ -159,11 +160,17 @@ try:
         expect(mech.locator('#mfs-body')).to_contain_text('Ersatz hinten empfohlen')
         assert not mech.evaluate('loadReifenlager().length')
         admin.wait_for_function('loadReifenlager()[0]?.montagePruefung?.km===87500')
+        launch.click()
+        expect(dialog).to_contain_text('1001')
+        expect(dialog).to_contain_text('245/40 R18')
+        expect(dialog.locator('#ti-new')).to_have_count(0)
+        dialog.locator('button[type=button]').click()
+        assert admin.evaluate('loadReifenlager().length')==1
         admin.reload()
         admin.wait_for_function(ready)
         admin.evaluate('stOpenFor(1,1,isoDate(1))')
         card=admin.locator('#st-rl-box .rl-mounted')
-        for token in ['Service am','Pascal Runser','Ersatz hinten empfohlen','0077','Continental','245/40 R18']:
+        for token in ['Service am','Pascal Runser','Ersatz hinten empfohlen','1001','Continental','245/40 R18']:
             expect(card).to_contain_text(token)
         admin.evaluate('stClose()')
         admin.evaluate("showFahrzeugDetail(1,'infos')")
@@ -172,7 +179,7 @@ try:
         case=admin.locator('.rv-case')
         expect(case).to_have_count(1)
         case.locator('summary').click()
-        for token in ['Am Fahrzeug · Nr. 0077','Ersatz hinten empfohlen','Service am','Pascal Runser']:
+        for token in ['Am Fahrzeug · Nr. 1001','Ersatz hinten empfohlen','Service am','Pascal Runser']:
             expect(case).to_contain_text(token)
         lines=admin.evaluate('rvCurrent()[0].lines')
         assert len(lines)==1 and lines[0]['menge']==2 and '245/40 R18' in lines[0]['beschreibung'],lines

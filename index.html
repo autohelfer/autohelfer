@@ -8809,11 +8809,13 @@ main.main>.topbar {padding-inline:var(--ui-inset)}
 #ti-inspection legend{margin-bottom:6px;font-weight:700}
 #ti-inspection label{display:block;font-size:15px;margin:0;min-width:0}
 #ti-inspection .ti-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#ti-inspection :is(input:not([type=radio]),select){box-sizing:border-box;width:100%;min-width:0;margin-top:4px;padding:8px 10px;min-height:44px;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:10px;font-size:16px}
+#ti-inspection :is(input:not([type=radio],[type=checkbox]),select){box-sizing:border-box;width:100%;min-width:0;margin-top:4px;padding:8px 10px;min-height:44px;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:10px;font-size:16px}
 #ti-inspection .ti-option{display:flex;align-items:center;gap:10px;min-height:44px}
-#ti-inspection input[type=radio]{accent-color:var(--accent);width:20px;height:20px}
+#ti-inspection input:is([type=radio],[type=checkbox]){accent-color:var(--accent);width:20px;height:20px}
 #ti-inspection .ti-option:has(:checked){font-weight:700;color:var(--accent-ink)}
-#ti-inspection form footer{display:flex;gap:8px;flex-wrap:wrap}
+#ti-inspection #ti-new .ti-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin:10px 0}
+#ti-inspection #ti-new select{max-width:100%}
+#ti-inspection form footer:last-child{display:flex;gap:8px;flex-wrap:wrap}
 #ti-inspection button{flex:1 0 auto;min-height:44px;font-size:15px}
 #ti-inspection #ti-error{color:var(--accent-ink)}
 #mech-fullscreen #ti-open{width:100%;min-height:48px;margin:8px 0;font-size:16px}
@@ -12636,7 +12638,7 @@ async function inspectMounted(id){
   const clean=()=>AH_SYNC.phase==='ready'&&!AH_SYNC.conflict&&!AH_SYNC.storageError&&!AH_SYNC.timeBusy&&!AH_SYNC.outbox.length;
   const rpc=(data,request)=>ahSyncRpc('ah_workshop_tire_change',{p_order_id:id,p_data:data,...(request?{p_request_id:request}:{})});
   const error=e=>/AH_TIRE_REVIEW/.test(e.message)?'Kein eindeutiger Satz am Fahrzeug. Bitte den Kundendienst bitten, die Zuordnung im Reifenlager zu prüfen.':
-    /AH_TIRE_PROFILE/.test(e.message)?'Unter 3 mm bitte den Ersatzbedarf prüfen.':ahSyncMessage(e);
+    /AH_TIRE_SPEC/.test(e.message)?'Bitte Marke und Reifengrösse prüfen.':/AH_TIRE_PROFILE/.test(e.message)?'Unter 3 mm bitte den Ersatzbedarf prüfen.':ahSyncMessage(e);
   d.onclose=()=>d.remove();d.oncancel=e=>{if(busy)e.preventDefault();};
   cancel.onclick=()=>{if(!busy)d.close();};
   document.body.append(d);d.showModal();
@@ -12646,9 +12648,27 @@ async function inspectMounted(id){
     if(!clean())throw Error('AH_CONFLICT');
     const view=await rpc({action:'inspect_view'});
     if(!active())return;
-    if(!view?.wheel||view.revision!==AH_SYNC.revision)throw Error('AH_CONFLICT');
+    if((!view?.wheel&&!view?.createWheel)||view.revision!==AH_SYNC.revision)throw Error('AH_CONFLICT');
     const r=view.wheel;
-    head.textContent=[stRlName(r),'Nr. '+r.einlagerungsNr,rlSpec(r)||'Marke und Grösse fehlen'].join(' · ');
+    if(view.createWheel){
+      head.textContent='Satz am Fahrzeug erfassen · Die Nummer wird beim Speichern vergeben.';
+      const pair=(side,label)=>`<div class="ti-grid">
+        <label>Marke ${label}<input name="${side}Brand" required maxlength="48" placeholder="z. B. Pirelli"></label>
+        <label>Grösse ${label}<input name="${side}Size" required maxlength="18" placeholder="225/45 R18" autocapitalize="characters"></label></div>`;
+      const block=document.createElement('div');
+      block.id='ti-new';
+      block.innerHTML=`<label>Saison<select name="season" required><option value="">Bitte wählen</option><option value="sommer">Sommer</option><option value="winter">Winter</option><option value="allwetter">Ganzjahr</option></select></label>
+        ${pair('front','vorne')}
+        <label class="ti-option"><input type="checkbox" name="same" checked>Hinten gleich wie vorne</label>
+        <fieldset id="ti-rear" hidden disabled>${pair('rear','hinten')}</fieldset>`;
+      d.querySelector('#ti-fields').prepend(block);
+      f.same.onchange=()=>{
+        const rear=d.querySelector('#ti-rear');
+        rear.hidden=rear.disabled=f.same.checked;
+        if(!f.same.checked&&!f.rearBrand.value)f.rearBrand.value=f.frontBrand.value;
+      };
+      save.textContent='Speichern';
+    }else head.textContent=[stRlName(r),'Nr. '+r.einlagerungsNr,rlSpec(r)||'Marke und Grösse fehlen'].join(' · ');
     f.km.value=view.km||job().kmEingang||'';
     d.querySelector('#ti-fields').hidden=save.hidden=false;
     form.onchange=()=>{
@@ -12663,8 +12683,19 @@ async function inspectMounted(id){
       const bad=profiles.findIndex(x=>!/^\d{1,2}(\.\d{1,2})?$/.test(x)||Number(x)>20);
       if(bad>=0){message.textContent='Bitte 0 bis 20 mm eingeben.';f.depth[bad].focus();return;}
       if(f.grade.value==='ok'&&!rlProfilOk(profiles)){message.textContent='Unter 3 mm bitte den Ersatzbedarf prüfen.';return;}
-      const data={action:'inspect_save',revision:view.revision,stockRev:view.stockRev,setId:r.id,
+      const data={action:'inspect_save',revision:view.revision,stockRev:view.stockRev,setId:r?.id??null,
         km:f.km.value,profiles,grade:f.grade.value,axle:f.grade.value==='ok'?'all':f.axle.value};
+      if(view.createWheel){
+        data.newWheel={season:f.season.value};
+        for(const side of f.same.checked?['front']:['front','rear']){
+          const brand=f[side+'Brand'].value.trim();
+          const input=f[side+'Size'];
+          const match=input.value.toUpperCase().replace(/\s/g,'').match(/^([1-4]\d{2})\/([1-9]\d)R?([12]\dC?)$/);
+          if(!brand||/[<>&"]/.test(brand)){message.textContent='Bitte eine Marke eingeben.';f[side+'Brand'].focus();return;}
+          if(!match){message.textContent='Bitte die Grösse wie 225/45 R18 eingeben.';input.focus();return;}
+          data.newWheel[side]={brand,size:match[1]+'/'+match[2]+' R'+match[3]};
+        }
+      }
       const request=ahSyncUuid();
       busy=true;cancel.disabled=save.disabled=true;message.textContent='';
       try{
@@ -12683,11 +12714,12 @@ async function inspectMounted(id){
         }
         if(!active())return;
         d.close();ahSyncApply(snap);void ahShared.refresh();
-        showToast('Reifenkontrolle für Nr. '+r.einlagerungsNr+' gespeichert.');
+        const nr=job()?.reifenKontrolle?.nr||r?.einlagerungsNr;
+        showToast(nr?'Reifenkontrolle für Nr. '+nr+' gespeichert.':'Reifenkontrolle gespeichert.');
       }catch(e){
         if(active()){
           message.textContent=e.message==='TI_UNKNOWN'?'Speicherung unklar. Bitte vor einer neuen Kontrolle den Auftrag neu laden.':error(e);
-          save.hidden=true;void ahSyncRefresh();
+          save.hidden=!/AH_TIRE_SPEC/.test(e.message);void ahSyncRefresh();
         }
       }finally{busy=false;cancel.disabled=save.disabled=false;}
     };
