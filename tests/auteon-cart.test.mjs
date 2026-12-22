@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeCart } from '../supabase/functions/auteon/cart.mjs';
 
-// Synthetische Daten gemäss https://dms-api.auteon.io/llms.txt
+// Synthetische Daten für die AUTEON DMS API v1.
 const job = 'job-1';
 const cart = (id = 'line-1') => ({
   id, job_id: job, task_id: 'task-1', original_query: 'OE-999', ordered_at: null, quantity: 2,
@@ -15,7 +15,7 @@ const orders = (...supplier_orders) => ({id: job, supplier_orders});
 function ordered(status = 'SUCCESS', id = 'line-1') {
   const row = cart(id);
   row.ordered_at = '2026-12-22T12:38:07.255';
-  const item = {cart_item_id: row.id, task_id: row.task_id, quantity: '2.0',
+  const item = {cart_item_id: row.id, task_id: row.task_id, quantity: '2.0', currency: 'CHF',
     supplier_article_id: row.offer.supplier_article_id, purchase_price: '14.00',
     original_query: row.original_query, product: {...row.product}};
   const order = {supplier_id: 'S1', supplier_order_id: null, status, items: [item]};
@@ -40,17 +40,56 @@ test('Die Auswahl im Portal bestimmt den Artikel. Nur freigegebene Felder gelang
   assert.deepEqual(normalizeCart([], orders(), job), []);
 });
 
-test('Lieferantennummer als Ersatz, kein erfundener Preis und keine Artikelnummer aus Suchtext', () => {
+test('DMS v1 – CartItem[] und JobOrders mit separaten IDs, Lieferanten und bestätigtem Stückpreis', () => {
+  const jobId = 'a9f1247c-d823-435f-ae55-2d051a879c61';
+  const dmsId = 'testauftrag-7';
+  const supplier = {handle: 'TEST_7', name: 'Testwerk', description: 'Test', type: 'WHOLESALER'};
+  const product = {manufacturer_article_id: 'AB 070', brand_name: 'Testmarke', name: 'Filter',
+    tecdoc_data_supplier_number: 111, recommended_retail_price: null};
+  const row = {
+    id: '8165eca0-8c18-4e41-94ef-f12970a56da6', job_id: jobId,
+    task_id: 'feecc984-2503-46a0-92ea-9fa44f3d85d2', dms_task_identifier: null,
+    original_query: 'OE071', quantity: 3, product,
+    created_at: '2026-12-22T08:01:13.731099+00:00', ordered_at: '2026-12-22T08:02:00.015401+00:00',
+    offer: {availability_status: 'NEXT_BUSINESSDAY', availability_text: 'Ab Zentrallager',
+      supplier_article_id: '0007', supplier_order_id: '000045', retail_price: 30,
+      purchase_price: 17, currency: 'CHF', supplier}
+  };
+  const item = {id: '4ac5605d-7450-4939-8a8b-f3965c5c3405', cart_item_id: row.id,
+    task_id: null, dms_task_identifier: null, original_query: null, quantity: 3,
+    supplier_article_id: null, purchase_price: 16.5, currency: 'CHF', product: {...product}};
+  const order = {id: '8b2d7da7-67d5-4ba0-90d6-9892d9fb1b51', supplier_order_id: '000045',
+    status: 'SUCCESS', created_at: row.ordered_at, supplier: {...supplier}, items: [item]};
+  const data = {id: jobId, dms_job_identifier: dmsId, reference_name: null, supplier_orders: [order]};
+  const read = () => normalizeCart([row], data, jobId, dmsId);
+  assert.deepEqual(read(), [{
+    id: row.id, article: 'AB 070', supplierArticle: '0007', description: 'Testmarke Filter',
+    supplier: 'Testwerk', qty: 3, currency: 'CHF', purchase: 16.5, rrp: null,
+    availability: 'NEXT_BUSINESSDAY', originalQuery: 'OE071', state: 'ordered', orderNumber: '000045'
+  }]);
+  for (const [object, key, changed] of [
+    [order.supplier, 'handle', 'OTHER'], [order.supplier, 'name', 'Fremd'],
+    [item.product, 'tecdoc_data_supplier_number', 222], [item.product, 'brand_name', 'Fremd'],
+    [data, 'dms_job_identifier', 'anderer-auftrag'], [data, 'id', null],
+    [row, 'job_id', null], [item, 'purchase_price', null], [item, 'currency', null]
+  ]) {
+    const before = object[key];
+    object[key] = changed;
+    assert.throws(read, {message: 'AUTEON_CART_INVALID'});
+    object[key] = before;
+  }
+});
+
+test('Lieferantennummer als Ersatz, keine erfundene UVP und keine Artikelnummer aus Suchtext', () => {
   const row = cart();
   delete row.product.manufacturer_article_id;
   delete row.product.name;
   delete row.product.recommended_retail_price;
-  delete row.offer.purchase_price;
   row.offer.supplier = 'Lieferant';
   const [line] = normalizeCart([row], orders(), job);
   assert.equal(line.article, '00125');
   assert.equal(line.description, 'Marke');
-  assert.equal(line.purchase, null);
+  assert.equal(line.purchase, 13.5);
   assert.equal(line.rrp, null);
   delete row.offer.supplier_article_id;
   invalid([row]);
@@ -97,6 +136,12 @@ test('Fremde, doppelte und unvollständige Antworten blockieren den gesamten Imp
   invalid([row], orders({...order,status:'UNKNOWN'}));
   invalid([], orders(order));
   invalid([cart()], orders(order));
+  const other = ordered('SUCCESS', 'zweite-zeile');
+  order.id = other.order.id = 'gleiche-bestellung';
+  invalid([row, other.row], orders(order, other.order));
+  other.order.id = 'andere-bestellung';
+  order.items[0].id = other.item.id = 'gleiche-position';
+  invalid([row, other.row], orders(order, other.order));
 });
 test('Abweichende IDs, Mengen und Bestellnummern werden nie automatisch zugeordnet', () => {
   for (const change of [
@@ -118,6 +163,9 @@ test('Abweichende IDs, Mengen und Bestellnummern werden nie automatisch zugeordn
 test('CHF muss ausdrücklich gesetzt sein, auch verschachtelte Widersprüche blockieren', () => {
   for (const change of [
     o => delete o.row.offer.currency, o => o.row.offer.currency = 'EUR',
+    o => delete o.item.currency, o => delete o.item.purchase_price, o => delete o.row.offer.purchase_price,
+    o => o.row.offer.purchase_price = null, o => o.row.offer.retail_price = -1,
+    o => o.item.product.recommended_retail_price = {currency: 'EUR', amount: 9},
     o => o.row.product.currency = 'USD', o => o.order.currency = 'USD', o => o.item.currency = 'EUR',
     o => o.item.purchase_price = {currency: 'EUR',value: 1},
     o => o.row.product.recommended_retail_price = {currency: 'EUR',amount: 1},
@@ -134,7 +182,7 @@ test('Ungültige Pflichtfelder, manipulierte Werte oder unklare Statusangaben st
   for (const change of [
     r => delete r.id, r => delete r.offer, r => delete r.product, r => delete r.offer.supplier,
     r => delete r.ordered_at, r => r.ordered_at = 'x', r => r.offer.supplier_order_id = '123',
-    r => r.quantity = 0, r => r.quantity = Infinity, r => r.quantity = '1e6', r => r.quantity = [2],
+    r => r.quantity = 0, r => r.quantity = 1.5, r => r.quantity = Infinity, r => r.quantity = '1e6', r => r.quantity = [2],
     r => r.product.name = '=A1', r => r.product.name = '<img src=x>', r => r.original_query = 'a\nb',
     r => r.product.name = 'x'.repeat(601), r => r.offer.supplier.name = {email: 'Vertraulich'},
     r => { delete r.product.brand_name; delete r.product.name; }

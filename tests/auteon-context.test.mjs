@@ -16,6 +16,7 @@ test('AUTEON · Auftragskontext und Reservierungen',async t=>{
   const reserve=async args=>read({...args,expected:await read({...args,key:null})});
   const replace=(data,garage=base)=>db.query('update public.ah_workshops set document=$1 where garage_id=$2',
     [JSON.stringify(data),garage]);
+  const reference=job=>'A-'+job.datum.slice(2,4)+String(job.id).padStart(4,'0');
   const data=seedWorkshop(),version='2026-12-21T12:00:00.000Z';
   data.fahrzeuge[0].vin='TEST1234567890123';
   Object.assign(data.auftraege[0],{updatedAt:version,mechFotos:['Geheimes Bild'],material:[
@@ -26,14 +27,16 @@ test('AUTEON · Auftragskontext und Reservierungen',async t=>{
   await rpc('ah_workshop_import',{p_request_id:randomUUID(),p_data:seedWorkshop()},users.other);
 
   await t.test('Nur benötigte Artikeldaten, korrekte Reihenfolge und keine Logistikreferenz',async()=>{
-    const expected={garage:base,mode:'standard',job:1,kid:1,fid:1,version,material:[
+    const expected={garage:base,mode:'standard',job:1,kid:1,fid:1,version,
+      vin:data.fahrzeuge[0].vin,vinProblem:false,reference:reference(data.auftraege[0]),material:[
       {artNr:'00123',menge:2,bestellStatus:'offen'},{artNr:'AB-7',menge:1,bestellStatus:'check'},
       {artNr:'AB-8',bestellStatus:'bestellt'},{artNr:'AB-9',menge:'1.5'}]};
     assert.deepEqual(await read(),expected);
     const direct=await authenticated(admin,tx=>tx.query(
       'select public.ah_auteon_context($1,$2,1) as result',[admin,base]));
     assert.deepEqual(direct.rows[0].result,expected);
-    assert.deepEqual(await read({job:2}),{garage:base,mode:'standard',job:2,kid:1,fid:2,version:'',material:[]});
+    assert.deepEqual(await read({job:2}),{garage:base,mode:'standard',job:2,kid:1,fid:2,version:'',material:[],
+      vin:'',vinProblem:false,reference:reference(data.auftraege[1])});
     assert.equal((await db.query('select count(*)::int n from ah_core.auteon_claims')).rows[0].n,0);
   });
 
@@ -137,9 +140,11 @@ test('AUTEON · Auftragskontext und Reservierungen',async t=>{
     await assert.rejects(read({garage:live,key:claim}),denied);
     await rpc('ah_operation_start',{p_actor:admin,p_base:base,p_live:live,p_settings:{}});
     await assert.rejects(read({garage:live,key:claim}),/AH_AUTEON_ORDER/);
-    await replace(seedWorkshop(),live);
+    const liveData=seedWorkshop();
+    await replace(liveData,live);
     assert.deepEqual(await reserve({garage:live,key:claim}),
-      {garage:live,mode:'live',job:1,kid:1,fid:1,version:'',material:[],claimed:true});
+      {garage:live,mode:'live',job:1,kid:1,fid:1,version:'',material:[],claimed:true,
+        vin:'',vinProblem:false,reference:reference(liveData.auftraege[0])});
     assert.equal((await reserve({garage:live,key:claim})).claimed,false);
     assert.equal((await read()).version,version);
     assert.equal((await read()).mode,'test');

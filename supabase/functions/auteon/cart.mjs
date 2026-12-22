@@ -1,7 +1,5 @@
-// Fachliche Quelle https://dms-api.auteon.io/llms.txt
-// GET /v1/job/{id}/cartItems und GET /v1/job/{id}/orders. Die öffentliche
-// Beschreibung nennt Felder und Status, aber kein vollständiges JSON-Schema.
-// Hüllen, Namensvarianten und Betragsobjekte sind defensive Annahmen.
+// AUTEON DMS API v1 – CartItem[] und JobOrders aus /job/{id}/cartItems und /orders.
+// Hüllen, Namensvarianten und Betragsobjekte bleiben aus Kompatibilitätsgründen erlaubt.
 // Nur serverseitig verwenden. Der Aufrufer entfernt purchase für Nicht-Admins.
 function check(ok) {
   if (!ok) throw Error('AUTEON_CART_INVALID');
@@ -60,17 +58,32 @@ function payload(raw, jobId, keys) {
   check(Array.isArray(body) && body.length <= 500);
   return body;
 }
-function orderIndex(raw, jobId) {
+function orderIndex(raw, jobId, dmsJobId) {
+  const body = record(raw).data == null ? raw : record(raw.data);
+  check(body.id != null);
+  same(dmsJobId, raw.dms_job_identifier, body.dms_job_identifier);
   const byId = new Map();
+  const orderIds = new Set(), itemIds = new Set();
   const states = new Map([['SUCCESS', 'ordered'], ['PENDING', 'pending'], ['ERROR', 'error']]);
   for (const order of payload(raw, jobId, ['supplier_orders'])) {
     const state = states.get(record(order).status);
     check(state && Array.isArray(order.items) && order.items.length && order.items.length <= 500);
-    currency(order);
+    if (order.id != null) {
+      const orderId = same(order.id);
+      check(!orderIds.has(orderId));
+      orderIds.add(orderId);
+    }
+    if (order.supplier != null) record(order.supplier);
+    currency(order, order.supplier);
     same(jobId, order.job_id, order.job?.id);
     for (const item of order.items) {
       const id = same(record(item).cart_item_id);
       check(id && !byId.has(id) && byId.size < 500);
+      if (item.id != null) {
+        const itemId = same(item.id);
+        check(!itemIds.has(itemId));
+        itemIds.add(itemId);
+      }
       byId.set(id, {order, item, state});
     }
   }
@@ -85,14 +98,14 @@ function checkTimestamp(value) {
   check(new Date(date).toISOString().slice(0, 10) === date);
 }
 
-export function normalizeCart(cartResponse, ordersResponse, jobId) {
+export function normalizeCart(cartResponse, ordersResponse, jobId, dmsJobId) {
   check(same(jobId));
   const rows = payload(cartResponse, jobId, ['cart_items', 'cartItems', 'items']);
-  const orders = orderIndex(ordersResponse, jobId);
+  const orders = orderIndex(ordersResponse, jobId, dmsJobId);
   const seen = new Set();
   const result = rows.map(row => {
     const id = same(record(row).id, row.cart_item_id);
-    check(id && !seen.has(id));
+    check(id && row.id != null && row.job_id != null && !seen.has(id));
     seen.add(id);
     const {order, item, state} = orders.get(id) ?? {};
     orders.delete(id);
@@ -102,17 +115,21 @@ export function normalizeCart(cartResponse, ordersResponse, jobId) {
     const supplierObject = typeof supplierData === 'object' && supplierData !== null ? record(supplierData) : null;
     const supplier = text(supplierObject ? supplierObject.name ?? supplierObject.supplier_name :
       supplierData ?? offer.supplier_name);
-    check(supplier && offer.currency != null);
-    currency(row, product, offer, offer.retail_price, item, orderedProduct);
+    check(supplier && offer.currency != null && (!item || item.currency != null));
+    currency(row, product, offer, supplierObject, item, orderedProduct);
     same(jobId, row.job_id, row.job?.id, item?.job_id, item?.job?.id);
     same(order?.id, item?.order_id);
     same(row.task_id, item?.task_id);
     same(row.dms_task_identifier, item?.dms_task_identifier);
     same(product.id, row.product_id, item?.product_id, orderedProduct?.id);
+    same(product.tecdoc_data_supplier_number, orderedProduct?.tecdoc_data_supplier_number);
+    same(product.brand_name, orderedProduct?.brand_name);
     same(offer.id, row.offer_id, item?.offer_id);
     same(supplierObject?.id, offer.supplier_id, item?.supplier_id, order?.supplier_id, order?.supplier?.id);
+    same(supplierObject?.handle, order?.supplier?.handle);
+    same(supplier, order?.supplier?.name);
     const qty = decimal(row.quantity);
-    check(qty > 0 && (!item || decimal(item.quantity) === qty));
+    check(Number.isSafeInteger(qty) && qty > 0 && (!item || decimal(item.quantity) === qty));
     const supplierArticle = text(offer.supplier_article_id);
     const article = text(product.manufacturer_article_id) || supplierArticle;
     check(article);
@@ -132,10 +149,15 @@ export function normalizeCart(cartResponse, ordersResponse, jobId) {
     else check(!item && !orderNumber);
     check(!orderNumber || !state || state === 'ordered');
 
+    // Ein fehlender Bestellpreis darf nicht durch den früheren Suchpreis ersetzt werden.
     const offeredPrice = price(offer.purchase_price);
+    const purchase = item ? price(item.purchase_price) : offeredPrice;
+    check(offeredPrice != null && purchase != null);
+    price(offer.retail_price);
+    price(orderedProduct?.recommended_retail_price);
     return {
       id, article, supplierArticle, description, supplier, qty, currency: 'CHF',
-      purchase: price(item?.purchase_price) ?? offeredPrice,
+      purchase,
       rrp: price(product.recommended_retail_price),
       availability: text(offer.availability_status), originalQuery,
       state: state ?? (placed ? 'pending' : 'open'), orderNumber

@@ -34,6 +34,7 @@ mock = """config=>{
       .map(p=>({query:p.artNr,requested_quantity:p.menge}));
     const reply={mode:'test',job:body.job,ready:api.ready,queries,omitted:material.length-queries.length,
       preview:'a'.repeat(64)};
+    if(api.vehicle)reply.vehicle=structuredClone(api.vehicle);
     if(api.waitStatus&&body.action==='status')await new Promise(resolve=>{api.resume=resolve;});
     if(body.action!=='status')reply.remoteId=api.uuid;
     if(body.action==='pull'){
@@ -198,7 +199,60 @@ def check_empty_order():
     check_calls(page, ['status', 'push'])
     assert page.evaluate('api.writes') == [vin]
     assert page.evaluate('db.auftraege') == before
+    panel.locator('#ahp-close').click()
+    check_vehicle_handoff(page, vin)
+    assert page.evaluate('db.auftraege') == before and len(visits) == 1
     page.context.close()
+
+
+def check_vehicle_handoff(page, vin):
+    # Neue Schnittstelle. Die Vorschau kommt vom Server, der Browser schickt nur die Freigabe.
+    reference = page.evaluate('auftragNr(db.auftraege[0])')
+    vehicle = dict(vin=vin, problem=False, reference=reference)
+    different = vin[:-1] + '3'
+    initial = len(portal_visits)
+    page.evaluate('api.writes=[]')
+    for rejected in [dict(vehicle, vin='', problem=True), dict(vehicle, vin=different)]:
+        page.evaluate('v=>{api.vehicle=v;api.calls=[]}', rejected)
+        panel = show(page, 'auteon-search')
+        expect(panel.locator('#ahad-status')).to_contain_text('Zuordnung prüfen')
+        assert panel.locator('#ahad-send').is_hidden() or panel.locator('#ahad-send').is_disabled()
+        expect(panel.locator('#ahad-link')).to_be_hidden()
+        check_calls(page, ['status'])
+        panel.locator('#ahp-close').click()
+
+    page.evaluate('v=>{api.vehicle=v;api.calls=[]}', vehicle)
+    panel = show(page, 'auteon-search')
+    send = panel.locator('#ahad-send')
+    expect(send).to_be_enabled()
+    expect(panel.locator('#ahad-info')).to_contain_text(reference)
+    expect(panel.locator('#ahad-info')).to_contain_text(vin)
+    # Lokale Änderung nach der Vorschau darf keine Übergabe auslösen.
+    page.evaluate('v=>db.fahrzeuge[0].vin=v', different)
+    send.click()
+    expect(panel.locator('#ahad-status')).to_contain_text(re.compile('Auftrag geändert|Zuordnung prüfen'))
+    check_calls(page, ['status'])
+    panel.locator('#ahp-close').click()
+
+    page.evaluate('v=>{db.fahrzeuge[0].vin=v;api.calls=[]}', vin)
+    panel = show(page, 'auteon-search')
+    expect(panel.locator('#ahad-info')).to_contain_text(vin)
+    expect(panel.locator('#ahad-info')).to_contain_text(reference)
+    check_calls(page, ['status'])
+    assert len(portal_visits) == initial and not page.evaluate('api.writes')
+    with page.context.expect_page(timeout=5000) as opened:
+        panel.locator('#ahad-send').click()
+    popup = opened.value
+    popup.wait_for_url(portal, timeout=5000)
+    assert popup.evaluate("window.opener===null && !document.referrer")
+    popup.close()
+    assert portal_visits[initial:] == [('GET', None, None)]
+    panel.locator('#ahp-close').click()
+    panel = show(page, 'auteon-cart')
+    expect(panel.locator('.ahad-pick')).to_have_count(3)
+    check_calls(page, ['status', 'push', 'status', 'pull'], with_vehicle=True)
+    assert vin not in json.dumps(page.evaluate('api.calls'))
+    assert not page.evaluate('api.writes')
 
 
 def search_and_return(page):
@@ -264,7 +318,7 @@ def inspect_layout(page, panel):
             page.screenshot(path=str(Path(artifacts) / f'auteon-direct-{width}-{theme}.png'))
 
 
-def check_calls(page, actions):
+def check_calls(page, actions, with_vehicle=False):
     calls = page.evaluate('api.calls')
     assert [call['body']['action'] for call in calls] == actions, calls
     for call in calls:
@@ -274,6 +328,9 @@ def check_calls(page, actions):
         if body['action'] == 'push':
             fields.add('preview')
             assert body['preview'] == 'a' * 64
+            if with_vehicle:
+                fields.add('vehicle')
+                assert body['vehicle'] is True
         assert set(body) == fields, body
         assert body['job'] == body['kid'] == body['fid'] == 1
         assert body['garage'] == 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'

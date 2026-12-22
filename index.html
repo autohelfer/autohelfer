@@ -19980,7 +19980,7 @@ const ahAuteon=(()=>{
     const msg=el('ahad-status'),send=el('ahad-send'),load=el('ahad-load'),link=el('ahad-link');
     const preview=el('ahad-preview'),actions=el('ahad-actions'),info=el('ahad-info');
     const alternative=el('ahad-alternative'),setup=el('ahad-setup'),manual=el('ahad-manual'),notice=el('ahad-copy');
-    let ticket=0,ready=false,queries=[],remoteId='',snapshot='';
+    let ticket=0,ready=false,queries=[],remoteId='',snapshot='',vehicle=null;
     manual.onclick=e=>{
       if(!current()||identity.garage!==AH_SYNC.garage||mode!==document.documentElement.dataset.m51||alternative.hidden||ahPartLinks.openArticle(a)!==article){e.preventDefault();message(Error('stale'));return;}
       ahPartLinks.copy(article||vin,article?'Artikelnummer':'VIN',notice,current);
@@ -19995,7 +19995,7 @@ const ahAuteon=(()=>{
     };
     const errors={
       disabled:'Zugang noch nicht eingerichtet.',credentials:'AUTEON akzeptiert den API-Zugang nicht.',
-      mismatch:'Zuordnung prüfen. Auftrag oder Artikel weichen ab.',stale:'Auftrag geändert. Bitte erneut öffnen.',
+      mismatch:'Zuordnung prüfen. Fahrzeug, Auftrag oder Artikel sind nicht eindeutig.',stale:'Auftrag geändert. Bitte erneut öffnen.',
       cart:'Zuordnung prüfen. Artikel, Währung oder Bestellstatus sind unklar.',
       changed:'Auswahl geändert. Bitte erneut holen und prüfen.',missing:'Kein verknüpfter Auftrag gefunden. Zuerst «Auftrag anlegen oder öffnen» wählen.',
       archived:'Auftrag in AUTEON abgeschlossen. Die Auswahl kann abgerufen werden.',
@@ -20011,7 +20011,7 @@ const ahAuteon=(()=>{
     }
     async function call(action){
       if(!active())throw Error('stale');
-      const {data,error}=await _sb.functions.invoke('auteon',{body:{...identity,action,...(action==='push'?{preview:snapshot}:{})}});
+      const {data,error}=await _sb.functions.invoke('auteon',{body:{...identity,action,...(action==='push'?{preview:snapshot,...(vehicle?{vehicle:true}:{})}:{})}});
       if(!active())throw Error('stale');
       if(error){
         let code;
@@ -20020,7 +20020,7 @@ const ahAuteon=(()=>{
       }
       if(data?.job!==identity.job||data.mode!==mode||!Array.isArray(data.queries))throw Error('mismatch');
       if(action!=='status'){
-        if(!data.ready||!ahSyncEqual(queries,data.queries))throw Error('stale');
+        if(!data.ready||!ahSyncEqual(queries,data.queries)||!ahSyncEqual(vehicle,data.vehicle??null))throw Error('stale');
         if(!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(data.remoteId)||
            (remoteId&&data.remoteId!==remoteId))throw Error('mismatch');
         if(action==='pull'&&!Array.isArray(data.items))throw Error('cart');
@@ -20035,7 +20035,7 @@ const ahAuteon=(()=>{
         msg.textContent='Zugang wird geprüft …';
       }
       if(openPortal&&active()){
-        ahPartLinks.copy(vin,'VIN',notice,current);
+        if(!vehicle)ahPartLinks.copy(vin,'VIN',notice,current);
         // Safari erlaubt das Fenster nur direkt im Klick. Die Zieladresse folgt nach der Prüfung.
         try{
           popup=window.open('about:blank','_blank');
@@ -20063,11 +20063,17 @@ const ahAuteon=(()=>{
             return;
           }
           if(!/^[0-9a-f]{64}$/.test(data.preview))throw Error('stale');
+          vehicle=data.vehicle??null;
+          if(vehicle&&(vehicle.problem!==false||vehicle.vin!==vin||
+            ![auftragNr(a),'Autohelfer '+a.id].includes(vehicle.reference)))throw Error('mismatch');
           snapshot=data.preview;ready=true;queries=data.queries;actions.hidden=false;
-          info.textContent=queries.length>20?errors.limit:(queries.map(q=>q.requested_quantity+' × '+q.query).join(' · ')||
+          const parts=queries.length>20?errors.limit:(queries.map(q=>q.requested_quantity+' × '+q.query).join(' · ')||
             'Ohne Suchpositionen. Teile direkt im Portal wählen.')+(data.omitted?' · '+data.omitted+' ausgelassen':'');
-          msg.textContent='Ein fehlender Auftrag wird bei Bestätigung angelegt. Übertragen werden anonyme Kennungen, Artikelnummern und Mengen.'+
-            (vin&&openOnSend?' Die VIN wird kopiert. Bitte in AUTEON einfügen.':'');
+          info.textContent=vehicle?vehicle.reference+' · '+(vin?'VIN '+vin:'Keine VIN hinterlegt')+' · '+parts:parts;
+          msg.textContent=vehicle?'Mit «Auftrag anlegen oder öffnen» übergibst Du die angezeigten Angaben und interne Kennungen an '+
+            (mode==='test'?'die AUTEON-Testwerkstatt.':'AUTEON.')+' Es wird nichts bestellt.':
+            'Ein fehlender Auftrag wird bei Bestätigung angelegt. Übertragen werden anonyme Kennungen, Artikelnummern und Mengen.'+
+              (vin&&openOnSend?' Die VIN wird kopiert. Bitte in AUTEON einfügen.':'');
           if(intent==='auteon-cart'&&!file.files.length)return run('pull');
           return;
         }
@@ -20105,7 +20111,9 @@ const ahAuteon=(()=>{
       }
     }
     function draw(items,seq){
-      const available=new Map([['AVAILABLE','Verfügbar'],['IN_STOCK','An Lager'],['OUT_OF_STOCK','Nicht an Lager'],['UNAVAILABLE','Nicht verfügbar'],['UNKNOWN','Verfügbarkeit unbekannt']]);
+      const available=new Map([['AVAILABLE','Verfügbar'],['IN_STOCK','An Lager'],['OUT_OF_STOCK','Nicht an Lager'],['UNAVAILABLE','Nicht verfügbar'],
+        ['UNVAILABLE','Nicht verfügbar'],['TODAY','Heute'],['NEXT_BUSINESSDAY','Nächster Werktag'],
+        ['OTHER','Anderer Liefertermin'],['UNKNOWN','Verfügbarkeit unbekannt']]);
       const rows=matchCart(items,before,a.teileLogistik);
       const status={open:'Im Warenkorb',pending:'Bestätigung ausstehend',ordered:'Bestellt',error:'Bestellfehler'};
       const valid=rows.filter(r=>!r.blocked).length;

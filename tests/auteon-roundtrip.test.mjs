@@ -15,6 +15,8 @@ test('Vom gespeicherten Auftrag bis zur Rücknahme einer Alternative ohne Datei'
   t.after(close);
   const garage=garages.own,actor=users.admin,job=1,version='2026-12-22T00:00:00Z';
   const seed=seedWorkshop(),material=[{artNr:'001 77',menge:2,preis:32,beschreibung:'Gelenk',bestellStatus:'offen'}];
+  seed.fahrzeuge[0].vin='testf0cus12345678';
+  seed.auftraege[0].datum='2026-12-22';
   Object.assign(seed.auftraege[0],{version,updatedAt:version,material});
   await rpc('ah_workshop_import',{p_data:seed,p_request_id:randomUUID()});
   await db.query('select ah_core.operation_provision($1,$2)',[garage,actor]);
@@ -54,16 +56,19 @@ test('Vom gespeicherten Auftrag bis zur Rücknahme einer Alternative ohne Datei'
   const call=async(action,preview)=>{
     const res=await handle(new Request(server+'/functions/v1/auteon',{method:'POST',
       headers:{authorization:'Bearer demo','content-type':'application/json'},
-      body:JSON.stringify({action,garage,job,kid:1,fid:1,version,preview})}));
+      body:JSON.stringify({action,garage,job,kid:1,fid:1,version,preview,...(action==="push"?{vehicle:true}:{})})}));
     const result=await res.json();
     assert.equal(res.status,200,result.error);
     return result;
   };
-  const {preview,queries}=await call('status');
+  const {preview,queries,vehicle}=await call('status');
+  assert.deepEqual(vehicle,{vin:'TESTF0CUS12345678',problem:false,reference:'A-260001'});
   assert.deepEqual(queries,[{query:'001 77',requested_quantity:2}]);
   assert.equal(posts,0);
   const first=await call('push',preview);
   assert.equal(first.remoteId,remote.id);
+  assert.equal(remote.vehicle_vin,vehicle.vin);
+  assert.equal(remote.reference_name,vehicle.reference);
   await call('push',preview);
   const {items}=await call('pull');
   assert.equal(posts,2);

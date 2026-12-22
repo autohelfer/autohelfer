@@ -93,7 +93,8 @@ function fixture(mode='test'){
     const data=JSON.parse(body);
     writes.push(path);
     if(path==='/v1/job'){
-      assert.deepEqual(Object.keys(data).sort(),['dms_job_identifier','dms_vehicle_identifier','reference_name']);
+      assert.deepEqual(Object.keys(data).sort(),['dms_job_identifier','dms_vehicle_identifier','reference_name',
+        ...(context.vin?['vehicle_vin']:[])]);
       assert.ok(data.dms_job_identifier&&data.dms_vehicle_identifier&&data.reference_name);
       if(f.abandon===path)return failure(503);
       f.job={...data,id:remote,archived_at:null};
@@ -347,4 +348,61 @@ test('Unklarer POST wird durch Rücklesen bestätigt. Versionswechsel beim Abruf
   assert.equal(ok,false);
   assert.equal(data.error,'stale');
   assert.equal(data.items,undefined);
+});
+
+const sampleVin='TESTF0CUS12345678';
+function withVehicle(vin=sampleVin,vinProblem=false){
+  const f=fixture();
+  Object.assign(f.context,{vin,vinProblem,reference:'A-260031'});
+  return f;
+}
+
+test('Fahrzeug und Referenz erst nach Vorschau und Bestätigung, nie im Link, keine Dubletten',async()=>{
+  for(const vin of [sampleVin,'']){
+    const f=withVehicle(vin);
+    f.context.material=[];f.cart=[];
+    const {preview,vehicle}=(await f.call('status')).data;
+    assert.deepEqual(vehicle,{vin,problem:false,reference:'A-260031'});
+    for(const params of [{preview},{preview,vehicle:vin},{preview,vin},{preview,vehicle:true,reference:'Test'}]){
+      assert.equal((await f.call('push',params)).ok,false);
+    }
+    assert.equal(f.external().length,0);
+    for(let i=0;i<2;i++)assert.ok((await f.call('push',{preview,vehicle:true})).ok);
+    assert.equal(f.job.reference_name,'A-260031');
+    assert.equal(f.job.vehicle_vin,vin||undefined);
+    assert.deepEqual(f.writes,['/v1/job']);
+    assert.ok((await f.call('pull')).ok);
+    assert.ok(f.external().every(c=>!c.path.includes(sampleVin)&&!c.path.includes('A-260031')));
+  }
+});
+
+test('Änderung nach Vorschau, unklare VIN oder unzulässige Beschriftung sperren die Übertragung',async()=>{
+  for(const change of [{vin:'TESTF0CUS12345679'},{vin:'',vinProblem:true},{vin:'I'.repeat(17)},
+      {vin:'0'.repeat(17)},{reference:'O-260031'},{reference:'Garage X'},{reference:'A-260032'}]){
+    const f=withVehicle(), {preview}=(await f.call('status')).data;
+    Object.assign(f.context,change);
+    assert.equal((await f.call('push',{preview,vehicle:true})).ok,false);
+    assert.equal(f.external().length,0);
+  }
+  const f=withVehicle('',true);
+  const {preview,vehicle}=(await f.call('status')).data;
+  assert.ok(vehicle.problem);
+  assert.equal((await f.call('push',{preview,vehicle:true})).data.error,'mismatch');
+  assert.equal((await f.call('pull')).data.error,'mismatch');
+  assert.equal(f.external().length,0);
+});
+
+test('Eine fehlende oder andere VIN in AUTEON stoppt vor Suche und Warenkorbabfrage',async()=>{
+  for(const vehicle_vin of [null,undefined,'TESTF0CUS12345679',123]){
+    const f=withVehicle(), {preview}=(await f.call('status')).data;
+    f.jobPatch={vehicle_vin};
+    assert.equal((await f.call('push',{preview,vehicle:true})).data.error,'mismatch');
+    assert.equal((await f.call('pull')).data.error,'mismatch');
+    assert.deepEqual(f.writes,['/v1/job']);
+    assert.ok(!f.external().some(c=>/cartItems|orders|searchTask/i.test(c.path)));
+  }
+  const f=withVehicle(), {preview}=(await f.call('status')).data;
+  assert.ok((await f.call('push',{preview,vehicle:true})).ok);
+  f.afterOrders={vin:'TESTF0CUS12345679'};
+  assert.equal((await f.call('pull')).data.error,'stale');
 });

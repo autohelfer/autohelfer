@@ -51,6 +51,18 @@ function articles(material){
     .map(({query,requested_quantity})=>({query,requested_quantity}));
 }
 
+// Nur serverseitig geprüfte Fahrzeugdaten. Kein Kennzeichen, Kundenname oder
+// Freitext in der Auftragsreferenz, die Händler auf ihre Etiketten drucken.
+function vehiclePreview(ctx){
+  const {vin,vinProblem:problem,reference,job}=ctx;
+  if (vin===undefined && problem===undefined && reference===undefined) return null;
+  check(typeof problem==='boolean' && typeof vin==='string' &&
+    (vin===''||(!problem&&/^[A-HJ-NPR-Z0-9]{17}$/.test(vin)&&!/^(.)\1+$/.test(vin))));
+  check(typeof reference==='string' && (reference==='Autohelfer '+job ||
+    (/^[AO]-\d{2}/.test(reference) && reference.slice(4)===String(job).padStart(4,'0'))));
+  return {vin,problem,reference};
+}
+
 async function readJSON(response,limit=2_000_000){
   check(Number(response.headers.get('content-length')||0)<=limit,'format',502);
   const stream=response.body?.getReader();
@@ -153,13 +165,13 @@ export function createHandler({env,request}){
       check(typeof data?.garage==='string' && uuid.test(data.garage.replace(/^live-/,'')),'input',400);
       if(isSetup)check(validSetup(data),'input',400);
       else check(['status','push','pull'].includes(data.action) &&
-        Object.keys(data).every(k=>k==='action'||keys.includes(k)||(data.action==='push'&&k==='preview')) &&
+        Object.keys(data).every(k=>k==='action'||keys.includes(k)||(data.action==='push'&&(k==='preview'||(k==='vehicle'&&data.vehicle===true)))) &&
         [data.job,data.kid,data.fid].every(n=>Number.isSafeInteger(n)&&n>0) &&
         typeof data.version==='string' && data.version.length<=100,'input',400);
 
       const {action,garage,job}=data;
       const send=(url,options={})=>request(url,{method:'GET',...options,
-        redirect:'error',signal:AbortSignal.timeout(8000)});
+        redirect:'error',signal:AbortSignal.timeout(url.startsWith(urls.test+'/')?30000:8000)});
       const backend=env('SUPABASE_URL'), auth={authorization,apikey:env('SUPABASE_ANON_KEY')};
       const user=await send(backend+'/auth/v1/user',{headers:auth});
       check(user.ok,'auth',401);
@@ -188,15 +200,19 @@ export function createHandler({env,request}){
         }
       }
       const queries=articles(base.material);
-      const summary={job,mode,ready,queries,omitted:base.material.length-queries.length};
-      const preview=await digest([mode,garage,job,base.kid,base.fid,base.version,queries]);
+      const vehicle=vehiclePreview(base);
+      const summary={job,mode,ready,queries,omitted:base.material.length-queries.length,...(vehicle?{vehicle}:{})};
+      const preview=await digest([mode,garage,job,base.kid,base.fid,base.version,queries,...(vehicle?[vehicle]:[])]);
       if (action==='status') return reply({...summary,preview});
-      if (action==='push') check(data.preview===preview,'stale');
+      check(!vehicle?.problem);
+      // Ein älteres, noch offenes CRM darf keine VIN ohne sichtbare Vorschau senden.
+      if (action==='push') check(data.preview===preview && !!vehicle===(data.vehicle===true),'stale');
       check(client,'disabled',403);
       check(action!=='push'||queries.length<=20,'limit',422);
       const verify=async claim=>{
         const now=await context(claim);
-        check(now.mode===mode && JSON.stringify(base.material)===JSON.stringify(now.material),'stale');
+        check(now.mode===mode && JSON.stringify(base.material)===JSON.stringify(now.material) &&
+          JSON.stringify(vehiclePreview(now))===JSON.stringify(vehicle),'stale');
         return now.claimed;
       };
 
@@ -232,11 +248,17 @@ export function createHandler({env,request}){
       const vehicleKey=await identifier('vehicle',mode,garage,base.kid,base.fid);
       const lookup='jobByDmsId/'+jobKey;
       const remote=action==='push' ? await ensure(lookup,'job',{
-        dms_job_identifier:jobKey,dms_vehicle_identifier:vehicleKey,reference_name:'Autohelfer '+jobKey.slice(-10)
+        dms_job_identifier:jobKey,dms_vehicle_identifier:vehicleKey,
+        reference_name:vehicle?.reference??('Autohelfer '+jobKey.slice(-10)),
+        ...(vehicle?.vin?{vehicle_vin:vehicle.vin}:{})
       },jobKey) : await get(lookup,true);
       check(remote,'missing',404);
       check(typeof remote.id==='string' && uuid.test(remote.id) && remote.dms_job_identifier===jobKey &&
         (remote.dms_vehicle_identifier==null||remote.dms_vehicle_identifier===vehicleKey));
+      if (vehicle) {
+        const reported=remote.vehicle_vin??'';
+        check(typeof reported==='string' && reported.replace(/\s/g,'').toUpperCase()===vehicle.vin);
+      }
       const remoteId=remote.id,path='job/'+remoteId+'/';
       if (action==='push') {
         check(remote.archived_at==null,'archived');
@@ -255,7 +277,7 @@ export function createHandler({env,request}){
 
       const [cart,orders]=await Promise.all([get(path+'cartItems'),get(path+'orders')]);
       let items;
-      try { items=normalizeCart(cart,orders,remoteId); }
+      try { items=normalizeCart(cart,orders,remoteId,jobKey); }
       catch { throw new Failure('cart',409); }
       await verify();
       return reply({...summary,remoteId,items});
