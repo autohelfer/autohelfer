@@ -5295,6 +5295,22 @@
     #ah-parts p {margin:10px 0}
     #ah-parts a,#ah-parts [role=status] {color:var(--accent-ink)}
     #ah-parts .btn[hidden] {display:none}
+    #ah-parts #ahp-common[hidden],#ah-parts:has(.ahp-part) .ahp-guide {display:none}
+    #ah-parts .ahp-info {font-size:14px;line-height:1.35;margin-bottom:8px}
+    #ah-parts .ahp-info summary {cursor:pointer;padding-block:6px;color:var(--text-muted)}
+    #ah-parts:has(.ahp-part) #ahp-map summary {padding-block:7px}
+    #ah-parts:has(.ahp-part) p {margin:6px 0}
+    #ah-parts:has(.ahp-part) #ahp-preview>.ahp-entry {border-bottom:none;padding-block:5px}
+    #ah-parts #ahp-map summary {cursor:pointer;color:var(--accent-ink);padding:12px 0;font-weight:600;min-height:44px}
+    #ah-parts .ahp-cart {max-height:min(41dvh,440px);overflow:auto;overscroll-behavior:contain;margin-top:10px}
+    #ah-parts .ahp-part {border:1px solid var(--border);border-radius:10px;padding:0 10px 8px;margin:0 0 8px;overflow-wrap:anywhere}
+    #ah-parts .ahp-part:has(.ahp-pick:checked) {border-color:var(--accent);background:var(--accent-dim)}
+    #ah-parts .ahp-part .ahp-grid {grid-template-columns:1.25fr 1fr;gap:8px}
+    #ah-parts .ahp-part .ahp-grid label {min-width:0;margin:6px 0 0}
+    #ah-parts .ahp-part button {padding:8px;margin-top:8px;width:100%;font-size:14px}
+    #ah-parts #ahp-total {font-weight:600}
+    #ah-parts #ahp-add {width:100%;margin:8px 0}
+    #ah-parts [role=status] {overflow-wrap:anywhere}
     #ah-parts::backdrop {background:#000b}
 
     #ah-sheet { width:min(920px,100%); margin:auto; max-width:100%; max-height:94dvh; color:var(--text); background:var(--bg); padding:0; border:1px solid var(--border-light); border-radius:14px; overscroll-behavior:contain; overflow:hidden; font-size:14px; }
@@ -7009,6 +7025,26 @@ button {touch-action:manipulation}
 #ah-sheet .ahs-line {display:flex;align-items:baseline;gap:9px;overflow-wrap:anywhere}
 #ah-sheet .ahs-line+.ahs-line {margin-top:6px}
 #ah-sheet .ahs-line svg {flex:none;align-self:flex-start;margin-top:2px;color:var(--text-muted)}
+#ah-sheet .ahp-portals {display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto;gap:6px;margin-top:10px}
+#ah-sheet .ahp-portals>a {display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-width:0;min-height:52px;padding:8px 10px;border-radius:11px;border:1px solid var(--border-light);background:var(--surface2);color:var(--text);text-decoration:none;line-height:1.25;overflow-wrap:anywhere}
+#ah-sheet .ahp-portals>a b {display:flex;align-items:center;gap:5px;font-size:16px;font-weight:650}
+#ah-sheet .ahp-portals>a b:after {content:'↗';font-size:15px;color:var(--accent-ink)}
+#ah-sheet .ahp-portals>a span {color:var(--text-muted);font-size:14px}
+#ah-sheet .ahp-portals>a:hover {border-color:var(--accent)}
+#ah-sheet .ahp-portals .ahp-import {display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;color:var(--text);padding:6px 9px;border:1px solid var(--border-light);border-radius:11px;background:var(--surface2);font-size:14px;font-weight:600}
+#ah-sheet .ahp-import svg {color:var(--accent-ink)}
+@media(max-width:420px){
+  #ah-sheet .ahp-portals>a {padding-inline:7px}
+  #ah-sheet .ahp-portals>a b {font-size:15px;gap:3px}
+  #ah-sheet .ahp-portals .ahp-import {padding-inline:6px}
+}
+@media(max-width:360px){
+  #ah-sheet .ahp-portals {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #ah-sheet .ahp-portals .ahp-import {grid-column:1/-1;flex-direction:row;gap:6px}
+}
+#ah-sheet .ahp-copy-fallback {grid-column:1/-1;font-size:14px;overflow-wrap:anywhere}
+#ah-sheet .ahp-copy-fallback input {display:block;width:100%;min-height:44px;font:500 16px var(--at-font);color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px}
+#ah-sheet .ahp-compare {min-height:44px;display:inline-flex;align-items:center;color:var(--accent-ink);font-weight:600;font-size:15px;overflow-wrap:anywhere}
 #ah-sheet .ahs-line>div {min-width:0}
 #ah-sheet .ahs-time {display:flex;flex-wrap:wrap;gap:4px 18px;font-variant-numeric:tabular-nums}
 #ah-sheet .ahs-time>span {color:var(--text-muted)}
@@ -19703,6 +19739,246 @@ const bmBoard=(()=>{
   return {render,reset,tick,open};
 })();
 
+// Der Browser öffnet nur die Portal-Startseite. Keine Fahrzeugdaten in URLs oder Referrern.
+const ahPartLinks=(()=>{
+  const portal='https://portal.auteon.com/';
+  const links='target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer"';
+  const catalog=()=>matchMedia('(max-width:640px)').matches?'https://m.partslink24.com/':'https://www.partslink24.com/';
+  const vinOf=f=>String(f?.vin||'').toUpperCase().replace(/\s/g,'');
+  function vin(a){
+    if(!a.fahrzeugId||!a.kundeId||a.schnellinfo||a.auftragstyp==='intern'||a.typ==='intern')return '';
+    const car=db.fahrzeuge.find(f=>f.id===a.fahrzeugId&&!f.geloescht&&f.status!=='inaktiv');
+    if(!car||car.kundeId!==a.kundeId||!db.kunden.some(k=>k.id===a.kundeId&&!k.geloescht&&k.status!=='inaktiv'))return '';
+    const value=vinOf(car);
+    if(!/^[A-HJ-NPR-Z0-9]{17}$/.test(value)||/^(.)\1+$/.test(value))return '';
+    return db.fahrzeuge.some(f=>f!==car&&!f.geloescht&&vinOf(f)===value)?'':value;
+  }
+  function number(p){
+    const value=String(p?.artNr||'').trim();
+    return /^[A-Za-z0-9][A-Za-z0-9 ._+\/-]{0,99}$/.test(value)?value:'';
+  }
+  function openArticle(a){
+    const pending=(a.material||[]).map((_,i)=>bmPart(a,'material',i))
+      .filter(p=>p&&!p.bmReview&&p.bestellStatus==='offen'&&number(p));
+    return pending.length===1?number(pending[0]):'';
+  }
+  const enabled=a=>ahSales.allowed()&&ahParts.allowed(a);
+  function panel(a){
+    if(!enabled(a))return '';
+    return `<div class="ahp-portals">
+      <a data-sheet="partslink24" href="${catalog()}" ${links}><b>partslink24</b><span>${vin(a)?'VIN kopieren':'Katalog öffnen'}</span></a>
+      <a data-sheet="auteon" href="${portal}" ${links}><b>AUTEON</b><span>${openArticle(a)?'Nr. kopieren':'Teile vergleichen'}</span></a>
+      <button type="button" class="ahp-import" data-sheet="import-quick" aria-label="AUTEON-Datei importieren">${icn('download','',18)} Import</button>
+      <div class="ahp-copy-fallback" role="status" hidden></div></div>`;
+  }
+  function compare(a,p,i){
+    if(p.key!=='material'||!enabled(a)||!number(p))return '';
+    return `<a data-sheet="auteon-part" data-line="${i}" class="ahp-compare" href="${portal}" ${links}>${esc(number(p))} in AUTEON ↗</a>`;
+  }
+  function activate(e,id,action){
+    const link=e.target.closest('[data-sheet]'),d=link.closest('#ah-sheet');
+    const a=db.auftraege.find(j=>j.id===id);
+    if(!d?.open||!enabled(a)||d.querySelector('.ahs-body')?.dataset.order!==String(id)){e.preventDefault();return;}
+    const isVin=action==='partslink24';
+    link.href=isVin?catalog():portal;
+    const fallback=d.querySelector('.ahp-copy-fallback');
+    fallback.replaceChildren();fallback.hidden=true;
+    let value=isVin?vin(a):openArticle(a);
+    if(action==='auteon-part'){
+      const row=ahJobLines(a).rows[Number(link.dataset.line)];
+      value=row?.key==='material'&&link.textContent===number(row)+' in AUTEON ↗'?number(row):'';
+    }
+    if(!value)return;
+    const label=isVin?'VIN':'Artikelnummer';
+    function manual(){
+      if(!fallback.isConnected||!d.open||!enabled(a))return;
+      const input=document.createElement('input');
+      input.readOnly=true;input.value=value;input.setAttribute('aria-label',label);
+      input.onclick=()=>input.select();
+      fallback.textContent=label+' bitte manuell kopieren.';
+      fallback.append(input);fallback.hidden=false;
+    }
+    // Beides im ursprünglichen Klick auslösen, auch wenn Safari den Zugriff ablehnt.
+    try{
+      navigator.clipboard.writeText(value).then(()=>{
+        if(link.isConnected&&d.open)showToast(label+' kopiert. Im Portal einfügen.','success');
+      },manual);
+    }catch{manual();}
+  }
+  return {panel,compare,activate,vin};
+})();
+
+// AUTEON / partslink24. Nur die ausdrücklich gewählten Materialdaten verlassen die Vorschau.
+const ahAuteon=(()=>{
+  const key=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+  const article=x=>String(x??'').toUpperCase().replace(/\s+/g,'');
+  const fields=[
+    ['artNr','Artikelnummer',['teilenummer','teilenr','teilnr','teilenummeroe','oemnummer','oenummer','artikelnr','artikelnummer','artnr','herstellerartikelnummer','partnumber','partno','sku']],
+    ['beschreibung','Bezeichnung',['bezeichnung','benennung','beschreibung','artikelbezeichnung','teilebezeichnung','artikeltext','description','partname','designation']],
+    ['menge','Menge',['menge','anzahl','stuck','stk','stck','stuckzahl','quantity','qty']],
+    ['lieferant','Lieferant',['lieferant','lieferantenname','handler','handlername','lieferfirma','supplier','suppliername','dealer']]
+  ];
+  const net=['vknetto','nettovk','verkaufspreisnetto','nettoverkaufspreis','verkaufspreisexklmwst','vkexklmwst','nettosaleprice','netsaleprice','kundenpreisnetto','nettokundenpreis'];
+  const list=['upe','uvp','upenetto','uvpnetto','nettoupe','nettouvp','listenpreisnetto'];
+  const vinFields=['vin','fin','vinfin','finvin','vinfahrgestellnr','vinfahrgestellnummer','fahrgestellnummervin','fahrgestellnrvin','fahrgestellnr','fahrgestellnummer','fahrzeugidentifikationsnummer','fahrzeugidentnummer','chassisnummer'];
+  const currencyFields=['wahrung','waehrung','currency','wahrungscode','currencycode'];
+  const sensitive=/preis|netto|gesamt|brutto|kosten|mwst|betrag|^ek|^vk|^upe|^uvp|rabatt|einkauf|kondition|price|cost|purchase|waehrung|wahrung|currency|iban|telefon|email|kunde|umsatz|total/;
+  function amount(x){
+    const text=String(x??'').trim().replace(/^CHF\s*|\s*CHF$/gi,'');
+    if(!/^(?:\d{1,7}|\d{1,3}(?:['’ ]\d{3}){1,2})(?:[.,]\d{1,2})?$/.test(text))return null;
+    const n=Number(text.replace(/[’' ]/g,'').replace(',','.'));
+    return n>0&&n<1e7?n:null;
+  }
+  function schema(head){
+    const keys=head.map(key);
+    const unique=aliases=>{
+      const found=keys.flatMap((k,i)=>aliases.includes(k)?[i]:[]);
+      return found.length===1?found[0]:-1;
+    };
+    const map=Object.fromEntries(fields.map(([field,,aliases])=>[field,unique(aliases)]));
+    const prices=keys.map(k=>k.replace(/chf/g,'').replace(/(?:pro|je)stuck$/,''));
+    const priceCols=prices.flatMap((name,i)=>net.includes(name)?[i]:[]);
+    const listCols=prices.flatMap((name,i)=>list.includes(name)?[i]:[]);
+    const available=keys.flatMap((k,i)=>k&&!sensitive.test(k)&&!vinFields.includes(k)?[i]:[]);
+    return {map,available,price:priceCols.length===1?priceCols[0]:-1,list:listCols.length===1?listCols[0]:-1};
+  }
+  function prepare(table,map,before,vin){
+    const [head,...body]=table,keys=head.map(key),layout=schema(head);
+    const required=[map.artNr,map.beschreibung,map.menge];
+    const mapped=map.lieferant===-1?required:required.concat(map.lieferant);
+    if(new Set(mapped).size!==mapped.length||!mapped.every(i=>layout.available.includes(i)))
+      throw Error('Bitte Artikelnummer, Bezeichnung und Menge jeweils einer eigenen Spalte zuordnen.');
+    const rows=[],seen=new Set(before.map(p=>article(p.artNr))),found=new Map();
+    let duplicates=0,invalid=0;
+    const vins=keys.flatMap((k,i)=>vinFields.includes(k)?[i]:[]);
+    const currencies=keys.flatMap((k,i)=>currencyFields.includes(k)?[i]:[]);
+    const foreign=/\b(?:EUR|USD|GBP|CAD|JPY)\b|[€$£]/i;
+    if(head.some(h=>foreign.test(h)))throw Error('Fremdwährung erkannt. Bitte einen Export in CHF verwenden.');
+    for(const row of body){
+      if(vins.some(i=>row[i]&&(!vin||article(row[i])!==vin)))throw Error('Zuordnung prüfen. Die VIN der Datei passt nicht eindeutig zum Fahrzeug im Auftrag.');
+      if(currencies.some(i=>row[i]&&row[i].trim().toUpperCase()!=='CHF')||row.some(v=>/^(?:(?:EUR|USD|GBP|CAD|JPY)\s*[\d.,]+|[\d.,]+\s*(?:EUR|USD|GBP|CAD|JPY))$|[€$£]\s*\d|\d\s*[€$£]/i.test(v)))
+        throw Error('Fremdwährung erkannt. Bitte einen Export in CHF verwenden.');
+      const artNr=row[map.artNr],beschreibung=row[map.beschreibung],menge=amount(row[map.menge]);
+      const lieferant=map.lieferant>=0?row[map.lieferant]:'';
+      if((!menge&&row.filter(Boolean).length<=2)||[artNr,beschreibung].some(v=>/^(?:händler|haendler|lieferant)\s*[:\-]/i.test(v)))
+        throw Error('Händler- oder Zusatzzeile erkannt. In AUTEON unter «Deine Daten» die Händlerzeilen ausschalten und erneut exportieren.');
+      if(!artNr||artNr.length>100||!beschreibung||beschreibung.length>600||!menge||lieferant.length>100||
+         [artNr,beschreibung,lieferant].some(v=>/^[=+@-]|[\u0000-\u001f]/.test(v))){invalid++;continue;}
+      const id=article(artNr);
+      if(seen.has(id)){duplicates++;continue;}
+      const preis=amount(row[layout.price]),upe=amount(row[layout.list]);
+      const line={artNr,beschreibung,menge,lieferant,preis,upe};
+      const earlier=found.get(id);
+      if(earlier){
+        if(earlier.menge!==menge||earlier.preis!==preis||earlier.upe!==upe||earlier.lieferant!==lieferant||earlier.beschreibung!==beschreibung)
+          throw Error('Zuordnung prüfen. Artikel '+artNr+' kommt mit unterschiedlichen Angaben vor. Bitte die Datei bereinigen.');
+        duplicates++;continue;
+      }
+      rows.push(line);found.set(id,line);
+    }
+    return {rows,duplicates,invalid};
+  }
+  function open({d,a,before,unchanged,save}){
+    const vin=ahPartLinks.vin(a),car=db.fahrzeuge.find(f=>f.id===a.fahrzeugId&&f.kundeId===a.kundeId&&!f.geloescht);
+    const vehicle=car?[car.kennzeichen,car.marke,car.modell].filter(Boolean).join(' · '):'Fahrzeug nicht zugeordnet';
+    const current=()=>unchanged()&&ahPartLinks.vin(db.auftraege.find(j=>j.id===a.id))===vin;
+    d.innerHTML=`<header><h2>AUTEON-Import</h2><button class="btn btn-secondary" type="button" id="ahp-close">Schliessen</button></header>
+      <p><strong>${esc(auftragNr(a))} · ${esc(vehicle)}</strong></p>
+      <label>Auftrag aus AUTEON oder partslink24<input type="file" id="ahp-file" accept=".csv,.tsv,text/csv"></label>
+      <small class="ahp-guide">CSV mit Kopfzeile in CHF. Bei AUTEON «Auftrag exportieren» wählen. Händlerzeilen ausschalten.</small>
+      <div id="ahp-map"></div>
+      <label hidden id="ahp-common">Lieferant für Zeilen ohne Händler<input id="ahp-name" type="text" maxlength="100" autocomplete="off"></label>
+      <div id="ahp-preview"></div><p role="status"></p>`;
+    d.onclose=()=>{if(!d.open)d.replaceChildren();};
+    d.showModal();d.scrollTop=0;
+    const file=el('ahp-file'),mapping=el('ahp-map'),preview=el('ahp-preview'),name=el('ahp-name'),common=el('ahp-common'),msg=d.querySelector('[role=status]');
+    el('ahp-close').onclick=()=>d.close();
+    let table=[],generation=0;
+    file.onchange=async()=>{
+      const seq=++generation;
+      table=[];mapping.replaceChildren();preview.replaceChildren();common.hidden=true;name.value='';msg.textContent='';
+      const f=file.files[0];if(!f)return;
+      try{
+        if(f.size>2*1024*1024)throw Error('Bitte nur einen einzelnen Auftrag bis 2 MB importieren.');
+        const raw=await f.arrayBuffer();
+        if(!file.isConnected||seq!==generation||!d.open)return;
+        if(!current())throw Error('Auftrag geändert. Bitte erneut öffnen.');
+        const bom=new Uint8Array(raw,0,Math.min(2,raw.byteLength));
+        let text;
+        if(bom[0]===255&&bom[1]===254)text=new TextDecoder('utf-16le').decode(raw);
+        else try{text=new TextDecoder('utf-8',{fatal:true}).decode(raw);}catch{text=new TextDecoder('windows-1252').decode(raw);}
+        table=ahSales.csv(text.replace(/^sep=[;,\t]\r?\n/i,''),true);
+        const head=table[0];
+        if(table.length>501||head.length>80||head.some(h=>h.length>150))throw Error('Bitte die CSV eines einzelnen Auftrags mit höchstens 500 Artikeln wählen.');
+        const {map,available}=schema(head);
+        mapping.innerHTML=`<details><summary>Spalten zuordnen</summary><div class="ahp-grid">${fields.map(([id,label])=>
+          `<label>${label}<select data-part="${id}"><option value="-1">${id==='lieferant'?'Manuell':'Spalte wählen'}</option>${available.map(i=>
+            `<option value="${i}" ${i===map[id]?'selected':''}>${esc(head[i])}</option>`).join('')}</select></label>`
+        ).join('')}</div></details>`;
+        draw();
+      }catch(e){msg.textContent=e.message;}
+    };
+    mapping.onchange=draw;
+    function draw(){
+      preview.replaceChildren();common.hidden=true;msg.textContent='';
+      const map=Object.fromEntries([...mapping.querySelectorAll('select')].map(s=>[s.dataset.part,Number(s.value)]));
+      let result;
+      try{result=prepare(table,map,before,vin);}
+      catch(e){msg.textContent=e.message;mapping.querySelector('details').open=true;return;}
+      const {rows,duplicates,invalid}=result;
+      const summary=rows.length+' verwendbar · '+duplicates+' doppelt · '+invalid+' ungültig';
+      if(!rows.length){msg.textContent=summary;return;}
+      common.hidden=rows.every(p=>p.lieferant);
+      preview.innerHTML=`<details class="ahp-info"><summary>${summary}</summary>Netto-Verkaufspreis pro Stück in CHF prüfen. Einkaufspreise und Gesamtpreise werden ignoriert.</details>
+        <div class="ahp-cart">${rows.map((p,i)=>`<div class="ahp-part">
+          <label class="ahp-entry"><input class="ahp-pick" type="checkbox"><span><b>${esc(p.artNr)}</b> · ${esc(p.beschreibung)}<small>${p.menge} Stück${!p.preis&&p.upe?' · Listenpreis '+chf(p.upe):''}</small></span></label>
+          <div class="ahp-grid"><label>Lieferant<input class="ahp-supplier" maxlength="100" type="text" value="${esc(p.lieferant)}" autocomplete="off"></label>
+          <label>VK/Stk. · CHF<input class="ahp-price" type="text" inputmode="decimal" placeholder="Preis fehlt" value="${p.preis?chf(p.preis):''}" autocomplete="off"></label></div>
+          ${!p.preis&&p.upe?'<button type="button" class="btn btn-secondary" data-upe="'+i+'">Listenpreis als Netto-VK übernehmen</button>':''}</div>`).join('')}</div>
+        <p id="ahp-total"></p>
+        <label class="ahp-entry"><input type="checkbox" id="ahp-ok">Auftrag, Lieferanten, Mengen und Netto-VK in CHF geprüft</label>
+        <button type="button" class="btn btn-primary" id="ahp-add">Als Material übernehmen</button>
+        <small>Die Artikel erhalten den Status «Nicht bestellt». Keine Bestellung wird ausgelöst.</small>`;
+      const cards=[...preview.querySelectorAll('.ahp-part')],ok=el('ahp-ok'),btn=el('ahp-add');
+      function selected(){
+        const add=[];let missing=false;
+        cards.forEach((card,i)=>{
+          if(!card.querySelector('.ahp-pick').checked)return;
+          const {artNr,beschreibung,menge}=rows[i];
+          const preis=amount(card.querySelector('.ahp-price').value);
+          const lieferant=card.querySelector('.ahp-supplier').value.trim()||name.value.trim();
+          if(!preis||!lieferant||/^[=+@-]/.test(lieferant))missing=true;
+          add.push({typ:'material',artNr,beschreibung,menge,preis,lieferant,rabatt:0,bestellStatus:'offen',zwischensumme:posZwischensumme(menge,preis,0)});
+        });
+        return {add,missing};
+      }
+      function refresh(){
+        ok.checked=false;msg.textContent='';
+        const {add,missing}=selected();
+        el('ahp-total').textContent=add.length+' ausgewählt · '+(missing?'Lieferant oder Preis fehlt':'CHF '+chf(add.reduce((v,p)=>v+p.zwischensumme,0))+' exkl. MwSt.');
+      }
+      name.oninput=()=>{
+        for(const card of cards)card.querySelector('.ahp-supplier').placeholder=name.value.trim();
+        refresh();
+      };
+      preview.oninput=e=>{if(e.target!==ok)refresh();};
+      preview.onclick=e=>{
+        const b=e.target.closest('[data-upe]');if(!b)return;
+        const i=Number(b.dataset.upe);
+        cards[i].querySelector('.ahp-price').value=chf(rows[i].upe);refresh();
+      };
+      name.oninput();
+      btn.onclick=()=>{
+        const {add,missing}=selected();
+        if(!ok.checked||missing||!add.length){msg.textContent='Bitte Artikel auswählen, Lieferant und Netto-VK ergänzen und die Auswahl bestätigen.';return;}
+        void save(btn,add,()=>current()&&ok.checked&&ahSyncEqual(add,selected().add));
+      };
+    }
+  }
+  return {open,prepare,schema};
+})();
+
+
 const ahParts=(()=>{
   const dialog=()=>el('ah-parts');
   const norm=s=>String(s??'').toLowerCase().replace(/[^a-z0-9]/g,'');
@@ -19729,11 +20005,34 @@ const ahParts=(()=>{
     const d=dialog();if(!d)return;
     if(d.open)d.close();d.replaceChildren();
   }
-  function open(id){
+  function open(id,auteon=false){
     const job=()=>db.auftraege.find(x=>x.id===id);
     const a=job();if(!allowed(a)||!ahSales.allowed())return;
     close();const d=dialog(),epoch=AH_SYNC.epoch;
     const before=ahSyncCopy(a.material||[]),base=JSON.stringify([a.kundeId,a.fahrzeugId,before,a.teileLogistik]);
+    let originalFile;
+    const same=()=>d.open&&d.querySelector('#ahp-file')===originalFile&&epoch===AH_SYNC.epoch&&ahSales.allowed();
+    const unchanged=()=>same()&&allowed(job())&&base===JSON.stringify([job().kundeId,job().fahrzeugId,job().material||[],job().teileLogistik]);
+    async function save(button,add,confirmed){
+      if(button.disabled||!same())return;
+      button.disabled=true;
+      try{
+        await ahSyncRefresh();
+        if(!unchanged()||!button.isConnected||!confirmed()||AH_SYNC.error||AH_SYNC.conflict||AH_SYNC.outbox.length)throw Error();
+        const now=job();now.material=[...before,...add];now.updatedAt=new Date().toISOString();saveDb();
+        await ahSyncFlush();
+        if(!same())return;
+        if(AH_SYNC.conflict||AH_SYNC.outbox.length||AH_SYNC.error)throw Error();
+        close();ahSheet.render();showToast('Material übernommen.','success');
+      }catch{
+        if(same())d.querySelector('[role=status]').textContent='Übernahme nicht bestätigt. Bitte Auftrag und Abgleich prüfen und neu öffnen.';
+      }
+    }
+    if(auteon){
+      ahAuteon.open({d,a,before,unchanged,save});
+      originalFile=el('ahp-file');
+      return;
+    }
     const openLines=before.map((_,i)=>bmPart(a,'material',i)).filter(p=>p&&!p.bmReview&&p.bestellStatus==='offen'&&p.artNr&&Number(p.menge)>0);
     d.innerHTML=`<header><h2>Ersatzteile · ${esc(auftragNr(a))}</h2><button type="button" id="ahp-close" class="btn btn-secondary">Schliessen</button></header>
       <p>${openLines.length} offene Artikel mit Nummer. Die Bestellliste enthält nur Artikelnummer, Stückzahl und Lieferant. Sie löst keine Bestellung aus.</p>
@@ -19745,8 +20044,7 @@ const ahParts=(()=>{
       <div id="ahp-map" class="ahp-grid"></div><div id="ahp-preview"></div><p role="status"></p>`;
     d.onclose=()=>{if(!d.open)close();};d.showModal();
     const file=el('ahp-file'),map=el('ahp-map'),preview=el('ahp-preview'),name=el('ahp-name'),msg=d.querySelector('[role=status]');
-    const same=()=>file.isConnected&&epoch===AH_SYNC.epoch&&ahSales.allowed();
-    const unchanged=()=>same()&&allowed(job())&&base===JSON.stringify([job().kundeId,job().fahrzeugId,job().material||[],job().teileLogistik]);
+    originalFile=file;
     el('ahp-close').onclick=close;
     el('ahp-download').onclick=()=>{
       if(!unchanged()){msg.textContent='Auftrag geändert. Bitte erneut öffnen.';return;}
@@ -19810,16 +20108,7 @@ const ahParts=(()=>{
       el('ahp-add').onclick=async e=>{
         if(!selected.size||!ok.checked||!name.value.trim()){msg.textContent='Bitte Lieferant eingeben, Artikel auswählen und Vorschau bestätigen.';return;}
         const button=e.target,add=[...selected].map(i=>({...rows[i],lieferant:name.value.trim()}));
-        button.disabled=true;
-        try{
-          await ahSyncRefresh();
-          if(!unchanged()||!button.isConnected||!ok.checked||AH_SYNC.error||AH_SYNC.conflict||AH_SYNC.outbox.length)throw Error();
-          const now=job();now.material=[...before,...add];now.updatedAt=new Date().toISOString();saveDb();
-          await ahSyncFlush();
-          if(!same())return;
-          if(AH_SYNC.conflict||AH_SYNC.outbox.length)throw Error();
-          close();ahSheet.render();showToast('Material übernommen.','success');
-        }catch{if(same())msg.textContent='Übernahme nicht bestätigt. Bitte Auftrag und Abgleich prüfen und neu öffnen.';}
+        await save(button,add,()=>ok.checked);
       };
     }
   }
@@ -20246,7 +20535,7 @@ const ahSheet=(()=>{
     const rental=a.ersatzwagen?['Ersatzwagen',car?.label!=='Ersatzwagen'&&car?.label,car?.plate,car?.warning].filter(Boolean).join(' '):'';
     const appointment=summarize(a.wartekunde?'Wartet vor Ort':'',rental,a.reifenhotel?'Reifenhotel':'',a.mfkDatum?'MFK '+when(a.mfkDatum,a.mfkZeit):'');
     const items=ahJobLines(a);
-    const renderRows=items.rows.map(p=>`<div class="ahs-row"><div>${esc(p.beschreibung||'Text fehlt')}<small>${summarize(p.label,p.artNr,p.lieferant,(p.menge||0)+' × CHF '+chf(p.preis),Number(p.rabatt)?p.rabatt+' % Rabatt':'')}</small></div>
+    const renderRows=items.rows.map((p,i)=>`<div class="ahs-row"><div>${esc(p.beschreibung||'Text fehlt')}<small>${summarize(p.label,p.artNr,p.lieferant,(p.menge||0)+' × CHF '+chf(p.preis),Number(p.rabatt)?p.rabatt+' % Rabatt':'')}</small>${ahPartLinks.compare(a,p,i)}</div>
       ${p.missing?'<b class="ahs-alert">Prüfen</b>':'<b>'+chf(p.cents/100)+'</b>'}</div>`).join('');
     const list=[...(a.checkliste||[]).map(c=>(c.erledigt?'✓ ':'□ ')+c.text),...(a.maengel||[]).map(m=>'Mangel · '+m.text)].join('\n');
     const photos=(a.mechFotos||[]).filter(v=>typeof v==='string'&&/^data:image\/(jpeg|png|webp);base64,/i.test(v));
@@ -20261,7 +20550,8 @@ const ahSheet=(()=>{
     const active=mechHatLaufendeSession(a),elapsed=mechCalcGesamtzeit(a),warning=werkstattZeitHinweis(a);
     const contact=a.kundeId&&!internal&&a.status!=='storniert';
     const actions=(contact?btn('message','WhatsApp / E-Mail')+ahBooking.sheet(a):'')+ahApproval.sheet(a);
-    const costs=ahCost.sheet(a),parts=ahParts.allowed(a)?btn('parts','Teileimport und Bestellliste'):'';
+    const costs=ahCost.sheet(a),parts=ahParts.allowed(a)&&ahSales.allowed()?
+      btn('auteon-import','AUTEON-Import')+btn('parts','Teileimport und Bestellliste'):'';
     const tools=costs||parts?`<details class="ahs-extra"${expanded?' open':''}><summary>${costs&&parts?'Kosten und Teile':costs?'Kosten und Kalkulation':'Teile und Bestellung'}</summary>
       <div class="ahs-tools">${costs}${parts}</div></details>`:'';
     const next=r?btn('receipt','Rechnung öffnen',true):ahCanInvoice(a)?btn('bill','Rechnung erstellen',true):
@@ -20292,7 +20582,7 @@ const ahSheet=(()=>{
           ${line('calendar',a.datum?esc(formatDateLong(a.datum)):'Termin offen')}
           ${line('clock',schedule?'<div class="ahs-time">'+schedule+'</div>':a.datum&&mechIstArbeitsauftrag(a)?'Uhrzeit und Dauer offen':'')}
           ${line('info',appointment)}
-          ${client||actions?'<div class="ahs-contact">'+client+(actions?'<div class="ahs-tools">'+actions+'</div>':'')+'</div>':''}
+          ${client||actions||parts?'<div class="ahs-contact">'+client+ahPartLinks.panel(a)+(actions?'<div class="ahs-tools">'+actions+'</div>':'')+'</div>':''}
           <div class="ahs-work">
             ${line('mechaniker',shop)}
             <div class="ahs-controls">${ahServiceAktionen(a)}${contact&&f&&f.kundeId===a.kundeId&&!guest?btn('intelligence','Fahrzeugzwilling',false,'ki'):''}${ahIntake.allowed(a)?btn('intake',ahIntake.label(a),false,'camera'):''}${btn('work','Werkstatt öffnen',false,'mechaniker')}${next?edit:''}</div>
@@ -20325,7 +20615,8 @@ const ahSheet=(()=>{
       const action=e.target.closest('[data-sheet]')?.dataset.sheet;if(!action)return;
       if(action==='intelligence'){close();aaToggle(a);return;}
       if(action==='intake'){void ahIntake.open(a.id);return;}
-      if(action==='parts'){ahParts.open(a.id);return;}
+      if(['partslink24','auteon','auteon-part'].includes(action)){ahPartLinks.activate(e,a.id,action);return;}
+      if(['parts','auteon-import','import-quick'].includes(action)){ahParts.open(a.id,action!=='parts');return;}
       if(action==='book'){void ahBooking.open(a.id);return;}
       if(action==='message'){void ahMessage.open(a.id);return;}
       if(action==='cost'){ahCost.open(a.id);return;}
