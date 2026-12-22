@@ -30,7 +30,7 @@ test('Kundenfreigaben bleiben an das Angebot und die Garage gebunden',async t=>{
     assert.ok(!JSON.stringify(r).includes(first.token));
     assert.deepEqual(await manage('read',{},users.other),[]);
     assert.deepEqual(await manage('overview',{},users.other),[]);
-    assert.deepEqual(await manage('overview'),[{job:1,total:170.25,state:'open',answered:null}]);
+    assert.deepEqual(await manage('overview'),[{job:1,total:170.25,state:'open',answered:null,declinedLines:[]}]);
     await assert.rejects(manage('overview',{},users.pascal),/AH_ADMIN_REQUIRED/);
     await assert.rejects(manage('revoke',{id:r.id},users.other),/AH_APPROVAL_CHANGED/);
     const result=await customer(first.token);

@@ -64,7 +64,8 @@ test('AUTEON · Auftragskontext und Reservierungen',async t=>{
     await assert.rejects(read({job:99,key:claim}),/AH_AUTEON_ORDER/);
     for(const patch of [{schnellinfo:'Gast'},{typ:'intern'},{auftragstyp:'intern'},{geloescht:true},
       {abgeholtAm:version},{kundeId:99},{fahrzeugId:null},{material:{}},{teileLogistik:[]},
-      ...['fertig','freigegeben','storniert','erledigt','fakturiert','unbekannt',null].map(status=>({status}))]){
+      // Isolate the closed-job rule from the separate workshop installation check.
+      ...['fertig','freigegeben','storniert','erledigt','fakturiert','unbekannt',null].map(status=>({status,material:[]}))]){
       const changed=structuredClone(data);
       Object.assign(changed.auftraege[0],patch);
       await replace(changed);

@@ -49,6 +49,9 @@ try:
         admin.evaluate("""async()=>{
           Object.assign(db.auftraege[0],{status:'freigegeben',material:[{beschreibung:'Öl',preis:20,menge:2}],diverses:[{beschreibung:'Reifenmontage',preis:150,menge:1}],
             mechNotizen:'Verschleisssensor erneuert',ersatzwagen:true,reifenhotel:true});
+          const a=db.auftraege[0];
+          a.teileEinbau={'material:0':{status:'verbaut',ref:ahFitRef(a,'material',0),am:new Date().toISOString(),
+            von:[CURRENT_PROFILE.vorname,CURRENT_PROFILE.nachname].join(' ').trim(),actor:CURRENT_PROFILE.id}};
           Object.assign(db.kunden[0],{strasse:'Musterweg 2',plz:'4132',ort:'Muttenz'});
           saveDb();await ahSyncFlush();
           Object.assign(FIRMA,{name:'Testgarage',strasse:'Musterweg',plz:'4000',ort:'Basel',qr_iban:'CH4431999123000889012'});

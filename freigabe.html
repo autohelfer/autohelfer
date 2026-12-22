@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow,noarchive">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PJQUKSTv8vtvrpeZAvI6IxbebZbCDNj29z8nv1zuPuo='; style-src 'unsafe-inline'; connect-src https://nkbwylhfmiasikczpmbm.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-K+v517KdUXOmScoamHIsVFXAl/a/zbP3pGPvRebQWNU='; style-src 'unsafe-inline'; connect-src https://nkbwylhfmiasikczpmbm.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>Arbeiten freigeben · Autohelfer</title>
 <style>
 *{box-sizing:border-box} body{margin:0;color:#222;background:#f4f4f2;font:16px/1.48 system-ui,sans-serif}
@@ -16,7 +16,13 @@ h1{font-size:26px;line-height:1.2;margin:24px 0 8px}p{margin:10px 0}small{displa
 .row div{min-width:0}b{font-variant-numeric:tabular-nums;white-space:nowrap} .sum{font-size:19px;font-weight:650;border:0}
 button{font:inherit;font-weight:650;padding:13px 10px;cursor:pointer;display:block;width:100%;background:#fff;border:1px solid #aaa;border-radius:8px;color:inherit;margin-top:10px}
 button.positive{background:#f5ac21;border-color:#f5ac21} button:disabled{opacity:.5} button:focus-visible{outline:3px solid #222;outline-offset:2px}
+#guest-pad{width:100%;height:auto;display:block;background:white;border:1px solid #777;border-radius:10px;touch-action:none;cursor:crosshair}
+#guest-clear{font-size:14px;width:auto;padding:8px 13px}
 #actions,.message{border-top:1px solid #ccc;padding-top:12px;margin-top:18px}
+label.part{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+.part input{flex:none;width:22px;height:22px;margin:0;accent-color:#925500}
+.skipped{color:#696969}.skipped b{text-decoration:line-through}
+#offer .hint{padding:10px 12px;border-radius:8px;background:#fff5da}
 footer{font-size:13px;color:#555;margin:24px 0 0}
 @media(max-width:620px){main{margin:0;border-radius:0;padding:20px 16px;min-height:100dvh}}
 </style>
@@ -36,7 +42,11 @@ footer{font-size:13px;color:#555;margin:24px 0 0}
 'use strict';
 const el=id=>document.getElementById(id);
 const token=location.hash.slice(1);
-const labels={"private":["Bitte behandle diesen Link vertraulich. Bei Fragen wende dich direkt an die Garage.", "Garde ce lien confidentiel. Si tu as des questions, contacte directement le garage.", "Mantieni riservato questo link. Per qualsiasi domanda, contatta direttamente il garage."],
+const labels={
+  "sign":["Bitte hier für die oben gewählten Arbeiten unterschreiben.", "Signe ici pour les travaux sélectionnés ci-dessus.", "Firma qui per i lavori selezionati sopra."],
+  "clear":["Unterschrift löschen", "Effacer la signature", "Cancella la firma"],
+  "tooLong":["Bitte lösche die Unterschrift und unterschreibe kürzer.", "Efface et signe à nouveau plus brièvement.", "Cancella e firma di nuovo più brevemente."],
+  "private":["Bitte behandle diesen Link vertraulich. Bei Fragen wende dich direkt an die Garage.", "Garde ce lien confidentiel. Si tu as des questions, contacte directement le garage.", "Mantieni riservato questo link. Per qualsiasi domanda, contatta direttamente il garage."],
   "bad":["Der Link ist ungültig, abgelaufen oder der Auftrag wurde geändert. Bitte frage bei der Garage nach.", "Le lien est invalide, a expiré ou les travaux ont été modifiés. Contacte le garage.", "Il link non è valido, è scaduto oppure i lavori sono stati modificati. Contatta l’officina."],
   "back":["Zurück", "Retour", "Indietro"],
   "unknown":["Stand unbekannt", "Statut inconnu", "Stato sconosciuto"],
@@ -49,6 +59,14 @@ const labels={"private":["Bitte behandle diesen Link vertraulich. Bei Fragen wen
   "sending":["Entscheidung wird übermittelt …", "Envoi de ta réponse…", "Invio della risposta…"],
   "approved":["Arbeiten freigegeben", "Travaux autorisés", "Lavori autorizzati"],
   "declined":["Angebot abgelehnt", "Devis refusé", "Preventivo rifiutato"],
+  "hint":["Bei den markierten Teilen kannst du den Haken entfernen. Die übrigen Positionen gehören zusammen.", "Tu peux décocher les pièces en option. Les autres prestations forment un ensemble.", "Puoi togliere la spunta ai ricambi facoltativi. Le altre voci fanno parte di un unico pacchetto."],
+  "optional":["Optional", "En option", "Facoltativo"],
+  "excluded":["Nicht beauftragt", "Non commandé", "Non autorizzato"],
+  "removed":["Abgewählt", "Non sélectionné", "Deselezionato"],
+  "partial":["Auswahl freigegeben", "Sélection autorisée", "Selezione autorizzata"],
+  "empty":["Wähle mindestens eine kostenpflichtige Position oder lehne das ganze Angebot ab.", "Choisis au moins une prestation payante ou refuse le devis complet.", "Seleziona almeno una voce a pagamento oppure rifiuta tutto il preventivo."],
+  "declineAll":["Ganzes Angebot ablehnen", "Refuser tout le devis", "Rifiuta tutto il preventivo"],
+  "partAsk":["Die ausgewählten Positionen für insgesamt {total} in Auftrag geben?", "Confier au garage les prestations sélectionnées pour un total de {total} ?", "Vuoi autorizzare le voci selezionate per un totale di {total}?"],
   "check":["Arbeiten prüfen", "Vérifier les travaux", "Verifica i lavori"],
   "excl":["Alle Positionen in CHF exkl. MwSt", "Tous les montants sont en CHF hors TVA", "Tutte le voci sono in CHF, IVA esclusa"],
   "discount":["Rabatt", "de remise", "di sconto"],
@@ -96,43 +114,111 @@ function button(text,fn,primary=false){
 function row(label,amount,detail='',style=''){
   const r=add(el('offer'),'div','','row '+style);
   const left=add(r,'div',label);if(detail)add(left,'small',detail);
-  add(r,'b',amount);
+  add(r,'b',amount);return left;
 }
 function invalid(){
   repaint=invalid;
   el('brand').textContent='Autohelfer';el('title').textContent=t('invalid');
   el('offer').replaceChildren();area.textContent=t('bad');
 }
-function draw(data,selected=null){
-  repaint=()=>draw(data,selected);
-  const o=data.offer,total='CHF '+fmt(o.total);
-  el('brand').textContent=o.company;
-  el('title').textContent=data.choice?(data.choice==='approved'?t('approved'):t('declined')):t('check');
+// Mit ganzen Rappen rechnen. MwSt und Endbetrag wie auf der Offerte auf
+// fünf Rappen runden. Der Server berechnet die Auswahl unabhängig neu.
+function selectedTotals(o,excluded){
+  if(!excluded.size)return o;
+  const cents=o.lines.reduce((n,p,i)=>excluded.has(i)?n:n+BigInt(Math.round(p.amount*100)),0n);
+  const tax=(cents*BigInt(Math.round(o.vat*10))+2500n)/5000n*5n;
+  return {net:Number(cents)/100,tax:Number(tax)/100,total:Number((cents+tax+2n)/5n*5n)/100};
+}
+function signaturePad(){
+  const hint=add(area,'p',t('sign'));
+  const canvas=add(area,'canvas','');
+  canvas.width=600;canvas.height=220;canvas.id='guest-pad';canvas.setAttribute('aria-label',t('sign'));
+  const ctx=canvas.getContext('2d'),points=[];
+  ctx.lineWidth=3;ctx.lineCap='round';ctx.lineJoin='round';
+  let pointer=null,lines=0,x0=600,x1=0,y0=220,y1=0;
+  const allow=()=>points.length<=2000&&lines>=2&&(x1-x0>=8||y1-y0>=8);
+  const update=()=>{area.querySelector('.positive').disabled=!allow()};
+  const reset=button(t('clear'),()=>{
+    ctx.clearRect(0,0,600,220);points.length=0;pointer=null;lines=0;x0=600;x1=0;y0=220;y1=0;
+    hint.textContent=t('sign');update();
+  });
+  reset.id='guest-clear';
+  function point(e,line){
+    if(points.length>2000)return;
+    const r=canvas.getBoundingClientRect();
+    const x=Math.min(600,Math.max(0,Math.round((e.clientX-r.left)*600/r.width)));
+    const y=Math.min(220,Math.max(0,Math.round((e.clientY-r.top)*220/r.height)));
+    const prev=points[points.length-1];
+    if(line&&prev&&prev[0]===x&&prev[1]===y)return;
+    if(line){ctx.beginPath();ctx.moveTo(prev[0],prev[1]);ctx.lineTo(x,y);ctx.stroke();lines++}
+    x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);
+    points.push([x,y,line?1:0]);
+    if(points.length>2000)hint.textContent=t('tooLong');
+    update();
+  }
+  canvas.onpointerdown=e=>{
+    if(pointer!==null||e.button!==0)return;
+    pointer=e.pointerId;canvas.setPointerCapture(pointer);point(e,false);
+  };
+  canvas.onpointermove=e=>{if(pointer===e.pointerId)point(e,true)};
+  canvas.onpointerup=e=>{if(pointer===e.pointerId){point(e,true);pointer=null}};
+  canvas.onlostpointercapture=canvas.onpointercancel=e=>{if(pointer===e.pointerId)pointer=null};
+  return ()=>allow()?points.map(pt=>pt.join(',')).join(';'):'';
+}
+function draw(data,selected=null,excluded=new Set(data.declinedLines||[])){
+  repaint=()=>draw(data,selected,excluded);
+  const offer=data.originalOffer||data.offer,optional=data.optionalLines||[];
+  const editable=!data.choice&&!selected;
+  const skip=selected==='declined'?new Set():excluded;
+  const o=data.choice?data.offer:selectedTotals(offer,skip);
+  const total='CHF '+fmt(o.total);
+  el('brand').textContent=offer.company;
+  el('title').textContent=data.choice?(data.choice==='approved'?t(skip.size?'partial':'approved'):t('declined')):t('check');
   el('offer').replaceChildren();
+  if(editable&&optional.length)add(el('offer'),'p',t('hint'),'hint');
   add(el('offer'),'small',t('excl'));
-  for(const p of o.lines)row(p.label,fmt(p.amount),Number(p.qty).toLocaleString(lang+'-CH',{maximumFractionDigits:8})+' × '+fmt(p.price)+(p.discount?' · '+p.discount+' % '+t('discount'):''));
-  row(t('sub'),fmt(o.net));row(t('vat')+' '+o.vat+' %',fmt(o.tax));
+  offer.lines.forEach((p,i)=>{
+    const detail=Number(p.qty).toLocaleString(lang+'-CH',{maximumFractionDigits:8})+' × '+fmt(p.price)+(p.discount?' · '+p.discount+' % '+t('discount'):'');
+    const removed=skip.has(i),left=row('',fmt(p.amount),'',removed?'skipped':'');
+    if(editable&&optional.includes(i)){
+      const label=add(left,'label','','part'),box=add(label,'input','');
+      box.type='checkbox';box.value=String(i);box.checked=!removed;
+      const text=add(label,'span',p.label);
+      add(text,'small',t(removed?'removed':'optional')+' · '+detail);
+      box.onchange=()=>{
+        if(box.checked)excluded.delete(i);else excluded.add(i);
+        draw(data,null,excluded);
+        el('offer').querySelector('input[value="'+i+'"]')?.focus({preventScroll:true});
+      };
+    }else{
+      add(left,'span',p.label);add(left,'small',(removed?t(data.choice?'excluded':'removed')+' · ':'')+detail);
+    }
+  });
+  row(t('sub'),fmt(o.net));row(t('vat')+' '+offer.vat+' %',fmt(o.tax));
   const diff=Math.round((o.total-o.net-o.tax)*100)/100;if(diff)row(t('rounded'),fmt(diff));
   row(t('total'),total,'','sum');
-  function choose(){
-    repaint=()=>draw(data);
-    area.replaceChildren();
-    add(area,'p',t('valid',date(data.expires)));
-    button(t('accept',total),()=>confirmChoice('approved'),true);
-    button(t('decline'),()=>confirmChoice('declined'));
-  }
-  function confirmChoice(choice){
-    repaint=()=>draw(data,choice);
-    const yes=choice==='approved';area.replaceChildren();
-    add(area,'p',yes?t('acceptAsk',total):t('declineAsk'));
-    add(area,'small',t('warning'));
-    const submit=button(yes?t('yes'):t('no'),()=>request(choice),yes);
-    if(document.activeElement!==language)submit.focus();
-    button(t('back'),choose);
-  }
+  area.replaceChildren();
   if(data.choice){
-    area.replaceChildren();add(area,'p',t('answered',date(data.answered)));
-  }else if(selected)confirmChoice(selected);else choose();
+    add(area,'p',t('answered',date(data.answered)));
+  }else if(selected){
+    const yes=selected==='approved';
+    add(area,'p',yes?t(skip.size?'partAsk':'acceptAsk',total):t('declineAsk'));
+    add(area,'small',t('warning'));
+    const choice=yes&&skip.size?'approved:'+JSON.stringify([...skip].sort((a,b)=>a-b)):selected;
+    const ink=yes&&data.onsite?signaturePad():null;
+    const submit=button(yes?t('yes'):t('no'),()=>{
+      if(!ink)return request(choice);
+      const points=ink();if(points)return request('signed:'+choice+'|'+points);
+    },yes);
+    if(ink){submit.disabled=true;el('guest-pad').scrollIntoView({block:'center'});}
+    else if(document.activeElement!==language)submit.focus();
+    button(t('back'),()=>draw(data,null,excluded));
+  }else{
+    add(area,'p',t('valid',date(data.expires)));
+    if(o.total>0)button(t('accept',total),()=>draw(data,'approved',excluded),true);
+    else add(area,'p',t('empty'));
+    button(t(optional.length?'declineAll':'decline'),()=>draw(data,'declined',excluded));
+  }
 }
 async function request(choice='read'){
   if(window.top!==window.self||!/^[a-f0-9]{64}$/.test(token)){invalid();return;}

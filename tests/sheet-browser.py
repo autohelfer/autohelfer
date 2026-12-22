@@ -78,6 +78,10 @@ try:
         mechanic.locator('.mfs-btn-start').click()
         mechanic.wait_for_function('mechHatLaufendeSession(db.auftraege[0])')
         admin.wait_for_function('mechHatLaufendeSession(db.auftraege[0])')
+        assert mechanic.locator('.mfs-complete-btn').is_disabled()
+        mechanic.locator('[data-fit=verbaut]').click()
+        mechanic.evaluate('ahSyncFlush()')
+        admin.wait_for_function("ahFitState(db.auftraege[0],'material',0)==='verbaut'")
         # Während der Chef noch den alten Stand lädt, trifft eine neue Fertigmeldung ein.
         admin.evaluate("""async()=>{
           await AH_SYNC.fetching;
