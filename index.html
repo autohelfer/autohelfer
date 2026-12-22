@@ -7055,33 +7055,72 @@ button {touch-action:manipulation}
 #ah-sheet .ahs-line {display:flex;align-items:baseline;gap:9px;overflow-wrap:anywhere}
 #ah-sheet .ahs-line+.ahs-line {margin-top:6px}
 #ah-sheet .ahs-line svg {flex:none;align-self:flex-start;margin-top:2px;color:var(--text-muted)}
-#ah-sheet .ahp-portals {display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto;gap:6px;margin-top:10px}
-#ah-sheet .ahp-portals>:is(a,.ahp-search) {display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-width:0;min-height:52px;padding:8px 10px;border-radius:11px;border:1px solid var(--border-light);background:var(--surface2);color:var(--text);text-decoration:none;line-height:1.25;overflow-wrap:anywhere}
-#ah-sheet .ahp-portals>:is(a,.ahp-search) b {display:flex;align-items:center;gap:5px;font-size:16px;font-weight:650}
-#ah-sheet .ahp-portals>a b:after {content:'↗';font-size:15px;color:var(--accent-ink)}
-#ah-sheet .ahp-portals>:is(a,.ahp-search) span {color:var(--text-muted);font-size:14px}
-#ah-sheet .ahp-portals>:is(a,.ahp-search):hover {border-color:var(--accent)}
-#ah-sheet .ahp-portals .ahp-import {display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;color:var(--text);padding:6px 9px;border:1px solid var(--border-light);border-radius:11px;background:var(--surface2);font-size:14px;font-weight:600}
-#ah-sheet .ahp-import svg {color:var(--accent-ink)}
+#ah-mp {width:min(620px,100%);max-width:100%;max-height:94vh;max-height:94dvh;overscroll-behavior:contain;margin:auto;padding:0;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:16px;font:15px/1.4 var(--at-font);overflow:hidden}
+#ah-mp[open] {display:flex;flex-direction:column}
+#ah-mp::backdrop {background:rgba(0,0,0,.46)}
+#ah-mp header,#ah-mp footer {flex:none;padding:10px 16px}
+#ah-mp header {display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--border-light)}
+#ah-mp footer {border-top:1px solid var(--border-light);padding-bottom:max(10px,env(safe-area-inset-bottom))}
+#ah-mp h2 {font-size:19px;line-height:1.15;margin:0}
+#ah-mp h3 {font-size:15px;margin:16px 0 3px}
+#ah-mp .mp-body {min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:14px 16px;overflow-wrap:anywhere}
+#ah-mp small {display:block;color:var(--text-muted);font-size:14px;margin-top:3px;line-height:1.35}
+#ah-mp .mp-state {padding:10px 12px;border-radius:12px;margin-top:12px;background:var(--surface2);color:var(--text-muted)}
+#ah-mp [data-tone=late] {color:var(--danger)}
+#ah-mp :is([data-tone=due],[data-tone=check]) {color:var(--accent-ink)}
+#ah-mp :is([data-tone=ready],[data-tone=future]) {color:var(--green)}
+#ah-mp [data-tone=sent] {color:var(--blue)}
+#ah-mp .mp-actions {display:flex;flex-wrap:wrap;gap:8px}
+#ah-mp .btn {font-size:15px;padding:8px 12px;min-height:44px;min-width:0;white-space:normal;text-align:center;line-height:1.25;justify-content:center}
+#ah-mp .mp-actions .btn {flex:1 1 125px}
+#ah-mp .mp-body .mp-actions:not(:empty),#ah-mp .mp-editor {margin-top:14px}
+#ah-mp .mp-item {padding:8px 0;border-bottom:1px solid var(--border-light)}
+#ah-mp .mp-item b {font-weight:550}
+#ah-mp .mp-order:not([hidden]) {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:8px}
+#ah-mp .mp-order label {min-width:0;font-size:14px;color:var(--text-muted)}
+#ah-mp .mp-order input {display:block;box-sizing:border-box;width:100%;max-width:100%;min-width:0;font-size:16px;height:44px;margin-top:4px}
+#ah-mp .mp-order input[type=date] {-webkit-appearance:none;appearance:none}
+#ah-mp .mp-extra {display:flex;gap:8px;align-items:center;padding:10px 0}
+#ah-mp .mp-extra input {flex:none;width:20px;height:20px}
+#ah-mp .mp-choice {display:block;margin:12px 0;font-weight:600}
+#ah-mp .mp-choice select {display:block;width:100%;min-width:0;max-width:100%;min-height:44px;margin-top:5px;font-size:16px;text-overflow:ellipsis}
+#ah-mp footer [role=status]:not(:empty) {color:var(--accent-ink);margin-bottom:8px;font-size:14px}
+#ah-sheet .ahs-contact [data-sheet=materialplan] {width:100%;margin-top:10px;white-space:normal}
+@media(max-width:480px){
+  #ah-mp {margin:auto auto 0;max-height:96dvh;border-radius:16px 16px 0 0}
+  #ah-mp header,#ah-mp footer,#ah-mp .mp-body {padding-inline:12px}
+  #ah-mp .btn {padding-inline:7px}
+}
+@media(max-height:460px){
+  #ah-mp[open] {display:block;overflow-y:auto}
+}
+:is(#ah-sheet,#ah-mp) .ahp-portals {display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto;gap:6px;margin-top:10px}
+:is(#ah-sheet,#ah-mp) .ahp-portals>:is(a,.ahp-search) {display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-width:0;min-height:52px;padding:8px 10px;border-radius:11px;border:1px solid var(--border-light);background:var(--surface2);color:var(--text);text-decoration:none;line-height:1.25;overflow-wrap:anywhere}
+:is(#ah-sheet,#ah-mp) .ahp-portals>:is(a,.ahp-search) b {display:flex;align-items:center;gap:5px;font-size:16px;font-weight:650}
+:is(#ah-sheet,#ah-mp) .ahp-portals>a b:after {content:'↗';font-size:15px;color:var(--accent-ink)}
+:is(#ah-sheet,#ah-mp) .ahp-portals>:is(a,.ahp-search) span {color:var(--text-muted);font-size:14px}
+:is(#ah-sheet,#ah-mp) .ahp-portals>:is(a,.ahp-search):hover {border-color:var(--accent)}
+:is(#ah-sheet,#ah-mp) .ahp-portals .ahp-import {display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;color:var(--text);padding:6px 9px;border:1px solid var(--border-light);border-radius:11px;background:var(--surface2);font-size:14px;font-weight:600}
+:is(#ah-sheet,#ah-mp) .ahp-import svg {color:var(--accent-ink)}
 @media(max-width:420px){
-  #ah-sheet .ahp-portals>:is(a,.ahp-search) {padding-inline:7px}
-  #ah-sheet .ahp-portals>:is(a,.ahp-search) b {font-size:15px;gap:3px}
-  #ah-sheet .ahp-portals .ahp-import {padding-inline:6px}
+  :is(#ah-sheet,#ah-mp) .ahp-portals>:is(a,.ahp-search) {padding-inline:7px}
+  :is(#ah-sheet,#ah-mp) .ahp-portals>:is(a,.ahp-search) b {font-size:15px;gap:3px}
+  :is(#ah-sheet,#ah-mp) .ahp-portals .ahp-import {padding-inline:6px}
 }
 @media(max-width:360px){
-  #ah-sheet .ahp-portals {grid-template-columns:repeat(2,minmax(0,1fr))}
-  #ah-sheet .ahp-portals .ahp-import {grid-column:1/-1;flex-direction:row;gap:6px}
+  :is(#ah-sheet,#ah-mp) .ahp-portals {grid-template-columns:repeat(2,minmax(0,1fr))}
+  :is(#ah-sheet,#ah-mp) .ahp-portals .ahp-import {grid-column:1/-1;flex-direction:row;gap:6px}
 }
-#ah-sheet .ahp-portals>.ahp-search {font-family:inherit;text-align:left;cursor:pointer}
-#ah-sheet .ahp-portals>.ahp-basket {grid-column:1/-1;min-width:0;min-height:44px;padding:7px;white-space:normal;line-height:1.25;font-size:15px;justify-content:center}
+:is(#ah-sheet,#ah-mp) .ahp-portals>.ahp-search {font-family:inherit;text-align:left;cursor:pointer}
+:is(#ah-sheet,#ah-mp) .ahp-portals>.ahp-basket {grid-column:1/-1;min-width:0;min-height:44px;padding:7px;white-space:normal;line-height:1.25;font-size:15px;justify-content:center}
 #ah-parts #ahad-manual,#ah-parts #ahad-setup {display:inline-flex;align-items:center;justify-content:center;font-size:14px;min-width:0;white-space:normal;text-align:center;line-height:1.3;padding:8px;min-height:44px}
 #ah-parts #ahad-manual {text-decoration:none}
 #ah-parts #ahad-copy {font-size:14px;margin-top:5px}
 #ah-parts #ahad-copy input {display:block;margin-top:5px}
 #ah-parts #ahad-all {display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:8px;gap:8px}
 #ah-parts #ahad-all span {font-size:13px;color:var(--text-muted)}
-#ah-sheet .ahp-copy-fallback {grid-column:1/-1;font-size:14px;overflow-wrap:anywhere}
-#ah-sheet .ahp-copy-fallback input {display:block;width:100%;min-height:44px;font:500 16px var(--at-font);color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px}
+:is(#ah-sheet,#ah-mp) .ahp-copy-fallback {grid-column:1/-1;font-size:14px;overflow-wrap:anywhere}
+:is(#ah-sheet,#ah-mp) .ahp-copy-fallback input {display:block;width:100%;min-height:44px;font:500 16px var(--at-font);color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px}
 #ah-sheet .ahp-compare {min-height:44px;display:inline-flex;align-items:center;color:var(--accent-ink);font-weight:600;font-size:15px;overflow-wrap:anywhere}
 #ah-sheet .ahs-line>div {min-width:0}
 #ah-sheet .ahs-time {display:flex;flex-wrap:wrap;gap:4px 18px;font-variant-numeric:tabular-nums}
@@ -8109,6 +8148,37 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
 #wp-plan .wp-row-action{color:var(--text-muted);padding:0;min-height:44px}
 #wp-plan .wp-empty{display:flex;align-items:center;flex-direction:column;gap:12px;padding:44px 12px;border-top:1px solid var(--border)}
 #wp-plan .wp-empty button{color:var(--accent-ink)}
+/* Materialbedarf in Schnelltermin und Auftrag */
+#st-mp{margin:10px 0;border:1px solid var(--border);border-radius:12px;padding:0 10px;background:var(--surface)}
+#st-mp summary{display:flex;align-items:center;gap:6px;cursor:pointer;min-height:44px;list-style:none}
+#st-mp summary::-webkit-details-marker{display:none}
+#st-mp summary span{flex:1;text-align:right;font-size:14px;color:var(--text-muted);overflow-wrap:anywhere}
+#st-mp summary svg{width:16px;height:16px;flex-shrink:0}
+#st-mp[open] summary svg{transform:rotate(180deg)}
+#st-mp-editor{margin:4px 0 10px}
+.mpe-box{min-width:0;container-type:inline-size;overflow-wrap:anywhere}
+.mpe-box [hidden]{display:none!important}
+.mpe-box .mpe-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+:is(#st-mp,.mpe-box) button{min-width:0;min-height:44px;background:var(--surface2);color:var(--text);font:600 15px/1.25 var(--at-font);border-radius:10px;border:1px solid var(--border);padding:5px;cursor:pointer;white-space:normal}
+:is(#st-mp,.mpe-box) button[aria-pressed=true]{background:var(--accent-dim);border-color:var(--accent);color:var(--accent-ink)}
+.mpe-box [data-mpe-hint],.mpe-box small,.mpe-box .mpe-caption{display:block;font:500 14px/1.35 var(--at-font);color:var(--text-muted);margin-top:8px}
+.mpe-box :is(.mpe-caption,.mpe-row){display:grid;align-items:center;grid-template-columns:minmax(0,1fr) 55px 58px 40px;gap:5px;margin-top:6px}
+.mpe-box .mpe-caption span:not(:first-child){text-align:center}
+:is(#st-mp,.mpe-box) :is(.mpe-row input,.mpe-more select){box-sizing:border-box;width:100%;min-width:0;min-height:44px;font-size:16px;padding:6px;border:1px solid var(--border);border-radius:10px;color:var(--text);background:var(--surface2)}
+:is(#st-mp,.mpe-box) .mpe-row input[type=number]{padding:4px 2px;text-align:center;appearance:textfield}
+.mpe-box input::-webkit-inner-spin-button,.mpe-box input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.mpe-box .mpe-more{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin:10px 0 4px}
+:is(#st-mp,.mpe-box) label.mpe-diag{display:flex;gap:8px;align-items:center;min-height:44px;font-size:15px;margin:0;cursor:pointer}
+:is(#st-mp,.mpe-box) .mpe-diag input[type=checkbox]{flex:0 0 auto;width:20px;height:20px;min-height:0;padding:0;margin:0;accent-color:var(--accent)}
+@container (max-width:306px){
+  .mpe-box .mpe-caption{display:none}
+  .mpe-box .mpe-row{grid-template-columns:auto 1fr auto 1fr 40px;grid-template-rows:auto auto;margin-top:12px}
+  .mpe-box .mpe-row [data-mpe-name]{grid-column:1/-1;grid-row:1}
+  .mpe-box .mpe-row:before,.mpe-box .mpe-row:after{font-size:14px;color:var(--text-muted);grid-row:2}
+  .mpe-box .mpe-row:before{content:'Menge';grid-column:1}
+  .mpe-box .mpe-row:after{content:'Tage';grid-column:3}
+}
+
 #schnelltermin-overlay .st-hours{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}
 #schnelltermin-overlay .st-hours label{margin:0}
 #st-content #st-picks:not([hidden]){display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
@@ -9268,6 +9338,70 @@ main.main>.topbar {padding-inline:var(--ui-inset)}
   [data-m51] #aa-panel.ix-enabled #ix-home svg {grid-row:1/3}
   [data-m51] #m51-intelligence {grid-column:2;padding:0;background:transparent;font-size:12px}
 }
+/* Auftragsliste: Tage, Arbeitsstatus und Lieferfristen */
+#page-auftraege .ao-panel {container-type:inline-size;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;font:15px/1.35 var(--at-font)}
+#page-auftraege .ao-panel :is(input,button,select) {font:inherit;box-sizing:border-box;color:inherit;min-width:0;min-height:44px}
+#page-auftraege .ao-panel button {cursor:pointer;border:0;background:none;padding:0;text-align:left;white-space:normal}
+#page-auftraege .ao-panel :is(button,input,select):focus-visible {outline:2px solid var(--blue);outline-offset:-2px;border-radius:8px}
+#page-auftraege .ao-tools {display:grid;gap:10px;padding:14px}
+#page-auftraege .ao-search {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+#page-auftraege .ao-search :is(input,select) {width:100%;border:1px solid var(--border);background:var(--surface2);border-radius:11px;padding:8px 11px;font-size:16px}
+#page-auftraege .ao-search input::placeholder {color:var(--text-muted);opacity:1;font-size:14px}
+#page-auftraege .ao-search select {width:9em;cursor:pointer}
+#page-auftraege .ao-filters {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+#page-auftraege .ao-filters button {display:flex;align-items:center;justify-content:center;gap:6px;background:var(--surface2);border-radius:10px;font-size:14px;font-weight:620;line-height:1.18;padding:5px;text-align:center}
+#page-auftraege .ao-filters span {color:var(--text-muted);font-variant-numeric:tabular-nums}
+#page-auftraege .ao-filters [aria-pressed=true],#page-auftraege .ao-search select.ao-selected {background:var(--accent);color:#231b0a}
+#page-auftraege .ao-filters [aria-pressed=true] span {color:inherit}
+#page-auftraege .ao-grid {display:grid;grid-template-columns:minmax(0,2.6fr) minmax(160px,1fr) 44px;align-items:center;column-gap:10px;padding:0 10px 0 16px}
+#page-auftraege .ao-main {display:grid;grid-template-columns:78px minmax(0,1.05fr) minmax(0,1fr);align-items:center;gap:10px}
+#page-auftraege .ao-labels {color:var(--text-muted);font-size:13px;font-weight:600;padding-bottom:8px}
+#page-auftraege .ao-day {display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0;background:var(--surface2);color:var(--text-muted);font:650 14px/1.4 var(--at-font);padding:7px 16px;border-block:1px solid var(--border)}
+#page-auftraege .ao-day span {font-weight:500}
+#page-auftraege .ao-row {overflow-wrap:anywhere}
+#page-auftraege .ao-row[data-job] {cursor:pointer}
+#page-auftraege .ao-row+.ao-row {border-top:1px solid var(--border)}
+#page-auftraege .ao-row .ao-main,#page-auftraege .ao-row .ao-part {padding:11px 0}
+#page-auftraege .ao-row .ao-main {align-self:stretch}
+#page-auftraege .ao-row small {display:block;font-size:13px;font-weight:460;color:var(--text-muted);margin-top:3px}
+#page-auftraege .ao-row .ao-task {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#page-auftraege .ao-row .ao-part {font-size:14px;font-weight:670;color:var(--text-muted)}
+#page-auftraege .ao-row [data-tone=late],#page-auftraege .ao-extra .btn-da {color:var(--danger)}
+#page-auftraege .ao-row :is([data-tone=due],[data-tone=check]) {color:var(--accent-ink)}
+#page-auftraege .ao-row :is([data-tone=ready],[data-tone=future]) {color:var(--green)}
+#page-auftraege .ao-row [data-tone=sent] {color:var(--blue)}
+#page-auftraege .ao-row .ao-toggle {display:grid;place-items:center;color:var(--text-muted)}
+#page-auftraege .ao-toggle[aria-expanded=true] svg {transform:rotate(180deg)}
+#page-auftraege .ao-extra:not([hidden]) {display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 14px 12px;border-inline-start:3px solid var(--accent);padding-left:10px}
+#page-auftraege .ao-extra span {flex:1 1 180px;font-size:14px;color:var(--text-muted)}
+#page-auftraege .ao-extra button {padding:7px 11px;background:var(--surface2);border-radius:9px;font-size:14px;font-weight:600}
+#page-auftraege .ao-empty {color:var(--text-muted);padding:24px 15px;text-align:center}
+@media (hover:hover) {
+  #page-auftraege .ao-row[data-job]:hover {background:var(--surface2)}
+  #page-auftraege .ao-part:hover,#page-auftraege .ao-toggle:hover {text-decoration:underline}
+}
+@container (max-width:900px) {
+  #page-auftraege .ao-filters {grid-template-columns:repeat(3,minmax(0,1fr))}
+  #page-auftraege .ao-grid {column-gap:7px;padding-inline:12px 4px}
+  #page-auftraege .ao-main {gap:7px}
+}
+@container (max-width:640px) {
+  #page-auftraege .ao-tools {padding:10px;gap:8px}
+  #page-auftraege .ao-filters {grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+  #page-auftraege .ao-search select {width:6em;padding-inline:6px}
+  #page-auftraege .ao-search select.ao-selected {width:7.4em}
+  #page-auftraege .ao-day {padding-inline:10px}
+  #page-auftraege .ao-grid {grid-template-columns:minmax(0,1.28fr) minmax(0,1fr) 44px;padding-inline:10px 0;column-gap:5px}
+  #page-auftraege .ao-main {grid-template-columns:minmax(0,1fr);gap:2px}
+  #page-auftraege .ao-labels .ao-main span:not(:nth-child(2)) {display:none}
+  #page-auftraege .ao-row .ao-main small {display:inline;margin:0 0 0 5px}
+  #page-auftraege .ao-row .ao-who small {display:block;margin:1px 0}
+  #page-auftraege .ao-row .ao-when,#page-auftraege .ao-row .ao-work {font-size:13px}
+  #page-auftraege .ao-row .ao-work small {margin:0}
+  #page-auftraege .ao-row .ao-work {display:grid}
+  #page-auftraege .ao-day {font-size:13px}
+  #page-auftraege .ao-extra button {flex:auto;text-align:center}
+}
 </style>
 </head>
 <body>
@@ -9676,15 +9810,26 @@ main.main>.topbar {padding-inline:var(--ui-inset)}
 
     <!-- AUFTRAEGE -->
     <div class="page" id="page-auftraege">
-      <div class="section-header" style="margin-bottom:14px;gap:10px;flex-wrap:wrap">
-        <input class="search-input" type="search" placeholder="Nr., Kunde, Auto oder Arbeit" aria-label="Aufträge suchen" id="search-auftraege" />
-        <div class="auftragstyp-toggle" style="flex-shrink:0">
-          <button type="button" class="auftragstyp-btn active" id="btn-auftr-aktiv" onclick="setAuftraegeView('aktiv')">Aktiv</button>
-          <button type="button" class="auftragstyp-btn" id="btn-auftr-geloescht" onclick="setAuftraegeView('geloescht')">Gelöscht <span id="auftr-geloescht-count"></span></button>
+      <div class="ao-panel">
+        <div class="ao-tools">
+          <div class="ao-search">
+            <input type="search" placeholder="Auftrag, Auto, Teil" aria-label="Aufträge suchen" id="search-auftraege" />
+            <select id="ao-more" aria-label="Weitere Ansichten">
+              <option value="" disabled selected>Mehr</option>
+              <option value="review">Prüfen</option><option value="all">Alle</option><option value="geloescht">Gelöscht</option>
+            </select>
+          </div>
+          <div class="ao-filters" role="group" aria-label="Aufträge filtern">
+            <button type="button" data-ao-view="aktiv" id="btn-auftr-aktiv">Laufend <span></span></button>
+            <button type="button" data-ao-view="now">Jetzt bestellen <span></span></button>
+            <button type="button" data-ao-view="late">Überfällig <span></span></button>
+            <button type="button" data-ao-view="waiting">Lieferung offen <span></span></button>
+            <button type="button" data-ao-view="ready">Bereit <span></span></button>
+            <button type="button" data-ao-view="closed">Abgeschlossen <span></span></button>
+          </div>
         </div>
-      </div>
-      <div class="table-wrap">
-        <table><thead><tr><th>Nr.</th><th>Kunde</th><th>Fahrzeug</th><th>Beschreibung</th><th>Datum</th><th>Status</th><th>Aktionen</th></tr></thead><tbody id="auftraege-tbody"></tbody></table>
+        <div class="ao-grid ao-labels" aria-hidden="true"><div class="ao-main"><span>Zeit</span><span>Kunde · Fahrzeug</span><span>Arbeit · Status</span></div><span>Material</span></div>
+        <div id="auftraege-tbody"></div>
       </div>
     </div>
 
@@ -10288,6 +10433,7 @@ main.main>.topbar {padding-inline:var(--ui-inset)}
 <dialog id="ah-parts" aria-label="Ersatzteile importieren"></dialog>
 <dialog id="ac-move" aria-labelledby="ac-title"></dialog>
 <dialog id="ahq-dialog" aria-labelledby="ahq-head"></dialog>
+<dialog id="ah-mp" aria-labelledby="ah-mp-title"></dialog>
 <dialog id="ah-sheet" aria-labelledby="ahs-title"></dialog>
 <dialog id="fa-dialog" aria-labelledby="fa-title"></dialog>
 <div class="modal-overlay" id="modal-auftrag">
@@ -14132,6 +14278,7 @@ function showPage(key){
   window.scrollTo(0,0);
   if(key==='dashboard')ahToday.home();else ahWidgets.close();
   if(RENDER_FNS[key])RENDER_FNS[key]();
+  if(key==='auftraege'&&ahSales.allowed())void ahApproval.overview();
   ahShared.view(key);
   // Mobile Card-Layout: Labels nach Render setzen
   setTimeout(setMobileTableLabels, 0);
@@ -18141,6 +18288,7 @@ function saveAuftrag(event){
       if(!a.schnellinfo&&((a.kundeId??null)!==fields.kundeId||(a.fahrzeugId??null)!==fields.fahrzeugId)){
         if(a.kundeId!==fields.kundeId||a.fahrzeugId)fields.eingetroffenAm=null;
         fields.abgeholtAm=null;fields.kundeInformiert=null;
+        if(a.materialPlan)fields.materialPlan={...a.materialPlan,recheck:true};
       }else if(['offen','geplant','in_arbeit','fertig','offerte'].includes(fields.status)&&fields.status!==a.status){
         fields.abgeholtAm=null;fields.kundeInformiert=null;
       }
@@ -18225,11 +18373,11 @@ function saveAuftrag(event){
 // ── Aufträge-Ansicht: 'aktiv' oder 'geloescht' ──────────────────────────────
 let _auftrView = 'aktiv';
 function setAuftraegeView(v){
-  _auftrView = v;
-  el('btn-auftr-aktiv').classList.toggle('active', v==='aktiv');
-  el('btn-auftr-geloescht').classList.toggle('active', v==='geloescht');
+  _auftrView=v;
   renderAuftraege();
 }
+el('page-auftraege').querySelectorAll('[data-ao-view]').forEach(b=>b.onclick=()=>setAuftraegeView(b.dataset.aoView));
+el('ao-more').onchange=e=>setAuftraegeView(e.target.value);
 
 // Soft Delete: Auftrag nur als gelöscht markieren, nie wirklich entfernen
 function deleteAuftrag(id){
@@ -18721,7 +18869,7 @@ const ahApproval=(()=>{
   let expanded=false;
   async function overview(){
     if(!admin())return;
-    const ticket=++loading,revision=AH_SYNC.revision;
+    const ticket=++loading,revision=AH_SYNC.revision,before=pendingView();
     try{
       const rows=await rpc(0,'overview');
       if(ticket!==loading||!admin())return;
@@ -18729,7 +18877,12 @@ const ahApproval=(()=>{
       checked=Date.now();checkedRevision=revision;
       if(!ahSyncEqual(rows,inbox)){inbox=rows;renderInbox();}
     }catch{if(ticket===loading){checked=0;inbox=[];renderInbox();}}
-    if(ticket===loading&&admin())bmBoard.render();
+    if(ticket===loading&&admin()){
+      bmBoard.render();
+      if(el('page-auftraege')?.classList.contains('active')&&
+        (!ahSyncEqual(before,pendingView())||el('auftraege-tbody').dataset.day!==isoDate(0)))renderAuftraege();
+      ahMP.sync();
+    }
   }
   return {sheet,open,close,reset,refresh,audit,overview,pendingView};
 })();
@@ -19499,6 +19652,11 @@ function bmDate(value){
   const d=new Date(value+'T12:00:00Z');
   return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===value?value:'';
 }
+function bmDeliveryRisk(eta,day,today){
+  return !eta?'Liefertermin fehlt':eta<today?'Lieferung überfällig':
+    day&&eta>day?'Lieferung nach Termin':day&&eta===day?'Lieferung am Termintag':
+    day&&day<=today?'Wareneingang fehlt':'';
+}
 function bmLines(a,today){
   if(!mechIstArbeitsauftrag(a))return [];
   const lines=[],day=bmDate(a.datum);
@@ -19510,21 +19668,21 @@ function bmLines(a,today){
       const status=p.bestellStatus,received=['eingetroffen','verbaut'].includes(status);
       const eta=bmDate(p.lieferDatum),supplier=String(p.lieferant||'').trim();
       const risk=p.bmReview?'Zuordnung prüfen':received?'':status==='offen'?'Nicht bestellt':
-        status!=='bestellt'?'Status prüfen':!eta?'Liefertermin fehlt':eta<today?'Lieferung überfällig':
-        day&&eta>day?'Lieferung nach Termin':day&&eta===day?'Lieferung am Termintag':
-        day&&day<=today?'Wareneingang fehlt':'';
+        status!=='bestellt'?'Status prüfen':bmDeliveryRisk(eta,day,today);
       lines.push({job:a,key:src+':'+index,src,index,name,supplier,status,eta,risk,received,quantity:p.menge,article:p.artNr,arrival:p.wareneingang});
     });
   }
   return lines;
 }
-function bmCheck(jobs,day,today,fleet,tires,approvals){
+function bmCheck(jobs,day,today,fleet,tires,approvals,materialFor){
   const states=new Map(approvals.map(r=>[Number(r.job),r.state]));
   const wheels=new Map(tires.map(t=>[t.order.id,t]));
   return jobs.filter(a=>mechIstArbeitsauftrag(a)&&a.datum===day).map(job=>{
     const issues=[],add=(kind,text,urgent=false)=>issues.push({kind,text,urgent});
-    const lines=bmLines(job,today).filter(l=>!l.received);
-    if(lines.length){
+    const material=bmLines(job,today),lines=material.filter(l=>!l.received);
+    const plan=materialFor?.(job,material);
+    if(plan&&!plan.ready&&plan.tone!=='neutral')add('bedarf','Material · '+plan.label,plan.now||plan.review);
+    else if(lines.length){
       const top=lines.find(l=>l.risk)||lines[0],more=lines.length-1;
       add('parts','Teile · '+top.name+' · '+(top.risk||'Wareneingang ausstehend')+(more?' (+'+more+')':''),!!top.risk);
     }
@@ -19575,7 +19733,9 @@ const bmBoard=(()=>{
     const key=JSON.stringify([today,AH_SYNC.epoch,AH_SYNC.revision,ahShared.rev('cars'),ahShared.rev('tires'),ready,approvals]);
     if(dialog.open&&!busy&&version!==listVersion())message().textContent='Bestellliste geändert. Bitte aktualisieren.';
     if(key===stamp)return;
-    const result=ready?bmCheck(db.auftraege,day,today,loadErsatzwagen(),rlPlanFor(loadReifenlager(),day).items,approvals):[];
+    const materialFor=(job,lines)=>job.materialPlan||!lines.length&&ahMPEdit.suggest(job.beschreibung).items.length
+      ?ahMP.summary(job,today):null;
+    const result=ready?bmCheck(db.auftraege,day,today,loadErsatzwagen(),rlPlanFor(loadReifenlager(),day).items,approvals,materialFor):[];
     const problems=result.filter(r=>r.issues.length),count=problems.reduce((n,r)=>n+r.issues.length,0);
     const done=result.length-problems.length;
     const dayLabel=day?new Date(day+'T12:00:00').toLocaleDateString('de-CH',{weekday:'long',day:'numeric',month:'numeric'}):'Arbeitstag prüfen';
@@ -19639,6 +19799,7 @@ const bmBoard=(()=>{
     if(action==='day')return calJumpToDate(day);
     const a=db.auftraege.find(x=>x.id===id&&x.datum===day&&mechIstArbeitsauftrag(x));
     if(!a||!synced())return render();
+    if(action==='bedarf')return ahMP.open(id);
     if(action==='approval')return ahApproval.open(id);
     if(action==='tires')return rlOpenPlan('all','next');
     if(action==='car')return reserve(a);
@@ -19786,6 +19947,355 @@ const bmBoard=(()=>{
   return {render,reset,tick,open};
 })();
 
+// Die Materialplanung ergänzt die Bestellliste, ohne Material oder Preise zu verändern.
+const ahMPCore=(()=>{
+  const short=day=>day.slice(8)+'.'+day.slice(5,7)+'.';
+  function due(day,days){
+    if(!bmDate(day)||!Number.isInteger(days)||days<0||days>30)return '';
+    const d=new Date(day+'T12:00:00Z');
+    for(let i=0;i<=90;i++){
+      const date=d.toISOString().slice(0,10),week=wpWeekday(date);
+      if(week>=1&&week<=5&&(days===0||i>0&&--days===0))return date;
+      d.setUTCDate(d.getUTCDate()-1);
+    }
+    return '';
+  }
+  const itemRef=(a,p)=>JSON.stringify([a.id,a.kundeId,a.fahrzeugId,p.name,p.qty]);
+  const extraRef=(a,items,real)=>JSON.stringify([items.map(p=>[p.name,p.qty,p.link?.key]),
+    real.map(l=>[l.key,bmRef(a,bmRaw(a,l.src)[l.index])])]);
+  const manualValid=(a,p)=>!p.link&&!(p.stock&&p.order)&&(!p.stockRef||p.stockRef===itemRef(a,p))&&
+    (!p.receipt||p.stock&&p.receipt.ref===itemRef(a,p))&&
+    (!p.order||p.order.ref===itemRef(a,p));
+  function linkedLine(a,item,real){
+    const {key,ref}=item?.link||{};
+    const l=real.find(row=>row.key===key);
+    if(!l||item.stock||l.risk==='Zuordnung prüfen'||Number(l.quantity)!==item.qty||
+      !Array.isArray(a.materialPlan?.items)||a.materialPlan.items.filter(p=>p?.link?.key===key).length!==1)return null;
+    // Nach einer Umordnung oder bei identischen Rohzeilen darf ein alter Bezug nicht raten.
+    const matches=real.filter(row=>bmRef(a,bmRaw(a,row.src)[row.index])===ref);
+    return matches.length===1&&matches[0]===l?l:null;
+  }
+  function summary(a,today,approvals=[]){
+    if(!mechIstArbeitsauftrag(a)||a.abgeholtAm)return null;
+    const real=bmLines(a,today),plan=a.materialPlan,mode=plan?.mode;
+    const items=Array.isArray(plan?.items)?plan.items:[];
+    const linked=new Map(),open=[],pending=real.filter(l=>l.status==='bestellt');
+    const words=real.flatMap(l=>[l.name,l.supplier,l.article]).concat(items.map(p=>p?.name));
+    const manual=items.filter(p=>p?.order&&manualValid(a,p));
+    for(const p of manual){
+      const eta=bmDate(p.order.eta);
+      pending.push({name:p.name,eta,risk:bmDeliveryRisk(eta,a.datum,today)});
+      words.push(p.order.supplier);
+    }
+    const waiting=pending.length>0,diagnosis=!!plan?.diagnosis;
+    const show=(label,detail='',tone='check',deadline='',review=tone==='check')=>({
+      label,detail,tone,deadline,review,waiting,ready:tone==='ready',
+      now:tone==='due'||tone==='late',late:tone==='late',
+      search:[label,detail,...words].filter(Boolean).join(' ')
+    });
+    const mismatch=()=>show('Zuordnung prüfen','Bedarf und Material abgleichen');
+    if(plan?.recheck)return mismatch();
+    if(plan&&(!['check','plan','none','diagnosis'].includes(mode)||mode!=='plan'&&items.length||mode==='plan'&&!Array.isArray(plan.items)))return mismatch();
+    if(!real.length&&!items.length){
+      if(mode==='none')return show('Kein Bedarf','','neutral');
+      if(mode==='diagnosis'||diagnosis)return show('Nach Diagnose','','neutral');
+      return show('Bedarf prüfen','Material noch offen');
+    }
+    if(real.some(l=>l.risk==='Zuordnung prüfen'||l.risk==='Status prüfen'))return mismatch();
+    if(!bmDate(a.datum)||!bmDate(today))return show('Termin prüfen','Bestellfrist offen');
+    if(!a.kundeId||!a.fahrzeugId||a.schnellinfo)return show('Zuordnung prüfen','Kunde und Fahrzeug ergänzen');
+    if(mode&&mode!=='plan')return show('Bedarf prüfen','Material im Auftrag vorhanden');
+    let reserved=0,delivered=0;
+    for(const p of items){
+      if(typeof p?.name!=='string'||!p.name.trim()||!(p.qty>0)||!Number.isFinite(p.qty)||
+        !Number.isInteger(p.days)||p.days<0||p.days>30)return mismatch();
+      if(p.link&&(p.stock||p.order)||!p.link&&!manualValid(a,p))return mismatch();
+      if(p.order)continue;
+      if(p.link!=null){
+        const l=linkedLine(a,p,real);
+        if(!l)return mismatch();
+        linked.set(l.key,p);
+      }else if(p.receipt){delivered++;words.push(p.receipt.supplier);}
+      else if(p.stock===true)reserved++;
+      else open.push(due(a.datum,p.days));
+    }
+    // Ohne eindeutige Verknüpfung nicht anhand von Freitext auf zwei verschiedene Teile schliessen.
+    if((open.length||reserved||delivered||manual.length)&&real.some(l=>!linked.has(l.key))&&plan.extras!==extraRef(a,items,real))return mismatch();
+    for(const l of real){
+      if(l.status==='offen')open.push(due(a.datum,linked.get(l.key)?.days??3));
+    }
+    const count=real.length+items.length-linked.size,received=real.filter(l=>l.received).length+delivered;
+    const progress=[count>reserved?(pending.length+received)+'/'+(count-reserved)+' bestellt':'',reserved?reserved+' reserviert':'',
+      diagnosis?'Diagnose offen':''].filter(Boolean).join(' · ');
+    if(open.length){
+      if(open.some(d=>!d))return show('Termin prüfen','Bestellfrist offen');
+      if(Array.isArray(approvals)&&approvals.some(r=>Number(r.job)===a.id&&r.state!=='approved')||
+        a.zeitPause?.grund==='Warten auf Kundenfreigabe'||ahPendingQuestions(a).length)
+        return show('Freigabe prüfen','Vor Bestellung klären');
+    }
+    const issue=pending.find(l=>l.risk);
+    const deadline=open.sort()[0]||'';
+    if(issue&&(!deadline||deadline>today))return show('Lieferung prüfen','Bestellt · '+issue.risk+' · '+issue.name,'check',deadline);
+    if(deadline){
+      const tone=deadline<today?'late':deadline===today?'due':'future';
+      const info=[tone==='late'?'Überfällig':tone==='due'?'Heute':'',progress,issue?.risk].filter(Boolean).join(' · ');
+      return show('Bestellen bis '+short(deadline),info,tone,deadline,!!issue);
+    }
+    if(waiting){
+      const eta=pending.map(l=>l.eta).sort()[0];
+      return show('Lieferung '+short(eta),progress,'sent');
+    }
+    if(diagnosis)return show('Nach Diagnose','Bekannte Teile bereit','neutral');
+    if(received+reserved===count)return show('✓ Bereit',count+'/'+count+' vorhanden','ready');
+    return mismatch();
+  }
+  return {summary,due,linkedLine,itemRef,manualValid,extraRef};
+})();
+// Ende ahMPCore
+
+const ahMP=(()=>{
+  const dialog=()=>el('ah-mp');
+  const allowed=(a,billed)=>!!(ahSales.allowed()&&mechIstArbeitsauftrag(a)&&!a.abgeholtAm&&
+    !(billed?billed.has(a.id):db.rechnungen.some(r=>r.auftragId===a.id&&!r.geloescht&&r.status!=='storniert')));
+  function summary(a,today=isoDate(0),index){
+    if(!allowed(a,index?.billed))return null;
+    const m=ahMPCore.summary(a,today,index?index.approvals:ahApproval.pendingView());
+    if(m&&m.tone!=='neutral'&&(a.materialPlan?.items?.length||bmLines(a,today).length)&&!eligible(a,index))
+      return {...m,label:'Zuordnung prüfen',detail:'Kunde und Fahrzeug prüfen',tone:'check',review:true,now:false,late:false,ready:false,deadline:''};
+    return m;
+  }
+  let state=null;
+  function eligible(a,index){
+    if(a.schnellinfo||a.auftragstyp==='intern'||a.typ==='intern'||!a.kundeId||!a.fahrzeugId)return false;
+    const k=index?index.customers.get(a.kundeId):db.kunden.find(k=>k.id===a.kundeId);
+    const f=index?index.cars.get(a.fahrzeugId):db.fahrzeuge.find(f=>f.id===a.fahrzeugId);
+    return !!(k&&f&&f.kundeId===k.id&&[k,f].every(x=>!x.geloescht&&x.status!=='inaktiv'));
+  }
+  const job=id=>db.auftraege.find(a=>a.id===id);
+  const basis=a=>[a.id,a.kundeId,a.fahrzeugId,a.schnellinfo,a.status,a.datum,a.ankunft,a.beschreibung,
+    a.materialPlan,a.teileLogistik,a.material,a.mechMaterial,a.positionen,a.notizen,a.abgeholtAm];
+  const synced=()=>!AH_SYNC.conflict&&!AH_SYNC.error&&!AH_SYNC.storageError&&!AH_SYNC.outbox.length&&navigator.onLine!==false;
+  const valid=s=>s&&state===s&&s.epoch===AH_SYNC.epoch&&allowed(job(s.id))&&dialog().open;
+  function close(){
+    const d=dialog();state=null;
+    if(d.open)d.close();
+    d.replaceChildren();d.onclick=null;d.onchange=null;
+  }
+  function sync(){
+    if(!state)return;
+    const s=state;
+    if(!valid(s))return close();
+    if(s.busy)return;
+    if(!ahSyncEqual(s.before,basis(job(s.id))))notice('Auftrag geändert. Bitte schliessen und erneut öffnen.');
+    else if(s.view==='main'){
+      const now=summary(job(s.id));
+      if(!ahSyncEqual(now,s.display))draw(s);
+    }
+  }
+  const notice=text=>{const p=dialog().querySelector('footer [role=status]');if(p)p.textContent=text;};
+  const button=(action,label,primary=false)=>`<button type="button" data-mp="${action}" class="btn ${primary?'btn-primary':'btn-secondary'}">${esc(label)}</button>`;
+  const german=day=>day?formatDateDE(day):'Datum offen';
+  const lineLabel=l=>[l.quantity!=null?l.quantity+' ×':'',l.name,l.article,l.supplier].filter(Boolean).join(' · ');
+  const ref=(a,l)=>bmRef(a,bmRaw(a,l.src)[l.index]);
+  const actual=l=>[BSTATUS_OPTS.find(opt=>opt.val===l.status)?.label||'Prüfen',l.eta?'Lieferung '+german(l.eta):'',
+    l.risk&&l.status!=='offen'?l.risk:''].filter(Boolean).join(' · ');
+  function open(id){
+    const a=job(id);
+    if(!allowed(a))return;
+    close();
+    const d=dialog(),s=state={id,epoch:AH_SYNC.epoch,busy:false};
+    d.onclose=()=>{if(!d.open&&state===s)close();};
+    d.oncancel=e=>{if(s.busy)e.preventDefault();};
+    d.onclick=e=>act(e,s);
+    d.onchange=e=>{
+      notice('');
+      const choice=e.target.closest('[data-link]');
+      if(choice)choice.closest('.mp-record').querySelector('.mp-order').hidden=choice.value!=='order';
+    };
+    draw(s);
+    d.showModal();
+  }
+  function draw(s,view='main',message=''){
+    const a=job(s.id),d=dialog(),today=isoDate(0);
+    if(!allowed(a)||s!==state)return close();
+    s.before=ahSyncCopy(basis(a));s.view=view;
+    const plan=a.materialPlan,items=Array.isArray(plan?.items)?plan.items:[],real=bmLines(a,today);
+    const f=db.fahrzeuge.find(f=>f.id===a.fahrzeugId&&f.kundeId===a.kundeId&&!f.geloescht);
+    const k=db.kunden.find(k=>k.id===a.kundeId&&!k.geloescht);
+    const who=[k?.firma||k?.nachname,f?.marke,f?.modell,f?.kennzeichen].filter(Boolean).join(' · ');
+    const context=[auftragNr(a),who||'Zuordnung offen',a.datum&&german(a.datum)].filter(Boolean).join(' · ');
+    let body='',actions='';
+    if(view==='edit'){
+      body='<div class="mp-editor"></div>';
+      actions=button('cancel','Abbrechen')+button('save','Bedarf speichern',true);
+    }else if(view==='assign'){
+      body='<p>Bereits bestellte oder eingetroffene Teile erfassen. Hier wird keine Bestellung ausgelöst.</p>';
+      body+=items.map((p,i)=>{
+        const linked=ahMPCore.linkedLine(a,p,real);
+        const choices=real.map((l,n)=>{
+          if(l.src==='reifenplanung'||l.risk==='Zuordnung prüfen'||Number(l.quantity)!==p.qty)return '';
+          return `<option value="${n}" ${l===linked?'selected':''}>${esc(lineLabel(l))}</option>`;
+        }).join('');
+        const stale=p.link?!linked:!ahMPCore.manualValid(a,p);
+        const ordered=p.order&&!stale;
+        return `<div class="mp-record"><label class="mp-choice">${esc(p.qty)} × ${esc(p.name)}
+          <select class="form-input" data-link="${i}">
+          ${stale?'<option selected value="stale">Zuordnung prüfen</option>':''}
+          <option value="open">Noch offen</option>
+          <option value="order" ${ordered?'selected':''}>Extern bestellt</option>
+          <option value="stock" ${p.stock&&!stale?'selected':''}>Eingetroffen / reserviert</option>
+          ${choices?'<optgroup label="Position im Auftrag">'+choices+'</optgroup>':''}</select></label>
+          <div class="mp-order" ${ordered?'':'hidden'}>
+            <label>Lieferant<input class="form-input" maxlength="100" data-vendor value="${esc(p.order?.supplier||p.receipt?.supplier||'')}"></label>
+            <label>Lieferdatum<input class="form-input" type="date" data-eta value="${esc(bmDate(p.order?.eta||p.receipt?.eta))}"></label>
+            ${items.length>1&&!real.length?button('copy-order','Für offene Teile übernehmen'):''}
+          </div></div>`;
+      }).join('');
+      if(real.length)body+=`<label class="mp-extra"><input type="checkbox" data-mp-extra ${plan.extras===ahMPCore.extraRef(a,items,real)?'checked':''}> Nicht zugeordnete Positionen im Auftrag sind zusätzliche Teile.</label>`;
+      body+='<small>Nur die vollständige Menge als vorhanden bestätigen. Für importierte Teile die passende Position mit gleicher Menge wählen.</small>';
+      actions=button('cancel','Abbrechen')+button('link','Status speichern',true);
+    }else{
+      const m=summary(a,today),covered=new Set();s.display=m;
+      const row=(name,detail)=>`<div class="mp-item"><b>${esc(name)}</b><small>${esc(detail)}</small></div>`;
+      const planned=items.map(p=>{
+        const l=ahMPCore.linkedLine(a,p,real);
+        if(l)covered.add(l.key);
+        let detail=p.link||!ahMPCore.manualValid(a,p)?'Zuordnung prüfen':p.stock?'Eingetroffen / reserviert':
+          p.order?['Extern bestellt',p.order.supplier,bmDate(p.order.eta)?'Lieferung '+german(p.order.eta):'Liefertermin fehlt'].filter(Boolean).join(' · '):'Nicht bestellt';
+        if(p.receipt&&ahMPCore.manualValid(a,p))detail=['Eingetroffen '+german(p.receipt.day),p.receipt.supplier].join(' · ');
+        if(l)detail=[l.article||l.name,l.supplier,actual(l)].filter(Boolean).join(' · ');
+        if(l?l.status==='offen':!p.stock&&!p.link&&!p.order){
+          const by=ahMPCore.due(a.datum,p.days);
+          if(by)detail+=' · Bestellen bis '+german(by);
+        }
+        return row(p.qty+' × '+p.name,detail);
+      }).join('');
+      const other=real.filter(l=>!covered.has(l.key)).map(l=>row(lineLabel(l),actual(l))).join('');
+      const tools=eligible(a);
+      body=`<div class="mp-state" data-tone="${esc(m.tone)}"><b>${esc(m.label)}</b>${m.detail?'<small>'+esc(m.detail)+'</small>':''}</div>
+        ${tools?ahPartLinks.panel(a):'<small>Direktzugriff erst mit eindeutig zugeordnetem Kunden und Fahrzeug.</small>'}
+        ${planned?'<h3>Eingeplanter Bedarf</h3>'+planned:''}
+        ${plan?.diagnosis&&plan.mode==='plan'?'<small>Zusätzliche Teile erst nach Diagnose klären.</small>':''}
+        ${other?'<h3>'+(items.length&&m.label==='Zuordnung prüfen'?'Noch nicht zugeordnet':'Im Auftrag')+'</h3>'+other:''}
+        <div class="mp-actions">
+          ${items.length&&tools?button('assign',real.length?'Teile zuordnen':'Bestellung / Eingang erfassen',true):''}
+          ${!items.length&&real.length&&plan&&plan.mode!=='plan'?button('list','Vorhandenes Material bestätigen'):''}
+          ${real.length&&tools?button('board','Bestellstatus im Auftrag'):''}
+        </div>`;
+      actions=button('job','Auftrag öffnen')+button('edit',items.length?'Bedarf bearbeiten':'Bedarf planen',!real.length&&!items.length);
+    }
+    d.innerHTML=`<header><h2 id="ah-mp-title">${view==='assign'?'Materialstatus':view==='edit'?'Bedarf planen':'Material'}</h2>${button('close','Schliessen')}</header>
+      <div class="mp-body" data-order="${Number(a.id)}"><b>${esc(context)}</b>
+        <small>${esc(a.beschreibung||'Arbeit offen')}</small>${body}</div>
+      <footer><div role="status" aria-live="polite">${esc(message)}</div><div class="mp-actions">${actions}</div></footer>`;
+    if(view==='edit')ahMPEdit.mount(d.querySelector('.mp-editor'),ahSyncCopy(plan||null),a.beschreibung||'');
+  }
+  function associations(a){
+    const plan=ahSyncCopy(a.materialPlan),real=bmLines(a,isoDate(0)),taken=new Set();
+    for(const [i,p] of plan.items.entries()){
+      const key=dialog().querySelector('[data-link="'+i+'"]').value;
+      const itemRef=ahMPCore.itemRef(a,p);
+      const previous=p.order||p.stock;
+      const receipt=ahMPCore.manualValid(a,p)&&(p.receipt||p.order&&{...p.order,day:isoDate(0)});
+      delete p.stock;delete p.stockRef;delete p.link;delete p.order;delete p.receipt;
+      if(key==='open')continue;
+      if(key==='stock'){p.stock=true;p.stockRef=itemRef;if(receipt)p.receipt=receipt;continue;}
+      if(key==='order'){
+        const row=dialog().querySelector('[data-link="'+i+'"]').closest('.mp-record');
+        const supplier=row.querySelector('[data-vendor]').value.trim(),eta=row.querySelector('[data-eta]');
+        if(!supplier){row.querySelector('[data-vendor]').focus();throw Error('Bitte Lieferant eintragen.');}
+        if(!eta.reportValidity())throw Error('Lieferdatum prüfen.');
+        p.order={ref:itemRef,supplier,eta:eta.value};
+        continue;
+      }
+      const l=real[Number(key)];
+      if(!l||l.src==='reifenplanung'||taken.has(l.key)||Number(l.quantity)!==p.qty||l.risk==='Zuordnung prüfen')
+        throw Error('Bitte jede Position eindeutig und nur einmal zuordnen.');
+      if(previous&&l.status==='offen')throw Error('Zuerst den Bestellstatus im Auftrag abgleichen. Die Position ist noch offen.');
+      taken.add(l.key);
+      p.link={key:l.key,ref:ref(a,l)};
+    }
+    delete plan.recheck;
+    delete plan.extras;
+    if(real.some(l=>!taken.has(l.key))&&plan.items.some(p=>!p.link)){
+      if(!dialog().querySelector('[data-mp-extra]')?.checked)throw Error('Bitte Positionen zuordnen oder als zusätzliche Teile bestätigen.');
+      plan.extras=ahMPCore.extraRef(a,plan.items,real);
+    }
+    if(plan.items.some(p=>p.link&&!ahMPCore.linkedLine({...a,materialPlan:plan},p,real)))throw Error('Identische Positionen im Auftrag zuerst klären.');
+    return plan;
+  }
+  async function save(s,plan){
+    const d=dialog();
+    s.busy=true;
+    const controls=Array.from(d.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled)'));
+    controls.forEach(b=>b.disabled=true);
+    notice('Abgleich läuft …');
+    try{
+      await ahSyncRefresh();
+      if(!valid(s))return;
+      const a=job(s.id);
+      if(!synced()||s.view==='assign'&&!eligible(a)||!ahSyncEqual(s.before,basis(a)))return notice('Stand geändert oder offline. Bitte neu öffnen und prüfen.');
+      const previous=a.materialPlan;
+      a.materialPlan=ahSyncCopy(plan);
+      if(saveDb()===false){
+        if(previous===undefined)delete a.materialPlan;else a.materialPlan=previous;
+        throw Error();
+      }
+      await ahSyncFlush();
+      if(!valid(s))return;
+      if(!synced()||!ahSyncEqual(job(s.id).materialPlan,plan))throw Error();
+      draw(s,'main','Materialplanung gespeichert.');
+      bmBoard.render();ahSheet.render();
+    }catch{if(valid(s))notice('Speicherung nicht bestätigt. Bitte Abgleich prüfen und neu öffnen.');}
+    finally{s.busy=false;controls.forEach(b=>b.disabled=false);}
+  }
+  function act(e,s){
+    const b=e.target.closest('[data-mp],[data-sheet]');
+    if(!b)return;
+    const action=b.dataset.mp||b.dataset.sheet;
+    if(s.busy||!valid(s)){e.preventDefault();return;}
+    const a=job(s.id),d=dialog();
+    if(action==='close')return close();
+    if(action==='cancel')return draw(s);
+    if(!ahSyncEqual(s.before,basis(a))){e.preventDefault();notice('Auftrag geändert. Bitte neu öffnen.');return;}
+    if(action==='copy-order'){
+      const from=b.closest('.mp-record'),vendor=from.querySelector('[data-vendor]'),eta=from.querySelector('[data-eta]');
+      if(!vendor.value.trim()){vendor.focus();return notice('Bitte Lieferant eintragen.');}
+      if(!eta.reportValidity())return;
+      let count=0;
+      for(const choice of d.querySelectorAll('[data-link]')){
+        if(choice.value!=='open')continue;
+        const row=choice.closest('.mp-record');
+        choice.value='order';row.querySelector('.mp-order').hidden=false;
+        row.querySelector('[data-vendor]').value=vendor.value;
+        row.querySelector('[data-eta]').value=eta.value;count++;
+      }
+      return notice(count?'Für '+count+' weitere Teile eingetragen. Bitte vor dem Speichern prüfen.':'Keine weiteren offenen Teile.');
+    }
+    if(action==='edit'||action==='assign')return draw(s,action);
+    if(action==='job'){close();return ahSheet.open(a.id);}
+    if(['save','link','list'].includes(action)){
+      try{
+        const plan=action==='save'?ahMPEdit.read(d.querySelector('.mp-editor')):action==='link'?associations(a):{mode:'plan',diagnosis:a.materialPlan.mode==='diagnosis',items:[]};
+        if(plan.mode==='none'&&bmLines(a,isoDate(0)).length)return notice('Im Auftrag sind Teile erfasst. Bitte zuerst das vorhandene Material prüfen.');
+        if(action==='save'&&a.materialPlan?.items?.some(p=>p.order&&!plan.items.some(q=>q.order?.ref===p.order.ref)))
+          return notice('Externe Bestellung zuerst im Materialstatus prüfen und bei Bedarf auf «Noch offen» setzen.');
+        if(action==='save'&&a.materialPlan?.extras===ahMPCore.extraRef(a,plan.items,bmLines(a,isoDate(0))))plan.extras=a.materialPlan.extras;
+        void save(s,plan);
+      }catch(error){notice(error.message||'Eingabe prüfen.');}
+      return;
+    }
+    if(['partslink24','auteon'].includes(action))return ahPartLinks.activate(e,a.id,action);
+    const board=action==='board';
+    if(board)bmBoard.open(a.id);
+    else if(['auteon-search','auteon-cart','import-quick'].includes(action))ahParts.open(a.id,true,action);
+    else return;
+    const child=el(board?'bm-parts':'ah-parts');
+    if(child.open)child.addEventListener('close',()=>{if(valid(s))draw(s);},{once:true});
+  }
+  return {allowed,summary,open,close,sync};
+})();
+
 // Der Browser öffnet nur die Portal-Startseite. Keine Fahrzeugdaten in URLs oder Referrern.
 const ahPartLinks=(()=>{
   const portal='https://portal.auteon.com/';
@@ -19828,9 +20338,9 @@ const ahPartLinks=(()=>{
     return `<a data-sheet="auteon-part" data-line="${i}" class="ahp-compare" href="${portal}" ${links}>${esc(number(p))} in AUTEON ↗</a>`;
   }
   function activate(e,id,action){
-    const link=e.target.closest('[data-sheet]'),d=link.closest('#ah-sheet');
+    const link=e.target.closest('[data-sheet]'),d=link.closest('#ah-sheet,#ah-mp');
     const a=db.auftraege.find(j=>j.id===id);
-    if(!d?.open||!enabled(a)||d.querySelector('.ahs-body')?.dataset.order!==String(id)){e.preventDefault();return;}
+    if(!d?.open||!enabled(a)||d.querySelector('.ahs-body,.mp-body')?.dataset.order!==String(id)){e.preventDefault();return;}
     const isVin=action==='partslink24'||(action==='auteon'&&!openArticle(a));
     link.href=action==='partslink24'?catalog():portal;
     const fallback=d.querySelector('.ahp-copy-fallback');
@@ -21069,6 +21579,7 @@ const ahSheet=(()=>{
     const active=mechHatLaufendeSession(a),elapsed=mechCalcGesamtzeit(a),warning=werkstattZeitHinweis(a);
     const contact=a.kundeId&&!internal&&a.status!=='storniert';
     const actions=(contact?btn('message','WhatsApp / E-Mail')+ahBooking.sheet(a):'')+ahApproval.sheet(a);
+    const materialInfo=a.materialPlan&&!r?ahMP.summary(a):null;
     const costs=ahCost.sheet(a),parts=ahParts.allowed(a)&&ahSales.allowed()?
       btn('auteon-import','AUTEON-Import')+btn('parts','Teileimport und Bestellliste'):'';
     const tools=costs||parts?`<details class="ahs-extra"${expanded?' open':''}><summary>${costs&&parts?'Kosten und Teile':costs?'Kosten und Kalkulation':'Teile und Bestellung'}</summary>
@@ -21101,7 +21612,7 @@ const ahSheet=(()=>{
           ${line('calendar',a.datum?esc(formatDateLong(a.datum)):'Termin offen')}
           ${line('clock',schedule?'<div class="ahs-time">'+schedule+'</div>':a.datum&&mechIstArbeitsauftrag(a)?'Uhrzeit und Dauer offen':'')}
           ${line('info',appointment)}
-          ${client||actions||parts?'<div class="ahs-contact">'+client+ahPartLinks.panel(a)+(actions?'<div class="ahs-tools">'+actions+'</div>':'')+'</div>':''}
+          ${client||actions||parts?'<div class="ahs-contact">'+client+(materialInfo?btn('materialplan','Material · '+materialInfo.label):ahPartLinks.panel(a))+(actions?'<div class="ahs-tools">'+actions+'</div>':'')+'</div>':''}
           <div class="ahs-work">
             ${line('mechaniker',shop)}
             <div class="ahs-controls">${ahServiceAktionen(a)}${contact&&f&&f.kundeId===a.kundeId&&!guest?btn('intelligence','Fahrzeugzwilling',false,'ki'):''}${ahIntake.allowed(a)?btn('intake',ahIntake.label(a),false,'camera'):''}${btn('work','Werkstatt öffnen',false,'mechaniker')}${next?edit:''}</div>
@@ -21132,6 +21643,7 @@ const ahSheet=(()=>{
     d.onclose=()=>{if(!d.open)close();};
     d.onclick=e=>{
       const action=e.target.closest('[data-sheet]')?.dataset.sheet;if(!action)return;
+      if(action==='materialplan')return ahMP.open(a.id);
       if(action==='intelligence'){close();aaToggle(a);return;}
       if(action==='intake'){void ahIntake.open(a.id);return;}
       if(['partslink24','auteon','auteon-part'].includes(action)){ahPartLinks.activate(e,a.id,action);return;}
@@ -21162,71 +21674,107 @@ const ahSheet=(()=>{
 })();
 
 function renderAuftraege(){
-  const q = el('search-auftraege').value.toLowerCase().trim().split(/\s+/).filter(Boolean);
-  const tbody   = el('auftraege-tbody');
-  const zeigGel = _auftrView === 'geloescht';
-
-  // Gelöscht-Zähler im Tab aktualisieren
-  const anzGel = db.auftraege.filter(a=>a.geloescht).length;
-  const cntEl  = el('auftr-geloescht-count');
-  if(cntEl) cntEl.textContent = anzGel ? `(${anzGel})` : '';
-
-  // Liste nach Ansicht filtern
-  let list = [...db.auftraege].reverse().filter(a => zeigGel ? a.geloescht : !a.geloescht);
-
-  if(q.length){
-    list = list.filter(a=>{
-      const k = db.kunden.find(x=>x.id===a.kundeId);
-      const f = db.fahrzeuge.find(x=>x.id===a.fahrzeugId);
-      const stand = calAuftragsStand(a);
-      const internLabel = a.auftragstyp==='intern' ? 'intern' : '';
-      const fields=[auftragNr(a),a.schnellinfo,a.beschreibung,k?.nachname,k?.vorname,k?.firma,f?.kennzeichen,kz(f?.kennzeichen),
-        f?.marke,f?.modell,f?.typ,a.mechanikerName,a.internMech,a.datum,formatDateDE(a.datum),
-        stand.label,stand.key,internLabel].filter(Boolean).join(' ').toLowerCase();
-      return q.every(term=>fields.includes(term));
-    });
+  const today=isoDate(0),view=_auftrView,tbody=el('auftraege-tbody');
+  tbody.dataset.day=today;
+  const q=el('search-auftraege').value.toLocaleLowerCase('de-CH').trim().split(/\s+/).filter(Boolean);
+  const customers=new Map(db.kunden.map(k=>[k.id,k])),cars=new Map(db.fahrzeuge.map(f=>[f.id,f]));
+  const billed=new Set(db.rechnungen.filter(r=>!r.geloescht&&r.status!=='storniert').map(r=>r.auftragId));
+  const index={billed,customers,cars,approvals:ahApproval.pendingView()};
+  const counts={aktiv:0,now:0,late:0,waiting:0,ready:0,closed:0,review:0,all:0,geloescht:0};
+  const groups=new Map();
+  for(const a of db.auftraege){
+    const k=customers.get(a.kundeId),f=cars.get(a.fahrzeugId);
+    const guest=a.schnellinfo?stKurzinfo(a.schnellinfo):null;
+    const internal=a.auftragstyp==='intern'||a.typ==='intern',stand=calAuftragsStand(a);
+    const name=internal?'Intern':k?.firma||[k?.vorname,k?.nachname].filter(Boolean).join(' ')||guest?.name||'Kundendaten ergänzen';
+    const car=f?[f.marke,f.modell,kz(f.kennzeichen)].filter(Boolean).join(' · '):guest?.car||a.internObjekt||'Fahrzeug offen';
+    const status=a.status==='storniert'?'Storniert':stand.label;
+    const closed=['fakturiert','storniert'].includes(a.status)||billed.has(a.id)||(internal&&a.status==='erledigt');
+    const m=!closed?ahMP.summary(a,today,index):null;
+    const canPlan=!!m;
+    if(q.length){
+      const parts=canPlan?[...(a.material||[]),...(a.mechMaterial||[]),...(a.positionen||[]).filter(p=>p.typ==='material')]
+        .flatMap(p=>[p.artNr,p.auteonSuchNr,p.beschreibung,p.bezeichnung,p.lieferant]):[];
+      const fields=[auftragNr(a),a.schnellinfo,a.beschreibung,name,car,k?.nachname,k?.vorname,f?.kennzeichen,f?.typ,
+        a.mechanikerName,a.internMech,a.datum,formatDateDE(a.datum),status,stand.key,m?.label,m?.detail,m?.search,...parts]
+        .filter(Boolean).join(' ').toLocaleLowerCase('de-CH');
+      const compact=parts.filter(Boolean).map(v=>kz(String(v))).join(' ').toLocaleLowerCase('de-CH');
+      if(!q.every(term=>fields.includes(term)||(/\d/.test(term)&&compact.includes(term))))continue;
+    }
+    const tags=a.geloescht?['geloescht']:['all',closed?'closed':'aktiv'];
+    if(m){
+      if(m.now||m.late)tags.push('now');
+      for(const key of ['late','waiting','ready','review'])if(m[key])tags.push(key);
+    }
+    tags.forEach(key=>counts[key]++);
+    if(!tags.includes(view))continue;
+    const day=bmDate(a.datum);
+    if(!groups.has(day))groups.set(day,[]);
+    groups.get(day).push({a,name,car,status,m,canPlan,missingCar:!f&&!internal});
   }
-
-  if(!list.length){
-    const msg = zeigGel
-      ? (q.length ? 'Keine gelöschten Treffer.' : 'Keine gelöschten Aufträge.')
-      : (q.length ? 'Keine Treffer.' : 'Noch keine Aufträge.');
-    tbody.innerHTML=`<tr><td colspan="7"><div class="empty-state"><div class="empty-icon"><svg class="icon-svg" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div>${msg}</div></td></tr>`;
-    return;
+  for(const b of el('page-auftraege').querySelectorAll('[data-ao-view]')){
+    const key=b.dataset.aoView;
+    b.setAttribute('aria-pressed',String(view===key));
+    b.querySelector('span').textContent=counts[key];
   }
-
-  tbody.innerHTML = list.map(a=>{
-    const k    = db.kunden.find(x=>x.id===a.kundeId);
-    const f    = db.fahrzeuge.find(x=>x.id===a.fahrzeugId);
-    const [cls,lbl] = calStatusBadge(a);
-    const job = ahJobLines(a);
-    const posn = job.rows.length;
-    const kostenHint=posn?`<small>${posn} Pos. · CHF ${chf(job.cents/100)} exkl. MwSt${job.missing?' · prüfen':''}</small>`:'';
-    const gelInfo=zeigGel&&a.geloeschtAm?'<small>Gelöscht am '+esc(formatDateDE(a.geloeschtAm.slice(0,10)))+'</small>':'';
-    const rowStyle=zeigGel?'':' data-job="'+Number(a.id)+'"';
-    const action=(cls,title,primary=false)=>`<button class="btn ${primary?'btn-primary':'btn-secondary'} ${cls}" data-id="${Number(a.id)}">${title}</button>`;
+  const more=el('ao-more');
+  for(const opt of more.options)if(opt.value){
+    const title={review:'Prüfen',all:'Alle',geloescht:'Gelöscht'}[opt.value];
+    opt.textContent=title+' '+counts[opt.value];
+  }
+  more.value=['review','all','geloescht'].includes(view)?view:'';
+  more.classList.toggle('ao-selected',!!more.value);
+  const expanded=new Set(Array.from(tbody.querySelectorAll('.ao-toggle[aria-expanded=true]'),b=>b.dataset.id));
+  const focus=tbody.contains(document.activeElement)?document.activeElement:null;
+  const row=({a,name,car,status,m,canPlan,missingCar})=>{
+    const id=Number(a.id),nr=esc(auftragNr(a)),show=expanded.has(String(id));
+    const job=ahJobLines(a);
+    const meta=[a.mechanikerName||a.internMech,a.geplantH?a.geplantH+' h geplant':'',job.rows.length?
+      job.rows.length+' Pos. · CHF '+chf(job.cents/100)+' exkl. MwSt'+(job.missing?' · prüfen':''):'',
+      a.geloeschtAm&&a.geloescht?'Gelöscht am '+formatDateDE(a.geloeschtAm.slice(0,10)):''].filter(Boolean).join(' · ');
+    const action=(cls,title)=>`<button type="button" class="${cls}" data-id="${id}">${title}</button>`;
     const shortcut=a.status==='offerte'?action('btn-offert-zu-auftrag','→ Auftrag'):
       ahCanInvoice(a)?action('btn-rechnung-from-auftrag','Rechnung'):
       mechIstArbeitsauftrag(a)&&CURRENT_PROFILE?.rolle==='admin'&&AH_SYNC.phase==='ready'?action('btn-auftr-work','Werkstatt'):'';
-    const aktionen=zeigGel?action('btn-ra','Wiederherstellen'):
-      action('btn-open-drawer','Öffnen',true)+shortcut+`
-         <button class="btn-icon btn-icon-edit btn-ea" title="Bearbeiten" data-id="${a.id}"><svg class="icon-svg" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
-         <button class="btn-icon btn-icon-del btn-da" title="Löschen" data-id="${a.id}"><svg class="icon-svg" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>`;
-
-    return `<tr${rowStyle}>
-      <td class="mono">${esc(auftragNr(a))}</td>
-      <td>${a.auftragstyp==='intern'?'Intern':esc(k?.firma||[k?.vorname,k?.nachname].filter(Boolean).join(' ')||(a.schnellinfo?stKurzinfo(a.schnellinfo).name||'Kundendaten ergänzen':'Kunde fehlt'))}</td>
-      <td class="mono">${f?esc(kz(f.kennzeichen))+'<small>'+esc([f.marke,f.modell].filter(Boolean).join(' '))+'</small>':
-        a.auftragstyp==='intern'?'':!zeigGel?`<button class="link-btn btn-fz-zuteilen" data-id="${Number(a.id)}" title="Fahrzeug zuteilen">+ Fahrzeug</button>`:'-'}</td>
-      <td>${esc(a.beschreibung)}${kostenHint}${gelInfo}</td>
-      <td>${esc([formatDateDE(a.datum),a.ankunft].filter(Boolean).join(' · '))}${a.geplantH?'<small>'+esc(a.geplantH)+' h geplant</small>':''}</td>
-      <td><span class="badge ${cls}">${esc(lbl)}</span></td>
-      <td><div class="actions">${aktionen}</div></td>
-    </tr>`;
-  }).join('');
-
+    const tools=a.geloescht?action('btn-ra','Wiederherstellen'):shortcut+(missingCar?action('btn-fz-zuteilen','+ Fahrzeug'):'')+
+      action('btn-ea','Bearbeiten')+action('btn-da','Löschen');
+    const body=`<span class="ao-when"><b>${esc(a.ankunft||'–')}</b><small>${nr}</small></span>
+      <span class="ao-who"><b>${esc(name)}</b><small>${esc(car)}</small></span>
+      <span class="ao-work"><span class="ao-task">${esc(a.beschreibung||'Arbeit offen')}</span><small>${esc(status)}</small></span>`;
+    return `<article class="ao-row" ${a.geloescht?'':'data-job="'+id+'"'}>
+      <div class="ao-grid">
+        ${a.geloescht?`<div class="ao-main">${body}</div>`:`<button type="button" class="ao-main btn-open-drawer" data-id="${id}" title="Auftrag öffnen">${body}</button>`}
+        ${canPlan?`<button type="button" class="ao-part" data-id="${id}" data-tone="${esc(m?.tone||'neutral')}" aria-label="Material · ${nr} · ${esc(m?.label||'Planen')} ${esc(m?.detail||'')}">${esc(m?.label||'Material planen')}${m?.detail?'<small>'+esc(m.detail)+'</small>':''}</button>`:'<span></span>'}
+        <button type="button" class="ao-toggle" data-id="${id}" aria-label="Aktionen · ${nr}" aria-expanded="${show}" aria-controls="ao-extra-${id}"><svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+      </div>
+      <div class="ao-extra" id="ao-extra-${id}" ${show?'':'hidden'}><span>${esc(meta)}</span>${tools}</div>
+    </article>`;
+  };
+  const dates=new Intl.DateTimeFormat('de-CH',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const byDate=(a,b)=>Number(!a)-Number(!b)||(view==='closed'?-1:1)*a.localeCompare(b);
+  const days=[...groups.keys()].sort(byDate);
+  // Bestellfrist hat im Bestellfilter Vorrang, die Terminblöcke bleiben zusammen.
+  const urgency=day=>groups.get(day).reduce((min,r)=>r.m.deadline&&r.m.deadline<min?r.m.deadline:min,'9999');
+  if(view==='now'||view==='late')days.sort((a,b)=>urgency(a).localeCompare(urgency(b))||byDate(a,b));
+  tbody.innerHTML=days.map(day=>{
+    const jobs=groups.get(day);
+    jobs.sort((x,y)=>(view==='now'?Number(y.m.late)-Number(x.m.late):0)||
+      (timeToMin(x.a.ankunft)??1440)-(timeToMin(y.a.ankunft)??1440)||x.a.id-y.a.id);
+    const heading=day?(day===today?'Heute · ':'')+dates.format(new Date(day+'T12:00:00')):'Ohne Termin';
+    return `<section><h3 class="ao-day">${esc(heading)}<span>${jobs.length}</span></h3>${jobs.map(row).join('')}</section>`;
+  }).join('')||'<div class="ao-empty">Keine passenden Aufträge.</div>';
+  tbody.querySelectorAll('.ao-toggle').forEach(b=>b.onclick=()=>{
+    const panel=el(b.getAttribute('aria-controls'));
+    panel.hidden=!panel.hidden;
+    b.setAttribute('aria-expanded',String(!panel.hidden));
+  });
+  tbody.querySelectorAll('.ao-part').forEach(b=>b.onclick=()=>{
+    const job=db.auftraege.find(a=>a.id===Number(b.dataset.id));
+    if(job&&!job.geloescht&&ahMP.allowed(job))ahMP.open(job.id);
+  });
+  if(focus?.dataset.id)Array.from(tbody.querySelectorAll('button')).find(b=>b.dataset.id===focus.dataset.id&&b.className===focus.className)?.focus({preventScroll:true});
   tbody.querySelectorAll('[data-job]').forEach(row=>row.addEventListener('click',e=>{
-    if(e.target.closest('button,a,input,select,textarea,.actions')||window.getSelection()?.toString())return;
+    if(e.target.closest('button,a,input,select,textarea,.ao-extra')||window.getSelection()?.toString())return;
     ahSheet.open(Number(row.dataset.job));
   }));
   tbody.querySelectorAll('.btn-auftr-work').forEach(b=>b.addEventListener('click',()=>{
@@ -22395,6 +22943,174 @@ function camtImport(input){
 }
 
 // ============================================================
+// Der Materialbedarf ist eine interne Planung, keine Bestellung oder Rechnungsposition.
+const ahMPEdit=(()=>{
+  const modes={plan:'Vorbestellen',diagnosis:'Nach Diagnose',none:'Kein Bedarf',check:'Später klären'};
+  const quick=new WeakMap(),editors=new WeakMap();
+  const standard=['Ölfilter','Ablassschraube','Pollenfilter','Luftfilter','Zündkerzen','Kraftstofffilter','Dichtring'];
+  const item=(name,qty=1,days=3)=>({name,qty,days});
+  function suggest(work){
+    const text=String(work||'').toLowerCase().replaceAll('\u00df','ss').replaceAll('ö','oe').replaceAll('ü','ue');
+    const diagnosis=/diagnos|fehlersuche|motor(leuchte|lampe|kontroll)|kontrollleuchte|geräusch|geraeusch|ursache|abklär/.test(text);
+    const items=[],titles=[];
+    if(!/\b(kein\w*|ohne|nicht)\b/.test(text)){
+      const service=/\b(service|wartung|inspektion)\b/.test(text);
+      if(service||/\boelwechsel\b/.test(text)){
+        const large=/\bgross\w* service\b/.test(text);
+        titles.push(large?'Grosser Service':service?'Service':'Ölwechsel');
+        items.push(item('Ölfilter'),item('Ablassschraube'));
+        if(service)items.push(item('Pollenfilter'));
+        if(large)items.push(item('Luftfilter',1,4));
+      }
+      if(/\bbrems/.test(text)&&!/(pruefen|kontrollieren|kontrolle|quietschen|pruefung)/.test(text)){
+        for(const side of ['vorne','hinten']){
+          if(!(side==='vorne'?/\b(vorn[e]?|va|vorderachse)\b/:/\b(hinten|ha|hinterachse)\b/).test(text))continue;
+          titles.push('Bremsen '+side);
+          if(!/beläge|belaege|klötze|kloetze/.test(text)||/scheiben/.test(text))items.push(item('Bremsscheibe '+side,2));
+          items.push(item('Bremsbelagsatz '+side));
+        }
+      }
+      if(/zahnriemen/.test(text)){titles.push('Zahnriemen');items.push(item('Zahnriemensatz',1,5));}
+      if(/handbremsseil/.test(text)){titles.push('Handbremse');items.push(item('Handbremsseil',1,7));}
+      if(/batterie(wechsel| ersetzen| tauschen)/.test(text)){titles.push('Batterie');items.push(item('Starterbatterie'));}
+    }
+    const mode=items.length?'plan':diagnosis?'diagnosis':/^(?:radwechsel|räderwechsel|raederwechsel)(?: mit auswuchten)?$/.test(text.trim())?'none':'check';
+    return {mode,items,diagnosis,title:titles.join(' + ')||modes[mode]};
+  }
+  function mount(container,plan,work){
+    const proposed=suggest(work);
+    const active=Object.hasOwn(modes,plan?.mode)?plan.mode:'check';
+    const captions=proposed.items.length?proposed.items.map(p=>(p.qty>1?p.qty+' × ':'')+p.name).join(', '):proposed.title;
+    const buttons=Object.entries(modes).map(([key,label])=>`<button type="button" data-mpe-mode="${key}" aria-pressed="${key===active}">${label}</button>`).join('');
+    container.innerHTML=`<div class="mpe-box">
+      <div class="mpe-modes" role="group" aria-label="Materialbedarf">${buttons}</div>
+      <div role="status" class="mpe-review" hidden>Arbeit geändert. Materialoption nochmals antippen oder Bedarf anpassen.</div>
+      <div data-mpe-hint hidden>Vorschlag · ${esc(captions)}</div>
+      <div data-mpe-body hidden>
+        <div class="mpe-caption"><span>Teil</span><span>Menge</span><span>Vorlauf</span></div>
+        <div data-mpe-lines></div>
+        <div class="mpe-more">
+          <select aria-label="Teileauswahl" data-mpe-extra><option value="">Teil auswählen …</option>
+            ${[...standard,'Zahnriemensatz','Wasserpumpe','Handbremsseil','Verschleisssensor','Bremsbelagsatz vorne','Bremsbelagsatz hinten','Bremsscheibe vorne','Bremsscheibe hinten'].map(n=>'<option>'+n+'</option>').join('')}
+          </select>
+          <button type="button" data-mpe-add>+ Freitext</button>
+        </div>
+        <label class="mpe-diag"><input type="checkbox" data-mpe-diagnosis>Zusätzlich nach Diagnose prüfen</label>
+        <small>Vorlauf in Arbeitstagen. Die Planung löst keine Bestellung aus und erscheint auf keiner Rechnung.</small>
+      </div>
+    </div>`;
+    const get=q=>container.querySelector(q),lines=get('[data-mpe-lines]'),source=new WeakMap();
+    const state={mode:active,source,work,currentWork:work,dirty:false};
+    editors.set(container,state);
+    const diag=get('[data-mpe-diagnosis]');
+    diag.checked=!!(plan?plan.diagnosis:proposed.diagnosis);
+    const fill=(p,focus=false)=>{
+      const line=document.createElement('div');
+      line.className='mpe-row';
+      line.innerHTML=`<input type="text" aria-label="Teil" data-mpe-name maxlength="120" placeholder="Bezeichnung">
+        <input type="number" inputmode="numeric" aria-label="Menge" data-mpe-qty min="1" max="9999" step="1">
+        <input type="number" inputmode="numeric" aria-label="Vorlauf in Arbeitstagen" data-mpe-days min="0" max="30" step="1">
+        <button type="button" aria-label="Teil entfernen" data-mpe-remove>×</button>`;
+      const [name,qty,days]=line.querySelectorAll('input');
+      name.value=p.name;qty.value=p.qty;days.value=p.days;
+      source.set(line,p);lines.append(line);
+      if(focus)name.focus();
+    };
+    const update=()=>{
+      for(const b of container.querySelectorAll('[data-mpe-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mpeMode===state.mode));
+      get('[data-mpe-hint]').hidden=state.mode!=='check'||proposed.mode==='check';
+      get('[data-mpe-body]').hidden=state.mode!=='plan';
+      if(state.mode==='plan'&&!lines.childElementCount){
+        if(proposed.items.length)proposed.items.forEach(p=>fill(p));
+        else fill(item(''));
+      }
+      if(state.onChange)state.onChange();
+    };
+    if(plan?.mode==='plan'&&Array.isArray(plan.items))for(const p of plan.items)fill(p);
+    const edited=()=>{state.dirty=true;state.review=false;state.work=state.currentWork;};
+    const add=name=>{
+      const days=name==='Handbremsseil'?7:/^(Zahnriemen|Wasserpumpe)/.test(name)?5:/^(Luftfilter|Zündkerzen|Kraftstofffilter)/.test(name)?4:3;
+      const empty=lines.lastElementChild;
+      if(name&&empty&&!empty.querySelector('[data-mpe-name]').value.trim())empty.remove();
+      fill(item(name,/^Bremsscheibe /.test(name)?2:1,days),!name);
+    };
+    container.onclick=e=>{
+      const b=e.target.closest('button');if(!b||!container.contains(b))return;
+      if(b.dataset.mpeMode)state.mode=b.dataset.mpeMode;
+      else if(b.hasAttribute('data-mpe-add'))add('');
+      else if(b.hasAttribute('data-mpe-remove')){
+        b.closest('.mpe-row').remove();
+        if(!lines.childElementCount)fill(item(''));
+      }else return;
+      edited();update();
+    };
+    container.oninput=()=>{edited();state.onChange?.();};
+    get('[data-mpe-extra]').onchange=e=>{
+      if(e.target.value){add(e.target.value);e.target.value='';edited();update();}
+    };
+    update();
+  }
+  function read(container){
+    const state=editors.get(container);
+    if(!state)throw Error('Materialplanung neu öffnen.');
+    if(state.review)throw Error('Arbeit geändert. Materialoption nochmals antippen oder Bedarf anpassen.');
+    const mode=state.mode,items=[];
+    if(mode==='plan'){
+      for(const line of container.querySelectorAll('.mpe-row')){
+        const [nameField,qtyField,daysField]=line.querySelectorAll('input');
+        const name=nameField.value.trim(),qty=qtyField.valueAsNumber,days=daysField.valueAsNumber;
+        const fail=(field,message)=>{field.focus();throw Error(message);};
+        if(!name||name.length>120)fail(nameField,'Teil benennen oder «Später klären» wählen.');
+        if(!Number.isInteger(qty)||qty<1||qty>9999)fail(qtyField,'Menge zwischen 1 und 9999 eingeben.');
+        if(!Number.isInteger(days)||days<0||days>30)fail(daysField,'Vorlauf zwischen 0 und 30 Arbeitstagen eingeben.');
+        if(items.some(x=>x.name.toLowerCase()===name.toLowerCase()))fail(nameField,'Doppeltes Teil. Menge anpassen oder Bezeichnung präzisieren.');
+        const old=state.source.get(line),next=item(name,qty,days);
+        if(old?.name===name&&old.qty===qty){
+          if(old.stock){next.stock=true;if(old.stockRef)next.stockRef=old.stockRef;}
+          if(old.order)next.order=old.order;
+          if(old.receipt)next.receipt=old.receipt;
+          if(old.link)next.link={key:old.link.key,ref:old.link.ref};
+        }
+        items.push(next);
+      }
+      if(!items.length)throw Error('Bitte Material ergänzen.');
+    }
+    return {mode,diagnosis:mode==='plan'&&container.querySelector('[data-mpe-diagnosis]').checked,items};
+  }
+  // Unfertige Eingaben und Links über Neuzeichnungen hinweg nur für denselben Termin bewahren.
+  function syncQuick(draft,work,guest=null){
+    const slot=el('st-mp-slot');
+    if(!slot||!ahSales.allowed())return;
+    const scope=JSON.stringify([AH_SYNC.epoch,draft.kundeId,draft.fahrzeugId,guest?.phone,guest?.car,guest?.name]);
+    const entry=quick.get(draft);
+    let details=entry?.details;
+    if(!details||entry.scope!==scope){
+      details=document.createElement('details');details.id='st-mp';
+      details.innerHTML='<summary><b>Material</b><span></span>'+stRlIcon('expand')+'</summary><div id="st-mp-editor"></div>';
+      quick.set(draft,{scope,details});
+    }
+    if(details.parentNode!==slot)slot.replaceChildren(details);
+    const box=details.lastElementChild,previous=editors.get(box);
+    if(previous&&(previous.work===work||previous.dirty)){
+      previous.currentWork=work;
+      previous.review=previous.dirty&&previous.work!==work;
+      previous.onChange();
+      return;
+    }
+    mount(box,null,work);
+    const state=editors.get(box),proposed=suggest(work);
+    state.onChange=()=>{
+      box.querySelector('.mpe-review').hidden=!state.review;
+      details.querySelector('summary span').textContent=state.review?'Arbeit geändert · prüfen':
+        state.mode==='plan'?box.querySelectorAll('.mpe-row').length+' vorbestellen':
+        !state.dirty&&proposed.mode!=='check'?'Vorschlag · '+proposed.title:modes[state.mode];
+    };
+    state.onChange();
+  }
+  return {mount,read,syncQuick,suggest};
+})();
+
+
 // Schnelltermin · Kunde wählen und Termin direkt erfassen
 let _st = {
   step: 0,
@@ -22696,8 +23412,10 @@ async function stTireCheck(){
 }
 function stSuggest(){
   const raw=el('st-work').value.trim();
-  const suggestion=stDefaults(_st.gast?stKurzinfo(raw).work:raw);
+  const guest=_st.gast?stKurzinfo(raw):null;
+  const suggestion=stDefaults(guest?guest.work:raw);
   stTireUpdate(suggestion);
+  ahMPEdit.syncQuick(_st,suggestion.description,guest);
   // Eine erfasste Abholzeit oder eine bewusste Auswahl hat immer Vorrang.
   if(!_st.waitEdited&&!el('st-abholung').value&&_st.datum===_st.abholDatum&&!_st.ersatzwagen){
     _st.wartekunde=suggestion.waits;
@@ -22750,6 +23468,12 @@ el('st-content').addEventListener('click',e=>{
 function stOhneKunde(direct=false,move=false){
   const input=el('st-suche').value.trim(),quick=el('st-quick');
   if(direct&&(!input||!quick||quick.hidden))return;
+  // Bei einem Eingabefehler die Gastnotiz und ihre Teile direkt bearbeitbar lassen.
+  const editor=direct&&el('st-mp-editor');
+  if(editor?.isConnected&&ahSales.allowed()){
+    try{ahMPEdit.read(editor);}
+    catch(e){el('st-mp').open=true;editor.scrollIntoView({block:'nearest'});showToast(e.message,'warning');return;}
+  }
   if(quick&&!quick.hidden)_st.ankunft=stZeitNorm(el('st-ankunft').value);
   _st.gast=true;_st.kundeId=null;_st.fahrzeugId=null;_st.kundeName='Kunde später zuordnen';
   _st.ersatzwagen=false;_st.ersatzwagenFzId=null;
@@ -22767,6 +23491,7 @@ function stQuickNote(q,hasMatch){
   buttons.replaceChildren();
   if(!show)return;
   const suggestion=stDefaults(q.work);
+  ahMPEdit.syncQuick(_st,suggestion.description,q);
   el('st-quick-info').textContent=[q.name,q.car,suggestion.description,suggestion.waits?'Kunde wartet':'',suggestion.hours?Math.round(Number(suggestion.hours)*60)+' Min. vorgeschlagen':''].filter(Boolean).join(' · ');
   stSaveButtons(true);
   stTeamRefresh();
@@ -22980,6 +23705,7 @@ function stRender() {
       <input id="st-suche" class="search-input" type="search" enterkeyhint="search" placeholder="Name, BL 123456 oder ganze Notiz" autocomplete="off" value="${esc(_st.search||'')}">
       <div id="st-quick" hidden>
         <div id="st-quick-info" aria-live="polite"></div>
+        <div id="st-mp-slot"></div>
         <div class="st-fields"><label for="st-ankunft">Ankunft · ${esc(formatDateDE(_st.datum))}</label>${stTimeField('ankunft','Ankunftszeit')}</div>
         ${stTeamHTML()}
       </div>
@@ -23015,6 +23741,7 @@ function stRender() {
       <textarea class="form-input st-beschr-zeile" rows="1" required id="st-work" placeholder="z. B. Service und Radwechsel" oninput="stResizeWork(this);stSuggest();_st.gast?stVorschau():stRlHinweise()">${esc(_st.beschreibung||'')}</textarea></div>
     ${_st.gast?'<div id="st-preview" aria-live="polite"></div>':''}
     ${_st.gast?'':'<div id="st-picks" hidden></div>'}
+    <div id="st-mp-slot"></div>
     ${stTireHTML()}
     <div class="st-hours"><label id="st-duration-label" for="st-duration">Dauer</label><select class="form-select" id="st-duration">${el('a-geplant').innerHTML}</select>
       <output id="st-balance" for="st-duration" aria-live="polite"></output></div>
@@ -23509,6 +24236,7 @@ function stFzChanged(v) {
     return false;
   }
   _st.fahrzeugId=fz?.id??null;
+  ahMPEdit.syncQuick(_st,stDefaults(el('st-work').value).description);
   _st.fzLabel=fz?[kz(fz.kennzeichen),fz.marke].filter(Boolean).join(' '):'';
   stRlRefresh();
   return true;
@@ -23570,6 +24298,12 @@ async function stSave(move=false) {
     if(!acPlan.admin()){showToast('Keine Berechtigung für die Zuteilung.','warning');return;}
     if(!acPlan.allow(null,_st)){stTeamRefresh();return;}
   }
+  let materialPlan;
+  const editor=el('st-mp-editor');
+  if(editor?.isConnected&&ahSales.allowed()){
+    try{materialPlan=ahMPEdit.read(editor);}
+    catch(e){el('st-mp').open=true;editor.scrollIntoView({block:'nearest'});showToast(e.message,'warning');return;}
+  }
   const now = new Date().toISOString();
   // nextId statt Math.max: haelt den zentralen ID-Zaehler synchron —
   // sonst kollidiert der naechste ueber das Auftrags-Modal erfasste
@@ -23593,6 +24327,7 @@ async function stSave(move=false) {
     beschreibung: external?work+suffix:work,
     status:       'geplant',
     geplantH:Number(_st.dauer)||0,
+    ...(materialPlan?{materialPlan}:{}),
     ...(_st.gast?{schnellinfo:_st.beschreibung}:{}),
     ...(_st.mechanikerName?{mechanikerName:_st.mechanikerName}:{}),
     typ:          'kunde',
@@ -35535,11 +36270,12 @@ function mechDuplicate(id) {
   for(const key of ['fahrzeugannahme','kmEingang','kmAusgang','kundeUnterschrift','kundeUnterschriftDatum',
       'mechUnterschrift','mechUnterschriftDatum','unterschrift','unterschriftDatum'])delete kopie[key];
   delete kopie.teileLogistik;
+  delete kopie.materialPlan;
   for(const src of ['material','mechMaterial','positionen']){
     if(!Array.isArray(kopie[src]))continue;
     kopie[src]=kopie[src].map(p=>{
       if(src==='positionen'&&p.typ!=='material')return p;
-      const {lieferDatum,wareneingang,...copy}=p;
+      const {lieferDatum,wareneingang,auteonSuchNr,...copy}=p;
       return {...copy,bestellStatus:'offen'};
     });
   }
@@ -45406,7 +46142,7 @@ function ahSyncApply(snapshot) {
   AH_SYNC.server=ahSyncCopy(snapshot.data);
   const revisionChanged=AH_SYNC.revision!==snapshot.revision;
   AH_SYNC.revision=snapshot.revision;
-  if(revisionChanged&&ahSales.allowed()&&el('page-dashboard').classList.contains('active'))void ahApproval.overview();
+  if(revisionChanged&&ahSales.allowed()&&document.querySelector('#page-dashboard.active,#page-auftraege.active'))void ahApproval.overview();
   const merged=ahSyncOverlay(snapshot.data,AH_SYNC.outbox);
   const previousTime=_mfsAuftragId==null?'':JSON.stringify(db.auftraege.find(a=>a.id===_mfsAuftragId));
   for (const kind of ['kunden','fahrzeuge','auftraege']) db[kind]=ahSyncReplaceRows(db[kind]||[],merged[kind]||[]);
@@ -45423,7 +46159,7 @@ function ahSyncApply(snapshot) {
   calRefreshOpenDay();
   if(el('schnelltermin-overlay')?.classList.contains('open'))stBalance();
   ahSheet.render();
-  ahIntake.sync();
+  ahMP.sync();ahIntake.sync();
   ixHub.sync();
   ahQ.refresh();
   if(el('modal-rechnung')?.classList.contains('open'))ahCheckDraft();
@@ -45620,7 +46356,7 @@ async function ahSyncFinishConnection(snapshot,keepLegacy=false) {
     if(epoch===AH_SYNC.epoch&&event.new?.actor===AH_SYNC.actor&&event.new.live===ahStorage.live)void ahSyncRefresh();
   });
   AH_SYNC.channel=channel.subscribe(status=>{if(epoch===AH_SYNC.epoch && status==='SUBSCRIBED')void ahSyncRefresh();});
-  AH_SYNC.poll=setInterval(()=>{if(!document.hidden){void ahApproval.refresh();void ahCost.refresh();if(el('page-dashboard')?.classList.contains('active')){void ahApproval.overview();void ahCalls.refresh();void ahWidgets.refresh();}void ahSyncRefresh();void ahSyncFlush().catch(()=>{});}},10000);
+  AH_SYNC.poll=setInterval(()=>{if(!document.hidden){void ahApproval.refresh();void ahCost.refresh();if(el('page-dashboard')?.classList.contains('active')){void ahApproval.overview();void ahCalls.refresh();void ahWidgets.refresh();}else if(el('page-auftraege')?.classList.contains('active'))void ahApproval.overview();void ahSyncRefresh();void ahSyncFlush().catch(()=>{});}},10000);
   void ahSyncFlush().catch(()=>{});
   renderDashboard();
   ahSales.fromLink();
@@ -45691,7 +46427,7 @@ function ahSyncDisconnect(clearData=false) {
   el('cal-pick-banner')?.classList.remove('active');
   appConfirm.dismiss?.();
   stClose();el('st-content')?.replaceChildren();el('st-btn-row')?.replaceChildren();
-  ahIntake.close();ahSheet.close();ahApproval.reset();ahCost.reset();ahArchive.reset();
+  ahIntake.close();ahMP.close();ahSheet.close();ahApproval.reset();ahCost.reset();ahArchive.reset();
   qiActive=null;qiClear();
   const flight=el('ah-preflight');if(flight){flight.hidden=true;flight.ahKey=null;flight.replaceChildren();}
   ahMoneySelection='';ahMoneyHidden=false;

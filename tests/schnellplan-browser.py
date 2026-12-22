@@ -1,0 +1,151 @@
+"""Material im Schnelltermin. Lokale Testwerkstatt, keine externen Anfragen."""
+import json
+import os
+import shutil
+import subprocess
+import urllib.request
+from pathlib import Path
+
+from playwright.sync_api import expect, sync_playwright
+
+root = Path(__file__).resolve().parents[1]
+ready = """AH_SYNC.phase==='ready' && !!AH_SYNC.channel && ahShared.ready &&
+           !AH_SYNC.outbox.length && !AH_SYNC.error && !AH_SYNC.conflict && !AH_SYNC.pump"""
+read = "ahMPEdit.read(el('st-mp-editor'))"
+errors = []
+
+
+def isolate(route):
+    if route.request.url.startswith(base + '/'):
+        return route.continue_()
+    if route.request.url.startswith('https://cdn.jsdelivr.net/npm/@supabase/'):
+        return route.fulfill(content_type='text/javascript', body=sdk)
+    return route.abort()
+
+
+def save_and_reload(page, guest):
+    expected = page.evaluate(read)
+    count = page.evaluate('db.auftraege.length')
+    page.locator('#st-save').click()
+    page.wait_for_function(ready + f' && db.auftraege.length==={count + 1}')
+    page.reload()
+    page.wait_for_function(ready)
+    jobs = page.evaluate('g=>db.auftraege.filter(a=>a.materialPlan && !!a.schnellinfo===g)', guest)
+    assert len(jobs) == 1
+    job = jobs[0]
+    assert job['materialPlan'] == expected and not job['positionen'] and not job.get('material')
+    if guest:
+        assert not job.get('kundeId') and not job.get('fahrzeugId')
+        label = page.evaluate('id=>ahMP.summary(db.auftraege.find(a=>a.id===id)).label', job['id'])
+        assert label == 'Zuordnung prüfen', label
+    else:
+        assert job['kundeId'] == job['fahrzeugId'] == 1
+
+
+def service(page):
+    page.locator('[data-at-new]:visible').click()
+    page.locator('#st-suche').fill(seed['data']['fahrzeuge'][0]['kennzeichen'])
+    page.locator('.at-direct').click()
+    page.locator('#st-picks').get_by_role('button', name='Kleiner Service', exact=True).click()
+    page.locator('#st-mp summary').click()
+    assert page.evaluate(read) == dict(mode='check', items=[], diagnosis=False)
+    for mode in ['none', 'diagnosis', 'check']:
+        page.locator(f'[data-mpe-mode={mode}]').click()
+        assert page.evaluate(read) == dict(mode=mode, items=[], diagnosis=False)
+    page.locator('[data-mpe-mode=plan]').click()
+    assert [i['name'] for i in page.evaluate(read)['items']] == ['Ölfilter', 'Ablassschraube', 'Pollenfilter']
+    page.locator('[data-mpe-days]').first.fill('0')
+    page.locator('[data-mpe-extra]').select_option(label='Zündkerzen')
+    page.locator('[data-mpe-qty]').last.fill('4')
+    page.locator('[data-mpe-diagnosis]').check()
+    page.locator('[data-mpe-add]').click()
+    page.locator('[data-mpe-name]').last.fill('Test <Teil> & Sicherheit')
+    page.locator('[data-mpe-days]').last.fill('31')
+    page.locator('#st-save').click()
+    expect(page.locator('[data-mpe-days]').last).to_be_focused()
+    page.locator('[data-mpe-days]').last.fill('30')
+    plan = page.evaluate(read)
+    assert len(plan['items']) == 5 and plan['diagnosis']
+    assert plan['items'][0]['days'] == 0 and plan['items'][3]['qty'] == 4
+    assert plan['items'][4] == dict(name='Test <Teil> & Sicherheit', qty=1, days=30)
+    page.locator('#st-toggle-warte').click()
+    assert page.evaluate(read) == plan
+    for width in (320, 820, 1440, 390):
+        page.set_viewport_size(dict(width=width, height=844))
+        for theme in ('dark', 'light'):
+            page.evaluate('theme=>document.documentElement.dataset.theme=theme', theme)
+            bad = page.locator('#st-mp').evaluate("""el=>[el,...el.querySelectorAll('input,select,button')]
+                .filter(e=>e.offsetWidth && (e.getBoundingClientRect().left < -1 ||
+                    e.getBoundingClientRect().right > innerWidth+1 ||
+                    (e.matches('button,details') && e.scrollWidth>e.clientWidth+1)))
+                .map(e=>e.outerHTML.slice(0,100))""")
+            assert not bad, (width, theme, bad)
+    save_and_reload(page, False)
+
+
+def guest(page):
+    page.locator('[data-at-new]:visible').click()
+    note = page.locator('#st-suche')
+    note.fill('Test Petra 079 299 99 99 BMW X5 Kleiner Service')
+    page.locator('#st-mp summary').click()
+    page.locator('[data-mpe-mode=plan]').click()
+    assert len(page.evaluate(read)['items']) == 3
+    note.fill('Test Petra 079 299 99 99 BMW X5 Grosser Service')
+    expect(page.locator('.mpe-review')).to_be_visible()
+    count = page.evaluate('db.auftraege.length')
+    page.locator('#st-save').click()
+    expect(page.locator('.mpe-review')).to_be_visible()
+    assert page.evaluate('db.auftraege.length') == count
+    page.locator('[data-mpe-days]').first.fill('1')
+    expect(page.locator('.mpe-review')).to_be_hidden()
+    note.fill('Test Peter 079 299 99 98 BMW X4 Grosser Service')
+    assert page.evaluate(read)['mode'] == 'check'
+    page.locator('#st-mp summary').click()
+    page.locator('[data-mpe-mode=plan]').click()
+    assert len(page.evaluate(read)['items']) == 4
+    page.locator('[data-mpe-days]').first.fill('2')
+    save_and_reload(page, True)
+
+
+def links(page):
+    plan = dict(mode='plan', diagnosis=False, items=[
+        dict(name='Lager', qty=2, days=0, stock=True),
+        dict(name='Lieferung', qty=3, days=4, link=dict(key='material:0', ref='ref'))])
+    before, changed = page.evaluate("""p=>{
+        const el=document.createElement('div');
+        ahMPEdit.mount(el,p,'Service');
+        const before=ahMPEdit.read(el);
+        el.querySelector('[data-mpe-name]').value='Neu';
+        el.querySelectorAll('[data-mpe-qty]')[1].value='4';
+        return [before,ahMPEdit.read(el)];
+    }""", plan)
+    assert before == plan
+    assert 'stock' not in changed['items'][0] and 'link' not in changed['items'][1]
+
+
+server = subprocess.Popen(['node', 'tests/support/workshop-server.mjs'], cwd=root,
+                          stdout=subprocess.PIPE, text=True, env={**os.environ, 'AH_TEST_MODES': '1'})
+try:
+    base = 'http://127.0.0.1:' + str(json.loads(server.stdout.readline())['port'])
+    seed = json.load(urllib.request.urlopen(base + '/__test/seed'))
+    sdk = urllib.request.urlopen(base + '/__test/sdk.js').read()
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH') or shutil.which('chromium'),
+                                     args=['--no-sandbox'])
+        page = browser.new_page(viewport=dict(width=390, height=844), locale='de-CH', timezone_id='Europe/Zurich',
+                                service_workers='block', reduced_motion='reduce', has_touch=True, is_mobile=True)
+        page.route('**/*', isolate)
+        page.add_init_script("sessionStorage.setItem('test-user'," + json.dumps(seed['users']['admin']) + ");")
+        page.on('pageerror', lambda err: errors.append(str(err)))
+        page.set_default_timeout(12000)
+        page.goto(base)
+        page.wait_for_function(ready)
+        service(page)
+        guest(page)
+        links(page)
+        assert not errors, errors
+        browser.close()
+        print('OK · Material im Schnelltermin, Gast, Neuladen und Zuordnung · 320/390/820/1440 px')
+finally:
+    server.terminate()
+    server.wait(timeout=10)

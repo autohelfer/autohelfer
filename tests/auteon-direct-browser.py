@@ -796,6 +796,54 @@ def select(panel):
     ok.check()
 
 
+def check_material_plan():
+    page = session(390, 844)
+    day = page.evaluate("""async item=>{
+      const a=db.auftraege[0];
+      Object.assign(a,{status:'geplant',datum:isoDate(5),material:[],teileLogistik:{},positionen:[],mechMaterial:[],
+        materialPlan:{mode:'plan',items:[{name:'Ölfilter',qty:1,days:10}]},updatedAt:new Date().toISOString()});
+      if(!saveDb())throw Error('Testauftrag');
+      await ahSyncFlush();
+      api.items=[item];showPage('auftraege');return isoDate(2);
+    }""", dict(new, article='TEST-41', description='Test Ölfilter'))
+    page.wait_for_function(ready)
+    page.locator('.ao-part[data-id="1"]').click()
+    plan = page.locator('#ah-mp')
+    expect(plan.locator('.mp-state')).to_have_attribute('data-tone', 'late')
+    plan.locator('[data-sheet=auteon-cart]').click()
+    panel = page.locator('#ah-parts')
+    panel.locator('.ahad-pick').check()
+    panel.locator('.ahad-price').fill('25.00')
+    panel.locator('#ahad-ok').check()
+    panel.locator('#ahad-add').click()
+    expect(panel).to_be_hidden()
+    check_calls(page, ['status', 'pull', 'pull'])
+    expect(plan.locator('.mp-state')).to_contain_text('Zuordnung prüfen')
+    plan.locator('[data-mp=assign]').click()
+    plan.locator('[data-link]').select_option('0')
+    plan.locator('[data-mp=link]').click()
+    expect(plan.locator('.mp-state')).to_contain_text('0/1 bestellt')
+    expect(plan.locator('.mp-state')).to_have_attribute('data-tone', 'late')
+    plan.locator('[data-mp=board]').click()
+    board = page.locator('#bm-parts')
+    board.locator('.bm-line summary').click()
+    board.locator('[name=lieferDatum]').fill(day)
+    board.locator('[data-bm=order]').click()
+    expect(board.locator('[role=status]')).to_contain_text('Gespeichert')
+    board.locator('[data-bm=close]').click()
+    expect(plan.locator('.mp-state')).to_contain_text('1/1 bestellt')
+    plan.locator('[data-mp=board]').click()
+    board.locator('.bm-line summary').click()
+    board.locator('[data-bm=receive]').click()
+    expect(board.locator('[role=status]')).to_contain_text('Wareneingang bestätigt')
+    board.locator('[data-bm=close]').click()
+    expect(plan.locator('.mp-state')).to_have_attribute('data-tone', 'ready')
+    assert page.evaluate("db.auftraege[0].material.length===1 && db.auftraege[0].material[0].preis===25")
+    check_calls(page, ['status', 'pull', 'pull'])
+    page.context.close()
+
+
+
 def upload(panel):
     panel.locator('#ahp-file').set_input_files(dict(name='test.csv', mimeType='text/csv',
         buffer='Teilenummer;Bezeichnung;Menge;VK netto;Lieferant;Währung\n0008;Birne;1;4;Süd;CHF'.encode()))
@@ -966,6 +1014,7 @@ try:
         check_reference_labels()
         check_owner_portal()
         check_demo_replacement()
+        check_material_plan()
         assert not errors, errors
         print('OK · AUTEON simuliert · 4 Breiten, leerer Auftrag, VIN, Portal, Warenkorb, Rollen, Status, EK, EUR/CHF, Wechsel und CSV')
         browser.close()
