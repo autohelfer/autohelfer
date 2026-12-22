@@ -17,7 +17,7 @@ test('Berechtigungen für Werkstatt und Pilotgaragen bleiben beim Upgrade erhalt
     and prosecdef and not has_function_privilege('anon',oid,'execute') and has_function_privilege('authenticated',oid,'execute')`)).rows;
   // Alle freigegebenen Funktionen namentlich prüfen, auch die Umteilung und das persönliche Dashboard.
   const expected=[
-    '_ah_garage','ah_garage_settings','ah_sales_read','ah_sales_save','ah_shared','ah_vehicle_intake','ah_workshop_command_status',
+    '_ah_garage','ah_auteon_context','ah_garage_settings','ah_sales_read','ah_sales_save','ah_shared','ah_vehicle_intake','ah_workshop_command_status',
     'ah_workshop_import','ah_workshop_patch','ah_workshop_reassign','ah_workshop_reserve_ids',
     'ah_workshop_snapshot','ah_workshop_time','ah_workshop_tire_change','dashboard_layout','meine_garage_id','meine_rolle',
     'operation_bind','operation_start','operation_state'

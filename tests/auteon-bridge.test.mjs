@@ -1,0 +1,329 @@
+import test from 'node:test';
+import {createHash} from 'node:crypto';
+import assert from 'node:assert/strict';
+import {createHandler} from '../supabase/functions/auteon/bridge.mjs';
+
+// Nur lokale Antworten. Jede nicht vorgesehene URL, Bestellung oder Weiterleitung
+// ist ein Testfehler, selbst wenn der Handler den Netzwerkfehler abfängt.
+const origin='https://autohelfer.github.io', supabase='https://crm.invalid';
+const actor='d0000000-1111-4222-8333-444444444444', base='ace00001-2222-4333-8444-555555555555';
+const remote='dc000002-2222-4333-8444-555555555555', task='ea000003-2222-4333-8444-555555555555';
+const prefix='/v1/job/'+remote;
+const input={job:31,kid:7,fid:4,version:'2026-12-22T00:00:00.000Z'};
+const queries=[{query:'00123',requested_quantity:2}];
+const json=(data,status=200)=>Response.json(data,{status});
+const failure=status=>json({error:{status,message:'Vertraulich'}},status);
+
+function fixture(mode='test'){
+  const live=mode==='live', garage=(live?'live-':'')+base;
+  const domain=live?'https://dms-api.auteon.io':'https://dms-api-dev.auteon.io';
+  const key='AUTEON_'+mode.toUpperCase()+'_'+base.replaceAll('-','').toUpperCase();
+  const env={SUPABASE_URL:supabase,SUPABASE_ANON_KEY:'anon-example',
+    [key+'_ID']:'test-id',[key+'_SECRET']:'test-secret',[key+'_VERIFIED']:'yes'};
+  const context={garage,mode,...input,material:[
+    {artNr:'00123',menge:2,bestellStatus:'offen'},
+    {artNr:'A97',menge:3,bestellStatus:'bestellt'},
+    {artNr:'A98',menge:1,bestellStatus:'check'}, {menge:1}
+  ]};
+  const claims=new Set(), calls=[], writes=[], errors=[];
+  const f={context,garage,env,key,claims,calls,writes,
+    cart:[{id:'line',job_id:remote,ordered_at:null,quantity:2,original_query:'00123',
+      product:{manufacturer_article_id:'X456',brand_name:'Marke',name:'Filter'},
+      offer:{supplier:{name:'Händler',address:'Vertraulich'},currency:'CHF',purchase_price:8.25}}],
+    orders:{id:remote,supplier_orders:[]}};
+  async function request(url,init){
+    const req=new Request(url,init), {origin:host,pathname:path,search}=new URL(req.url);
+    const auth=req.headers.get('authorization'), method=req.method;
+    const body=await req.text();
+    calls.push({host,path,method,body});
+    assert.equal(search,'');
+    if(host===supabase){
+      assert.equal(auth,'Bearer crm-session');
+      assert.equal(req.headers.get('apikey'),'anon-example');
+      if(path==='/auth/v1/user'){
+        assert.equal(method,'GET');
+        return f.unauthorized?failure(401):json({id:actor,email:'Vertraulich'});
+      }
+      assert.equal(path,'/rest/v1/rpc/ah_auteon_context');
+      assert.equal(method,'POST');
+      const args=JSON.parse(body);
+      assert.equal(args.p_actor,actor);
+      assert.equal(args.p_job,input.job);
+      assert.equal(args.p_garage,garage);
+      if(f.denied)return failure(403);
+      if(args.p_claim==null){
+        assert.equal(args.p_expected,undefined);
+        return json(context);
+      }
+      assert.deepEqual(args.p_expected,context);
+      if(f.atClaim)return failure(409);
+      assert.match(args.p_claim,/^[0-9a-f]{64}$/);
+      const claimed=!claims.has(args.p_claim);
+      claims.add(args.p_claim);
+      return json({...context,claimed});
+    }
+    assert.equal(host,domain);
+    assert.equal(req.redirect,'error');
+    assert.equal(req.headers.has('apikey'),false);
+    if(path==='/oauth2/token'){
+      assert.equal(method,'POST');
+      assert.equal(new URLSearchParams(body).get('grant_type'),'client_credentials');
+      assert.equal(auth,'Basic '+btoa('test-id:test-secret'));
+      return f.tokenError?failure(401):json({access_token:'api-session',token_type:'Bearer',expires_in:600});
+    }
+    assert.equal(auth,'Bearer api-session');
+    for(const value of [garage,actor,input.version,'Vertraulich','crm-session','test-secret','A97','A98']){
+      assert.ok(!(body+path).includes(value));
+    }
+    if(method==='GET'){
+      if(path.startsWith('/v1/jobByDmsId/')){
+        if(f.lookupError)return failure(f.lookupError);
+        return f.job&&path.endsWith('/'+f.job.dms_job_identifier)?json({...f.job,...f.jobPatch}):failure(404);
+      }
+      if(path.startsWith('/v1/searchTaskByDmsId/')){
+        return f.task&&path.endsWith('/'+f.task.dms_task_identifier)?json({...f.task,...f.taskPatch}):failure(404);
+      }
+      if(path===prefix+'/cartItems')return json(f.cart);
+      if(path===prefix+'/orders'){
+        Object.assign(f.context,f.afterOrders);
+        return json(f.orders);
+      }
+    }
+    assert.equal(method,'POST');
+    const data=JSON.parse(body);
+    writes.push(path);
+    if(path==='/v1/job'){
+      assert.deepEqual(Object.keys(data).sort(),['dms_job_identifier','dms_vehicle_identifier','reference_name']);
+      assert.ok(data.dms_job_identifier&&data.dms_vehicle_identifier&&data.reference_name);
+      if(f.abandon===path)return failure(503);
+      f.job={...data,id:remote,archived_at:null};
+      return f.uncertain?failure(503):json(f.job,201);
+    }
+    assert.equal(path,prefix+'/addSearchTask');
+    assert.ok(data.dms_task_identifier);
+    assert.deepEqual(data,{...queries[0],dms_task_identifier:data.dms_task_identifier});
+    if(f.abandon===path)return failure(503);
+    f.task={...data,id:task,job_id:remote};
+    return json(f.task,201);
+  }
+  const handle=createHandler({env:name=>env[name],request:async(...args)=>{
+    try{return await request(...args);}catch(error){errors.push(error);throw error;}
+  }});
+  f.call=async(action,changes={},headers={})=>{
+    const preview=createHash('sha256').update(JSON.stringify([
+      mode,garage,input.job,input.kid,input.fid,changes.version??input.version,f.previewQueries||queries
+    ])).digest('hex');
+    const req=new Request(supabase+'/functions/v1/auteon',{method:'POST',
+      headers:{origin,authorization:'Bearer crm-session','content-type':'application/json',...headers},
+      body:JSON.stringify({garage,...input,action,...(action==='push'?{preview}:{}),...changes})});
+    const response=await handle(req);
+    if(errors.length)throw errors[0];
+    const raw=await response.text();
+    assert.doesNotMatch(raw,/crm-session|api-session|test-secret|test-id|Vertraulich/);
+    const data=JSON.parse(raw);
+    if(response.ok){
+      assert.equal(response.headers.get('access-control-allow-origin'),origin);
+      assert.match(response.headers.get('cache-control'),/no-store/);
+    }else{
+      assert.ok(data.error);
+      assert.equal(data.items,undefined);
+    }
+    return {ok:response.ok,data};
+  };
+  f.external=()=>calls.filter(c=>c.host!==supabase);
+  return f;
+}
+
+test('Status prüft lokal die Berechtigung und verrät keine Schlüssel',async()=>{
+  const f=fixture();
+  const {ok,data}=await f.call('status');
+  assert.ok(ok);
+  assert.equal(data.ready,true);
+  assert.equal(data.mode,'test');
+  assert.equal(data.job,input.job);
+  assert.deepEqual(data.queries,queries);
+  assert.equal(f.external().length,0);
+  assert.equal(f.claims.size,0);
+});
+
+test('Nur die angezeigten Artikel und Mengen verlassen die Garage',async()=>{
+  const f=fixture();
+  const {preview}=(await f.call('status')).data;
+  assert.match(preview,/^[0-9a-f]{64}$/);
+  f.context.material[0].menge=4;
+  for(const value of [undefined,'f'.repeat(64),preview]){
+    assert.equal((await f.call('push',{preview:value})).data.error,'stale');
+  }
+  assert.equal(f.external().length,0);
+  assert.equal(f.claims.size,0);
+});
+
+test('Ein fehlender Testschlüssel oder fehlende Freigabe sperrt externe Aufrufe',async()=>{
+  for(const mode of ['test','live','standard']){
+    const f=fixture(mode);
+    if(mode==='test'){
+      delete f.env[f.key+'_SECRET'];
+      for(const suffix of ['ID','SECRET','VERIFIED'])f.env[f.key.replace('TEST','LIVE')+'_'+suffix]='yes';
+    }
+    if(mode==='live')delete f.env[f.key+'_VERIFIED'];
+    assert.notEqual((await f.call('status')).data.ready,true);
+    for(const action of ['push','pull'])assert.equal((await f.call(action)).ok,false);
+    assert.equal(f.external().length,0);
+    assert.equal(f.claims.size,0);
+  }
+});
+
+test('Fremde Website, unbekannte Aktion, zusätzliche Daten und ungültige Sitzungen gesperrt',async()=>{
+  const f=fixture();
+  for(const [action,changes,headers] of [
+    ['push',{}, {origin:'https://fremd.invalid'}], ['push',{}, {authorization:''}], ['order',{}],
+    ['push',{material:[]}], ['push',{mode:'live'}], ['push',{job:-1}], ['push',{fid:'4'}]
+  ])assert.equal((await f.call(action,changes,headers)).ok,false);
+  f.unauthorized=true;
+  assert.equal((await f.call('push')).ok,false);
+  f.unauthorized=false;
+  f.denied=true;
+  assert.equal((await f.call('pull')).ok,false);
+  assert.equal(f.external().length,0);
+});
+
+test('Falsche Garage oder veralteter Auftrag blockiert jede Übertragung',async()=>{
+  for(const patch of [{garage:actor},{job:32},{kid:8},{fid:5},{version:'neu'}]){
+    const f=fixture();
+    Object.assign(f.context,patch);
+    assert.equal((await f.call('push')).ok,false);
+    assert.equal(f.external().length,0);
+  }
+  for(const atClaim of [{version:'neu'},{material:[]}]){
+    const f=fixture();
+    f.atClaim=atClaim;
+    assert.equal((await f.call('push')).ok,false);
+    assert.deepEqual(f.writes,[]);
+    assert.equal(f.claims.size,0);
+    f.atClaim=null;
+    assert.ok((await f.call('push')).ok);
+  }
+});
+
+test('Je Umgebung einmal Auftrag und Suchaufgabe, Wiederholung bleibt lesend',async()=>{
+  const identifiers=[];
+  for(const mode of ['test','live']){
+    const f=fixture(mode);
+    for(const version of [input.version,'2026-12-22T11:12:00.000Z']){
+      f.context.version=version;
+      const {ok,data}=await f.call('push',{version});
+      assert.ok(ok,JSON.stringify(data));
+      assert.equal(data.mode,mode);
+      assert.equal(data.remoteId,remote);
+      assert.deepEqual(data.queries,queries);
+      assert.deepEqual(f.writes,['/v1/job',prefix+'/addSearchTask']);
+      assert.equal(f.claims.size,2);
+    }
+    identifiers.push(f.job.dms_job_identifier);
+  }
+  assert.notEqual(identifiers[0],identifiers[1]);
+});
+
+test('Ungewisse Antworten lösen auch bei erneuter Übergabe keinen zweiten Schreibversuch aus',async()=>{
+  for(const path of ['/v1/job',prefix+'/addSearchTask']){
+    const f=fixture();
+    f.abandon=path;
+    assert.equal((await f.call('push')).ok,false);
+    f.abandon=null;
+    assert.equal((await f.call('push')).ok,false);
+    assert.equal(f.writes.filter(x=>x===path).length,1);
+  }
+});
+
+test('Abgelehnte Anmeldung oder fehlgeschlagene Suche gilt nie als fehlender Auftrag',async()=>{
+  for(const fault of [{tokenError:true},{lookupError:401},{lookupError:503}]){
+    const f=Object.assign(fixture(),fault);
+    assert.equal((await f.call('push')).ok,false);
+    assert.equal(f.writes.length,0);
+    assert.equal(f.claims.size,0);
+  }
+});
+
+test('Widersprüche bei Auftrag und Suchaufgabe blockieren den Abgleich',async()=>{
+  const f=fixture();
+  assert.ok((await f.call('push')).ok);
+  for(const patch of [{id:'kein-auftrag'},{dms_job_identifier:'fremd'},{dms_vehicle_identifier:'fremd'}]){
+    f.jobPatch=patch;
+    assert.equal((await f.call('pull')).ok,false);
+  }
+  f.jobPatch=null;
+  for(const patch of [{job_id:task},{dms_task_identifier:'fremd'},{query:'XX'},{requested_quantity:9}]){
+    f.taskPatch=patch;
+    assert.equal((await f.call('push')).ok,false);
+  }
+  assert.equal(f.writes.length,2);
+});
+
+test('Abruf legt nichts an. Archivierter Auftrag bleibt lesbar. Fremde Positionen blockiert',async()=>{
+  const f=fixture();
+  assert.equal((await f.call('pull')).ok,false);
+  assert.equal(f.writes.length,0);
+  assert.ok((await f.call('push')).ok);
+  f.job.archived_at='2026-12-22T10:25:37Z';
+  assert.equal((await f.call('push')).data.error,'archived');
+  const {ok,data}=await f.call('pull');
+  assert.ok(ok);
+  assert.equal(data.remoteId,remote);
+  assert.equal(data.items.length,1);
+  const [item]=data.items;
+  assert.equal(item.article,'X456');
+  assert.equal(item.state,'open');
+  assert.equal(item.purchase,8.25);
+  assert.equal(item.supplier,'Händler');
+  f.cart[0].job_id=task;
+  assert.equal((await f.call('pull')).ok,false);
+  assert.equal(f.writes.length,2);
+});
+
+test('Nur eindeutige Nummern und ganze Mengen, keine VIN, keine freien Texte',async()=>{
+  const f=fixture();
+  f.context.material.push(
+    ...['TEST','TEST@123','WVWZZZ1KZ6W000001','WVW ZZZ1KZ6W000001','ba 23','BA23','00199'].map(artNr=>({artNr,menge:1})),
+    {artNr:'00199',menge:1,bestellStatus:'bestellt'},
+    {artNr:'Q9'},...[0,-1,1.5,10000,'1e1'].map((menge,i)=>({artNr:'Q'+i,menge})));
+  const {ok,data}=await f.call('push');
+  assert.ok(ok);
+  assert.deepEqual(data.queries,queries);
+  assert.equal(data.omitted,f.context.material.length-1);
+  assert.equal(f.writes.length,2);
+  f.context.material=[{artNr:'0007',menge:'9999'}];
+  assert.deepEqual((await f.call('status')).data.queries,[{query:'0007',requested_quantity:9999}]);
+});
+
+test('Über 20 Nummern wird vor der ersten externen Anfrage gestoppt',async()=>{
+  const f=fixture();
+  f.context.material=Array.from({length:21},(_,i)=>({artNr:'A'+i,menge:1}));
+  f.previewQueries=(await f.call('status')).data.queries;
+  assert.equal((await f.call('push')).data.error,'limit');
+  assert.equal(f.external().length,0);
+  assert.equal(f.claims.size,0);
+});
+
+test('Gleichzeitige Anfragen und Mengenänderung erzeugen keine zweite Position',async()=>{
+  const f=fixture();
+  const replies=await Promise.all(Array.from({length:4},()=>f.call('push')));
+  assert.ok(replies.some(r=>r.ok));
+  assert.ok(replies.every(r=>r.ok||r.data.error==='uncertain'));
+  f.context.material[0].menge=3;
+  f.previewQueries=(await f.call('status')).data.queries;
+  assert.equal((await f.call('push')).ok,false);
+  assert.deepEqual(f.writes,['/v1/job',prefix+'/addSearchTask']);
+  assert.equal(f.claims.size,2);
+});
+
+test('Unklarer POST wird durch Rücklesen bestätigt. Versionswechsel beim Abruf verwirft die Auswahl',async()=>{
+  const f=fixture();
+  f.uncertain=true;
+  assert.ok((await f.call('push')).ok);
+  assert.equal(f.writes.length,2);
+  f.afterOrders={version:'neuer Auftrag'};
+  const {ok,data}=await f.call('pull');
+  assert.equal(ok,false);
+  assert.equal(data.error,'stale');
+  assert.equal(data.items,undefined);
+});
