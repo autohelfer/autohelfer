@@ -134,6 +134,7 @@ try:
         launch.click()
         dialog=mech.locator('#ti-inspection')
         expect(dialog.locator('#ti-new')).to_be_visible()
+        expect(dialog).not_to_contain_text('Die Nummer wird beim Speichern vergeben')
         dialog.locator('button[type=button]').click()
         assert not admin.evaluate('loadReifenlager().length')
         launch.click()
@@ -160,9 +161,11 @@ try:
         expect(mech.locator('#mfs-body')).to_contain_text('Ersatz hinten empfohlen')
         assert not mech.evaluate('loadReifenlager().length')
         admin.wait_for_function('loadReifenlager()[0]?.montagePruefung?.km===87500')
+        assert admin.evaluate('!loadReifenlager()[0].einlagerungsNr && loadRlCounter()===1001')
         launch.click()
-        expect(dialog).to_contain_text('1001')
         expect(dialog).to_contain_text('245/40 R18')
+        expect(dialog).not_to_contain_text('Nr.')
+        expect(dialog).not_to_contain_text('1001')
         expect(dialog.locator('#ti-new')).to_have_count(0)
         dialog.locator('button[type=button]').click()
         assert admin.evaluate('loadReifenlager().length')==1
@@ -170,21 +173,43 @@ try:
         admin.wait_for_function(ready)
         admin.evaluate('stOpenFor(1,1,isoDate(1))')
         card=admin.locator('#st-rl-box .rl-mounted')
-        for token in ['Service am','Pascal Runser','Ersatz hinten empfohlen','1001','Continental','245/40 R18']:
+        for token in ['Service am','Pascal Runser','Ersatz hinten empfohlen','Continental','245/40 R18']:
             expect(card).to_contain_text(token)
+        expect(card).not_to_contain_text('Nr.')
+        expect(card).not_to_contain_text('1001')
         admin.evaluate('stClose()')
         admin.evaluate("showFahrzeugDetail(1,'infos')")
-        assert 'Ersatz hinten empfohlen' in admin.locator('#fzd-infos-content .rl-mounted').text_content()
+        vehicle=admin.locator('#fzd-infos-content .rl-mounted')
+        expect(vehicle).to_contain_text('Ersatz hinten empfohlen')
+        expect(vehicle).not_to_contain_text('Nr.')
         admin.evaluate('openReifenVerkaufsliste()')
         case=admin.locator('.rv-case')
         expect(case).to_have_count(1)
         case.locator('summary').click()
-        for token in ['Am Fahrzeug · Nr. 1001','Ersatz hinten empfohlen','Service am','Pascal Runser']:
+        for token in ['Am Fahrzeug','Ersatz hinten empfohlen','Service am','Pascal Runser']:
             expect(case).to_contain_text(token)
+        expect(case.locator('.rv-reason')).not_to_contain_text('Nr.')
         lines=admin.evaluate('rvCurrent()[0].lines')
         assert len(lines)==1 and lines[0]['menge']==2 and '245/40 R18' in lines[0]['beschreibung'],lines
+        assert admin.evaluate('!loadReifenlager()[0].einlagerungsNr && loadRlCounter()===1001')
+        # Den beim Service erfassten Satz später einlagern, ohne ihn nochmals zu erfassen.
+        admin.locator('#modal-reifen-verkauf [data-action=close]').click()
+        initial=admin.evaluate('loadReifenlager()[0]')
+        admin.evaluate('id=>openRlModal(id)',initial['id'])
+        editor=admin.locator('#modal-reifenlager')
+        expect(editor.locator('#rl-location')).to_have_value('mounted')
+        editor.locator('#rl-location').select_option('eingelagert')
+        expect(editor.locator('#rl-einl-nr')).to_have_value('')
+        editor.locator('#btn-rl-save').click()
+        expect(editor).to_be_hidden()
+        admin.reload()
+        admin.wait_for_function(ready)
+        stored,=admin.evaluate('loadReifenlager()')
+        assert stored['id']==initial['id'] and stored['status']=='eingelagert'
+        assert stored['einlagerungsNr']=='1001' and admin.evaluate('loadRlCounter()')==1002
+        assert stored['hersteller']=='Continental' and stored['breiteH']=='245'
         assert not errors,errors
-        print('OK – Service, Montagezuordnung, vier Messwerte, Verkauf, Schnelltermin, Fahrzeug und Rechte')
+        print('OK – Ersterfassung ohne Einlagerungsnummer, Service, Montagezuordnung, vier Messwerte, Verkauf, Schnelltermin, Fahrzeug und Rechte')
         browser.close()
 finally:
     server.terminate()

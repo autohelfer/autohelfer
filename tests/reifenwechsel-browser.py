@@ -218,8 +218,21 @@ try:
         admin.evaluate("""async()=>{db.auftraege.find(a=>a.id===1).beschreibung='Winterräder montieren';saveDb();await ahSyncFlush();}""")
         mech.wait_for_function("db.auftraege.find(a=>a.id===1).beschreibung==='Winterräder montieren'")
 
+        # Der beim Service erfasste Sommersatz kommt erstmals ins Lager.
+        assert admin.evaluate("""()=>saveReifenlager([...loadReifenlager(),{
+            id:27,kundeId:1,fahrzeugId:1,status:'ausgegeben',amFahrzeug:true,saison:'sommer',
+            umfang:'komplett',hersteller:'Continental',breite:'205',quer:'55',rad:'R16',pruefDatum:isoDate(0)
+        }])""")
+        assert admin.evaluate('loadRlCounter()') == 1003
         open_change(mech)
+        mech.locator('#rw-store').select_option('sommer')
+        expect(mech.locator('#rw-id')).to_have_value('27')
+        chosen = mech.locator('#rw-id option:checked')
+        expect(chosen).to_contain_text('Erste Einlagerung')
+        expect(chosen).to_contain_text('Continental 205/55 R16')
+        expect(chosen).not_to_contain_text('Nr.')
         review(mech)
+        assert admin.evaluate('loadRlCounter()') == 1003
         mech.locator('#rw-confirm').click()
         expect(dialog).to_be_hidden()
         mech.wait_for_function("db.auftraege.find(a=>a.id===1).status==='fertig'")
@@ -233,6 +246,8 @@ try:
         stock = admin.evaluate('loadReifenlager()')
         old, untouched = (next(r for r in stock if r['id'] == n) for n in (1, 2))
         new, = [r for r in stock if r['id'] not in (1, 2)]
+        assert new['id'] == 27 and new['einlagerungsNr'] == '1003' and new['hersteller'] == 'Continental'
+        assert admin.evaluate('loadRlCounter()') == 1004
         assert untouched == original[1]
         assert old['status'] == 'ausgegeben' and old['datumAus'] and not old.get('bereitstellung')
         assert new['status'] == 'eingelagert' and new['saison'] == 'sommer' and new['umfang'] == 'komplett'

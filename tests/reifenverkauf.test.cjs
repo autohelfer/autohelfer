@@ -190,3 +190,16 @@ test('Persönliche Entwürfe verwenden nur geprüfte Daten und die Sprache des K
   assert.match(env.rvMessage({...c,state:'sent'},{}),/Haben Sie noch Fragen/);
   assert.match(env.rvMessage({...c,offer:job},{}),/Offerte für neue Reifen schicken/);
 });
+
+test('Satz ohne Lagernummer behält die offene Offerte bei der ersten Lagerbuchung',()=>{
+  const mounted={...row,status:'ausgegeben',amFahrzeug:true,einlagerungsNr:undefined,datumEin:'',regal:''};
+  const [c]=cases([mounted]);
+  assert.ok(c.safe&&c.linked&&!c.stock);
+  const offer={...job,status:'offerte',reifenOfferte:c.key};
+  assert.equal(cases([{...mounted,datumAus:day}],[offer])[0].offer?.id,offer.id);
+  assert.equal(cases([row],[offer])[0].offer?.id,offer.id);
+  assert.equal(cases([{...row,id:3}],[offer])[0].offer,null);
+  assert.equal(cases([row],[{...offer,fahrzeugId:21}])[0].offer,null);
+  assert.equal(cases([row],[{...offer,status:'fertig'}])[0].order,null);
+  assert.equal(cases([row],[{...offer,status:'storniert'}])[0].offer,null);
+});

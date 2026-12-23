@@ -1,5 +1,6 @@
 """Reifenlager mit synthetischen Daten, ohne Produktionszugriff."""
 import json,subprocess,urllib.request,os,shutil
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -267,6 +268,67 @@ try:
         editor.wait_for(state='hidden')
         same=admin.evaluate('loadReifenlager().find(r=>r.id===1)')
         assert same['einlagerungsNr']=='1001' and same['regal']=='B-12' and not same['amFahrzeug']
+        # Beim Kunden und am Fahrzeug brauchen neue Sätze noch keine Lagernummer.
+        number=editor.locator('#rl-einl-nr')
+        location=editor.locator('#rl-location')
+        def save_set():
+            editor.locator('#btn-rl-save').click()
+            editor.wait_for(state='hidden')
+        admin.evaluate('openRlModal(null,1)')
+        assert location.input_value()=='mounted' and number.input_value()==''
+        assert number.evaluate('n=>n.readOnly')
+        editor.locator('#rl-saison').select_option('sommer')
+        editor.locator('#rl-umfang').select_option('komplett')
+        save_set()
+        new_id=admin.evaluate('loadReifenlager().find(r=>r.fahrzeugId===1 && r.amFahrzeug).id')
+        def current_set():
+            return admin.evaluate('id=>loadReifenlager().find(r=>r.id===id)',new_id)
+        def move_to(target,nr=''):
+            admin.evaluate('id=>openRlModal(id)',new_id)
+            assert number.input_value()==nr and number.evaluate('n=>n.readOnly')
+            if not nr:
+                assert 'Nr.' not in editor.locator('.modal-header').inner_text()
+            location.select_option(target)
+            assert number.input_value()==nr
+        assert not current_set().get('einlagerungsNr') and admin.evaluate('loadRlCounter()')==1007
+        admin.evaluate("showPage('reifenlager')")
+        if admin.locator('#rl-filter-status').is_hidden():
+            admin.locator('.rl-filter > details > summary').click()
+        admin.locator('#rl-filter-status').select_option('mounted')
+        new_row=admin.locator(f'[data-rl-row-id="{new_id}"]')
+        assert 'Am Fahrzeug' in new_row.inner_text() and 'Nr.' not in new_row.locator('.rl-slot').inner_text()
+        new_row.locator('summary').click()
+        assert new_row.locator('.btn-rl-schein').is_hidden()
+        # Auch der Export darf die interne ID nicht als Lagernummer ausgeben.
+        with admin.expect_download() as download:
+            admin.locator('#btn-rl-export-xls').click()
+        rows=ET.parse(download.value.path()).findall('.//{*}Row')
+        assert len(rows)==2 and not rows[1].find('{*}Cell/{*}Data').text
+        admin.locator('#rl-filter-status').select_option('')
+        move_to('ausgegeben')
+        save_set()
+        assert not current_set().get('einlagerungsNr') and not current_set()['amFahrzeug']
+        move_to('eingelagert')
+        editor.locator('#btn-rl-close').click()
+        assert not current_set().get('einlagerungsNr') and admin.evaluate('loadRlCounter()')==1007
+        # Erst die gespeicherte Einlagerung verbraucht eine Nummer, auch ohne Platz.
+        move_to('eingelagert')
+        save_set()
+        first=current_set()
+        assert first['status']=='eingelagert' and first['einlagerungsNr']=='1007' and not first['regal']
+        assert admin.evaluate('loadRlCounter()')==1008
+        second.wait_for_function("id=>loadReifenlager().some(r=>r.id===id && r.einlagerungsNr==='1007')",arg=new_id)
+        assert '1007' in new_row.locator('.rl-slot').inner_text()
+        assert new_row.locator('.btn-rl-schein').count()==1
+        move_to('mounted','1007')
+        save_set()
+        assert current_set()['amFahrzeug'] and current_set()['einlagerungsNr']=='1007'
+        move_to('eingelagert','1007')
+        editor.locator('#rl-regal-manuell').fill('Nord-18')
+        save_set()
+        again=current_set()
+        assert again['einlagerungsNr']=='1007' and again['regal']=='Nord-18' and not again['amFahrzeug']
+        assert admin.evaluate('loadRlCounter()')==1008
         mech=session('pascal')
         mech.wait_for_function("AH_SYNC.phase==='ready' && ahShared.ready")
         assert mech.evaluate("loadReifenlager().length===0")
@@ -275,7 +337,7 @@ try:
         assert second.locator('#ahd-tires').is_hidden()
         assert second.locator('#ahd-tires').text_content()==''
         assert not errors,errors
-        print('Reifenservice: Tageswahl, Kachel, Statusfilter, Zählung, Prüfung, Synchronisierung, Rücknahme, Übersicht in 6 Breiten, Formular in 5 Breiten, 2 Themes, Lager und Rechte bestanden')
+        print('Reifenservice – Tageswahl, Kachel, Statusfilter, Zählung, Prüfung, Synchronisierung, Rücknahme, Übersicht in 6 Breiten, Formular in 5 Breiten, 2 Themes, Erst- und Wiedereinlagerung und Rechte bestanden')
         browser.close()
 finally:
     server.terminate()

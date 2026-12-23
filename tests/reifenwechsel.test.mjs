@@ -169,6 +169,8 @@ test('Digitaler Reifenwechsel in der Werkstatt',async t=>{
     assert.equal(old.foto,prepared.foto);
     assert.ok(!old.bereitstellung);
     assert.equal(entry.status,'eingelagert');
+    assert.equal(entry.einlagerungsNr,'2001');
+    assert.equal(after.tires.value.next,2002);
     assert.equal(entry.saison,'sommer');
     assert.equal(entry.regal,'A-01');
     assert.equal(entry.kundeId,1);
@@ -234,6 +236,8 @@ test('Digitaler Reifenwechsel in der Werkstatt',async t=>{
     const first=await stock(users.other);
     assert.equal(first.rev,1);
     assert.equal(first.value.rows.length,1);
+    assert.equal(first.value.rows[0].einlagerungsNr,'1001');
+    assert.equal(first.value.next,1002);
     assert.equal(first.value.rows[0].regal,'A-01');
     assert.deepEqual(await state(),before);
   });
@@ -268,4 +272,74 @@ test('Bekannter Sommersatz behält seine Nummer ohne sofortige Platzangabe',asyn
   assert.equal(back.einlagerungsNr,'0027');assert.equal(back.hersteller,'Goodyear');
   assert.equal(back.pruefAnlass,'Radwechsel');assert.equal(back.status,'eingelagert');
   assert.equal(onCar.regal,'');assert.equal(onCar.amFahrzeug,true);
+  assert.equal(onCar.einlagerungsNr,'1001');
+});
+
+test('Kontrollierter Satz bekommt genau bei der ersten Einlagerung eine dauerhafte Nummer',async t=>{
+  const {rpc,close}=await workshopDatabase();t.after(close);
+  const seed=seedWorkshop(),jobs=seed.auftraege;
+  for(const [i,beschreibung] of ['Service','Winterräder montieren','Sommerräder montieren','Winterräder montieren'].entries()){
+    const datum=['2026-09-10','2026-10-15','2027-04-10','2027-10-15'][i];
+    Object.assign(jobs[i],{beschreibung,datum,fahrzeugId:1,mechanikerName:'Pascal Runser',eingetroffenAm:datum+'T07:45:00Z'});
+  }
+  await rpc('ah_workshop_import',{p_data:seed,p_request_id:randomUUID()},users.admin);
+  const stock=async()=>(await rpc('ah_shared',{},users.admin)).areas.tires;
+  const put=(rev,value)=>rpc('ah_shared',{p_area:'tires',p_rev:rev,p_value:value},users.admin);
+  const start=id=>rpc('ah_workshop_time',{p_action:'start',p_order_id:id,p_request_id:randomUUID()},users.pascal);
+  const tire=(id,data,request=randomUUID())=>rpc('ah_workshop_tire_change',
+    {p_order_id:id,...(data?{p_data:data,p_request_id:request}:{})},users.pascal);
+  const other={id:7,einlagerungsNr:'0012',kundeId:1,fahrzeugId:2,umfang:'komplett',saison:'sommer',
+    status:'eingelagert',regal:'C-02'};
+  await put(0,{rows:[other],next:2001,max:70});
+  await start(1);
+  const inspection=await tire(1,{action:'inspect_view'});
+  const service=await tire(1,{action:'inspect_save',revision:inspection.revision,stockRev:inspection.stockRev,setId:null,
+    grade:'ok',axle:'all',profiles:['6','6','5','5'],km:'87500',
+    newWheel:{season:'sommer',front:{brand:'Goodyear',size:'225/75 R16C'}}});
+  const check=service.data.auftraege[0].reifenKontrolle,id=check.setId;
+  const inspected=await stock();
+  assert.equal(inspected.value.next,2001);
+  assert.equal(inspected.value.rows.find(r=>r.id===id).einlagerungsNr,undefined);
+
+  await start(2);
+  const first=await tire(2);
+  assert.deepEqual(first.returns,[{id,nr:null,saison:'sommer',umfang:'komplett',mounted:true,
+    hersteller:'Goodyear',breite:'225',quer:'75',rad:'R16C',pruefDatum:check.day}]);
+  const store=({revision,stockRev},slot='')=>({revision,stockRev,setId:null,returnId:id,mounted:'winter',store:'sommer',
+    umfang:'komplett',profiles:['5','5','4','4'],replace:false,slot});
+  for(const returnId of [null,String(id),other.id])await assert.rejects(tire(2,{...store(first),returnId}),/AH_TIRE_REVIEW/);
+  await assert.rejects(tire(2,store(first,'C-02')),/AH_SHARED_SLOT/);
+  assert.deepEqual(await stock(),inspected);
+  await put(inspected.rev,inspected.value);
+  await assert.rejects(tire(2,store(first)),/AH_CONFLICT/);
+  assert.deepEqual((await stock()).value,inspected.value);
+
+  const view=await tire(2),data=store(view),request=randomUUID();
+  const [done,retry]=await Promise.all([tire(2,data,request),tire(2,data,request)]);
+  assert.equal(done.revision,view.revision+1);
+  assert.equal(retry.revision,done.revision);assert.deepEqual(retry.data,done.data);
+  await assert.rejects(tire(2,data),/AH_ORDER_CLOSED/);
+  const receipt=done.data.auftraege[1].reifenwechsel;
+  assert.equal(receipt.newId,id);assert.equal(receipt.newNr,'2001');
+  const stored=await stock(),summer=stored.value.rows.find(r=>r.id===id);
+  assert.equal(stored.rev,view.stockRev+1);
+  assert.equal(stored.value.next,2002);assert.equal(stored.value.rows.length,2);
+  assert.deepEqual(stored.value.rows.find(r=>r.id===other.id),other);
+  assert.equal(summer.einlagerungsNr,'2001');assert.equal(summer.status,'eingelagert');assert.equal(summer.regal,'');
+  assert.equal(summer.hersteller,'Goodyear');assert.equal(summer.rad,'R16C');
+  assert.deepEqual(summer.montagePruefung,check);
+
+  summer.bereitstellung=key(jobs[2],summer);
+  await put(stored.rev,stored.value);
+  await start(3);
+  const issue=await tire(3);
+  assert.equal(issue.prepared.einlagerungsNr,'2001');
+  await tire(3,{revision:issue.revision,stockRev:issue.stockRev,setId:id,mounted:'sommer',store:'none',umfang:'komplett',slot:''});
+  await start(4);
+  const next=await tire(4);
+  assert.deepEqual(next.returns,[{id,nr:'2001',saison:'sommer',umfang:'komplett',mounted:true}]);
+  await tire(4,store(next,'B-07'));
+  const after=(await stock()).value,back=after.rows.find(r=>r.id===id);
+  assert.equal(after.rows.length,2);assert.equal(after.next,2002);
+  assert.equal(back.einlagerungsNr,'2001');assert.equal(back.status,'eingelagert');assert.equal(back.regal,'B-07');
 });

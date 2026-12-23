@@ -38,17 +38,21 @@ test('Reifenkontrolle am Fahrzeug – Auftrag, Messwerte und Mandant',async t=>{
   assert.deepEqual((await save({},key)).revision,result.revision);
   const job=result.data.auftraege[0],check=job.reifenKontrolle;
   assert.equal(job.status,'in_arbeit');assert.equal(check.km,87500);assert.equal(check.occasion,'Service');
+  assert.equal(check.nr,'0014');
   assert.equal(check.mechanic,'Pascal Runser');assert.equal(check.note,'Ersatz hinten empfohlen');
   const after=(await stock()).value;
   assert.deepEqual(after.rows[0],stored);assert.equal(after.rows[1].ptHR,'3.5');
+  assert.equal(after.rows[1].einlagerungsNr,'0014');
   assert.deepEqual(after.rows[1].montagePruefung,check);assert.equal(after.next,2001);
   v=await view();await save({grade:'replace'});assert.equal((await stock()).value.rows[1].zustand,'nok');
   v=await view();await save({grade:'ok'});assert.equal((await stock()).value.rows[1].handlungsbedarf,'');
 });
 
-test('Erster Besuch ohne Reifenlager – genau ein montierter Satz',async t=>{
+test('Erst- und Folgekontrolle ohne Einlagerung – ein montierter Satz ohne Nummer',async t=>{
   const {rpc,close}=await workshopDatabase();t.after(close);
-  await rpc('ah_workshop_import',{p_data:seedWorkshop(),p_request_id:randomUUID()},users.admin);
+  const seed=seedWorkshop();
+  Object.assign(seed.auftraege[1],{fahrzeugId:1,beschreibung:'Mitgebrachte Sommerräder montieren'});
+  await rpc('ah_workshop_import',{p_data:seed,p_request_id:randomUUID()},users.admin);
   const stock=async()=>(await rpc('ah_shared',{},users.admin)).areas.tires;
   await rpc('ah_workshop_time',{p_action:'start',p_order_id:1,p_request_id:randomUUID()},users.pascal);
   const view=()=>rpc('ah_workshop_tire_change',{p_order_id:1,p_data:{action:'inspect_view'}},users.pascal);
@@ -66,9 +70,32 @@ test('Erster Besuch ohne Reifenlager – genau ein montierter Satz',async t=>{
   assert.equal(first.revision,retry.revision);
   await assert.rejects(save(),/AH_CONFLICT/);
   const s=(await stock()).value;
-  assert.equal(s.rows.length,1);assert.equal(s.next,1002);
-  const r=s.rows[0];assert.equal(r.einlagerungsNr,'1001');assert.equal(r.amFahrzeug,true);assert.equal(r.regal,'');
+  assert.equal(s.rows.length,1);assert.equal(s.next,1001);
+  const r=s.rows[0];assert.equal(r.einlagerungsNr,undefined);assert.equal(r.amFahrzeug,true);assert.equal(r.regal,'');
   assert.equal(r.status,'ausgegeben');assert.equal(r.radH,'R16C');assert.equal(r.herstellerH,'Goodyear');
-  assert.equal(first.data.auftraege[0].reifenKontrolle.setId,r.id);
-  assert.equal((await view()).wheel.einlagerungsNr,'1001');
+  const check=first.data.auftraege[0].reifenKontrolle;
+  assert.equal(check.setId,r.id);assert.equal(check.nr,null);
+  assert.deepEqual(r.montagePruefung,check);
+  const follow=await view();
+  assert.equal(follow.wheel.id,r.id);assert.equal(follow.wheel.einlagerungsNr,undefined);
+  assert.equal(follow.stockRev,v.stockRev+1);
+  const update={revision:follow.revision,stockRev:follow.stockRev,setId:r.id,newWheel:undefined,
+    profiles:['5','5','2','2'],grade:'replace',axle:'rear'};
+  await assert.rejects(save({...update,setId:null}),/AH_CONFLICT/);
+  await save(update);
+  const later=(await stock()).value;
+  assert.equal(later.next,1001);assert.equal(later.rows.length,1);
+  assert.equal(later.rows[0].id,r.id);assert.equal(later.rows[0].einlagerungsNr,undefined);
+  assert.equal(later.rows[0].zustand,'nok');assert.equal(later.rows[0].handlungsbedarf,'Ersatz hinten notwendig');
+
+  // Der Kunde nimmt den demontierten Satz wieder mit.
+  await rpc('ah_workshop_time',{p_action:'start',p_order_id:2,p_request_id:randomUUID()},users.pascal);
+  const {revision,stockRev}=await rpc('ah_workshop_tire_change',{p_order_id:2},users.pascal);
+  const change=await rpc('ah_workshop_tire_change',{p_order_id:2,p_request_id:randomUUID(),
+    p_data:{revision,stockRev,setId:null,mounted:'sommer',store:'none',umfang:'komplett',slot:''}},users.pascal);
+  assert.equal(change.data.auftraege[1].reifenwechsel.newNr,undefined);
+  const taken=(await stock()).value;
+  assert.equal(taken.next,1001);assert.equal(taken.rows.length,1);
+  assert.equal(taken.rows[0].id,r.id);assert.equal(taken.rows[0].amFahrzeug,false);
+  assert.equal(taken.rows[0].einlagerungsNr,undefined);
 });
