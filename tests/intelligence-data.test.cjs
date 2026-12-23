@@ -10,6 +10,7 @@ function section(start,end){
   return html.slice(a,b);
 }
 const {build,bmRef}=vm.runInNewContext(section('function bmPart(','function bmSet(')+'\n'+
+  section('// AH-FIT-START','// AH-FIT-END')+'\n'+section('function ahPartDeclined(','function ahPartOmitted(')+'\n'+
   section('// IX-DATA-START','// IX-DATA-END')+'\n({build:ixData.build,bmRef})',{});
 const plain=x=>JSON.parse(JSON.stringify(x));
 function fixture(){
@@ -191,4 +192,13 @@ test('Bei vorgezogener Annahme zählt die tatsächliche Übergabe in Schweizer Z
   assert.equal(run().history[0].done,false);
   job.fahrzeugannahme.at='2026-12-31T23:00:00Z';
   assert.deepEqual(run().readings,[]);
+});
+
+test('42 · Mechanikerentscheid geht vor älterem Logistikstatus',()=>{
+  const {job,run}=fixture();
+  job.teileEinbau={'material:0':{status:'verbaut',ref:[3,1,2,'material',0,null,null,'','Ölfilter','',null]}};
+  assert.deepEqual(run().history[0].fitted,['Ölfilter']);
+  job.material[0].bestellStatus='verbaut';
+  job.teileEinbau['material:0'].status='nicht_verbaut';
+  assert.deepEqual(run().history[0].fitted,[]);
 });

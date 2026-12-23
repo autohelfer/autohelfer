@@ -20,7 +20,7 @@ try:
             contexts.append(context)
             init="if(!sessionStorage.getItem('test-user'))sessionStorage.setItem('test-user',"+json.dumps(fixture['users'][user])+");"
             if legacy:
-                fixture['data']['auftraege'][0].update(kmAusgang='85000',positionen=[dict(beschreibung='Diagnose',typ='arbeit',preis=175,menge=1,rabatt=10)])
+                fixture['data']['auftraege'][0].update(kmAusgang='85000',maengel=[dict(text='Wischer <prüfen>')],positionen=[dict(beschreibung='Diagnose',typ='arbeit',preis=175,menge=1,rabatt=10)])
                 source={**fixture['data'],'rechnungen':[],'verbrauchsmaterial':[]}
                 init+="if(!localStorage.getItem('autohelfer_v4')){localStorage.setItem('autohelfer_v4',JSON.stringify("+json.dumps(source)+"));localStorage.setItem('ah_mitarbeiter',JSON.stringify("+json.dumps(fixture['data']['mitarbeiter'])+"));}"
             context.add_init_script(init)
@@ -82,8 +82,9 @@ try:
             second.locator('#btn-save-rechnung').click()
             assert second.evaluate('db.rechnungen[0].subtotal')==157.5
             assert second.evaluate('db.rechnungen.length')==1
-            second.evaluate("closeModal('rechnung');db.fahrzeuge[0].km=92000;db.kunden[0].nachname='Neu';generatePdfRechnung(1)")
+            second.evaluate("closeModal('rechnung');db.fahrzeuge[0].km=92000;db.kunden[0].nachname='Neu';db.auftraege[0].maengel=[];generatePdfRechnung(1)")
             doc=second.evaluate("sessionStorage.getItem('ah_print_doc')")
+            assert 'Wischer &lt;prüfen&gt;' in doc and 'Wischer <prüfen>' not in doc
             assert 'Meier' in doc and '85’000 km' in doc.replace("'",'’') and 'data:image/png' in doc
             second.evaluate("closePrintOverlay();showPage('rechnungen');openTeilzahlungModal(1)")
             second.locator('#tz-betrag').fill('50')
@@ -92,6 +93,13 @@ try:
             admin.reload()
             admin.wait_for_function("!!AH_SYNC.channel && db.rechnungen[0]?.bezahlt===50")
             assert admin.evaluate('db.rechnungen[0].snapshot.fahrzeug.km')=='85000'
+            admin.evaluate("showPage('rechnungen');openTeilzahlungModal(1)")
+            admin.locator('#tz-art').select_option(label='Karte')
+            admin.locator('#tz-betrag').fill('15')
+            admin.locator('#tz-save').click()
+            second.wait_for_function('db.rechnungen[0].bezahlt===65')
+            payments=second.evaluate("debGetBewegungen(1).filter(x=>x.type==='payment').map(x=>[x.desc,x.amount])")
+            assert sorted(payments)==[['Bar',50],['Karte',15]],payments
             assert mechanic.evaluate('db.rechnungen.length')==0
             # Erst nach ausdrücklicher Bestätigung wird ein lokaler Altbeleg übertragen.
             admin.evaluate("""async()=>{

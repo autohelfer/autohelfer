@@ -44,6 +44,8 @@ try:
                 const k={...data.kunden[0],id:nextId('k'),nachname:'Test'+i,email:'test'+i+'@example.org'};
                 const f={...data.fahrzeuge[0],id:nextId('f'),kundeId:k.id,modell:'Golf '+i};
                 const a={...data.auftraege[0],id:nextId('a'),datum:isoDate(-399),status:'erledigt',kundeId:k.id,fahrzeugId:f.id,mechanikerName:''};
+                // Nur beim ersten Fahrzeug wurde ein Service durchgeführt. Besuch allein setzt keinen Servicetermin.
+                a.beschreibung=i===1?'Service':'Radwechsel';
                 if(i===4)a.status='in_arbeit';
                 if(i===6){a.status='geplant';a.datum=isoDate(1);}
                 if(i===9){a.datum=isoDate(-14);}

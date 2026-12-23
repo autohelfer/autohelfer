@@ -89,3 +89,17 @@ test('Abgebrochener Storno bleibt beim nächsten Bestätigen verworfen',async()=
   el('confirm-ok').click();
   assert.deepEqual(await Promise.all([replaced,current]),[false,true]);
 });
+
+test('Mahngebühr bleibt bis zum vollständigen Zahlungseingang offen',async()=>{
+  const row={id:1,status:'mahnung',mahnstufe:2,total:100,snapshot:{firma:{mahnung2_gebuehr:20}}};
+  for(const paid of [100,120]){
+    const {api,changes,fields}=scenario(row);
+    assert.equal(api.rMahnInfo(row).offenMitGebuehr,120);
+    api.openTeilzahlungModal(1);
+    fields['#tz-betrag'].valueAsNumber=paid;
+    await fields['#tz-save'].onclick();
+    assert.equal(changes[0].bezahlt,paid);
+    assert.equal(changes[0].status,paid===120?'bezahlt':'mahnung');
+    assert.equal(api.rMahnInfo(changes[0]).offenMitGebuehr,120-paid);
+  }
+});

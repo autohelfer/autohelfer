@@ -81,3 +81,47 @@ test('Abgelehnte Teile sind gesperrt und verhindern den Abschluss nicht',async t
  await assert.rejects(finish({teileEinbau:{'material:0':mark(before,'material',0)}}),/AH_CONFLICT_FIT_DECLINED/);
  assert.equal((await finish({})).data.auftraege[0].status,'fertig');
 });
+
+test('9 · Nachrückender Filter erbt keinen Einbauentscheid der entfernten Zeile',async t=>{
+ const {rpc,close}=await workshopDatabase();t.after(close);
+ const data=seedWorkshop();
+ data.auftraege[0].material=[{...item,preis:15},{...item,preis:85}];
+ await rpc('ah_workshop_import',{p_data:data,p_request_id:randomUUID()});
+ const patch=async (before,delta,user=users.admin)=>(await rpc('ah_workshop_patch',{p_request_id:randomUUID(),
+  p_operations:[{kind:'auftraege',id:1,before,after:{...before,...delta}}]},user)).data.auftraege[0];
+ let a=(await rpc('ah_workshop_snapshot',{},users.admin)).data.auftraege[0];
+ a=await patch(a,{teileEinbau:{'material:0':mark(a,'material',0),'material:1':mark(a,'material',1,'nicht_verbaut')}},users.pascal);
+ const editor={crypto:{randomUUID}};
+ runInNewContext(html.slice(html.indexOf('function aePartId('),html.indexOf('function aeDraft(')),editor);
+ const p={_bmIndex:1},id=editor.aePartId(a,'material',p,0);
+ assert.ok(id.id);assert.equal(editor.aePartId(a,'material',p,0).id,id.id);
+ a=await patch(a,{material:[{...a.material[1],...id}]});
+ assert.equal(api.ahFitMissing(a),1);
+ await assert.rejects(patch(a,{status:'freigegeben'}),/AH_CONFLICT_FIT_MISSING/);
+});
+
+test('10 · Abschluss aus Offerte und Nachtrag auf abgeschlossenen Auftrag verlangen Einbauentscheid',async t=>{
+ const {rpc,close}=await workshopDatabase();t.after(close);
+ const data=seedWorkshop();
+ Object.assign(data.auftraege[0],{status:'offerte',material:[item]});
+ await rpc('ah_workshop_import',{p_data:data,p_request_id:randomUUID()});
+ const patch=async (before,delta)=>(await rpc('ah_workshop_patch',{p_request_id:randomUUID(),
+  p_operations:[{kind:'auftraege',id:1,before,after:{...before,...delta}}]})).data.auftraege[0];
+ let a=(await rpc('ah_workshop_snapshot',{})).data.auftraege[0];
+ await assert.rejects(patch(a,{status:'freigegeben'}),/AH_CONFLICT_FIT_MISSING/);
+ a=await patch(a,{status:'freigegeben',material:[]});
+ await assert.rejects(patch(a,{material:[item]}),/AH_CONFLICT_FIT_MISSING/);
+ const ctx={...api,db:{rechnungen:[]}};
+ runInNewContext(html.slice(html.indexOf('function ahCanInvoice('),html.indexOf('function ahBillSnapshot(')),ctx);
+ assert.equal(ctx.ahCanInvoice(a),true);
+ assert.equal(ctx.ahCanInvoice({...a,material:[item],teileEinbau:{}}),false);
+});
+
+test('10 · Notizen und Standardwerte bei freigegebenen Altaufträgen ändern die Teilezuordnung nicht',()=>{
+ const a={id:25,status:'erledigt',material:[item]};
+ const next={...a,notizen:'ergänzt',material:[{...item,rabatt:0,zwischensumme:35}]};
+ assert.equal(api.ahFitNeedsCheck(a,next),false);
+ assert.equal(api.ahFitNeedsCheck(a,{...next,status:'fakturiert'}),false);
+ assert.equal(api.ahFitNeedsCheck(a,{...next,material:[{...item,menge:2}]}),true);
+ assert.equal(api.ahFitNeedsCheck({...a,status:'offerte'},next),true);
+});

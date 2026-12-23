@@ -47,6 +47,9 @@ test('Nächster Service unterscheidet Werkstatttermin, lokalen Eintrag und vorsi
   assert.equal(estimate.state,'watch');
   assert.equal(estimate.date,'2026-12-21');
   assert.equal(part(model({}, {history:[{...previous,date:'2024-02-29'}]}),'service').date,'2025-02-28');
+  for(const title of ['Service und Reifenwechsel','Reifenwechsel & Service','Service + Reifenwechsel']){
+    assert.equal(part(model({}, {history:[{...previous,title}]}),'service').date,'2026-12-21');
+  }
   for(const title of ['Klimaservice','Service nicht durchgeführt','Getriebeölwechsel','Service abgelehnt','Service zurücksetzen']){
     assert.equal(part(model({}, {history:[{...previous,title}]}),'service').date,'');
   }
@@ -133,4 +136,12 @@ test('Abfragen verändern weder Quelldaten noch Reihenfolgen',()=>{
   const before=JSON.stringify([args,data]);
   calc(args,data);
   assert.equal(JSON.stringify([args,data]),before);
+});
+
+test('29 · Montierter Satz hat Vorrang vor einer alten Karteinotiz',()=>{
+ const mounted={...row,status:'ausgegeben',amFahrzeug:true,ptHR:2.5,einlagerungsNr:null};
+ const p=model({tires:[mounted],detail:{reifen:{profilHR:8}}});
+ assert.equal(p.tyres.length,1);assert.match(p.tyres[0].title,/Am Fahrzeug/);
+ assert.equal(part(p,'tyres').state,'watch');assert.match(part(p,'tyres').text,/Unter 3 mm/);
+ assert.doesNotMatch(model({tires:[{...mounted,kundeId:77}]}).tyres[0].text,/Unter 3 mm/);
 });

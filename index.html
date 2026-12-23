@@ -5279,7 +5279,7 @@
     :is(#ah-call,#ah-call-form) .ahcl-flag {display:inline-flex;gap:5px;align-items:center;justify-content:center;color:#fff;background:#ad2439;font-weight:680;border-radius:8px;font-size:14px;padding:4px 7px}
     #ah-call-form .ahcl-list summary {color:var(--accent-ink);padding:12px 0;cursor:pointer}
     #ah-call-form .ahcl-closed {display:grid;gap:4px;padding:10px 0;border-top:1px solid var(--border-light);white-space:pre-wrap}
-    #ah-call-form .ahcl-editor {display:block;grid-template-columns:none;container-type:inline-size;padding:12px 14px 17px}
+    #ah-call-form .ahcl-editor {display:block;grid-template-columns:none;padding:12px 14px 17px}
     #ah-call-form label {display:block;margin:0;min-width:0;font:600 15px/1.35 var(--at-font)}
     #ah-call-form .ahcl-name-topic {display:grid;grid-template-columns:1.12fr 1fr;gap:8px;margin:9px 0}
     #ah-call-form .ahcl-editor :is(input,select,textarea) {display:block;width:100%;padding:9px;color-scheme:light;background:#ffffff91;border:1px solid #252a3f33;color:#202638;border-radius:8px;font:400 16px/1.4 var(--at-font);margin-top:3px}
@@ -11369,9 +11369,16 @@ function validateFields(rules){
 // ============================================================
 
 function posZwischensumme(menge, preis, rabatt){
-  const brutto = Math.round(parseFloat(menge||0) * parseFloat(preis||0) * 100) / 100;
-  if (!rabatt) return brutto;
-  return Math.round(brutto * (1 - parseFloat(rabatt)/100) * 100) / 100;
+  const nums=[menge,preis,rabatt].map(v=>parseFloat(v||0));
+  if(!nums.every(Number.isFinite))return NaN;
+  const [[q,dq],[p,dp],[r,dr]]=nums.map(v=>{
+    const [m,e=0]=String(v).split('e'),[whole,fraction='']=m.split('.');
+    const scale=fraction.length-Number(e);
+    return [BigInt(whole+fraction)*10n**BigInt(Math.max(0,-scale)),10n**BigInt(Math.max(0,scale))];
+  });
+  const rounded=(n,d)=>n<0n?-((-2n*n+d)/(2n*d)):(2n*n+d)/(2n*d);
+  const gross=rounded(q*p*100n,dq*dp);
+  return Number(rounded(gross*(100n*dr-r),100n*dr))/100;
 }
 function roundRp(v){ return Math.round(v*20)/20; }
 
@@ -11380,8 +11387,9 @@ function rBrutto(r) {
   return r.total != null ? Number(r.total) : Number(r.subtotal??r.betrag??0) + Number(r.mwstBetrag??0);
 }
 // Saldo einer Rechnung (Total minus bereits bezahlter Betrag)
-function rSaldo(r) {
-  const tot  = rBrutto(r);
+function rSaldo(r,gebuehr=0) {
+  if(['bezahlt','storniert'].includes(r.status))return 0;
+  const tot  = roundRp(rBrutto(r)+gebuehr);
   const bez  = parseFloat(r.bezahlt||0);
   return Math.max(0, roundRp(tot - bez));
 }
@@ -11412,14 +11420,14 @@ function rMahnInfo(r) {
   const stufe  = riStageNumber(r.mahnstufe);
   const log    = Array.isArray(r.mahnung_log) ? r.mahnung_log : [];
   const total  = rBrutto(r);
-  const saldo  = rSaldo(r);
+  const policy=r.snapshot?.firma||{};
+  const gebuehr = stufe > 0 ? (parseFloat(policy['mahnung' + stufe + '_gebuehr']??FIRMA['mahnung' + stufe + '_gebuehr']) || 0) : 0;
+  const saldo = rSaldo(r,gebuehr);
   const offen  = ['ausstehend','mahnung'].includes(r.status) && saldo > 0;
   const faellig = addTageIso(r.datum, r.snapshot?.firma?.zahlungsfrist_tage??FIRMA.zahlungsfrist_tage);
   const ueberfaellig = !!(offen && faellig && heute > faellig);
-  const policy=r.snapshot?.firma||{};
-  const gebuehr = stufe > 0 ? (parseFloat(policy['mahnung' + stufe + '_gebuehr']??FIRMA['mahnung' + stufe + '_gebuehr']) || 0) : 0;
 
-  // Naechste Stufe: ab Faelligkeit + Frist1 bzw. letztes Stufendatum + FristN
+  // Nächste Stufe ab Fälligkeit bzw. dem letzten Stufendatum.
   let naechsteStufe = null, naechsteAb = null, naechsteMoeglich = false;
   if (offen && stufe < 3) {
     naechsteStufe = stufe + 1;
@@ -11440,7 +11448,7 @@ function rMahnInfo(r) {
   return {
     stufe, faellig, ueberfaellig, offen, tageUeberfaellig, gebuehr,
     totalMitGebuehr: roundRp(total + gebuehr),   // Rechnungsbetrag + Gebuehr aktuelle Stufe
-    offenMitGebuehr: roundRp(saldo + gebuehr),   // offener Saldo + Gebuehr (Basis QR + Texte)
+    offenMitGebuehr: saldo,   // offener Saldo + Gebuehr (Basis QR + Texte)
     naechsteStufe, naechsteAb, naechsteMoeglich,
   };
 }
@@ -11719,6 +11727,14 @@ function ahFitRows(a){
 }
 function ahFitMissing(a){
   return ahFitRows(a).filter(l=>!l.declined&&!l.status).length;
+}
+function ahFitNeedsCheck(current,next){
+  const billed=['erledigt','freigegeben','fakturiert'];
+  if(next.status!=='fertig'&&!billed.includes(next.status))return false;
+  if(!current)return true;
+  const legacy=!Object.hasOwn(current,'teileEinbau')&&billed.includes(current.status)&&billed.includes(next.status);
+  const refs=a=>JSON.stringify(ahFitRows(a).map(row=>row.ref));
+  return (!legacy&&current.status!==next.status)||refs(current)!==refs(next);
 }
 function ahFitComplete(a){
   if(!ahFitMissing(a))return true;
@@ -12944,6 +12960,13 @@ function mfsKundeInformiertReset() {
 
 // ── Auftrag-Modal: Unterschrift Kunde ──
 var _aSigData = null; // temporär bis Speichern
+let aSigOwner='';
+function aSigIdentity(){
+  return JSON.stringify([val('a-auftragstyp')==='intern',Number(val('a-kunde'))||null,Number(val('a-fahrzeug'))||null]);
+}
+function aSigCheckOwner(){
+  if(aSigOwner&&aSigOwner!==aSigIdentity())aSigLoeschen();
+}
 
 function aSigInit() {
   var canvas = document.getElementById('a-sig-canvas');
@@ -12985,6 +13008,7 @@ function aSigInit() {
     ctx.beginPath();
     ctx.moveTo(p.x, p.y);
     canvas._hasInk = true;
+    aSigOwner=aSigIdentity();
   }
   function end() { drawing = false; canvas.style.touchAction = ''; }
 
@@ -13082,6 +13106,7 @@ function adminKiReset(id) {
 }
 
 function aSigClear() {
+  aSigOwner='';
   var canvas = document.getElementById('a-sig-canvas');
   if (!canvas) return;
   canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
@@ -13137,6 +13162,7 @@ function aSigLoad(auftrag) {
   var wrap = document.getElementById('a-sig-canvas-wrap');
   if (auftrag && auftrag.kundeUnterschrift) {
     _aSigData = auftrag.kundeUnterschrift;
+    aSigOwner=aSigIdentity();
     var img = document.getElementById('a-sig-img');
     var dat = document.getElementById('a-sig-date');
     if (img) img.src = _aSigData;
@@ -14011,6 +14037,7 @@ const ahSales = (() => {
     for(const k of db.kunden) if(!k.geloescht && k.status!=='inaktiv') source.set('a:'+k.id,{k,cars:[]});
     let details=detailsOverride||{};
     if(!detailsOverride)try { details=JSON.parse(ahStorage.getItem(FZ_DETAIL_STORAGE)||'{}')||{}; } catch {}
+    if(!detailsOverride&&typeof fzServiceStand==='function')fzServiceStand(details);
     for(const f of db.fahrzeuge) {
       if(f.status==='inaktiv'||f.geloescht) continue;
       const customer=source.get('a:'+f.kundeId);
@@ -15165,6 +15192,10 @@ const aeBackdrop=(()=>{
     const tap=press;press=null;
     if(e.target!==root||!tap?.up||e.timeStamp-tap.at>1200||blocked())return;
     e.preventDefault();e.stopPropagation();
+    await leave();
+  });
+  async function leave(){
+    if(blocked())return false;
     const s=current;
     if(changed(s)){
       const discard=await appConfirm('Änderungen verwerfen?','Deine Änderungen am Auftrag sind noch nicht gespeichert.',
@@ -15172,8 +15203,9 @@ const aeBackdrop=(()=>{
       if(!discard||s!==current||blocked())return;
     }
     closeModal('auftrag');
-  });
-  return {start,stop,prefill};
+    return true;
+  }
+  return {start,stop,prefill,leave};
 })();
 
 // Schliessen über die Schaltfläche im Kopfbereich
@@ -15285,7 +15317,7 @@ function splitPhone(raw) {
   if (!raw) return { prefix: '+41', number: '' };
   const s = raw.trim();
   // Beginnt mit + -> Prefix extrahieren (+41, +49 etc.)
-  const m = s.match(/^(\+\d{1,4})\s*(.*)/);
+  const m = s.match(/^(\+(?:41|49|43|39|33|423))\s*(.*)/)||s.match(/^(\+\d{1,4})\s*(.*)/);
   if (m) return { prefix: m[1], number: m[2].trim() };
   // Beginnt mit 00 -> 00xx -> +xx
   const m2 = s.match(/^00(\d{1,3})\s*(.*)/);
@@ -15298,6 +15330,11 @@ function buildPhone(prefix, number) {
   if (!number || !number.trim()) return '';
   const p = (prefix || '+41').trim();
   let n = number.trim();
+  if(n.startsWith('+')||n.startsWith('00')){
+    if(n.startsWith('00'))n='+'+n.slice(2);
+    while(n.startsWith(p))n=n.slice(p.length).trim();
+    if(n.startsWith('+'))return n;
+  }
   // Fuehrende 0 entfernen wenn Prefix vorhanden (079... -> 79...)
   if (p && n.startsWith('0')) n = n.substring(1);
   // Zusammensetzen: "+41 79 123 45 67"
@@ -15560,7 +15597,8 @@ function initKundeSearch(opts) {
     _val=null; input.value=''; if(hidden) hidden.value=''; clear.style.display='none';
     if(opts.onSelect) opts.onSelect(null,''); dd.classList.remove('open');
   });
-  dd.addEventListener('mousedown', e => {
+  dd.addEventListener('mousedown', e => { if(e.target.closest('.kunde-search-item'))e.preventDefault(); });
+  dd.addEventListener('click', e => {
     const btn = e.target.closest('.kunde-search-item');
     if (!btn) return;
     const kid = parseInt(btn.dataset.kid);
@@ -15924,6 +15962,25 @@ function openServiceErinnerungenModal() {
 
 const K_FIELDS=['vorname','nachname','firma','strasse','plz','ort','telefon','mobile','email','emailRechnung','aspName','aspTel','aspEmail','bemerkungen','telPrefix','mobPrefix','aspPrefix','kundenArt','rabatt','geburtsdatum'];
 
+let customerBase=null;
+function customerFields(){
+  const fields={}; K_FIELDS.forEach(f=>fields[f]=val('k-'+f));
+  fields.kundenArt = val('k-art') || 'privat';
+  if (fields.kundenArt === 'privat') fields.firma = '';
+  // Ansprechperson-Telefon zusammenbauen
+  fields.aspPrefix = val('k-asp-prefix') || '+41';
+  fields.aspTel    = buildPhone(fields.aspPrefix, val('k-asp-tel'));
+  fields.aspName   = val('k-asp-name');
+  fields.aspEmail  = val('k-asp-email');
+  // Rechnungs-Email
+  fields.emailRechnung = val('k-email-rechnung');
+  // Prefix + Nummer normalisieren und als vollständige Nummer speichern
+  fields.telPrefix = val('k-tel-prefix') || '+41';
+  fields.mobPrefix = val('k-mob-prefix') || '+41';
+  fields.telefon   = buildPhone(fields.telPrefix, fields.telefon);
+  fields.mobile    = buildPhone(fields.mobPrefix, fields.mobile);
+  return fields;
+}
 function prepKundeModal(editId){
   el('modal-kunde-title').textContent=editId!=null?'Kunde bearbeiten':'Neuer Kunde';
   var kDub=el('k-dublette'); if(kDub)kDub.style.display='none';
@@ -15941,9 +15998,16 @@ function prepKundeModal(editId){
   setVal('k-tel-prefix', k&&k.telPrefix ? k.telPrefix : '+41');
   setVal('k-mob-prefix', k&&k.mobPrefix ? k.mobPrefix : '+41');
   setVal('k-asp-prefix', k&&k.aspPrefix ? k.aspPrefix : '+41');
-  // Wenn altes Format (Nummer enthält Prefix): aufsplitten
-  if(k&&k.telefon&&!k.telPrefix){ const p=splitPhone(k.telefon); setVal('k-tel-prefix',p.prefix); setVal('k-telefon',p.number); }
-  if(k&&k.mobile&&!k.mobPrefix){  const p=splitPhone(k.mobile);  setVal('k-mob-prefix',p.prefix); setVal('k-mobile',p.number);  }
+  for(const [field,prefix] of [['telefon','tel'],['mobile','mob']]){
+    if(!k?.[field])continue;
+    const raw=k[field].trim(),known=k[prefix+'Prefix'];
+    let {number,prefix:country}=splitPhone(raw);
+    if(known&&raw.startsWith(known)){
+      country=known;number=raw.slice(known.length).trim();
+      while(number.startsWith(country))number=number.slice(country.length).trim();
+    }else if(known&&!raw.startsWith('+')&&!raw.startsWith('00'))country=known;
+    setVal('k-'+prefix+'-prefix',country);setVal('k-'+field,number);
+  }
   // Ansprechperson-Felder
   setVal('k-asp-name',  k&&k.aspName  ? k.aspName  : '');
   setVal('k-asp-email', k&&k.aspEmail ? k.aspEmail : '');
@@ -15951,6 +16015,7 @@ function prepKundeModal(editId){
   else { setVal('k-asp-tel',''); }
   // Rechnungs-Email
   setVal('k-email-rechnung', k&&k.emailRechnung ? k.emailRechnung : '');
+  customerBase=k?{record:ahSyncCopy(k),form:customerFields()}:null;
 }
 
 // ── Live-Dublettenpruefung im Kunden-Modal ──
@@ -16003,7 +16068,7 @@ async function saveKunde(){
   if(!validateFields(validRules))return;
 
   // Duplikat-Check
-  const editId = parseInt(val('k-id')||'0');
+  const editId = _editId.kunde;
   const newVorname = (val('k-vorname')||'').toLowerCase().trim();
   const newNachname = (val('k-nachname')||'').toLowerCase().trim();
   const newFirma = (val('k-firma')||'').toLowerCase().trim();
@@ -16020,22 +16085,17 @@ async function saveKunde(){
     if (!(await appConfirm('Kunde möglicherweise vorhanden', dupName + ' existiert bereits. Trotzdem als neuen Kunden speichern?', 'Trotzdem speichern'))) return;
   }
   const now=new Date().toISOString();
-  const fields={}; K_FIELDS.forEach(f=>fields[f]=val('k-'+f));
-  fields.kundenArt = val('k-art') || 'privat';
-  if (fields.kundenArt === 'privat') fields.firma = '';
-  // Ansprechperson-Telefon zusammenbauen
-  fields.aspPrefix = val('k-asp-prefix') || '+41';
-  fields.aspTel    = buildPhone(fields.aspPrefix, val('k-asp-tel'));
-  fields.aspName   = val('k-asp-name');
-  fields.aspEmail  = val('k-asp-email');
-  // Rechnungs-Email
-  fields.emailRechnung = val('k-email-rechnung');
-  // Prefix + Nummer normalisieren und als vollständige Nummer speichern
-  fields.telPrefix = val('k-tel-prefix') || '+41';
-  fields.mobPrefix = val('k-mob-prefix') || '+41';
-  fields.telefon   = buildPhone(fields.telPrefix, fields.telefon);
-  fields.mobile    = buildPhone(fields.mobPrefix, fields.mobile);
-  if(_editId.kunde!=null){ const k=db.kunden.find(x=>x.id===_editId.kunde); if(k)Object.assign(k,fields,{updatedAt:now}); }
+  const fields=customerFields();
+  if(_editId.kunde!=null){
+    const k=db.kunden.find(x=>x.id===_editId.kunde);
+    if(!k||k.geloescht||customerBase?.record.id!==k.id)return showToast('Kunde nicht mehr verfügbar. Bitte neu öffnen.','warning');
+    for(const key of Object.keys(fields)){
+      if(ahSyncEqual(customerBase.form[key],fields[key]))delete fields[key];
+      else if(!ahSyncEqual(k[key],customerBase.record[key])&&!ahSyncEqual(k[key],fields[key]))
+        return showToast('Dieses Kundenfeld wurde auf einem anderen Gerät geändert. Eingabe kopieren und Kunde neu öffnen.','warning');
+    }
+    Object.assign(k,fields,{updatedAt:now});
+  }
   else db.kunden.push({id:nextId('k'),createdAt:now,updatedAt:now,...fields});
   const fromGuest=el('modal-kunde').stCapture&&_editId.kunde==null;
   if(fromGuest)el('modal-kunde').stSaved=db.kunden.at(-1);
@@ -16562,7 +16622,8 @@ function aKundeComboboxInit() {
     else if (e.key === 'Enter') { e.preventDefault(); const f=dd.querySelector('.focused'); if(f) f.click(); }
     else if (e.key === 'Escape') { closeDD(); input.blur(); }
   });
-  dd.addEventListener('mousedown', e => {
+  dd.addEventListener('mousedown', e => { if(e.target.closest('.kunde-search-item'))e.preventDefault(); });
+  dd.addEventListener('click', e => {
     const btn = e.target.closest('.kunde-search-item');
     if (!btn) return; e.preventDefault();
     const kid = parseInt(btn.dataset.kid);
@@ -16691,7 +16752,8 @@ function rAuftragComboboxInit() {
     else if (e.key === 'Enter') { e.preventDefault(); const f=dd.querySelector('.focused'); if(f) f.click(); }
     else if (e.key === 'Escape') { closeDD(); input.blur(); }
   });
-  dd.addEventListener('mousedown', e => {
+  dd.addEventListener('mousedown', e => { if(e.target.closest('.kunde-search-item'))e.preventDefault(); });
+  dd.addEventListener('click', e => {
     const btn = e.target.closest('.kunde-search-item');
     if (!btn) return; e.preventDefault();
     const aufId = parseInt(btn.dataset.aufid);
@@ -16732,6 +16794,7 @@ function rAuftragComboboxSet(aufId) {
 // KUNDEN-COMBOBOX (Fahrzeug-Modal: Eigentümer suchen)
 // ============================================================
 
+let driverOwner=null;
 let _kundeSearchVal = null; // aktuell gewählte kundeId
 
 function kundeComboboxInit() {
@@ -16788,6 +16851,12 @@ function kundeComboboxInit() {
   }
 
   function selectKunde(kid, name) {
+    if(kid!==driverOwner){
+      setVal('f-fahrer-name','');
+      setVal('f-fahrer-mobile','');
+      setVal('f-fahrer-prefix','+41');
+      driverOwner=kid;
+    }
     _kundeSearchVal = kid;
     input.value = name;
     hidden.value = kid || '';
@@ -16810,6 +16879,7 @@ function kundeComboboxInit() {
   input.addEventListener('focus', () => openDropdown());
   input.addEventListener('input', () => {
     _kundeSearchVal = null;
+    fahrerSektionUpdate(null);
     hidden.value = '';
     clear.style.display = input.value ? 'block' : 'none';
     renderDropdown(input.value);
@@ -16825,7 +16895,8 @@ function kundeComboboxInit() {
     }
     else if (e.key === 'Escape') { closeDropdown(); input.blur(); }
   });
-  dd.addEventListener('mousedown', e => {
+  dd.addEventListener('mousedown', e => { if(e.target.closest('.kunde-search-item'))e.preventDefault(); });
+  dd.addEventListener('click', e => {
     const btn = e.target.closest('.kunde-search-item');
     if (!btn) return;
     e.preventDefault();
@@ -16848,7 +16919,7 @@ function kundeComboboxInit() {
 
 // Combobox befüllen beim Modal öffnen
 function kundeComboboxSet(kundeId) {
-  _kundeSearchVal = kundeId || null;
+  driverOwner=_kundeSearchVal = kundeId || null;
   const input = el('f-kunde-search');
   const hidden = el('f-kunde');
   const clear = el('f-kunde-clear');
@@ -16878,7 +16949,7 @@ function prepFahrzeugModal(editId, preselectedKundeId=null){
   el('ocr-section').style.display='block'; // immer sichtbar
   const flds=['kennzeichen','vin','typengenehmigung','marke','modell','typ','erstzulassung','stammnummer','leistung','treibstoff','getriebe','km','motor','versicherung','policenNr','bemerkungen'];
   const f=isEdit?db.fahrzeuge.find(x=>x.id===editId):null;
-  flds.forEach(fld=>setVal('f-'+fld, f?f[fld]:''));
+  flds.forEach(fld=>setVal(fld==='policenNr'?'f-policen-nr':'f-'+fld, f?f[fld]:''));
   // Erstzulassung: ISO → TT.MM.JJJJ für Anzeige
   if (f && f.erstzulassung && f.erstzulassung.includes('-')) {
     setVal('f-erstzulassung', f.erstzulassung.split('-').reverse().join('.'));
@@ -16970,11 +17041,12 @@ async function saveFahrzeug(){
   const erstzISO = rawErstz && rawErstz.includes('.')
     ? rawErstz.split('.').reverse().join('-')
     : rawErstz;
-  const fields = {kennzeichen:val('f-kennzeichen').toUpperCase().replace(/\s+/g,''),vin:val('f-vin').toUpperCase(),typengenehmigung:val('f-typengenehmigung'),marke:val('f-marke'),modell:val('f-modell'),typ:val('f-typ'),erstzulassung:erstzISO,stammnummer:val('f-stammnummer'),leistung:val('f-leistung'),treibstoff:val('f-treibstoff'),getriebe:val('f-getriebe'),km:val('f-km'),kmDatum:val('f-km')?new Date().toISOString().split('T')[0]:null,motor:val('f-motor'),versicherung:val('f-versicherung'),policenNr:val('f-policen-nr'),bemerkungen:val('f-bemerkungen'),kundeId,fahrerName:val('f-fahrer-name'),fahrerMobile};
+  const fields = {kennzeichen:val('f-kennzeichen').toUpperCase().replace(/\s+/g,''),vin:val('f-vin').toUpperCase(),typengenehmigung:val('f-typengenehmigung'),marke:val('f-marke'),modell:val('f-modell'),typ:val('f-typ'),erstzulassung:erstzISO,stammnummer:val('f-stammnummer'),leistung:val('f-leistung'),treibstoff:val('f-treibstoff'),getriebe:val('f-getriebe'),km:val('f-km'),kmDatum:val('f-km')?isoDate(0):null,motor:val('f-motor'),versicherung:val('f-versicherung'),policenNr:val('f-policen-nr'),bemerkungen:val('f-bemerkungen'),kundeId,fahrerName:kundeId&&kundeId===driverOwner?val('f-fahrer-name'):'',fahrerMobile:kundeId&&kundeId===driverOwner?fahrerMobile:''};
 
   if (_editId.fahrzeug != null) {
     const f = db.fahrzeuge.find(x => x.id === _editId.fahrzeug);
     if (f) {
+      if(fields.km!==''&&String(f.km??'')===fields.km)fields.kmDatum=f.kmDatum||null;
       // Eigentümerwechsel? -> History-Eintrag schreiben
       if (f.kundeId !== kundeId) {
         if (!f.besitzHistory) f.besitzHistory = [];
@@ -17844,6 +17916,7 @@ el('btn-add-apos')?.addEventListener('click', () => {
 
 let _editAuftragId=null;
 function aeIdentity(){
+   if(el('modal-auftrag').classList.contains('open'))aSigCheckOwner();
    const order=db.auftraege.find(x=>x.id===_editAuftragId);
    const guest=order?.schnellinfo?stKurzinfo(order.schnellinfo):null;
    const k=db.kunden.find(x=>x.id===Number(val('a-kunde')));
@@ -18375,6 +18448,7 @@ function prepAuftragModal(editId, vorDatum=null){
 
 function setAuftragstyp(typ) {
   setVal('a-auftragstyp', typ);
+  if(el('modal-auftrag').classList.contains('open'))aSigCheckOwner();
   const modal = document.querySelector('#modal-auftrag .modal');
   if (!modal) return;
   if (typ === 'intern') {
@@ -18540,9 +18614,9 @@ function renderFzInfo(fahrzeugId) {
   }
 
   const editBtn = document.getElementById('btn-fz-edit-inline');
-  if (editBtn) editBtn.addEventListener('click', e => {
+  if (editBtn) editBtn.addEventListener('click', async e => {
     e.stopPropagation();
-    closeModal('auftrag');
+    if(!await aeBackdrop.leave())return;
     openModal('fahrzeug', fz.id);
   });
 
@@ -18583,7 +18657,7 @@ function onAKundeSelected(kundeId,selectedVehicle=undefined,loadingOrder=false) 
       kBox.style.display = 'flex';
       kBox.style.cursor = 'pointer';
       kBox.title = 'Klicken zum Bearbeiten';
-      kBox.onclick = () => { closeModal('auftrag'); openModal('kunde', k.id); };
+      kBox.onclick = async () => { if(await aeBackdrop.leave())openModal('kunde', k.id); };
     } else {
       kBox.style.display = 'none';
       kBox.onclick = null;
@@ -18657,8 +18731,8 @@ function renderReifenhotelInfo(kundeId) {
 
   // Klick → Reifenhotel öffnen
   box.querySelectorAll('.btn-rl-jump-from-auftrag').forEach(btn => {
-    btn.addEventListener('click', () => {
-      closeModal('auftrag');
+    btn.addEventListener('click', async () => {
+      if(!await aeBackdrop.leave())return;
       showPage('reifenlager');
       // Kurz warten bis Seite gerendert, dann zum Eintrag scrollen
       setTimeout(() => {
@@ -18803,16 +18877,23 @@ function aeUpdate(fields,current,now){
    }
  }
 let aeSnapshot=null;
+// Alte Zeilen behalten ihren bisherigen Bezug. Bei Verschiebung nie die Markierung des Vorgängers erben.
+function aePartId(source,src,p,index){
+  const original=source?.[src]?.[p._bmIndex];
+  if(original?.id!=null)return {id:original.id};
+  if(original&&p._bmIndex===index)return {};
+  return {id:p._partId??=crypto.randomUUID()};
+}
 function aeDraft(source=aeSnapshot?.job){
-  const positionen=_apos.filter(p=>p.beschreibung?.trim()||p.preis).map(p=>({ typ:p.typ, beschreibung:p.beschreibung, menge:p.menge, preis:p.preis, rabatt:p.rabatt||0, zwischensumme:posZwischensumme(p.menge,p.preis,p.rabatt||0) }));
+  const positionen=_apos.filter(p=>p.beschreibung?.trim()||p.preis).map((p,i)=>({ ...(p.typ==='material'?aePartId(source,'positionen',p,i):{}),typ:p.typ, beschreibung:p.beschreibung, menge:p.menge, preis:p.preis, rabatt:p.rabatt||0, zwischensumme:posZwischensumme(p.menge,p.preis,p.rabatt||0) }));
   const kosten=positionen.reduce((s,p)=>s+p.zwischensumme,0);
   const _erWagen=el('a-ersatzwagen'); const _reHotel=el('a-reifenhotel'); const _warteK=el('a-wartekunde');
   // Beschreibung automatisch aus Positionen zusammenstellen
   _amat.forEach(p=>syncAmat(p._id));
   const _matArr = _amat
     .filter(p => p.beschreibung && p.beschreibung.trim())
-    .map(p => {
-      const row={ typ:'material', artNr:p.artNr||'', lieferant:p.lieferant||'', bestellStatus:p.bestellStatus||'offen',
+    .map((p,i) => {
+      const row={ ...aePartId(source,'material',p,i),typ:'material', artNr:p.artNr||'', lieferant:p.lieferant||'', bestellStatus:p.bestellStatus||'offen',
         beschreibung:p.beschreibung, menge:p.menge, preis:p.preis, zwischensumme:posZwischensumme(p.menge,p.preis,p.rabatt||0), rabatt:p.rabatt||0 };
       // Die Suchnummer gehört nur zur ursprünglichen AUTEON-Zeile, auch nach einer Preisänderung.
       const original=source?.material?.[p._bmIndex];
@@ -18858,7 +18939,7 @@ function aeMerge(current,fields){
    if((remote('teileLogistik')&&(local('material')||local('positionen')||local('teileLogistik')))||
       (local('teileLogistik')&&(remote('material')||remote('positionen'))))return warn('Bestellliste');
    if(remote('status')&&['freigegeben','fakturiert','erledigt','storniert'].includes(current.status))return warn('Status');
-   if(fields.kundeUnterschrift&&(remote('kundeUnterschrift')||remote('kundeUnterschriftDatum')))return warn('Unterschrift');
+   if(Object.hasOwn(fields,'kundeUnterschrift')&&(remote('kundeUnterschrift')||remote('kundeUnterschriftDatum')))return warn('Unterschrift');
    for(const [label,...keys] of [
      ['Arbeitsauftrag','beschreibung','internObjekt'],
      ['Werkstatthinweis','notizen'],
@@ -18891,6 +18972,11 @@ function saveAuftrag(event){
   const now=new Date().toISOString();
   const fields=aeDraft();
   aeUpdate(fields,current,now);
+  aSigCheckOwner();
+  if(current&&((current.kundeId??null)!==fields.kundeId||(current.fahrzeugId??null)!==fields.fahrzeugId)){
+    fields.kundeUnterschrift=null;
+    fields.kundeUnterschriftDatum=null;
+  }
   // Unterschrift Kunde — mit try/catch für iOS Canvas SecurityError
   try {
     if (_aSigData) {
@@ -18899,6 +18985,10 @@ function saveAuftrag(event){
         fields.kundeUnterschriftDatum=now;
       }
     } else {
+      if(aeSnapshot?.job?.kundeUnterschrift){
+        fields.kundeUnterschrift=null;
+        fields.kundeUnterschriftDatum=null;
+      }
       // Versuche direkt vom Canvas falls _aSigData noch nicht gesetzt
       var _sigCanvas = el('a-sig-canvas');
       if (_sigCanvas && _sigCanvas._hasInk) {
@@ -18910,6 +19000,9 @@ function saveAuftrag(event){
     // iOS SecurityError — Unterschrift überspringen, Auftrag trotzdem speichern
   }
   if(!aeMerge(current,fields))return;
+  const nextJob={...current,...fields};
+  if(['fertig','erledigt','freigegeben','fakturiert'].includes(nextJob.status)&&
+     ahFitNeedsCheck(current,nextJob)&&!ahFitComplete(nextJob))return;
   if(!acPlan.allow(current,fields))return;
   if(_editId.auftrag!=null){
     const a=db.auftraege.find(x=>x.id===_editId.auftrag);
@@ -18926,8 +19019,6 @@ function saveAuftrag(event){
         fields.abgeholtAm=null;fields.kundeInformiert=null;
       }
       if(['erledigt','freigegeben','fakturiert'].includes(fields.status)&&ahBlockRelease({...a,...fields}))return;
-      if(['fertig','erledigt','freigegeben','fakturiert'].includes(fields.status)&&mechIstArbeitsauftrag(a)&&
-         !ahFitComplete({...a,...fields}))return;
       if(fields.status==='fertig'&&ahStillChecking({...a,...fields})){showToast('Die Checkliste ist noch offen.','warning');return;}
       Object.assign(a,fields,{updatedAt:now});
     }
@@ -18938,8 +19029,6 @@ function saveAuftrag(event){
   }
   // Die Synchronisierung kann die lokale Zuteilung bis zur Serverantwort ersetzen.
   const moveAnchor=move?{...(current||db.auftraege.at(-1))}:null;
-  if(saveDb()===false)return;
-
   // Mängel als offene Punkte am Fahrzeug speichern
   const _savedAuf = isEdit
     ? db.auftraege.find(x => x.id === editId)
@@ -18951,7 +19040,7 @@ function saveAuftrag(event){
       const exists = fzPts.find(p => p.text === m.text && p.auftragId === _savedAuf.id);
       if (!exists) {
         fzPts.push({
-          id:        Date.now() + Math.random(),
+          id:        Math.max(Date.now(),...fzPts.map(p=>Math.ceil(Number(p.id)||0)+1)),
           text:      m.text,
           prio:      m.prio,
           erledigt:  false,
@@ -18961,44 +19050,9 @@ function saveAuftrag(event){
         });
       }
     });
-    saveFzPunkte(_savedAuf.fahrzeugId, fzPts);
+    saveFzPunkte(_savedAuf.fahrzeugId, fzPts,false);
   }
-
-  // Auto-Service-Erinnerung: wenn Service-Keyword in Beschreibung + Status erledigt
-  const lastAuftrag = isEdit
-    ? db.auftraege.find(x => x.id === editId)
-    : db.auftraege[db.auftraege.length - 1];
-
-  if (lastAuftrag) {
-    const desc = (lastAuftrag.beschreibung || '').toLowerCase();
-    const isService = ['service', 'ölwechsel', 'inspektion', 'oelwechsel', 'grosse wartung', 'kleine wartung', 'maintenance'].some(kw => desc.includes(kw));
-    const fzId = lastAuftrag.fahrzeugId;
-
-    if (isService && fzId && lastAuftrag.status === 'erledigt') {
-      // Nächsten Service in 12 Monaten setzen
-      const d = lastAuftrag.datum || isoDate(0);
-      const next = new Date(d + 'T12:00:00');
-      next.setFullYear(next.getFullYear() + 1);
-      const nextISO = next.toISOString().slice(0, 10);
-
-      const detail = loadFzDetail(fzId);
-      const alreadySet = detail.naechsterService && detail.naechsterService >= nextISO;
-      if (!alreadySet) {
-        detail.naechsterService = nextISO;
-        // Service-Historie ergänzen
-        if (!detail.serviceHistorie) detail.serviceHistorie = [];
-        detail.serviceHistorie.push({
-          datum: lastAuftrag.datum || isoDate(0),
-          beschreibung: lastAuftrag.beschreibung,
-          km: lastAuftrag.km || '',
-          auftragId: lastAuftrag.id,
-        });
-        saveFzDetail(fzId, detail);
-        // Kurze Bestätigung im Modal (falls noch offen) oder Toast
-        showToast('✓ Nächster Service gesetzt: ' + formatDateDE(nextISO), 'green');
-      }
-    }
-  }
+  if(saveDb()===false)return;
 
   closeModal('auftrag'); renderAuftraege(); renderDashboard();
   if(moveAnchor)void acPlan.redistribute(moveAnchor);
@@ -19632,7 +19686,7 @@ const ahCost=(()=>{
   const rate=(c,n)=>n>0?(100*c/n).toFixed(1)+' %':'–';
   function calc(a,cost,bill){
     if(!a)return null;
-    const rows=ahJobLines(a);
+    const rows=ahJobLines(a,true);
     const auto=mechCalcGesamtzeit(a)/3600000;
     const hours=cost?.hours??auto;
     const net=bill?(bill.subtotal==null?null:Math.round(Number(bill.subtotal)*100)):rows.missing?null:rows.cents;
@@ -19801,8 +19855,8 @@ const ahMessage=(()=>{
     const name=k.firma||[k.vorname,k.nachname].filter(Boolean).join(' ');
     const car=[f?.marke,f?.modell].filter(Boolean).join(' ')||'Fahrzeug';
     const key='a:'+k.id;
-    return {a,r,k,name,car,key,ref:bill?rechnungNr(r):auftragNr(a),dest:ahSales.contact(k),
-      sig:JSON.stringify([k.id,name,car,k.mobile,k.email,r?._rev,a?.datum,a?.ankunft,a?.status,a?.fahrzeugId,ahAbholbereit(a)])};
+    return {a,r,k,name,car,key,ref:bill?rechnungNr(r):auftragNr(a),dest:bill?riContact(k):ahSales.contact(k),
+      sig:JSON.stringify([k.id,name,car,k.mobile,k.email,bill?k.emailRechnung:null,r?._rev,a?.datum,a?.ankunft,a?.status,a?.fahrzeugId,ahAbholbereit(a)])};
   }
   function address(src,store,ch){
     const v=src.dest[ch];
@@ -20292,7 +20346,7 @@ const ahCalls=(()=>{
       ok.parentElement.style.display=hasNumber?'':'none';
       el('ahcl-number-label').textContent=callback?'Rufnummer *':'Rufnummer (optional)';
       contact.querySelector('summary').textContent=callback?'Rückrufkontakt':'Kontakt (optional)';
-      if(callback||hasNumber||el('ahcl-name').value)contact.open=true;
+      if(!contact.open&&(callback||hasNumber||el('ahcl-name').value))contact.open=true;
     }
     syncContact();
     kind.onchange=syncContact;
@@ -20351,7 +20405,8 @@ function bmSet(a,src,i,status,supplier,eta){
   const p=bmPart(a,src,i);
   if(!p)return;
   const key=src+':'+i;
-  a.teileLogistik={...a.teileLogistik,[key]:{ref:bmRef(a,bmRaw(a,src)[i]),bestellStatus:status,
+  const ref=bmRef(a,bmRaw(a,src)[i]),previous=a.teileLogistik?.[key];
+  a.teileLogistik={...a.teileLogistik,[key]:{...(previous?.ref===ref?previous:{}),ref,bestellStatus:status,
     lieferant:supplier??p.lieferant??'',lieferDatum:eta??p.lieferDatum??'',
     wareneingang:['eingetroffen','verbaut'].includes(status)?p.wareneingang||new Date().toISOString():null}};
 }
@@ -22267,7 +22322,7 @@ const ahIntake=(()=>{
 // Gleiche Positionsreihenfolge wie ahJobLines / ah_approvals.manage, inklusive Leerzeilenregel.
 function ahPartDeclined(a,src,i){
   const meta=a?.teileFreigabe, p=a?.[src]?.[i];
-  if(!p||meta?.job!==a.id||!Array.isArray(meta.abgelehnt)||
+  if(!p||!meta||meta.job!==a.id||!Array.isArray(meta.abgelehnt)||
     !(src==='material'||(src==='positionen'&&p.typ==='material')))return false;
   return meta.abgelehnt.some(d=>{
     const match=r=>String(r?.artNr??'')===d.key?.[0]&&String(r?.beschreibung??r?.bezeichnung??'')===d.key?.[1];
@@ -22275,7 +22330,7 @@ function ahPartDeclined(a,src,i){
   });
 }
 function ahPartOmitted(a,src,i){
-  return ahPartDeclined(a,src,i)||(typeof ahFitState==='function'&&ahFitState(a,src,i)==='nicht_verbaut');
+  return ahPartDeclined(a,src,i)||(typeof ahFitState==='function'&&!!ahFitState(a,src,i));
 }
 const ahBuy=(()=>{
   const dialog=()=>el('ah-buy');
@@ -22969,7 +23024,7 @@ function ahInvoiceKey(a,withDecision=true){
         db.fahrzeuge.find(f=>f.id===a.fahrzeugId)?.kundeId]:null]));
 }
 function ahCanInvoice(a){
-  return !!a && !a.schnellinfo && !a.geloescht && a.auftragstyp!=='intern' && ['erledigt','freigegeben'].includes(a.status)
+  return !!a && !a.schnellinfo && !a.geloescht && (!a.teileEinbau||!ahFitMissing(a)) && a.auftragstyp!=='intern' && ['erledigt','freigegeben'].includes(a.status)
     && (!a.werkstattFragen?.length||!ahPendingQuestions(a).length) && (!a.checkliste?.length||!ahStillChecking(a))
     && !db.rechnungen.some(r=>r.auftragId===a.id && r.status!=='storniert');
 }
@@ -22981,7 +23036,8 @@ function ahBillSnapshot(a){
   const garage=pick(GARAGE,'name logo claim strasse plz ort telefon email web uid zahlungsbedingungen zahlungsfrist');
   garage.iban=firma.qr_iban;
   garage.zahlungsfrist=firma.zahlungsfrist_tage||garage.zahlungsfrist;
-  return {auftrag:pick(a,'id datum status beschreibung fahrzeugId'),
+  return {auftrag:{...pick(a,'id datum status beschreibung fahrzeugId'),
+      maengel:(a.maengel||[]).filter(m=>m?.text).map(m=>({text:m.text,prio:m.prio||''}))},
     kunde:pick(k,'vorname nachname firma strasse plz ort'),
     fahrzeug:f?{...pick(f,'kennzeichen marke modell typ vin erstzulassung'),km:a.kmAusgang||a.kmEingang||a.km||f.km||''}:null,
     firma,garage};
@@ -23417,6 +23473,12 @@ async function saveRechnung(){
     mwst,mwstBetrag,total,datum:val('r-datum'),status:val('r-status'),sent_log:[],
     snapshot:ahBillSnapshot(auftrag)
   };
+  if(draft.status==='bezahlt'){
+    draft.bezahlt=draft.total;
+    draft.bezahltAm=isoDate(0);
+    draft.zahlungsart='Bei Ausstellung bezahlt';
+    draft.zahlungen=[{betrag:draft.total,datum:draft.bezahltAm,art:draft.zahlungsart}];
+  }
   if (!ahCheckDraft(true)||!ahValidateBill(draft)) return;
   if(el('ah-checked')?.checked)draft.pruefung={hinweise:ahAuditInvoice(auftrag,_positionen,draft.snapshot).review,bestaetigtAm:now};
   if(await ahBills.issue(draft,auftrag)) {
@@ -23455,10 +23517,11 @@ function mahnungTextStufe(r, k, stufe) {
   const name  = k ? (k.firma || (k.vorname + ' ' + k.nachname).trim()) : 'Kunde';
   const firma = firmaVollname(FIRMA);
   const geb   = stufe > 0 ? (parseFloat(FIRMA['mahnung' + stufe + '_gebuehr']) || 0) : 0;
-  const tot   = chf(roundRp(rSaldo(r) + geb));
+  const tot   = chf(rSaldo(r,geb));
   const gebTxt = geb > 0 ? ` (inkl. Mahngebühr CHF ${chf(geb)})` : '';
   const zahlbarBis = formatDateDE(addTageIso(
-    isoDate(), FIRMA['mahnung' + stufe + '_frist_tage']));
+    (r.mahnung_log||[]).filter(e=>Number(e.stufe)===Number(stufe)).at(-1)?.datum||isoDate(),
+    FIRMA['mahnung' + stufe + '_frist_tage']));
 
   if (stufe >= 3) {
     return `Guten Tag ${name}
@@ -23499,7 +23562,7 @@ function mahnungText(r, k) { return mahnungTextStufe(r, k, mahnungEffStufe(r)); 
 
 function riContact(k){
   if(!k||k.geloescht||k.status==='inaktiv')return {wa:'',mail:''};
-  return ahSales.contact({mobile:k.mobile||k.telefon,email:k.email});
+  return ahSales.contact({mobile:k.mobile||k.telefon,email:String(k.emailRechnung||'').trim()||k.email});
 }
 // Mail-Link mit Mahntext der korrekten Stufe
 function mahnungMailLink(r, k) {
@@ -23618,7 +23681,7 @@ const ahRi=(()=>{
     const live=find('kunden',r.kundeId),k=r.snapshot?.kunde||live;
     const job=r.snapshot?.auftrag||find('auftraege',r.auftragId);
     const car=r.snapshot?.fahrzeug||find('fahrzeuge',job?.fahrzeugId);
-    const mi=rMahnInfo(r),balance=rSaldo(r),total=rBrutto(r);
+    const mi=rMahnInfo(r),balance=mi.offenMitGebuehr,total=rBrutto(r);
     const name=k?.firma||person(k)||'Ohne Kundennamen';
     const plate=kz(car?.kennzeichen),work=r.auftragBeschreibung||job?.beschreibung||'';
     const sent=Array.isArray(r.sent_log)?r.sent_log.at(-1):null,paid=r.status==='bezahlt';
@@ -24971,9 +25034,9 @@ function rlGueltigerTag(day) {
 function rlMounted(r){
   return r?.status==='ausgegeben'&&(r.amFahrzeug===true||(r.amFahrzeug==null&&/^Montiert · Auftrag /.test(r.abgeholtDurch||'')));
 }
-function rlInspection(r){
+function rlInspection(r,includeStored=false){
   const x=r?.montagePruefung;
-  return rlMounted(r)&&x&&x.setId===r.id&&x.day===r.pruefDatum&&x.occasion===r.pruefAnlass&&
+  return (includeStored||rlMounted(r))&&x&&x.setId===r.id&&x.day===r.pruefDatum&&x.occasion===r.pruefAnlass&&
     x.note===(r.handlungsbedarf||'')&&Array.isArray(x.profiles)&&['VL','VR','HL','HR'].every((p,i)=>Number(r['pt'+p])===Number(x.profiles?.[i]))?x:null;
 }
 function rlBewertung(r) {
@@ -25964,7 +26027,7 @@ function walleeZahlungslink(rId) {
   }
   const k=db.kunden.find(x=>x.id===r.kundeId&&!x.geloescht&&x.status!=='inaktiv');
   const dest=riContact(k);
-  const saldo=rSaldo(r).toFixed(2),nr=rechnungNr(r);
+  const saldo=rMahnInfo(r).offenMitGebuehr.toFixed(2),nr=rechnungNr(r);
   const name=k?.firma||[k?.vorname,k?.nachname].filter(Boolean).join(' ');
   const params=new URLSearchParams({currency:'CHF',amount:saldo,reference:nr});
   const fullUrl=baseLink+(baseLink.includes('?')?'&':'?')+params.toString();
@@ -26002,7 +26065,7 @@ function walleeZahlungslink(rId) {
 function openTeilzahlungModal(rId) {
   const r=db.rechnungen.find(x=>x.id===rId&&!x.geloescht);
   if(!r||!rMahnInfo(r).offen)return;
-  const saldo=rSaldo(r),k=r.snapshot?.kunde||db.kunden.find(x=>x.id===r.kundeId);
+  const saldo=rMahnInfo(r).offenMitGebuehr,k=r.snapshot?.kunde||db.kunden.find(x=>x.id===r.kundeId);
   const name=k?.firma||[k?.vorname,k?.nachname].filter(Boolean).join(' ');
   const ov=riPaymentOverlay('teilzahl-overlay',r,'Zahlung erfassen',`
     <p>${esc(rechnungNr(r))}${name?' · '+esc(name):''}</p>
@@ -26026,14 +26089,14 @@ function openTeilzahlungModal(rId) {
       input.focus();return;
     }
     const current=db.rechnungen.find(x=>x.id===r.id&&!x.geloescht);
-    if(!current||current._rev!==r._rev||!rMahnInfo(current).offen||rSaldo(current)!==saldo){
+    if(!current||current._rev!==r._rev||!rMahnInfo(current).offen||rMahnInfo(current).offenMitGebuehr!==saldo){
       ov.dismiss();showToast('Rechnung geändert. Bitte offenen Betrag erneut prüfen.','warning');return;
     }
     const next=ahSyncCopy(current);
     next.zahlungsart=ov.querySelector('#tz-art').value;
     next.bezahltAm=isoDate();
     next.bezahlt=roundRp((parseFloat(current.bezahlt||0))+betrag);
-    if(rSaldo(next)<=0){next.bezahlt=rBrutto(next);next.status='bezahlt';}
+    if(rMahnInfo(next).offenMitGebuehr<=0)next.status='bezahlt';
     next.updatedAt=new Date().toISOString();
     save.disabled=true;
     try{if(await ahBills.change([next]))ov.dismiss();}
@@ -26085,7 +26148,7 @@ async function kiGenRechnungstext(rId) {
 
   // Daten zusammenstellen
   const pos = (r.positionen || []).map(p => p.beschreibung + ' (' + p.menge + ' × CHF ' + chf(p.preis) + ')').join(', ');
-  const tot = chf(r.total != null ? r.total : ((r.subtotal||0) + (r.mwstBetrag||0)));
+  const tot = chf(rBrutto(r));
   const kundeName = k ? k.vorname + ' ' + k.nachname : 'Kunde';
   const fzText = fz ? fz.marke + ' ' + fz.modell + (fz.kennzeichen ? ' (' + kz(fz.kennzeichen) + ')' : '') : '';
   const kmText = fz && fz.km ? ', Kilometerstand: ' + Number(fz.km).toLocaleString('de-CH') + ' km' : '';
@@ -28349,7 +28412,8 @@ const ixData=(()=>{
           if(!name)return;
           if(src==='positionen'&&line.typ!=='material'){
             if(!line.typ||line.typ==='arbeit')work.push(name);
-          }else if(bmPart(a,src,i)?.bestellStatus==='verbaut')fitted.push(name);
+          }else if(!(typeof ahPartDeclined==='function'&&ahPartDeclined(a,src,i))&&
+            ((typeof ahFitState==='function'&&ahFitState(a,src,i))||bmPart(a,src,i)?.bestellStatus)==='verbaut')fitted.push(name);
           else parts.push(name);
         });
       }
@@ -28425,7 +28489,7 @@ const ixForecast=(()=>{
       text:'Zweijahressumme als Richtwert für 24 Monate, die Hälfte für 12. Einzelreparaturen und fehlende Belege können den Wert verzerren.'};
   }
   function serviceJob(h){
-    return [h.title,...list(h.work)].some(t=>typeof t==='string'&&t.split(/[,;+\n]/).some(part=>
+    return [h.title,...list(h.work)].some(t=>typeof t==='string'&&t.split(/[,;+&\n]|\bund\b/i).some(part=>
       /(?:^|[^a-zäöü])(?:service|wartung|inspektion|jahresservice|fahrzeugservice|motorölwechsel|ölwechsel|oelwechsel)\b/i.test(part)&&
       !/(?:klima|getriebe|reifen|bremse|dsg|kein|nicht|abgelehnt|verschoben|offert|empfohlen|wunsch|storniert|entfällt|anzeige|reset|zurücksetz)/i.test(part)));
   }
@@ -28463,13 +28527,13 @@ const ixForecast=(()=>{
     return {complete:usable.length===4,low:usable.some(d=>d<3),
       text:usable.length?pos.map((p,i)=>p+' '+(depths[i]!==null&&depths[i]<=20?depths[i]:'–')).join(' · ')+' mm':'Keine Profiltiefen erfasst'};
   }
-  function wheel(row,local,today){
+  function wheel(row,local,today,mounted=false){
     const season=Object.hasOwn(seasons,row.saison)?seasons[row.saison]:'';
-    const title=(season||'Saison offen')+(local?' · Fahrzeug':' · Lager'+(row.einlagerungsNr?' '+row.einlagerungsNr:''));
+    const title=(season||'Saison offen')+(mounted?' · Am Fahrzeug':local?' · Fahrzeug':' · Lager'+(row.einlagerungsNr?' '+row.einlagerungsNr:''));
     const date=local?row.erfasstAm:row.pruefDatum;
     const m=measurement(row,local?'profil':'pt');
     const note=String((local?row.bemerkungen:row.handlungsbedarf)||'').trim();
-    const current=valid(date)&&date<=today&&(!row.datumEin||valid(row.datumEin)&&row.datumEin<=date);
+    const current=valid(date)&&date<=today&&(mounted||!row.datumEin||valid(row.datumEin)&&row.datumEin<=date);
     const age=Number(today.slice(0,4))-5;
     const old=local?Number(row.baujahr)>=1900&&Number(row.baujahr)<=age:pos.some(p=>{
       const dot=String(row['dot'+p]||'');
@@ -28478,10 +28542,10 @@ const ixForecast=(()=>{
     const verified=!local&&m.complete&&current&&season&&['reifen','komplett'].includes(row.umfang)&&row.zustand==='ok';
     const state=!local&&(note||row.zustand==='nok')?'due':
       old||m.low||note?'watch':verified?'ok':local?'unknown':'watch';
-    const hint=state==='ok'?'Montagebereit gemäss Lager':state==='due'?'Handlungsbedarf':
+    const hint=mounted?(state==='ok'?'Zustand geprüft':state==='due'?'Handlungsbedarf':'Reifen prüfen'):state==='ok'?'Montagebereit gemäss Lager':state==='due'?'Handlungsbedarf':
       !m.complete?'Profil ergänzen':!local?'Montagebereitschaft prüfen':'Fahrzeugeintrag';
     const text=[hint,m.text,m.low?'Unter 3 mm · Ersatz vor der nächsten Montage prüfen':'',old?'Reifenalter prüfen':'',note].filter(Boolean).join(' · ');
-    return {title,state,text,source:(local?'Kartei auf diesem Gerät':'Reifenlager')+' · '+(current?show(date):'Prüfdatum offen')};
+    return {title,state,text,source:(mounted?'Montierter Satz':local?'Kartei auf diesem Gerät':'Reifenlager')+' · '+(current?show(date):'Prüfdatum offen')};
   }
   function tyres(rows,vehicle,detail,today,jobs){
     const stored=rows.filter(r=>!r.geloescht&&r.status==='eingelagert');
@@ -28493,10 +28557,16 @@ const ixForecast=(()=>{
         exact.length>1&&(!Object.hasOwn(seasons,r.saison)||exact.filter(x=>x.saison===r.saison).length!==1));
     const all=problem?[{title:'Reifenlager',state:'watch',text:'Zuordnung prüfen',source:'Radsatz nicht eindeutig'}]:
       exact.map(r=>wheel(r,false,today));
-    if(detail.reifen)all.push(wheel(detail.reifen,true,today));
+    const mounted=rows.filter(r=>!r.geloescht&&rlMounted(r)&&Number(r.fahrzeugId)===vehicle.id);
+    if(mounted.length){
+      const [r]=mounted;
+      if(mounted.length===1&&r.fahrzeugId===vehicle.id&&r.kundeId===vehicle.kundeId&&Number.isSafeInteger(r.id)&&r.id>0&&
+         rows.filter(x=>!x.geloescht&&Number(x.id)===r.id).length===1)all.push(wheel(r,false,today,true));
+      else all.push({title:'Am Fahrzeug',state:'watch',text:'Zuordnung prüfen',source:'Radsatz nicht eindeutig'});
+    }else if(detail.reifen)all.push(wheel(detail.reifen,true,today));
     all.sort((a,b)=>rank[b.state]-rank[a.state]);
     const current=all[0];
-    // Einlagerungsnummern ändern sich beim Wechsel. Nie allein anhand der Saison
+    // Nie allein anhand der Saison
     // zwei Messungen demselben Reifen zuschreiben oder eine Restlaufzeit behaupten.
     for(const a of jobs){
       const rec=a.reifenwechsel;
@@ -28548,7 +28618,7 @@ const ixForecast=(()=>{
       const open=pending.find(p=>pattern.test(p.text));
       const w=id==='tyres'&&wheels.current;
       if(open&&(!w||w.state!=='due'||open.prio==='dringend'))
-        return info(open.prio==='dringend'?'due':'watch',String(open.text),'Offene Empfehlung auf diesem Gerät'+(valid(open.datum)?' · '+show(open.datum):''));
+        return info(open.prio==='dringend'?'due':'watch',String(open.text),'Offene Empfehlung'+(valid(open.datum)?' · '+show(open.datum):''));
       if(w)return info(w.state,w.title+' · '+w.text,w.source);
       if(id==='tyres'&&wheels.all.length)return info('unknown','Nur frühere Messungen vorhanden','Reifenwechsel · Satzidentität prüfen');
       for(const h of history){
@@ -29216,7 +29286,7 @@ const dnaControl=(()=>{
       if(raw.some(k=>!complete(k,p=>typeof p==='object'))){
         note('Auftragspositionen und Zuordnung prüfen.');out.rows.push(row);continue;
       }
-      const job=ahJobLines(a);
+      const job=ahJobLines(a,true);
       const lines=b?list(b.positionen):job.rows;
       if(lines.some(p=>!local(p))){note('Zuordnung prüfen.');out.rows.push(row);continue;}
       const service=[a.beschreibung,a.mechNotizen,a.notizen,...job.rows.map(p=>p.beschreibung),...lines.map(p=>p.beschreibung)].join(' ');
@@ -29269,7 +29339,9 @@ const dnaControl=(()=>{
       const approved=ahQuestions(a).filter(q=>q.status==='zugesagt'&&local(q)&&norm(q.text)&&!names.has(norm(q.text).replace(/\?$/,'')));
       if(approved.length)note('Zugesagte Zusatzarbeit in den Positionen prüfen · '+label(approved[0].text)+(approved.length>1?' und '+(approved.length-1)+' weitere':''));
       const fitted=bmRaw(a,'mechMaterial').map((_,i)=>bmPart(a,'mechMaterial',i))
-        .find(p=>p&&local(p)&&p.bestellStatus==='verbaut'&&!names.has(norm(p.bezeichnung||p.beschreibung)));
+        .find((p,i)=>p&&local(p)&&!(typeof ahPartDeclined==='function'&&ahPartDeclined(a,'mechMaterial',i))&&
+          ((typeof ahFitState==='function'&&ahFitState(a,'mechMaterial',i))||p.bestellStatus)==='verbaut'&&
+          !names.has(norm(p.bezeichnung||p.beschreibung)));
       if(fitted)note('Verbautes Material separat oder im Preis enthalten? '+label(fitted.bezeichnung||fitted.beschreibung));
       if(a.ersatzwagen&&!/ersatz(wagen|fahrzeug|auto)|mietwagen|mobilität|leihwagen/.test(text))note('Ersatzwagen vorgesehen. Verrechnung prüfen.');
       if(a.reifenhotel&&!/lager|hotel|aufbewahrung/.test(text))note('Einlagerung vorgesehen. Verrechnung prüfen.');
@@ -30212,7 +30284,7 @@ const g4Work=(()=>{
   function category(a,service){
     if(service&&a.service===true||!service&&a.mfkDatum)return true;
     const lines=[a.beschreibung,...list(a.positionen).filter(p=>p.typ==='arbeit').map(p=>p.beschreibung)];
-    return lines.some(line=>text(line).split(/[,;+\n]/).some(t=>service?
+    return lines.some(line=>text(line).split(/[,;+&\n]|\bund\b/i).some(t=>service?
       /(?:^|[^a-zäöü])(?:service|wartung|inspektion|jahresservice|fahrzeugservice|motorölwechsel|ölwechsel|oelwechsel)\b/i.test(t)&&
         !/(?:klima|getriebe|reifen|bremse|dsg|kein|nicht|abgelehnt|verschoben|offert|empfohlen|storniert|entfällt|anzeige|reset|zurücksetz)/i.test(t):
       /\bmfk\b|motorfahrzeugkontrolle/i.test(t)));
@@ -31885,7 +31957,7 @@ const ixHub=(()=>{
   function read(v){
     const ready=rlTodayReady();
     const input={db,vehicle:v,today:day(),garage:s.garage,admin:true,billsReady:bills(),
-      tires:ready?loadReifenlager():[],detail:local(FZ_DETAIL_STORAGE,{})[v.id]||{},points:local(fzPunkteKey(v.id),[])};
+      tires:ready?loadReifenlager():[],detail:loadFzDetail(v.id),points:loadFzPunkte(v.id)};
     const data=ixData.build(input);
     if(!ready)data.warnings.push('Reifenlager noch nicht abgeglichen. Lagerdaten fehlen.');
     return {data,...ixForecast.build(input,data)};
@@ -32366,7 +32438,7 @@ const ixHub=(()=>{
       a.phones.get(r.dest.wa)===r.key&&(!o||r3Stock.match(r,o,a.today)?.exact===true);
     function snapshot(store,ctx=context()){
       if(!store||Array.isArray(store)||typeof store!=='object')throw Error('sales');
-      const details=ctx.details||local(FZ_DETAIL_STORAGE,{});
+      const details=ctx.details||fzServiceStand(local(FZ_DETAIL_STORAGE,{}));
       const rows=r3Chances.build({...ctx,details,rows:ahSales.radarRows(store,details),billsReady:bills()});
       const offers=r3Stock.build({...ctx,store}),phones=new Map();
       for(const k of db.kunden.filter(valid)){
@@ -32764,7 +32836,7 @@ const ixHub=(()=>{
     }
     function source(c){
       return {db,today:c.today,now:c.now,garage:AH_SYNC.garage,admin:current(),billsReady:bills(),
-        capacityReady:capacityReady(),plans:loadMechKap(),staff:loadMitarbeiter(),details:local(FZ_DETAIL_STORAGE,{})};
+        capacityReady:capacityReady(),plans:loadMechKap(),staff:loadMitarbeiter(),details:fzServiceStand(local(FZ_DETAIL_STORAGE,{}))};
     }
     function report(c,tab,ctx=source(c)){
       const range=tab==='current'?g4Reports.current(c.today):c[tab];
@@ -37725,10 +37797,10 @@ const ahArchive=(()=>{
       }
     }
     for(const [i,q] of all.approvals.entries()){
-      const o=q.offer,ref='Anfrage '+(i+1)+' · Auftrag '+q.job;
+      const o=q.accepted_offer||q.offer,ref='Anfrage '+(i+1)+' · Auftrag '+q.job;
       await page('Freigaben/Anfrage-'+(i+1),o.company||company,'Kundenfreigabe',ref,[
-        ['Erstellt '+stamp(q.created)],['Gültig bis '+stamp(q.expires)],['Angebot exkl. MwSt',null,'h'],...items(o.lines),
-        ['Total inkl. MwSt',cash(o.total),'t'],[join(q.decision==='approved'?'Freigegeben':q.decision==='declined'?'Abgelehnt':'Ohne Antwort',stamp(q.answered))],
+        ['Erstellt '+stamp(q.created)],['Gültig bis '+stamp(q.expires)],[q.accepted_offer?'Freigegebene Positionen exkl. MwSt':'Angebot exkl. MwSt',null,'h'],...items(o.lines),
+        ['Total inkl. MwSt',cash(o.total),'t'],[join(q.accepted_offer?'Teilfreigabe · '+q.declined_lines.length+' Position(en) abgewählt':q.decision==='approved'?'Freigegeben':q.decision==='declined'?'Abgelehnt':'Ohne Antwort',stamp(q.answered))],
         [q.revoked?'Deaktiviert '+stamp(q.revoked):'']]);
     }
     await add('Hinweise.txt','Autohelfer · Datenexport '+stamp(all.timestamp)+'\r\n\r\nDie JSON-Datei enthält den gemeinsamen CRM-Stand und Zusatzdaten dieses Geräts einschliesslich eingebetteter Anhänge. Andere Geräte können weitere lokale Daten enthalten. Zugangsschlüssel und aktive Freigabelinks sind ausgeschlossen.\r\nDie Tabellen sind Auszüge für die Weiterverarbeitung. PDF-Dateien sind neu erzeugte Archivkopien ohne Zahlteil. Druckansichten enthalten den gespeicherten Rechnungsstand für aktuelle Belege. Stornos und lokale Belege sind separat gekennzeichnet.\r\nDie Dateien enthalten vertrauliche Daten. Dieses ZIP ist nicht verschlüsselt.\r\n');
@@ -38298,6 +38370,7 @@ function drawQRToDataURL(text) {
 // opts.betrag: optionaler Betrag-Override (z.B. Mahnung: Saldo + Mahngebuehr);
 // die QRR-Referenz bleibt in jedem Fall dieselbe.
 function buildQRBillHTML(r, k, opts) {
+  if(r.status==='storniert')return '';
   const FIRMA=r.snapshot?.firma||ahLiveFirma();
   try {
   const qrIbanRaw = FIRMA.qr_iban || '';
@@ -38306,7 +38379,7 @@ function buildQRBillHTML(r, k, opts) {
   const ibanFmt   = ibanClean.replace(/(.{4})/g,'$1 ').trim();
 
   const tot    = (opts && opts.betrag != null) ? opts.betrag
-               : (r.total != null ? r.total : ((r.subtotal||0)+(r.mwstBetrag||0)));
+               : rBrutto(r);
   const betrag = (typeof tot === 'number' ? tot : parseFloat(tot)||0).toFixed(2);
   const reNr   = rechnungNr(r);
 
@@ -38686,7 +38759,7 @@ function generatePdfRechnung(rechnungId,archiveRecord=null) {
           <div class="empf-adr">${kundeAdrLines.map(esc).join('<br>')}</div>` : ''}
         </div>
         <div class="meta">
-          <div class="meta-title">RECHNUNG</div>
+          <div class="meta-title">${r.status==='storniert'?'RECHNUNG STORNIERT':'RECHNUNG'}</div>
           <table class="meta-table">
             <tr><td>Rechnungs-Nr.</td><td><strong>${reNr}</strong></td></tr>
             <tr><td>Datum</td><td>${datumDE}</td></tr>
@@ -38730,14 +38803,16 @@ function generatePdfRechnung(rechnungId,archiveRecord=null) {
         </div>
       </div>
 
+      ${r.snapshot?.auftrag?.maengel?.length ? `<section><strong>Festgestellte Mängel</strong>
+        <ul>${auf.maengel.map(m=>'<li>'+esc(m.text)+'</li>').join('')}</ul></section>` : ''}
       <!-- HINWEIS + QR -->
       <div class="hinweis">
         <div style="display:flex;align-items:flex-start;gap:16px">
           ${inlineQR ? '<div>'+inlineQR+'<div style="font-size:6.5pt;color:#aaa;margin-top:3px;text-align:center">QR scannen</div></div>' : ''}
           <div>
-            ${esc(GARAGE.zahlungsbedingungen||'Zahlbar innert 30 Tagen netto.')}
-            ${GARAGE.iban ? `<br>IBAN: <strong>${esc(GARAGE.iban)}</strong>` + (reNr ? ` &nbsp;·&nbsp; Ref: ${reNr}` : '') : ''}
-            ${faelligDE ? `<br>Zahlbar bis: <strong>${faelligDE}</strong>` : ''}
+            ${r.status==='storniert'?'Storniert · Keine Zahlung erforderlich.':esc(GARAGE.zahlungsbedingungen||'Zahlbar innert 30 Tagen netto.')}
+            ${r.status!=='storniert'&&GARAGE.iban ? `<br>IBAN: <strong>${esc(GARAGE.iban)}</strong>` + (reNr ? ` &nbsp;·&nbsp; Ref: ${reNr}` : '') : ''}
+            ${r.status!=='storniert'&&faelligDE ? `<br>Zahlbar bis: <strong>${faelligDE}</strong>` : ''}
           </div>
         </div>
       </div>
@@ -38938,7 +39013,7 @@ function generatePdfMahnung(rechnungId) {
     const stufe = mi.stufe;
     const titel = MAHNSTUFE_TITEL[stufe];
     const reNr  = rechnungNr(r);
-    const heute = mi.stufe>0?((r.mahnung_log||[]).filter(e=>e.stufe===mi.stufe).pop()?.datum||isoDate()):isoDate();
+    const heute = mi.stufe>0?((r.mahnung_log||[]).filter(e=>Number(e.stufe)===Number(mi.stufe)).pop()?.datum||isoDate()):isoDate();
     const zahlbarBis = addTageIso(heute, FIRMA['mahnung' + stufe + '_frist_tage']);
     const tot = r.total != null ? r.total : ((r.subtotal||r.betrag||0)+(r.mwstBetrag||0));
     const bez = parseFloat(r.bezahlt || 0);
@@ -39074,11 +39149,36 @@ function generatePdfMahnung(rechnungId) {
 
 const FZ_DETAIL_STORAGE = 'ah_fzdetail';
 
+// Auch Freigaben und Fakturierung über andere Geräte berücksichtigen.
+function fzServiceStand(all,id){
+  const cars=new Map(db.fahrzeuge.filter(f=>(id==null||f.id===id)&&!f.geloescht&&f.status!=='inaktiv').map(f=>[f.id,f]));
+  const jobs=db.auftraege.filter(a=>{
+    const f=cars.get(a.fahrzeugId);
+    return f&&f.kundeId===a.kundeId&&!a.geloescht&&a.auftragstyp!=='intern'&&
+      ['erledigt','freigegeben','fakturiert'].includes(a.status)&&/^\d{4}-\d\d-\d\d$/.test(a.datum)&&
+      (a.service===true||[a.beschreibung,...(Array.isArray(a.positionen)?a.positionen:[]).filter(p=>p?.typ==='arbeit').map(p=>p.beschreibung)]
+        .some(line=>String(line||'').split(/[,;+&\n]|\bund\b/i).some(t=>
+          /(?:^|[^a-zäöü])(?:service|wartung|inspektion|jahresservice|fahrzeugservice|motorölwechsel|ölwechsel|oelwechsel|maintenance)\b/i.test(t)&&
+          !/(?:klima|getriebe|reifen|bremse|dsg|kein|nicht|abgelehnt|verschoben|offert|empfohlen|wunsch|storniert|entfällt|anzeige|reset|zurücksetz)/i.test(t))));
+  }).sort((a,b)=>a.datum.localeCompare(b.datum));
+  for(const a of jobs){
+    const d=all[a.fahrzeugId]??={};
+    const history=d.serviceHistorie??=[];
+    if(!history.some(x=>x.auftragId===a.id))history.push({datum:a.datum,beschreibung:a.beschreibung,km:a.kmAusgang||a.kmEingang||a.km||'',auftragId:a.id});
+    if(d.serviceStand>=a.datum)continue;
+    let next=String(Number(a.datum.slice(0,4))+1)+a.datum.slice(4);
+    if(next.endsWith('-02-29'))next=next.slice(0,-2)+'28';
+    if(!d.naechsterService||d.naechsterService<=a.datum||d.naechsterService===d.serviceVorschlag)d.naechsterService=next;
+    d.serviceVorschlag=next;
+    d.serviceStand=a.datum;
+  }
+  return all;
+}
 function loadFzDetail(fzId) {
-  try {
-    const all = JSON.parse(ahStorage.getItem(FZ_DETAIL_STORAGE) || '{}');
-    return all[fzId] || { naechsteMfk: '', naechsterService: '', bemerkungen: '', serviceHistorie: [], kontaktLog: [], reifen: null };
-  } catch(_e) { return { naechsteMfk: '', naechsterService: '', bemerkungen: '', serviceHistorie: [], kontaktLog: [], reifen: null }; }
+  let all={};
+  try{all=JSON.parse(ahStorage.getItem(FZ_DETAIL_STORAGE)||'{}')||{}}catch{}
+  return {naechsteMfk:'',naechsterService:'',bemerkungen:'',serviceHistorie:[],kontaktLog:[],reifen:null,
+    ...fzServiceStand(all,fzId)[fzId]};
 }
 
 function saveFzDetail(fzId, data) {
@@ -39660,13 +39760,27 @@ document.addEventListener('click', e => {
 let _currentFzId = null;
 
 function fzPunkteKey(fzId) { return 'ah_fzp_' + fzId; }
-function loadFzPunkte(fzId) {
-  try { return JSON.parse(ahStorage.getItem(fzPunkteKey(fzId)) || '[]'); }
-  catch(_e) { return []; }
+function fzLocalPoints(fzId){
+  try{
+    const rows=JSON.parse(ahStorage.getItem(fzPunkteKey(fzId))||'[]');
+    return Array.isArray(rows)?rows.filter(p=>p&&p.id!=null):[];
+  }catch{return []}
 }
-function saveFzPunkte(fzId, punkte) {
-  try { ahStorage.setItem(fzPunkteKey(fzId), JSON.stringify(punkte)); }
-  catch(_e) { showToast('Speicherfehler Fahrzeugpunkte.','error'); }
+function loadFzPunkte(fzId) {
+  const f=db.fahrzeuge.find(x=>x.id===fzId);
+  const points=new Map((f?.offenePunkte||[]).map(p=>[p.id,{...p}]));
+  for(const p of fzLocalPoints(fzId)){
+    if(!points.has(p.id)&&!f?.uebernommenePunkte?.includes(p.id))points.set(p.id,p);
+  }
+  return [...points.values()];
+}
+function saveFzPunkte(fzId, punkte,commit=true) {
+  const f=db.fahrzeuge.find(x=>x.id===fzId);
+  if(!f)return false;
+  const local=fzLocalPoints(fzId);
+  if(local.length)f.uebernommenePunkte=[...new Set([...(f.uebernommenePunkte||[]),...local.map(p=>p.id)])];
+  f.offenePunkte=punkte;
+  return !commit||saveDb()!==false;
 }
 
 function showFahrzeugDetail(fzId, openTab) {
@@ -40237,7 +40351,7 @@ function rvCandidates(rows,orders,vehicles,customers,details,day){
     const split=front!==rear||r.groesseSyncHinten===false;
     const spec=[r.lastindex,r.speedindex].filter(Boolean).join('');
     const line=(axis,dim,menge)=>({beschreibung:[label,axis,dim,dim&&spec,r.runflat?'Runflat':''].filter(Boolean).join(' '),menge});
-    const inspection=linked?rlInspection(r):null;
+    const inspection=stock?rlInspection(r,true):null;
     if(inspection?.note){const i=reasons.indexOf(inspection.note);if(i>0)reasons.unshift(...reasons.splice(i,1));}
     const lines=inspection?.grade!=='ok'&&inspection?.axle==='rear'?[line('hinten',rear,2)]:
       inspection?.grade!=='ok'&&inspection?.axle==='front'?[line('vorne',front,2)]:split?[line('vorne',front,2),line('hinten',rear,2)]:[line('',front,4)];
@@ -40791,12 +40905,12 @@ function renderFzPunkte(fzId) {
   list.innerHTML = html;
   list.querySelectorAll('[data-toggle-id]').forEach(btn => btn.addEventListener('click', () => {
     const pts = loadFzPunkte(fzId);
-    const pt = pts.find(x => x.id === parseInt(btn.dataset.toggleId));
+    const pt = pts.find(x => x.id === Number(btn.dataset.toggleId));
     if (pt) { pt.erledigt = !pt.erledigt; saveFzPunkte(fzId, pts); renderFzPunkte(fzId); }
   }));
   list.querySelectorAll('.btn-del-fzp').forEach(btn => btn.addEventListener('click', () => {
     appConfirm('Punkt löschen','Wirklich löschen?','Löschen',true).then(function(ok){if(!ok)return;
-    const pts = loadFzPunkte(fzId).filter(x => x.id !== parseInt(btn.dataset.delId));
+    const pts = loadFzPunkte(fzId).filter(x => x.id !== Number(btn.dataset.delId));
     saveFzPunkte(fzId, pts);
     renderFzPunkte(fzId);
     });
@@ -40847,7 +40961,7 @@ function openFzPunktModal(fzId) {
     if (!text) { showToast('Bitte Beschreibung eingeben.','warning'); return; }
     const pts = loadFzPunkte(fzId);
     pts.push({ id: Date.now(), text, prio: el('fzp-prio').value, erledigt: false, datum: isoDate(0) });
-    saveFzPunkte(fzId, pts);
+    if(!saveFzPunkte(fzId, pts))return;
     overlay.classList.remove('open');
     renderFzPunkte(fzId);
   });
@@ -42234,7 +42348,8 @@ function openAbwesenheitModal(maId) {
   const renderAbwListe = () => {
     const abw = [...ma.abwesenheiten].sort((a,b) => b.von.localeCompare(a.von));
     if (!abw.length) return '<div style="color:var(--text-subtle);font-size:12px;padding:8px 0">Keine Einträge.</div>';
-    return abw.map((a,i) => {
+    return abw.map(a => {
+      const i=ma.abwesenheiten.indexOf(a);
       const label = LABELS[a.typ] || a.typ;
       const stunden = a.stunden ? ` · ${a.stunden}h` : '';
       const bem = a.bemerkung ? ` · <em style="color:var(--text-subtle)">${esc(a.bemerkung)}</em>` : '';
@@ -42403,7 +42518,7 @@ function wpPersonHours(ma,day,cfg,weekday=wpWeekday(day)){
     if(!lost||lost>=shift)return 0;
     shift-=lost;
   }
-  const productivity=Math.min(100,wpPositiveHours(plan.produktivitaet))/100;
+  const productivity=Math.min(100,wpPositiveHours(plan.produktivitaet??80))/100;
   return Math.round(shift*productivity*1000)/1000;
 }
 // Planstunden gehören zum Annahmetag. Spätere Abholungen belasten ihn nicht nochmals.
@@ -44154,13 +44269,16 @@ function openRlModal(editId = null, mountedId = null) {
     neu.status=locationField.value==='eingelagert'?'eingelagert':'ausgegeben';
     neu.amFahrzeug=locationField.value==='mounted';
     neu.pruefAnlass=neu.pruefDatum?val('rl-reason'):'';
-    if(neu.amFahrzeug){
-      const inspection=rlInspection(r);
+    if(r?.erfasstAm)neu.erfasstAm=r.erfasstAm;
+    if(r){
+      const inspection=rlInspection(r,true);
       if(inspection&&neu.kundeId===r.kundeId&&neu.fahrzeugId===r.fahrzeugId&&neu.saison===r.saison&&
         neu.pruefDatum===r.pruefDatum&&neu.pruefAnlass===r.pruefAnlass&&neu.handlungsbedarf===r.handlungsbedarf&&
         rlSpec(neu)===rlSpec(r)&&['VL','VR','HL','HR'].every(p=>Number(neu['pt'+p])===Number(r['pt'+p]))){
         neu.montagePruefung=inspection;neu.zustand=r.zustand;
       }
+    }
+    if(neu.amFahrzeug){
       if(!neu.fahrzeugId||!db.fahrzeuge.some(f=>f.id===neu.fahrzeugId&&f.kundeId===kundeId))return showToast('Bitte das Fahrzeug wählen.','warning');
       if(list.some(x=>x.id!==neu.id&&x.fahrzeugId===neu.fahrzeugId&&rlMounted(x)))return showToast('Der bisherige Satz ist noch am Fahrzeug. Bitte zuerst dessen Standort ändern.','warning');
       neu.datumAus=rlMounted(r)?r.datumAus:isoDate(0);
@@ -45220,8 +45338,8 @@ function openEwAusgabeModal(editId,carId=null,day=null) {
   const fzOpts = data.fahrzeuge
     .map(fz=>`<option value="${fz.id}" ${(a?.fahrzeugId??carId)===fz.id?'selected':''}>${ewGearLabel(fz.getriebe)} · ${esc(fz.bezeichnung)} (${esc(fz.kennzeichen)})</option>`).join('');
   const aufOpts = '<option value="">– kein Auftrag –</option>' + db.auftraege
-    .filter(x=>!['storniert'].includes(x.status))
-    .slice(-50).reverse()
+    .filter(x=>x.id===a?.auftragId||(!x.geloescht&&x.status!=='storniert'))
+    .reverse().filter((x,i)=>i<50||x.id===a?.auftragId)
     .map(x=>{const k=db.kunden.find(c=>c.id===x.kundeId); return `<option value="${x.id}" ${a?.auftragId===x.id?'selected':''}>${auftragNr(x)} ${k?esc(k.nachname):''}${x.datum?' '+formatDateDE(x.datum):''}</option>`;}).join('');
 
   overlay.innerHTML = `<div class="modal" style="width:460px">
@@ -45266,9 +45384,7 @@ function openEwAusgabeModal(editId,carId=null,day=null) {
         <input class="form-input" id="ew-notiz" placeholder="Bemerkungen..." value="${esc(a?.notiz||'')}" /></div>
       <div class="form-group">
         <label>Fotos bei Ausgabe</label>
-        <div id="ew-fotos-aus-preview" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px">
-          ${(a?.fotosAusgabe||[]).map((src,i)=>`<div style="position:relative"><img src="${ahResourceImage(src)}" style="width:70px;height:70px;object-fit:cover;border-radius:4px;border:1px solid var(--border)"><button data-fi="${i}" class="btn-ew-del-foto-aus" style="position:absolute;top:-5px;right:-5px;background:#e74c3c;border:none;border-radius:50%;width:18px;height:18px;color:#fff;font-size:10px;cursor:pointer;padding:0;line-height:1">×</button></div>`).join('')}
-        </div>
+        <div id="ew-fotos-aus-preview" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px"></div>
         <label style="cursor:pointer;display:inline-block;background:var(--surface2);border:1px solid var(--border);border-radius:4px;padding:5px 10px;font-size:11px">
           <svg style="width:13px;height:13px;display:inline-block;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg> Foto hinzufügen
           <input type="file" accept="image/*" multiple capture="environment" id="ew-foto-input-aus" style="display:none" />
@@ -45278,12 +45394,7 @@ function openEwAusgabeModal(editId,carId=null,day=null) {
       <!-- Führerschein -->
       <div class="form-group">
         <label>Führerschein-Foto</label>
-        ${a?.fuehrerscheinFoto
-          ? `<div style="margin-bottom:6px;position:relative;display:inline-block">
-               <img src="${ahResourceImage(a.fuehrerscheinFoto)}" style="width:100%;max-height:140px;object-fit:cover;border-radius:6px;border:1px solid var(--border)">
-               <button id="btn-ew-del-fsch" style="position:absolute;top:4px;right:4px;background:#e74c3c;border:none;border-radius:4px;padding:2px 8px;color:#fff;font-size:11px;cursor:pointer">Löschen</button>
-             </div>`
-          : `<div id="ew-fsch-preview" style="margin-bottom:6px"></div>`}
+        <div id="ew-fsch-preview" style="margin-bottom:6px"></div>
         <label style="cursor:pointer;display:inline-block;background:var(--surface2);border:1px solid var(--border);border-radius:4px;padding:5px 10px;font-size:11px">
           <svg style="width:13px;height:13px;display:inline-block;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg> Führerschein fotografieren
           <input type="file" accept="image/*" id="ew-fsch-input" style="display:none" />
@@ -45294,9 +45405,7 @@ function openEwAusgabeModal(editId,carId=null,day=null) {
       <div class="form-group">
         <label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px;flex-shrink:0;display:inline-block;vertical-align:middle"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Vorschäden</label>
         <textarea class="form-textarea" id="ew-vorschaeden" rows="2" placeholder="z.B. Kratzer Stossstange vorne, Delle Türe hinten rechts...">${esc(a?.vorschaeden||'')}</textarea>
-        <div id="ew-vorschaeden-fotos-preview" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">
-          ${(a?.vorschaedenFotos||[]).map((src,i)=>`<div style="position:relative"><img src="${ahResourceImage(src)}" style="width:70px;height:70px;object-fit:cover;border-radius:4px;border:1px solid var(--border)"><button data-vfi="${i}" class="btn-ew-del-vfoto" style="position:absolute;top:-5px;right:-5px;background:#e74c3c;border:none;border-radius:50%;width:18px;height:18px;color:#fff;font-size:10px;cursor:pointer;padding:0;line-height:1">×</button></div>`).join('')}
-        </div>
+        <div id="ew-vorschaeden-fotos-preview" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"></div>
         <label style="cursor:pointer;display:inline-block;background:var(--surface2);border:1px solid var(--border);border-radius:4px;padding:5px 10px;font-size:11px;margin-top:6px">
           <svg style="width:13px;height:13px;display:inline-block;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg> Schaden fotografieren
           <input type="file" accept="image/*" multiple id="ew-vorschaden-foto-input" style="display:none" />
@@ -45312,94 +45421,51 @@ function openEwAusgabeModal(editId,carId=null,day=null) {
   </div>`;
 
   el('btn-ew-close')?.addEventListener('click', ()=>overlay.classList.remove('open'));
-  el('btn-ew-pdf')?.addEventListener('click', ()=>{ overlay.classList.remove('open'); generateMietvertragPDF(editId); });
+  el('btn-ew-pdf')?.addEventListener('click',()=>saveIssue(true));
   el('btn-ew-del')?.addEventListener('click', async ()=>{
     const d2=loadErsatzwagen(); d2.ausgaben=d2.ausgaben.filter(x=>x.id!==editId);
     if(!await saveErsatzwagen(d2,sharedVer))return; overlay.classList.remove('open'); renderErsatzwagen();
   });
-  // Foto-Input für Ausgabe
-  const fotoInputAus = el('ew-foto-input-aus');
-  let _ewFotosAus = [...(a?.fotosAusgabe||[])];
-  if (fotoInputAus) {
-    fotoInputAus.addEventListener('change', () => {
-      Array.from(fotoInputAus.files).forEach(file => {
-        const reader = new FileReader();
-        reader.onload = e => {
-          _ewFotosAus.push(e.target.result);
-          const prev = el('ew-fotos-aus-preview');
-          if (prev) {
-            const i = _ewFotosAus.length - 1;
-            const d = document.createElement('div');
-            d.style.cssText = 'position:relative';
-            d.innerHTML = '<img src="' + e.target.result + '" style="width:70px;height:70px;object-fit:cover;border-radius:4px;border:1px solid var(--border)">' +
-              '<button data-fi="' + i + '" class="btn-ew-del-foto-aus" style="position:absolute;top:-5px;right:-5px;background:#e74c3c;border:none;border-radius:50%;width:18px;height:18px;color:#fff;font-size:10px;cursor:pointer;padding:0;line-height:1">×</button>';
-            prev.appendChild(d);
-          }
-        };
-        fotoKomprimieren(file).then(dataUrl => { if (dataUrl) reader.onload({ target: { result: dataUrl } }); });
-      });
+  const _ewFotosAus=[...(a?.fotosAusgabe||[])], _ewVFotos=[...(a?.vorschaedenFotos||[])];
+  let _ewFschFoto=a?.fuehrerscheinFoto||null;
+  let pendingPhotos=0;
+  function bindPhotos(inputId,previewId,render,add,remove){
+    const input=el(inputId),preview=el(previewId);
+    const draw=()=>{preview.innerHTML=render()};
+    draw();
+    preview.addEventListener('click',e=>{
+      const btn=e.target.closest('button');
+      if(!btn)return;
+      remove(Number(btn.dataset.fi??btn.dataset.vfi??0));
+      draw();
+    });
+    input.addEventListener('change',async()=>{
+      const files=Array.from(input.files);
+      input.value='';
+      pendingPhotos++;
+      try{
+        for(const file of files){
+          const image=await fotoKomprimieren(file);
+          if(image){add(image);draw()}
+        }
+      }catch{showToast('Foto konnte nicht geladen werden.','error')}
+      finally{pendingPhotos--}
     });
   }
-  document.querySelectorAll('.btn-ew-del-foto-aus').forEach(b => {
-    b.addEventListener('click', () => {
-      const fi = parseInt(b.dataset.fi);
-      _ewFotosAus.splice(fi, 1);
-      openEwAusgabeModal(editId);
-    });
-  });
+  bindPhotos('ew-foto-input-aus','ew-fotos-aus-preview',()=>_ewFotosAus.map((src,i)=>`<div style="position:relative"><img src="${ahResourceImage(src)}" style="width:70px;height:70px;object-fit:cover;border-radius:4px;border:1px solid var(--border)"><button data-fi="${i}" class="btn-ew-del-foto-aus" style="position:absolute;top:-5px;right:-5px;background:#e74c3c;border:none;border-radius:50%;width:18px;height:18px;color:#fff;font-size:10px;cursor:pointer;padding:0;line-height:1">×</button></div>`).join(''),
+    x=>_ewFotosAus.push(x),i=>_ewFotosAus.splice(i,1));
+  bindPhotos('ew-vorschaden-foto-input','ew-vorschaeden-fotos-preview',()=>_ewVFotos.map((src,i)=>`<div style="position:relative"><img src="${ahResourceImage(src)}" style="width:70px;height:70px;object-fit:cover;border-radius:4px;border:1px solid var(--border)"><button data-vfi="${i}" class="btn-ew-del-vfoto" style="position:absolute;top:-5px;right:-5px;background:#e74c3c;border:none;border-radius:50%;width:18px;height:18px;color:#fff;font-size:10px;cursor:pointer;padding:0;line-height:1">×</button></div>`).join(''),
+    x=>_ewVFotos.push(x),i=>_ewVFotos.splice(i,1));
+  bindPhotos('ew-fsch-input','ew-fsch-preview',()=>_ewFschFoto?
+    `<img src="${ahResourceImage(_ewFschFoto)}" style="max-width:100%;max-height:140px;object-fit:cover">
+      <button type="button" class="btn btn-secondary" id="btn-ew-del-fsch">Löschen</button>`:'',
+    x=>{_ewFschFoto=x},()=>{_ewFschFoto=null});
 
-  // Führerschein-Foto
-  let _ewFschFoto = a?.fuehrerscheinFoto || null;
-  const fschInput = el('ew-fsch-input');
-  if (fschInput) {
-    fschInput.addEventListener('change', () => {
-      const file = fschInput.files[0]; if (!file) return;
-      const reader = new FileReader();
-      reader.onload = e => {
-        _ewFschFoto = e.target.result;
-        const prev = el('ew-fsch-preview');
-        if (prev) prev.innerHTML = '<div style="position:relative;display:inline-block">' +
-          '<img src="' + _ewFschFoto + '" style="width:100%;max-height:140px;object-fit:cover;border-radius:6px;border:1px solid var(--border)">' +
-          '<button id="btn-ew-del-fsch2" style="position:absolute;top:4px;right:4px;background:#e74c3c;border:none;border-radius:4px;padding:2px 8px;color:#fff;font-size:11px;cursor:pointer">Löschen</button></div>';
-        el('btn-ew-del-fsch2')?.addEventListener('click', () => { _ewFschFoto = null; if(prev) prev.innerHTML=''; });
-      };
-      fotoKomprimieren(file).then(dataUrl => { if (dataUrl) reader.onload({ target: { result: dataUrl } }); });
-    });
-  }
-  el('btn-ew-del-fsch')?.addEventListener('click', () => { _ewFschFoto = null; openEwAusgabeModal(editId); });
-
-  // Vorschäden-Fotos
-  let _ewVFotos = [...(a?.vorschaedenFotos||[])];
-  const vfInput = el('ew-vorschaden-foto-input');
-  if (vfInput) {
-    vfInput.addEventListener('change', () => {
-      Array.from(vfInput.files).forEach(file => {
-        const reader = new FileReader();
-        reader.onload = e => {
-          _ewVFotos.push(e.target.result);
-          const prev = el('ew-vorschaeden-fotos-preview');
-          if (prev) {
-            const i = _ewVFotos.length - 1;
-            const d = document.createElement('div');
-            d.style.cssText = 'position:relative';
-            d.innerHTML = '<img src="' + e.target.result + '" style="width:70px;height:70px;object-fit:cover;border-radius:4px;border:1px solid var(--border)">' +
-              '<button data-vfi="' + i + '" class="btn-ew-del-vfoto" style="position:absolute;top:-5px;right:-5px;background:#e74c3c;border:none;border-radius:50%;width:18px;height:18px;color:#fff;font-size:10px;cursor:pointer;padding:0;line-height:1">×</button>';
-            prev.appendChild(d);
-            d.querySelector('.btn-ew-del-vfoto').addEventListener('click', function() {
-              _ewVFotos.splice(parseInt(this.dataset.vfi), 1);
-              openEwAusgabeModal(editId);
-            });
-          }
-        };
-        fotoKomprimieren(file).then(dataUrl => { if (dataUrl) reader.onload({ target: { result: dataUrl } }); });
-      });
-    });
-  }
-  document.querySelectorAll('.btn-ew-del-vfoto').forEach(b => {
-    b.addEventListener('click', () => { _ewVFotos.splice(parseInt(b.dataset.vfi), 1); openEwAusgabeModal(editId); });
-  });
-
-  el('btn-ew-save')?.addEventListener('click', async ()=>{
+  el('btn-ew-save')?.addEventListener('click',()=>saveIssue(false));
+  let saving=false;
+  async function saveIssue(print){
+    if(saving)return;
+    if(pendingPhotos)return showToast('Fotos werden geladen. Bitte kurz warten.','warning');
     const fzId=parseInt(el('ew-fz').value);
     const kId=parseInt(el('ew-kunde').value);
     const von=el('ew-von').value;
@@ -45407,13 +45473,24 @@ function openEwAusgabeModal(editId,carId=null,day=null) {
     const d2=loadErsatzwagen();
     if(editId){
       const idx=d2.ausgaben.findIndex(x=>x.id===editId);
-      const _ewKmAus=parseInt(el('ew-km-aus')?.value)||null; const _ewTankAus=el('ew-tank-aus')?.value||'Voll'; if(idx>=0) d2.ausgaben[idx]={...d2.ausgaben[idx],fahrzeugId:fzId,kundeId:kId,von,bis:el('ew-bis').value||null,auftragId:parseInt(el('ew-auftrag').value)||null,notiz:el('ew-notiz').value,kmAusgabe:_ewKmAus,tankAusgabe:_ewTankAus,fotosAusgabe:_ewFotosAus,fuehrerscheinFoto:_ewFschFoto,vorschaeden:el('ew-vorschaeden')?.value||'',vorschaedenFotos:_ewVFotos,versicherung:el('ew-versicherung')?.value||'Vollkasko',selbstbehalt:parseInt(el('ew-selbstbehalt')?.value)||1000};
+      if(idx<0)return showToast('Diese Ausgabe ist nicht mehr vorhanden.','warning');
+      const _ewKmAus=parseInt(el('ew-km-aus')?.value)||null; const _ewTankAus=el('ew-tank-aus')?.value||'Voll'; if(idx>=0) d2.ausgaben[idx]={...d2.ausgaben[idx],fahrzeugId:fzId,kundeId:kId,von,bis:el('ew-bis').value||null,auftragId:parseInt(el('ew-auftrag').value)||null,notiz:el('ew-notiz').value,kmAusgabe:_ewKmAus,tankAusgabe:_ewTankAus,fotosAusgabe:_ewFotosAus,fuehrerscheinFoto:_ewFschFoto,vorschaeden:el('ew-vorschaeden')?.value||'',vorschaedenFotos:_ewVFotos,versicherung:el('ew-versicherung')?.value||'Vollkasko',selbstbehalt:Number(el('ew-selbstbehalt').value||1000)};
     } else {
       d2._c=1+Math.max(d2._c||0,...d2.ausgaben.map(r=>r.id));
-      d2.ausgaben.push({id:d2._c,fahrzeugId:fzId,kundeId:kId,von,bis:el('ew-bis').value||null,auftragId:parseInt(el('ew-auftrag').value)||null,notiz:el('ew-notiz').value,zurueck:false,kmAusgabe:parseInt(el('ew-km-aus')?.value)||null,tankAusgabe:el('ew-tank-aus')?.value||'Voll',fotosAusgabe:_ewFotosAus,fuehrerscheinFoto:_ewFschFoto,vorschaeden:el('ew-vorschaeden')?.value||'',vorschaedenFotos:_ewVFotos,versicherung:el('ew-versicherung')?.value||'Vollkasko',selbstbehalt:parseInt(el('ew-selbstbehalt')?.value)||1000,zurueck:false});
+      d2.ausgaben.push({id:d2._c,fahrzeugId:fzId,kundeId:kId,von,bis:el('ew-bis').value||null,auftragId:parseInt(el('ew-auftrag').value)||null,notiz:el('ew-notiz').value,zurueck:false,kmAusgabe:parseInt(el('ew-km-aus')?.value)||null,tankAusgabe:el('ew-tank-aus')?.value||'Voll',fotosAusgabe:_ewFotosAus,fuehrerscheinFoto:_ewFschFoto,vorschaeden:el('ew-vorschaeden')?.value||'',vorschaedenFotos:_ewVFotos,versicherung:el('ew-versicherung')?.value||'Vollkasko',selbstbehalt:Number(el('ew-selbstbehalt').value||1000),zurueck:false});
     }
-    if(!await saveErsatzwagen(d2,sharedVer))return; overlay.classList.remove('open'); renderErsatzwagen();
-  });
+    const popup=print?window.open('','_blank'):null;
+    if(print&&!popup)return showToast('Bitte Pop-ups für den Mietvertrag zulassen.','warning');
+    saving=true;
+    try{
+      if(!await saveErsatzwagen(d2,sharedVer)){popup?.close();return}
+      if(el('ew-foto-input-aus')===issueInput)overlay.classList.remove('open');
+      renderErsatzwagen();
+      if(print)generateMietvertragPDF(editId,popup);
+    }catch{popup?.close();showToast('Ausgabe und Vertrag prüfen.','error')}
+    finally{saving=false}
+  }
+  const issueInput=el('ew-foto-input-aus');
   overlay.classList.add('open');
 }
 
@@ -45421,7 +45498,7 @@ function openEwAusgabeModal(editId,carId=null,day=null) {
 // ============================================================
 // MIETVERTRAG PDF
 // ============================================================
-function generateMietvertragPDF(ausgabeId) {
+function generateMietvertragPDF(ausgabeId,popup=null) {
   const data = loadErsatzwagen();
   const a    = data.ausgaben.find(x => x.id === ausgabeId);
   if (!a) return;
@@ -45499,7 +45576,7 @@ function generateMietvertragPDF(ausgabeId) {
   // Versicherung
   html += '<h2>Versicherung</h2><div class="box"><table>';
   html += '<tr><td class="label">Deckung</td><td class="val">' + esc(a.versicherung||'Vollkasko') + '</td></tr>';
-  html += '<tr><td class="label" style="color:#c00">Selbstbehalt bei Schaden</td><td class="val red">CHF ' + (a.selbstbehalt||1000).toLocaleString('de-CH') + '</td></tr>';
+  html += '<tr><td class="label" style="color:#c00">Selbstbehalt bei Schaden</td><td class="val red">CHF ' + (a.selbstbehalt??1000).toLocaleString('de-CH') + '</td></tr>';
   html += '<tr><td colspan="2" style="font-size:10px;color:#666;padding-top:4px">Das Fahrzeug ist im einwandfreien Zustand übernommen worden, ausgenommen die nachstehend aufgeführten Schäden.</td></tr>';
   html += '</table></div>';
 
@@ -45523,7 +45600,7 @@ function generateMietvertragPDF(ausgabeId) {
   html += '</body></html>';
 
   // Neues Fenster öffnen und drucken
-  var w = window.open('', '_blank');
+  var w = popup||window.open('', '_blank');
   if (w) {
     w.document.write(html);
     w.document.close();
@@ -45543,8 +45620,8 @@ function debGetBewegungen(kundeId) {
   const bewegungen = [];
 
   rechnungen.forEach(r => {
-    const tot   = r.total != null ? r.total : ((r.subtotal||0)+(r.mwstBetrag||0));
-    const saldo = rSaldo(r);
+    const tot   = rBrutto(r);
+    const saldo = rMahnInfo(r).offenMitGebuehr;
     bewegungen.push({
       type:   'invoice',
       id:     r.id,
@@ -45558,18 +45635,12 @@ function debGetBewegungen(kundeId) {
       ref:    r,
     });
 
-    // Zahlung als eigene Bewegung
-    if (parseFloat(r.bezahlt||0) > 0) {
-      bewegungen.push({
-        type:   'payment',
-        id:     'pay_' + r.id,
-        date:   r.bezahltAm || r.updatedAt?.slice(0,10) || r.datum || '',
-        amount: parseFloat(r.bezahlt),
-        label:  'Zahlung zu ' + rechnungNr(r),
-        desc:   r.zahlungsart || 'Einzahlung',
-        ref:    r,
-      });
-    }
+    const amounts=Array.isArray(r.zahlungen)&&r.zahlungen.length?r.zahlungen:
+      Number(r.bezahlt)>0?[{betrag:r.bezahlt,datum:r.bezahltAm||r.updatedAt?.slice(0,10)||r.datum,art:r.zahlungsart}]:[];
+    amounts.forEach((p,i)=>bewegungen.push({
+      type:'payment',id:'pay_'+r.id+'_'+i,date:p.datum||'',amount:Number(p.betrag),
+      label:'Zahlung zu '+rechnungNr(r),desc:p.art||'Einzahlung',ref:r
+    }));
 
     // Mahnungen als Bewegungen (neues mahnung_log + Legacy-Feld r.mahnungen)
     const mahnEintraege = (Array.isArray(r.mahnung_log) ? r.mahnung_log : [])
@@ -45599,7 +45670,7 @@ function debGetBewegungen(kundeId) {
 function debKundeOffen(kundeId) {
   return db.rechnungen
     .filter(r => r.kundeId === kundeId && ['ausstehend','mahnung'].includes(r.status))
-    .reduce((s, r) => s + rSaldo(r), 0);
+    .reduce((s, r) => s + rMahnInfo(r).offenMitGebuehr, 0);
 }
 
 // Ampel-Status eines Kunden
@@ -45634,7 +45705,7 @@ function renderDebitoren() {
   const thisMonth = isoDate().slice(0,7);
   const allOffen = db.rechnungen.filter(r => ['ausstehend','mahnung'].includes(r.status));
   const ueberfaelligAnz  = allOffen.filter(r => rMahnInfo(r).ueberfaellig).length;
-  const offenChf         = allOffen.reduce((s,r) => s + rSaldo(r), 0);
+  const offenChf         = allOffen.reduce((s,r) => s + rMahnInfo(r).offenMitGebuehr, 0);
   const alleKunden       = kunden.length;
   const bezahltMonat     = db.rechnungen.filter(r => r.status==='bezahlt' && (r.bezahltAm||r.datum||'').startsWith(thisMonth)).length;
 
@@ -45799,7 +45870,9 @@ function debOpenDetail(kundeId) {
       let saldoLine = '';
 
       if (isInvoice) {
-        if (b.status === 'bezahlt' || b.saldo <= 0) {
+        if(b.status==='storniert'){
+          statusBadge='<strong>Storniert</strong>';
+        }else if (b.status === 'bezahlt' || b.saldo <= 0) {
           cardClass = 'invoice-paid'; amtClr = '#27ae60';
           statusBadge = '<span style="background:rgba(39,174,96,.1);color:#27ae60;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700">✓ Bezahlt</span>';
         } else if (b.bezahlt > 0) {
@@ -45840,13 +45913,14 @@ function debOpenDetail(kundeId) {
         h += '<button class="deb-action-btn" data-rid="' + b.id + '" onclick="generatePdfRechnung(parseInt(this.dataset.rid))"><svg style="width:13px;height:13px;display:inline-block;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg> PDF</button>';
         if (tel) {
           const wn = tel.replace(/[^0-9]/g,'');
-          const wm = encodeURIComponent('Zahlungserinnerung ' + b.label + ' CHF ' + chf(b.amount) + ' – ' + GARAGE.name);
+          const wm = encodeURIComponent('Zahlungserinnerung ' + b.label + ' CHF ' + chf(b.saldo) + ' – ' + GARAGE.name);
           h += '<a href="https://wa.me/' + wn + '?text=' + wm + '" target="_blank" class="deb-action-btn" style="text-decoration:none">WA</a>';
         }
-        if (k.email) {
+        const billingMail=riContact(k).mail;
+        if (billingMail) {
           const ms = encodeURIComponent('Zahlungserinnerung ' + b.label);
-          const mb = encodeURIComponent('Guten Tag ' + k.vorname + ' ' + k.nachname + ', wir erinnern Sie an ' + b.label + ' CHF ' + chf(b.amount) + '. ' + GARAGE.name);
-          h += '<a href="mailto:' + k.email + '?subject=' + ms + '&body=' + mb + '" class="deb-action-btn" style="text-decoration:none">✉ Mail</a>';
+          const mb = encodeURIComponent('Guten Tag ' + k.vorname + ' ' + k.nachname + ', wir erinnern Sie an ' + b.label + ' CHF ' + chf(b.saldo) + '. ' + GARAGE.name);
+          h += '<a href="mailto:' + billingMail + '?subject=' + ms + '&body=' + mb + '" class="deb-action-btn" style="text-decoration:none">✉ Mail</a>';
         }
         h += '</div>';
       }
@@ -47074,40 +47148,36 @@ function getVorlageById(id) {
 // erreicht ist und setzt die naechste Faelligkeit weiter.
 // ============================================================
 
-function naechsteDatum(von, intervall) {
-  const d = new Date(von + 'T12:00:00');
-  switch (intervall) {
-    case 'taeglich':      d.setDate(d.getDate() + 1);      break;
-    case 'woechentlich':  d.setDate(d.getDate() + 7);      break;
-    case 'monatlich':     d.setMonth(d.getMonth() + 1);    break;
-    case 'quartalsweise': d.setMonth(d.getMonth() + 3);    break;
-    case 'jaehrlich':     d.setFullYear(d.getFullYear()+1); break;
-    default:              d.setDate(d.getDate() + 7);
-  }
-  return d.toISOString().split('T')[0];
+function naechsteDatum(von, intervall,tag=Number(von.slice(8))) {
+  const d=new Date(von+'T12:00:00Z');
+  const months={monatlich:1,quartalsweise:3,jaehrlich:12}[intervall];
+  if(months){
+    d.setUTCDate(1);
+    d.setUTCMonth(d.getUTCMonth()+months+1,0);
+    d.setUTCDate(Math.min(tag,d.getUTCDate()));
+  }else d.setUTCDate(d.getUTCDate()+(intervall==='taeglich'?1:7));
+  return d.toISOString().slice(0,10);
 }
 
-function checkWiederkehrendeAuftraege() {
-  if (!db.wiederkehrend || !db.wiederkehrend.length) return;
-  const t = new Date().toISOString().split('T')[0];
-  let changed = false;
-
-  db.wiederkehrend.forEach(w => {
-    if (!w.naechsteFaelligkeit || w.naechsteFaelligkeit > t) return;
-
-    // Bereits ein offener Auftrag fuer diesen Termin?
-    const exists = db.auftraege.some(a =>
-      a.auftragstyp === 'intern' &&
-      a.internObjekt === w.bezeichnung &&
-      a.datum === w.naechsteFaelligkeit &&
-      ['offen','geplant','in_arbeit'].includes(a.status)
-    );
-
-    if (!exists) {
-      db._counters = db._counters || {};
-      db._counters.auftraege = (db._counters.auftraege || 0) + 1;
-      db.auftraege.push({
-        id:            db._counters.auftraege,
+async function checkWiederkehrendeAuftraege() {
+  const epoch=AH_SYNC.epoch,t=today();
+  const ready=()=>epoch===AH_SYNC.epoch&&AH_SYNC.phase==='ready'&&CURRENT_PROFILE?.rolle==='admin'&&!AH_SYNC.conflict;
+  if(!ready()||!db.wiederkehrend?.some(w=>w.naechsteFaelligkeit&&w.naechsteFaelligkeit<=t))return;
+  async function run(){
+    if(!ready())return;
+    const snapshot=await ahSyncRpc('ah_workshop_snapshot');
+    if(!ready()||!snapshot)return;
+    ahSyncApply(snapshot);
+    let changed=false;
+    for(const w of db.wiederkehrend){
+      if(!/^\d{4}-\d\d-\d\d$/.test(w.naechsteFaelligkeit)||w.naechsteFaelligkeit>t)continue;
+      const exists=db.auftraege.some(a=>a.auftragstyp==='intern'&&a.internObjekt===w.bezeichnung&&
+        (a.wiederkehrendAm||a.datum)===w.naechsteFaelligkeit&&(a.internMech||'')===(w.mech||''));
+      if(!exists){
+        let id;
+        try{id=nextId('a')}catch{break}
+        db.auftraege.push({
+        id, wiederkehrendAm:w.naechsteFaelligkeit,
         auftragstyp:   'intern',
         internObjekt:  w.bezeichnung,
         internMech:    w.mech || '',
@@ -47123,15 +47193,18 @@ function checkWiederkehrendeAuftraege() {
         createdAt:     new Date().toISOString(),
         updatedAt:     new Date().toISOString(),
       });
-      changed = true;
+      }
+      w.monatstag??=Number(w.naechsteFaelligkeit.slice(8));
+      do{w.naechsteFaelligkeit=naechsteDatum(w.naechsteFaelligkeit,w.intervall,w.monatstag)}
+      while(w.naechsteFaelligkeit<=t);
+      changed=true;
     }
-
-    // Naechste Faelligkeit vorruecken
-    w.naechsteFaelligkeit = naechsteDatum(w.naechsteFaelligkeit, w.intervall);
-    changed = true;
-  });
-
-  if (changed) saveDb();
+    if(changed&&saveDb()!==false)await ahSyncFlush();
+  }
+  try{
+    if(navigator.locks)await navigator.locks.request('ah-wk-'+ahSyncCacheKey(),run);
+    else await run();
+  }catch{if(ready())showToast('Wiederkehrende Aufgaben konnten nicht abgeglichen werden.','warning')}
 }
 
 // Labels fuer Notizen-Text
@@ -47140,8 +47213,7 @@ const INTERVALL_OPTS_LABEL = {
   monatlich: 'Monatlich', quartalsweise: 'Quartalsweise', jaehrlich: 'Jaehrlich'
 };
 
-// Beim Start ausfuehren
-checkWiederkehrendeAuftraege();
+
 
 renderDashboard();
 renderMitarbeiter();
@@ -47344,6 +47416,7 @@ function ahSyncApply(snapshot) {
   if (active && active.id==='page-verkauf') ahSales.sync();
   if (active && active.id==='page-kunden') renderKunden();
   if (active && active.id==='page-fahrzeuge') renderFahrzeuge();
+  if(_currentFzId&&el('fz-punkte-list')?.offsetParent)renderFzPunkte(_currentFzId);
   if (_mfsAuftragId!=null && previousTime!==JSON.stringify(db.auftraege.find(a=>a.id===_mfsAuftragId))) {
     const focused=document.activeElement;
     if (!focused || !focused.closest('#mech-fullscreen input,#mech-fullscreen textarea,#mech-fullscreen select')) mfsRender(_mfsAuftragId);
@@ -47524,6 +47597,8 @@ async function ahSyncFinishConnection(snapshot,keepLegacy=false) {
   ahSales.nav();
   ahSyncApply(snapshot);
   await ahSyncReserve();
+  if(connection!==AH_SYNC.epoch)return;
+  await checkWiederkehrendeAuftraege();
   if(connection!==AH_SYNC.epoch)return;
   const old=el('ah-sync-setup');if(old)old.remove();
   const epoch=AH_SYNC.epoch;

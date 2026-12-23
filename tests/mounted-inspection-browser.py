@@ -207,7 +207,19 @@ try:
         stored,=admin.evaluate('loadReifenlager()')
         assert stored['id']==initial['id'] and stored['status']=='eingelagert'
         assert stored['einlagerungsNr']=='1001' and admin.evaluate('loadRlCounter()')==1002
+        after=admin.evaluate('rvCurrent()[0].lines')
+        assert after==lines,(after,stored)
         assert stored['hersteller']=='Continental' and stored['breiteH']=='245'
+        assert stored['montagePruefung']==initial['montagePruefung']
+        admin.evaluate('id=>openRlModal(id)',stored['id'])
+        editor.locator('#rl-regal-manuell').fill('D-06')
+        editor.locator('#btn-rl-save').click()
+        expect(editor).to_be_hidden()
+        admin.reload()
+        admin.wait_for_function(ready)
+        moved,=admin.evaluate('loadReifenlager()')
+        assert moved['montagePruefung']==initial['montagePruefung'] and moved['regal']=='D-06'
+        assert moved['einlagerungsNr']=='1001'
         assert not errors,errors
         print('OK – Ersterfassung ohne Einlagerungsnummer, Service, Montagezuordnung, vier Messwerte, Verkauf, Schnelltermin, Fahrzeug und Rechte')
         browser.close()

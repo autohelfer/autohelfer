@@ -18,6 +18,8 @@ const build=vm.runInNewContext([
   section('function mechCalcGesamtzeit(','function mechFormatMs('),
   section('function bmPart(','function bmSet('),
   section('function rlGueltigerTag(','function rlBewertung('),
+  section('// AH-FIT-START','// AH-FIT-END'),
+  section('function ahPartDeclined(','function ahPartOmitted('),
   section('// DNA-CONTROL-START','// DNA-CONTROL-END'),
   'dnaControl.build'
 ].join('\n'),{ahSyncNow:()=>Date.parse('2026-12-20T12:00:00Z')});
@@ -203,4 +205,13 @@ test('Ein Beleg ohne Fahrzeug bleibt prüfbar bis zur Neuzuordnung eines Fahrzeu
   assert.equal(run().rows.length,0);
   job.fahrzeugId=2;
   assert.match(run().rows[0].notes.join(),/Zuordnung prüfen/);
+});
+
+test('41 · Rechnungskontrolle meldet keine fehlende Position für nicht verbaute Teile',()=>{
+  const {job,bill,run}=fixture();
+  bill.positionen.pop();bill.subtotal=175;bill.total=189.2;
+  job.teileEinbau={'material:0':{status:'nicht_verbaut',ref:[3,1,2,'material',0,null,null,'','Ölfilter','',2]}};
+  assert.doesNotMatch(JSON.stringify(run().rows),/Rechnung fehlend|Nettobetrag weicht/);
+  job.teileEinbau['material:0'].status='verbaut';
+  assert.match(JSON.stringify(run().rows),/Rechnung fehlend|Nettobetrag weicht/);
 });

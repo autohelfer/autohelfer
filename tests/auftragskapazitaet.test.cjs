@@ -28,7 +28,7 @@ test('Speichern & umteilen übernimmt die frische Zuteilung vor dem laufenden Ab
     const db={auftraege:[{...original}]};
     if(unchanged)db.auftraege[0].mechanikerName=form.mechanikerName;
     const helpers={
-      db,_editId:{auftrag:editId},_apos:[],_aSigData:null,el:()=>null,
+      db,_editId:{auftrag:editId},_apos:[],_aSigData:null,aeSnapshot:null,aSigCheckOwner:noop,el:()=>null,
       aeCanSave:()=>true,aeMerge:()=>true,aeDraft:()=>({...form}),
       aeUpdate:fields=>{if(unchanged)delete fields.mechanikerName;},
       nextId:()=>9,closeModal:noop,renderAuftraege:noop,renderDashboard:noop,

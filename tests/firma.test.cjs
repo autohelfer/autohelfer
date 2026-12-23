@@ -11,6 +11,7 @@ function section(start,end){
   return html.slice(a,b);
 }
 const source=[
+  section('function rBrutto(','// ── Mahnwesen:'),
   section('const FIRMA_DEFAULTS =','function saveFirma('),
   section('function firmaCheckIban(','function firmaSetMsg('),
   section('function ahBillSnapshot(','function ahAuditInvoice('),

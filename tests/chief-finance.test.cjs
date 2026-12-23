@@ -20,6 +20,8 @@ const {dnaControl,dnaFinance,g4Fin}=vm.runInNewContext([
   section('function bmPart(','function bmSet('),
   section('function rlGueltigerTag(','function rlBewertung('),
   section('function calc(a,cost,bill){','  function result(a,inputs=costs.')+'const ahCost={calc};',
+  section('// AH-FIT-START','// AH-FIT-END'),
+  section('function ahPartDeclined(','function ahPartOmitted('),
   section('// DNA-CONTROL-START','// DNA-CONTROL-END'),
   section('// DNA-FINANCE-START','// DNA-FINANCE-END'),
   section('// G4-FIN-START','// G4-FIN-END'),
@@ -142,4 +144,14 @@ test('Schwächste Gruppe öffnet nur zugehörige Aufträge. Verfügbare Einzelwe
   assert.doesNotMatch(result.text,/Gesamt|Verlust/);
   b.snapshot.firma.garage_id='andere';
   assert.doesNotMatch(JSON.stringify(card('margin')),/Service|-40\.00/);
+});
+
+test('40 · Chefbriefing zählt nicht montierte Teile nicht zum offenen Umsatz',()=>{
+  const {a,db,card}=fixture();
+  a.status='freigegeben';db.rechnungen=[];
+  a.material=[{beschreibung:'Licht',menge:1,preis:100}];
+  a.teileEinbau={'material:0':{status:'nicht_verbaut',ref:[2,1,5,'material',0,null,null,'','Licht','',1]}};
+  assert.equal(card('unbilled').items[0].cents,20000);
+  a.teileEinbau['material:0'].status='verbaut';
+  assert.equal(card('unbilled').items[0].cents,30000);
 });

@@ -37,6 +37,15 @@ test('Terminauswahl sperrt parallele und ungeprüfte Buchungen',async t=>{
     assert.doesNotMatch(JSON.stringify(view),/Meier|Runser|BL123|capacity/);
     assert.equal((await rpc('ah_workshop_snapshot')).revision,init.revision);
   });
+  await t.test('30 · Der Link berücksichtigt neue Kapazitäten beim Öffnen und bei der Buchung',async()=>{
+    const cfg=hours=>JSON.stringify({'Pascal Runser':{tage:{1:hours},produktivitaet:80}});
+    await db.query("insert into ah_core.resources(garage,area,rev,content,actor) values($1,'capacity',1,$2::jsonb,$3)",[garages.own,cfg(0),users.admin]);
+    assert.deepEqual((await customer(one.token)).slots,[]);
+    assert.equal((await customer(one.token,stamp)).chosen,null);
+    await assert.rejects(send(3,data()),/AH_BOOK_TAKEN/);
+    await db.query("update ah_core.resources set content=$1::jsonb where garage=$2 and area='capacity'",[cfg(8.5),garages.own]);
+    assert.deepEqual((await customer(one.token)).slots,[stamp]);
+  });
   await t.test('Konkurrierende Kunden und Wiederholung erzeugen nur eine Terminänderung',async()=>{
     const both=await Promise.all([customer(one.token,stamp),customer(two.token,stamp)]);
     assert.equal(both.filter(x=>x.chosen===stamp).length,1);

@@ -138,6 +138,10 @@ test('Service und MFK unterscheiden Erinnerungen und tatsächlich geplante Termi
   db.auftraege=[job(1,{datum:monday,beschreibung:'Reifenservice'})];
   assert.equal(find(read(),'service').planned,0);
   assert.equal(find(read(),'service').candidates,0);
+  for(const text of ['Service und Reifenwechsel','Reifenwechsel & Service','Service + Reifenwechsel']){
+    db.auftraege[0].beschreibung=text;
+    assert.equal(find(read(),'service').planned,1);
+  }
   db.auftraege[0].beschreibung='Jahresservice';
   db.auftraege[0].mfkDatum=tuesday;
   for(const kind of ['mfk','service']){
