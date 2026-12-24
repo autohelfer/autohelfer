@@ -15,6 +15,7 @@ const source=[
   section('const FIRMA_DEFAULTS =','function saveFirma('),
   section('function firmaCheckIban(','function firmaSetMsg('),
   section('function ahBillSnapshot(','function ahAuditInvoice('),
+  section('function riStageNumber(','function rMahnInfo('),
   section('function mahnungTextStufe(','function mahnungEffStufe('),
   section('function qrText(','function drawQRToDataURL('),
   section('function buildQRBillHTML(','const PDF_CSS =')

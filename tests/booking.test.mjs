@@ -68,4 +68,78 @@ test('Terminauswahl sperrt parallele und ungeprüfte Buchungen',async t=>{
     await db.query(`update public.ah_workshops set document=jsonb_set(document,'{mitarbeiter,0,abwesenheiten}',$1::jsonb) where garage_id=$2`,[JSON.stringify([{von:monday,bis:monday}]),garages.own]);
     assert.deepEqual((await customer(more.token)).slots,[]);
   });
+
+  await t.test('14 · Ankunft sperrt neue und bestehende Links vor der ersten Zeitbuchung',async()=>{
+    const prior=await rpc('ah_workshop_snapshot');
+    const offer={...data(),revision:prior.revision,mechanic:'Ammar Demir'};
+    assert.ok((await send(4,offer)).valid);
+    assert.deepEqual((await customer(offer.token)).slots,[stamp]);
+    const before=prior.data.auftraege.find(a=>a.id===4);
+    const after={...before,eingetroffenAm:new Date().toISOString()};
+    const arrived=await rpc('ah_workshop_patch',{p_request_id:randomUUID(),p_operations:[
+      {kind:'auftraege',id:4,before,after}
+    ]});
+    assert.equal((await rpc('ah_book_manage',{p_action:'read',p_job:4})).valid,false);
+    assert.equal(await customer(offer.token),null);
+    assert.equal(await customer(offer.token,stamp),null);
+    await assert.rejects(send(4,{...offer,revision:arrived.revision,token:key()}),/AH_BOOK_JOB/);
+    const current=await rpc('ah_workshop_snapshot');
+    assert.equal(current.revision,arrived.revision);
+    assert.deepEqual(current.data.auftraege.find(a=>a.id===4),arrived.data.auftraege.find(a=>a.id===4));
+  });
+
+  await t.test('15 · Name korrigieren darf denselben Mechaniker nicht nochmals freigeben',async()=>{
+    const current=await rpc('ah_workshop_snapshot');
+    const person=current.data.mitarbeiter.find(m=>m.id===2);
+    const before=current.data.auftraege.find(a=>a.id===3);
+    const otherDay=new Date(Date.parse(monday)+7*86400000).toISOString().slice(0,10);
+    const at=otherDay+' 09:00';
+    const after={...before,datum:otherDay,ankunft:'09:00',wartekunde:true,mechanikerName:'Ruben Costa'};
+    const updated=await rpc('ah_workshop_patch',{p_request_id:randomUUID(),p_operations:[
+      {kind:'auftraege',id:3,before,after},
+      {kind:'mitarbeiter',id:2,before:person,after:{...person,nachname:'COSTA'}}
+    ]});
+    const offer={...data(),revision:updated.revision,mechanic:'Ruben COSTA',slots:[{at,capacity:6}]};
+    await assert.rejects(send(1,offer),/AH_BOOK_TAKEN/);
+    const employee=updated.data.mitarbeiter.find(m=>m.id===2);
+    const renamed=await rpc('ah_workshop_patch',{p_request_id:randomUUID(),p_operations:[
+      {kind:'mitarbeiter',id:2,before:employee,after:{...employee,nachname:'Meier',planNamen:['Ruben COSTA']}}
+    ]});
+    const next={...offer,revision:renamed.revision,mechanic:'Ruben Meier'};
+    await assert.rejects(send(1,next),/AH_BOOK_TAKEN/);
+    assert.ok((await send(1,{...next,slots:[{at:otherDay+' 11:00',capacity:6}]})).valid);
+    assert.ok((await send(2,{...next,mechanic:'Ammar Demir',token:key()})).valid);
+  });
+
+  await t.test('18 · Nur eine Montiermaschine, auch bei zwei zuvor erstellten Links',async()=>{
+    const prior=await rpc('ah_workshop_snapshot');
+    const p_operations=[1,2].map(id=>{
+      const before=prior.data.auftraege.find(a=>a.id===id);
+      const after=id===1?{...before,beschreibung:'Reifenwechsel'}:
+        {...before,beschreibung:'Service',positionen:[{typ:'arbeit',beschreibung:'Pneus aufziehen'}]};
+      return {kind:'auftraege',id,before,after};
+    });
+    const {revision}=await rpc('ah_workshop_patch',{p_request_id:randomUUID(),p_operations});
+    const day=new Date(Date.parse(monday)+14*86400000).toISOString().slice(0,10);
+    const at=day+' 11:00', overlap=day+' 13:00', next=day+' 14:00';
+    const first={...data(),revision,slots:[{at,capacity:6}]};
+    const second={...data(),revision,mechanic:'Ammar Demir',slots:[at,overlap,next].map(at=>({at,capacity:6}))};
+    assert.ok((await send(1,first)).valid);
+    assert.ok((await send(2,second)).valid);
+    assert.deepEqual((await customer(second.token)).slots,[at,overlap,next]);
+    assert.equal((await customer(first.token,at)).chosen,at);
+    const blocked=await customer(second.token,at);
+    assert.equal(blocked.chosen,null);
+    assert.deepEqual(blocked.slots,[next]);
+    assert.equal((await customer(second.token,overlap)).chosen,null);
+    assert.equal((await customer(second.token,next)).chosen,next);
+    const snapshot=await rpc('ah_workshop_snapshot');
+    assert.equal(snapshot.data.auftraege.filter(a=>a.datum===day&&a.ankunft==='11:00').length,1);
+  });
+  await t.test('18 · Radwechsel und abgesagte Arbeiten belegen keine Maschine',async()=>{
+    const check=async beschreibung=>(await db.query('select ah_approvals.needs_tire_machine($1::jsonb) as needed',
+      [JSON.stringify({beschreibung,status:'geplant'})])).rows[0].needed;
+    for(const s of ['Radwechsel','Reifenwechsel abgesagt','Ohne Reifenmontage','Reifen nicht wechseln','Reifenhotel'])assert.equal(await check(s),false,s);
+    for(const s of ['Reifen de- und montieren','Pneuwechsel','Neuer Satz + Winterreifen vorne montieren','Montage von 4 neuen Reifen'])assert.equal(await check(s),true,s);
+  });
 });

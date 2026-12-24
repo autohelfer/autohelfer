@@ -54,3 +54,61 @@ test('Schnelltermin zeigt das Getriebe pro Ersatzwagen vor der Auswahl',()=>{
   assert.match(customer,/VW Golf · 2020/);
   assert.doesNotMatch(customer,/st-vgear|Getriebe/);
 });
+
+// Die tatsächlichen Rückgabe-Handler mit kleinem Test-DOM und isoliertem Speicher ausführen.
+function returnDialog(loan,extra={}){
+ const elements={},messages=[],saved=[];
+ const el=k=>elements[k]??={value:'',validity:{valid:true},classList:{add(){},remove(){}},
+   focus(){},addEventListener(type,fn){this[type]=fn}};
+ const ctx={el,document:{getElementById:el},ahShared:{rev:()=>4},today:()=>'2026-12-24',
+   db:{kunden:[]},formatDateDE:String,esc:String,ahSyncEqual:(a,b)=>JSON.stringify(a)===JSON.stringify(b),
+   ahResourceImage:s=>s,showToast:text=>messages.push(text),renderErsatzwagen(){},
+   loadErsatzwagen:()=>({fahrzeuge:[],ausgaben:[structuredClone(loan)]}),
+   saveErsatzwagen:data=>{saved.push(data.ausgaben[0]);return true},...extra};
+ const start=html.indexOf('function openEwRueckgabeModal(');
+ vm.runInNewContext(html.slice(start,html.indexOf('\n}',start)+2),ctx);
+ ctx.openEwRueckgabeModal(loan.id);
+ const submit=(day,km)=>{
+   el('ewr-datum').value=day;
+   Object.assign(el('ewr-km'),{value:String(km),valueAsNumber:Number(km)});
+   return el('btn-ewr-save').click();
+ };
+ return {el,messages,saved,submit};
+}
+test('33 · Rückgabe schützt Datum, Kilometerstand und bestehende Ausgabe',async()=>{
+ const {saved,submit,messages}=returnDialog({id:1,von:'2026-12-24',kmAusgabe:45000,zurueck:false});
+ await submit('2026-12-23',45000);
+ for(const km of [44000,-1,0,45000.5])await submit('2026-12-24',km);
+ assert.equal(messages.length,5);
+ assert.equal(saved.length,0);
+ await submit('2026-12-24',45000);
+ assert.equal(saved[0].kmRueckgabe,45000);
+ assert.equal(saved[0].datumRueckgabe,'2026-12-24');
+ assert.equal(saved[0].zurueck,true);
+ const draft=returnDialog({id:2,von:'2026-12-24',kmAusgabe:0});
+ await draft.submit('2026-12-24',0);
+ assert.equal(draft.saved[0].kmRueckgabe,0);
+});
+
+test('34 · Gelöschte Rückgabefotos fehlen auch nach dem Speichern und die Reihenfolge bleibt erhalten',async()=>{
+ let resolve;
+ const draft=returnDialog({id:1,von:'2026-12-24',fotosRueckgabe:['alt','frueher']},
+   {fotoKomprimieren:()=>new Promise(ok=>{resolve=ok})});
+ const preview=draft.el('ewr-fotos-preview'),input=draft.el('ewr-foto-input');
+ const remove=fi=>preview.click({target:{closest:()=>({dataset:{fi}})}});
+ assert.match(preview.innerHTML,/src="alt"/);
+ input.files=[{}];
+ const uploading=input.change();
+ await draft.submit('2026-12-24','');
+ assert.equal(draft.saved.length,0);
+ resolve('neu');
+ await uploading;
+ assert.match(preview.innerHTML,/src="neu"/);
+ remove('0');
+ assert.doesNotMatch(preview.innerHTML,/src="alt"/);
+ assert.match(preview.innerHTML,/data-fi="1"/);
+ remove('1');
+ assert.doesNotMatch(preview.innerHTML,/src="neu"/);
+ await draft.submit('2026-12-24','');
+ assert.deepEqual(Array.from(draft.saved[0].fotosRueckgabe),['frueher']);
+});

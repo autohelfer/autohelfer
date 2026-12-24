@@ -343,3 +343,79 @@ test('Kontrollierter Satz bekommt genau bei der ersten Einlagerung eine dauerhaf
   assert.equal(after.rows.length,2);assert.equal(after.next,2002);
   assert.equal(back.einlagerungsNr,'2001');assert.equal(back.status,'eingelagert');assert.equal(back.regal,'B-07');
 });
+
+test('28 · Mitgebrachter Winterradsatz löst den montierten Sommersatz auch bei weiterem Lagerbestand ab',async t=>{
+  const {rpc,close}=await workshopDatabase();t.after(close);
+  const seed=seedWorkshop(),jobs=seed.auftraege;
+  for(const [i,a] of jobs.entries())Object.assign(a,{
+    beschreibung:i===2?'Service':'Winterräder montieren · Räder mitgebracht',fahrzeugId:1,
+    datum:'2026-12-0'+(i+1),eingetroffenAm:'2026-12-0'+(i+1)+'T07:45:00Z',mechanikerName:'Pascal Runser'
+  });
+  await rpc('ah_workshop_import',{p_data:seed,p_request_id:randomUUID()});
+  const summer={id:1,einlagerungsNr:'1001',kundeId:1,fahrzeugId:1,umfang:'komplett',saison:'sommer',
+    status:'eingelagert',regal:'A-02'};
+  const wheels={...summer,id:2,einlagerungsNr:'0027',regal:'',status:'ausgegeben',amFahrzeug:true,abgeholtDurch:'Montiert · Auftrag 99'};
+  const other={...wheels,id:3,einlagerungsNr:'1024',fahrzeugId:2};
+  const stock=async()=>(await rpc('ah_shared')).areas.tires;
+  await rpc('ah_shared',{p_area:'tires',p_rev:0,p_value:{rows:[summer,wheels,other],next:2001,max:70}});
+  const tire=(id,data)=>rpc('ah_workshop_tire_change',{p_order_id:id,...(data?{p_data:data,p_request_id:randomUUID()}:{})},users.pascal);
+  const start=id=>rpc('ah_workshop_time',{p_action:'start',p_order_id:id,p_request_id:randomUUID()},users.pascal);
+  const request=async(id,mounted)=>{
+    const {revision,stockRev,prepared,canStore}=await tire(id);
+    assert.equal(prepared,null);assert.equal(canStore,false);
+    return {revision,stockRev,setId:null,mounted,store:'none',umfang:'komplett',slot:''};
+  };
+  const before=await stock();
+  await tire(1,await request(1,'none'));
+  assert.deepEqual(await stock(),before);
+  await assert.rejects(tire(2,await request(2,'winter')),/AH_TIRE_CHECK/);
+  const text=html.slice(html.indexOf('const rwChange='));
+  const msg=runInNewContext(text.slice(text.indexOf('function message(e)'),text.indexOf('function error(text)'))+'\nmessage');
+  assert.match(msg(new Error('AH_TIRE_CHECK')),/eigene Zeiterfassung/);
+  assert.deepEqual(await stock(),before);
+  await start(2);
+  const result=await tire(2,await request(2,'winter'));
+  assert.equal(result.data.auftraege[1].reifenwechsel.mounted,'winter');
+  const after=await stock();
+  assert.equal(after.rev,before.rev+1);
+  assert.deepEqual(after.value,{...before.value,rows:[summer,{...wheels,amFahrzeug:false},other]});
+  await start(3);
+  const view=await tire(3,{action:'inspect_view'});
+  assert.equal(view.createWheel,true);
+});
+
+test('29 · Explizite Saison ist in der Bereitstellung und beim tatsächlichen Radwechsel identisch',async t=>{
+  const {rpc,close}=await workshopDatabase();t.after(close);
+  const seed=seedWorkshop(),job=seed.auftraege[0];
+  Object.assign(job,{beschreibung:'Winterräder montieren',eingetroffenAm:job.datum+'T07:45:00Z'});
+  await rpc('ah_workshop_import',{p_data:seed,p_request_id:randomUUID()});
+  await rpc('ah_workshop_time',{p_action:'start',p_order_id:1,p_request_id:randomUUID()},users.pascal);
+  const winter={id:1,einlagerungsNr:'1001',kundeId:1,fahrzeugId:1,umfang:'komplett',saison:'winter',
+    regal:'A-01',datumEin:job.datum,status:'eingelagert',zustand:'ok'};
+  winter.bereitstellung=key(job,winter);
+  const summer={...winter,id:2,einlagerungsNr:'1002',saison:'sommer',regal:'A-02',bereitstellung:null};
+  const stock=async()=>(await rpc('ah_shared')).areas.tires;
+  const put=async rows=>rpc('ah_shared',{p_area:'tires',p_rev:(await stock())?.rev||0,p_value:{rows,next:2001,max:70}});
+  const view=()=>rpc('ah_workshop_tire_change',{p_order_id:1},users.pascal);
+  const confirm=({revision,stockRev},setId)=>rpc('ah_workshop_tire_change',{p_order_id:1,p_request_id:randomUUID(),
+    p_data:{revision,stockRev,setId,mounted:'winter',store:'none',umfang:'komplett',slot:''}},users.pascal);
+  for(const rows of [[summer],[summer,{...winter,regal:'D-04'}],...[{saison:'winter'},{saison:null},{kundeId:99},{fahrzeugId:null}].map(v=>[winter,{...summer,...v}])]){
+    await put(rows);
+    const before=await stock(),preview=await view();
+    assert.equal(preview.prepared,null);
+    assert.equal(preview.canStore,false);
+    await assert.rejects(confirm(preview,1),/AH_TIRE_REVIEW/);
+    assert.deepEqual(await stock(),before);
+  }
+  await put([summer,winter]);
+  const preview=await view();
+  assert.equal(preview.prepared.id,winter.id);
+  assert.equal(preview.canStore,true);
+  await assert.rejects(confirm(preview,summer.id),/AH_TIRE_REVIEW/);
+  await confirm(preview,winter.id);
+  const after=(await stock()).value;
+  assert.deepEqual(after.rows[0],summer);
+  assert.equal(after.rows[1].amFahrzeug,true);
+  assert.equal(after.rows[1].einlagerungsNr,'1001');
+  assert.equal(after.next,2001);
+});

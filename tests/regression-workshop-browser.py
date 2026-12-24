@@ -320,7 +320,14 @@ def case_34(page, session):
     page.locator('#wk-bezeichnung').fill('Kompressor')
     page.locator('#wk-datum').fill(page.evaluate('today()'))
     page.locator('#btn-wk-save').click()
+    page.wait_for_function("ahShared.ready&&!ahShared.busy&&db.wiederkehrend[0]?.naechsteFaelligkeit>today()")
     page.evaluate('async()=>{await ahSyncFlush();await AH_SYNC.persist}')
+    other=session()
+    other.evaluate("showPage('vorlagen')")
+    other.locator('[data-template=jobs]').click()
+    expect(other.locator('#wk-liste')).to_contain_text('Kompressor')
+    assert other.evaluate("db.wiederkehrend[0].naechsteFaelligkeit===ahShared.get('recurring')[0].naechsteFaelligkeit")
+    assert other.evaluate("db.auftraege.filter(a=>a.internObjekt==='Kompressor').length")==1
     for i in range(2):
         reload_page(page)
         assert page.evaluate("db.auftraege.filter(x=>x.internObjekt==='Kompressor'&&x.id>4).length")==1
@@ -356,6 +363,152 @@ def case_39(page, session):
     page.evaluate('generatePdfRechnung(1)')
     doc=page.evaluate("sessionStorage.getItem('ah_print_doc')")
     assert 'RECHNUNG STORNIERT' in doc and 'Zahlbar bis' not in doc and 'Empfangsschein' not in doc
+
+
+def case_review01(page, session):
+    page.evaluate("""async()=>{const a=db.auftraege[0];a.positionen=[100,0].map(preis=>({typ:'arbeit',beschreibung:'Diagnose '+preis,menge:1,preis}));saveDb();await ahSyncFlush();showPage('auftraege');openModal('auftrag',1)}""")
+    page.locator('#a-beschreibung').fill('Nur die Beschreibung geändert')
+    page.locator('#btn-save-auftrag').click()
+    expect(page.locator('#modal-auftrag')).to_be_hidden()
+    reload_page(page)
+    assert page.evaluate("db.auftraege.find(a=>a.id===1).positionen.map(p=>p.preis)")==[100,0]
+    page.evaluate("""()=>{openModal('auftrag',1);const p=_apos.at(-1);el('apdesc-'+p._id).value='Neue Arbeit';syncApos(p._id)}""")
+    assert page.evaluate("_apos.at(-1).preis===(Number(GARAGE.stundenansatz)||175)")
+
+
+def case_review02(page, session):
+    sign_order(page)
+    signature="db.auftraege.filter(a=>a.id===1).map(a=>[a.kundeUnterschrift,a.kundeUnterschriftDatum])[0]"
+    before=page.evaluate(signature)
+    page.evaluate("openModal('auftrag',1)")
+    page.locator('#ae-contact summary').click()
+    page.locator('#a-fahrzeug').select_option('2')
+    assert not page.evaluate('_aSigData')
+    page.locator('#a-fahrzeug').select_option('1')
+    assert page.evaluate('_aSigData')==before[0]
+    page.locator('#btn-save-auftrag').click()
+    expect(page.locator('#modal-auftrag')).to_be_hidden()
+    reload_page(page)
+    assert page.evaluate(signature)==before
+    page.evaluate("openModal('auftrag',1);aSigLoeschen()")
+    page.locator('#btn-save-auftrag').click()
+    expect(page.locator('#modal-auftrag')).to_be_hidden()
+    reload_page(page)
+    assert page.evaluate(signature)==[None,None]
+
+
+def case_review03(page, session):
+    page.evaluate("""async()=>{const a=db.auftraege[0];a.status='in_arbeit';a.material=[{typ:'material',beschreibung:'Einsatz',preis:45,menge:1,bestellStatus:'eingetroffen'}];saveDb();await ahSyncFlush();mfsOpen(1)}""")
+    page.locator('[data-fit=nicht_verbaut]').first.click()
+    page.evaluate("mfsBstToggle(0)")
+    reload_page(page)
+    assert page.evaluate("""()=>{const a=db.auftraege.find(a=>a.id===1);
+    return [bmPart(a,'material',0).bestellStatus,ahFitState(a,'material',0),ahJobLines(a,true).excluded.length]}""")==['retoure','nicht_verbaut',1]
+    assert page.evaluate("""()=>{const a=structuredClone(db.auftraege.find(a=>a.id===1));
+    delete a.teileLogistik;a.material[0].bestellStatus='verbaut';return bmPart(a,'material',0).bestellStatus}""")=='eingetroffen'
+
+
+def case_fleet21(page, session):
+    page.evaluate("Object.assign(db.fahrzeuge[0],{km:120000,kmDatum:'2026-01-01'});saveDb();ahSyncFlush()")
+    other=session()
+    def open_both():
+        for tab in (page,other):
+            tab.evaluate("openModal('fahrzeug',1)")
+    def submit(tab):
+        tab.locator('#btn-save-fahrzeug').click()
+        expect(tab.locator('#modal-fahrzeug')).to_be_hidden()
+        tab.evaluate('ahSyncFlush()')
+    open_both()
+    page.locator('#f-km').fill('125000')
+    submit(page)
+    other.evaluate('ahSyncRefresh()')
+    other.wait_for_function("Number(db.fahrzeuge[0].km)===125000")
+    expect(other.locator('#f-km')).to_have_value('120000')
+    other.locator('#f-bemerkungen').fill('Waschen')
+    submit(other)
+    reload_page(page)
+    assert page.evaluate("()=>{const f=db.fahrzeuge[0];return Number(f.km)===125000&&f.kmDatum===isoDate(0)&&f.bemerkungen==='Waschen'}")
+    open_both()
+    page.locator('#f-km').fill('130000')
+    other.locator('#f-km').fill('122000')
+    submit(page)
+    other.evaluate('ahSyncRefresh()')
+    other.wait_for_function("Number(db.fahrzeuge[0].km)===130000")
+    other.locator('#btn-save-fahrzeug').click()
+    expect(other.locator('#modal-fahrzeug')).to_be_visible()
+    expect(other.locator('#f-km')).to_have_value('122000')
+    reload_page(other)
+    assert other.evaluate("Number(db.fahrzeuge[0].km)") == 130000
+
+
+def case_fleet31(page, session):
+    page.evaluate("""async()=>{
+      if(!await saveErsatzwagen({fahrzeuge:[
+        {id:1,kennzeichen:'BL11',bezeichnung:'Golf',defaultSelbstbehalt:0,defaultVersicherung:'Vollkasko'},
+        {id:2,kennzeichen:'BL12',bezeichnung:'Polo',defaultSelbstbehalt:2000,defaultVersicherung:'Haftpflicht'}
+      ],ausgaben:[],_c:0}))throw Error('Flotte');
+      showPage('ersatzwagen');openEwAusgabeModal(null)
+    }""")
+    def terms(v,sb):
+        expect(page.locator('#ew-versicherung')).to_have_value(v)
+        expect(page.locator('#ew-selbstbehalt')).to_have_value(sb)
+    terms('Vollkasko','0')
+    page.locator('#ew-kunde').select_option('1')
+    page.locator('#ew-fz').select_option('2')
+    terms('Haftpflicht','2000')
+    page.locator('#btn-ew-save').click()
+    expect(page.locator('#modal-ew-ausgabe')).to_be_hidden()
+    reload_page(page)
+    assert page.evaluate("loadErsatzwagen().ausgaben.map(r=>[r.fahrzeugId,r.versicherung,r.selbstbehalt])")==[[2,'Haftpflicht',2000]]
+    page.evaluate("openEwAusgabeModal(1)")
+    page.locator('#ew-selbstbehalt').select_option('500')
+    page.locator('#ew-fz').select_option('1')
+    terms('Vollkasko','0')
+    page.locator('#ew-fz').select_option('2')
+    terms('Haftpflicht','500')
+
+
+def case_review04(page, session):
+    page.evaluate("mfsOpen(1);mfsAddPos('material')")
+    page.locator('#mfp-desc').fill('Dichtung')
+    page.locator('#mfp-preis').fill('100')
+    for value in ['0','-5','']:
+        page.locator('#mfp-menge').fill(value)
+        page.locator('#mfp-save').click()
+        expect(page.locator('#mfp-save')).to_be_visible()
+    page.locator('#mfp-menge').fill('2')
+    page.locator('#mfp-save').click()
+    reload_page(page)
+    assert page.evaluate("db.auftraege[0].material.map(p=>p.menge)")==[2]
+    page.evaluate("openModal('auftrag',1)")
+    page.locator('[data-ae-view=parts]').click()
+    for value in ['0','-1','']:
+        page.locator('#ammenge-1').fill(value)
+        page.locator('#btn-save-auftrag').click()
+        expect(page.locator('#ammenge-1')).to_be_focused()
+    assert page.evaluate("db.auftraege[0].material[0].menge")==2
+
+
+def case_review04_empty(page, session):
+    page.evaluate("""async()=>{const a=db.auftraege[0];a.positionen=[{typ:'arbeit',beschreibung:'Diagnose',menge:1,preis:90}];saveDb();await ahSyncFlush();openModal('auftrag',1)}""")
+    page.locator('[data-ae-view=work]').click()
+    for value in ['-5','0','1']:
+        key=page.evaluate('_apos.at(-1)._id')
+        field=page.locator(f'#apdesc-{key}')
+        field.fill('Neue Arbeit')
+        page.locator(f'#apmenge-{key}').fill(value)
+        for blank in [' ','']:
+            field.fill(blank)
+            expect(page.locator(f'#aptotal-{key}')).to_have_text('')
+            expect(page.locator('#a-grand-total-val')).to_have_text('CHF 90.00')
+    page.locator('#apdesc-1').fill('')
+    page.locator('#btn-save-auftrag').click()
+    expect(page.locator('#apdesc-1')).to_be_focused()
+    page.locator('#apdesc-1').fill('Diagnose')
+    page.locator('#btn-save-auftrag').click()
+    expect(page.locator('#modal-auftrag')).to_be_hidden()
+    reload_page(page)
+    assert page.evaluate("db.auftraege.find(a=>a.id===1).positionen.map(p=>[p.beschreibung,p.preis,p.menge])")==[['Diagnose',90,1]]
 
 
 def run(browser, case):

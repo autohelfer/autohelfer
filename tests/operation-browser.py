@@ -343,8 +343,18 @@ def separate(page):
 
 def denied(page):
     attempted=[]
+    reloaded=False
+
+    # Das vorherige Dokument kann bis zur Navigation noch eine Verkaufsaktualisierung
+    # auslösen. Ab dem neuen Hauptdokument zählen auch Anfragen vor der Profilantwort.
+    def navigation(frame):
+        nonlocal reloaded
+        if frame==page.main_frame:
+            reloaded=True
 
     def revoke(route):
+        if not reloaded:
+            return route.fallback()
         req=route.request.post_data_json
         if req['name']=='ah_operation_state':
             attempted.append('block')
@@ -352,8 +362,11 @@ def denied(page):
         attempted.append(req['name'])
         return route.fallback()
 
+    page.on('framenavigated',navigation)
     page.route('**/__test/rpc',revoke)
     page.reload()
+    page.remove_listener('framenavigated',navigation)
+    assert reloaded
     expect(page.locator('#m51-recover')).to_be_visible()
     assert 'block' in attempted
     assert not any(name in attempted for name in ['ah_operation_rpc','ah_workshop_snapshot','ah_invoice_state'])

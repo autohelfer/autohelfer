@@ -115,8 +115,255 @@ test('35 · Rabatt wie bei Freigabe und Buchung exakt auf Rappen gerundet',async
 });
 
 test('38 · Mahnfrist bleibt auch beim späteren E-Mail-Versand gleich',async()=>{
-  const c=functions('mahnungTextStufe addTageIso',{ahLiveFirma:()=>({mahnung1_frist_tage:10}),firmaVollname:()=>'',rechnungNr:()=>1,formatDateDE:s=>s,chf:String,rSaldo:()=>10,isoDate:()=>'2026-12-23'});
+  const c=functions('mahnungTextStufe addTageIso riStageNumber riStageDate',{ahLiveFirma:()=>({mahnung1_frist_tage:10}),firmaVollname:()=>'',rechnungNr:()=>1,formatDateDE:s=>s,chf:String,rSaldo:()=>10,isoDate:()=>'2026-12-23'});
   const r={datum:'2026-11-01',mahnung_log:[{stufe:1,datum:'2026-12-06'}]};
   assert.match(c.mahnungTextStufe(r,null,1),/2026-12-16/);
   assert.match(c.mahnungTextStufe({...r,mahnung_log:[]},null,1),/2027-01-02/);
+});
+
+test('19 · Arbeitsplan ohne Produktivität bietet dieselben Zeiten wie ein 80-Prozent-Plan',()=>{
+  const worker={id:1,vorname:'Lara',nachname:'Neu'};
+  const plan={tage:{1:8}};
+  const context={db:{auftraege:[]},loadMechKap:()=>({'Lara Neu':plan}),
+    maAktivAm:()=>true,getSchweizFeiertage:()=>({}),
+    isoDate:i=>new Date(Date.UTC(2027,0,3+i)).toISOString().slice(0,10)};
+  execute([code('wpPositiveHours'),code('wpPersonHours'),code('tmConflict'),code('tmWindow'),code('mechIstArbeitsauftrag'),code('rlArrival'),code('timeToMin'),code('tmMounting'),
+    section('const ahBooking=(()=>{','// Es wird keine Bestellung ausgelöst.'),'this.api=ahBooking;'].join('\n'),context);
+  const get=hours=>context.api.options({id:1,fahrzeugId:2},worker,hours,'2027-01-04');
+  const legacy=get(1);
+  assert.equal(legacy.length,6);
+  assert.equal(legacy[0].capacity,6.4);
+  assert.equal(get(6.5).length,0);
+  plan.produktivitaet=80;
+  assert.deepEqual(get(1),legacy);
+  plan.produktivitaet=0;
+  assert.equal(get(1).length,0);
+});
+
+test('20 · Freie Zeit im Assistenten stimmt bei Teilabsenz und Abholung mit dem Kalender überein',()=>{
+  const d='2027-01-05',worker={vorname:'Lara',nachname:'Neu',abwesenheiten:[{von:d,bis:d,stunden:1}]};
+  const db={auftraege:[{datum:'2027-01-04',abholDatum:d,geplantH:6,mechanikerName:'Lara Neu',status:'geplant'}]};
+  const context={db,loadMitarbeiter:()=>[worker],closed:()=>false,maAktivAm:()=>true,getSchweizFeiertage:()=>({}),
+    fullName:m=>m.vorname+' '+m.nachname,loadMechKap:()=>({'Lara Neu':{tage:{2:8},produktivitaet:100}})};
+  functions('wpPositiveHours wpWeekday wpPersonHours calJobsAmTag mechIstArbeitsauftrag',context);
+  execute(section('  function capacity(iso) {','  function openings(t) {'),context);
+  assert.equal(context.capacity(d)[0].remaining,7);
+  db.auftraege.push({status:'geplant',datum:d,geplantH:2,mechanikerName:'Lara NEU'});
+  assert.equal(context.capacity(d)[0].remaining,5);
+  worker.abwesenheiten[0].stunden=0;
+  assert.equal(context.capacity(d).length,0);
+  worker.abwesenheiten=[];
+  assert.equal(context.capacity(d)[0].remaining,6);
+  db.auftraege.push({status:'geplant',datum:d,geplantH:0});
+  assert.equal(context.capacity(d).length,0);
+});
+
+test('22 · Service samt Zusatzarbeiten zählt, Einzelarbeiten und abgelehnte Arbeiten nicht',()=>{
+  const job={id:4,kundeId:2,fahrzeugId:3,status:'erledigt',datum:'2026-09-10'};
+  const c=functions('fzServiceStand',{db:{fahrzeuge:[{id:3,kundeId:2}],auftraege:[job]}});
+  const next=()=>c.fzServiceStand({})[3]?.naechsterService;
+  for(const text of ['Service und Reifenwechsel','Service inkl. Bremsen vorne','Service mit Reifenwechsel','Service / Reifenwechsel','MFK inkl. Service','Service ausgeführt / Reifenwechsel abgelehnt','Reifenwechsel abgelehnt / Service ausgeführt','Reparatur mit Service','Lichtkontrolle inklusive Ölwechsel','Reifenwechsel plus Ölservice','Ölservice','Oelservice']){
+    job.beschreibung=text;
+    assert.equal(next(),'2027-09-10',text);
+  }
+  for(const text of ['Klimaservice','Reifen-Service','Getriebe Ölservice','Service mit Reifenwechsel abgelehnt','Kein Service','Service/Inspektion abgelehnt','Kein Service/Ölwechsel','MFK inkl. Klimaservice','Getriebeservice mit Ölwechsel','Service nicht ausgeführt / Reifenwechsel erledigt','Service Reset']){
+    job.beschreibung=text;
+    assert.equal(next(),undefined,text);
+  }
+  job.beschreibung='Räder wechseln';
+  job.positionen=[{typ:'arbeit',beschreibung:'Ölservice'}];
+  assert.equal(next(),'2027-09-10');
+  job.positionen[0].typ='material';
+  assert.equal(next(),undefined);
+});
+
+test('23 · Letzter Besuch bleibt bei überaltertem Servicevorschlag und gültiger Einwilligung verfügbar',()=>{
+ const car={id:7,kundeId:1,marke:'VW',modell:'Golf'};
+ const job={id:11,kundeId:1,fahrzeugId:7,datum:'2024-10-01',status:'erledigt',beschreibung:'Service'};
+ const db={fahrzeuge:[car],kunden:[{id:1,email:'test@example.org'}],auftraege:[job]};
+ const c=functions('fzServiceStand jobs recallReason buildRows',{db,channels:['mail'],date:s=>s||'',displayDate:String,
+   isoDate:n=>new Date(Date.UTC(2026,11,24+n)).toISOString().slice(0,10),number:Number,
+   norm:s=>s.toLowerCase(),compact:xs=>xs.filter(Boolean).join(' '),contact:k=>({mail:k.email})});
+ const prefs={mail:{state:'ok',dest:'test@example.org'}},rows=()=>c.buildRows({'a:1':{data:prefs}})[0];
+ assert.equal(rows().f.serviceDate,'2025-10-01');
+ assert.equal(rows().recall.kind,'Besuch');
+ car.naechsterService='2027-06-01';assert.equal(rows().recall,null);
+ delete car.naechsterService;
+ prefs.mail.state='stop';assert.equal(rows().recall,null);
+ prefs.mail.state='ok';prefs.recallAfter='2026-12-25';assert.equal(rows().recall,null);
+ delete prefs.recallAfter;
+ job.datum='2025-12-22';assert.equal(rows().recall.kind,'Service');
+ db.auftraege.push({...job,id:12,datum:'2027-01-02',status:'geplant'});
+ assert.equal(rows().recall,null);
+});
+
+test('24 · Notiz konserviert keinen überholten Service, manuelle Termine und freie Historie bleiben erhalten',()=>{
+ const job={id:77,kundeId:1,fahrzeugId:2,datum:'2026-09-10',beschreibung:'Service',status:'erledigt'};
+ const db={fahrzeuge:[{id:2,kundeId:1}],auftraege:[job]};
+ const manual={datum:'2024-01-02',beschreibung:'Fremdservice'};
+ let raw=JSON.stringify({2:{serviceVorschlag:'2027-09-10',naechsterService:'2027-09-10',serviceStand:'2026-09-10',
+   serviceHistorie:[manual,{auftragId:77,datum:'2026-09-10'}],kontaktLog:[{typ:'Service'}]}});
+ const c=functions('fzServiceStand loadFzDetail saveFzDetail',{db,FZ_DETAIL_STORAGE:'details',
+   ahStorage:{getItem:()=>raw,setItem:(k,v)=>{raw=v}}});
+ const read=()=>c.loadFzDetail(2),derived=()=>c.fzServiceStand({})[2];
+ job.datum='2026-08-01';
+ assert.equal(read().naechsterService,'2027-08-01');
+ assert.equal(read().serviceHistorie.at(-1).datum,job.datum);
+ c.saveFzDetail(2,{...read(),bemerkungen:'Wischer'});
+ assert.ok(!JSON.parse(raw)[2].serviceVorschlag);
+ job.status='storniert';
+ assert.equal(read().naechsterService,'');
+ assert.deepEqual(structuredClone(read().serviceHistorie),[manual]);
+ assert.equal(read().bemerkungen,'Wischer');assert.equal(read().kontaktLog.length,1);
+ job.status='fakturiert';assert.equal(read().naechsterService,derived().naechsterService);
+ c.saveFzDetail(2,{...read(),naechsterService:'2027-04-30',serviceManuell:true});
+ job.datum='2026-05-01';
+ assert.equal(read().naechsterService,'2027-04-30');
+ job.datum='2027-05-01';
+ assert.equal(read().naechsterService,'2028-05-01');
+ c.saveFzDetail(2,{...read(),bemerkungen:'Neue Notiz'});
+ job.geloescht=true;
+ assert.equal(read().naechsterService,'2027-04-30');
+ assert.deepEqual(structuredClone(read().serviceHistorie),[manual]);
+});
+
+test('25 · Ein Fahrzeugwechsel verschiebt nur die offenen Punkte des zugehörigen Auftrags',()=>{
+  const defect={id:3,text:'Wischer',prio:'dringend'},manual={id:8,text:'Wischer'},other={id:11,auftragId:45,text:'Wischer'};
+  const job={id:44,fahrzeugId:1,maengel:[defect]};
+  const point={id:9,text:'Wischer',prio:'dringend',auftragId:44,erledigt:true,datum:'2026-10-01'};
+  const f1={id:1,offenePunkte:[manual,other]},f2={id:2,offenePunkte:[{id:9,text:'Werkstatt'}]};
+  const c=functions('fzPunkteKey fzLocalPoints loadFzPunkte saveFzPunkte fzSyncOrderPoints',{
+    db:{fahrzeuge:[f1,f2]},ahStorage:{getItem:k=>k==='ah_fzp_1'?JSON.stringify([point]):null},
+    isoDate:()=>'2026-12-24',auftragNr:()=> 'A-44'
+  });
+  const changed={...job,fahrzeugId:2};
+  c.fzSyncOrderPoints(job,changed);
+  assert.deepEqual(structuredClone(c.loadFzPunkte(1)),[manual,other]);
+  const to=c.loadFzPunkte(2);
+  assert.equal(to.length,2);assert.notEqual(to[1].id,9);
+  assert.deepEqual({...to[1],id:9},point);
+  c.fzSyncOrderPoints(changed,changed);
+  assert.equal(c.loadFzPunkte(2).length,2);
+  c.fzSyncOrderPoints(changed,job);
+  assert.equal(c.loadFzPunkte(2).length,1);assert.equal(c.loadFzPunkte(1).length,3);
+  assert.equal(c.loadFzPunkte(1).at(-1).erledigt,true);
+});
+
+test('26 · Das erneute Speichern des Auftrags stellt bewusst gelöschte Punkte nicht wieder her',()=>{
+ const job={id:17,fahrzeugId:1,maengel:[{id:82,text:'Wischer',prio:'normal'}]};
+ const c=functions('fzPunkteKey fzLocalPoints loadFzPunkte saveFzPunkte fzSyncOrderPoints',{
+   db:{fahrzeuge:[{id:1},{id:2}]},ahStorage:{getItem:()=>null},isoDate:()=>'2026-12-24',auftragNr:()=> 'A-17'
+ });
+ c.fzSyncOrderPoints(null,job);
+ assert.equal(c.loadFzPunkte(1).length,1);
+ c.saveFzPunkte(1,[],false);
+ const updated={...job,beschreibung:'Ölwechsel und Lichtkontrolle'};
+ c.fzSyncOrderPoints(job,updated);
+ assert.equal(c.loadFzPunkte(1).length,0);
+ const moved={...updated,fahrzeugId:2};
+ c.fzSyncOrderPoints(updated,moved);
+ assert.equal(c.loadFzPunkte(2).length,0);
+ c.fzSyncOrderPoints(moved,{...moved,maengel:[{id:90,text:'Wischer',prio:'dringend'}]});
+ assert.equal(c.loadFzPunkte(2)[0].prio,'dringend');
+});
+
+test('27 · Serviceübersicht liest 15’000 Aufträge für 3’000 Fahrzeuge nur einmal',()=>{
+ let reads=0,storageReads=0;
+ const fahrzeuge=Array.from({length:3000},(_,i)=>({id:i+1,kundeId:1}));
+ const jobs=Array.from({length:15000},(_,i)=>({id:i+1,kundeId:1,fahrzeugId:i%3000+1,status:'geplant'}));
+ Object.assign(jobs[0],{status:'erledigt',datum:'2025-12-10',beschreibung:'Service'});
+ const db={fahrzeuge,kunden:[{id:1,nachname:'Meier'}],get auftraege(){if(++reads>1)throw Error('Erneute Auftragssuche');return jobs}};
+ const c=functions('fzServiceStand loadFzDetail getServiceErinnerungen',{db,FZ_DETAIL_STORAGE:'details',
+   isoDate:n=>new Date(Date.UTC(2026,11,24+n)).toISOString().slice(0,10),
+   ahStorage:{getItem:()=>{storageReads++;return JSON.stringify({2:{naechsteMfk:'2027-01-06'}})}}});
+ const list=c.getServiceErinnerungen();
+ assert.equal(reads,1);assert.equal(storageReads,1);
+ assert.deepEqual(Array.from(list,x=>[x.fz.id,x.k.nachname,x.typ,x.datum,x.faellig]),[
+  [1,'Meier','Service','2026-12-10',true],[2,'Meier','MFK','2027-01-06',false]]);
+});
+
+test('36 · Nach Unterbruch den neuesten fälligen Auftrag einmalig anlegen und auf Rückstand hinweisen',()=>{
+  let id=0;
+  const env={formatDateDE:x=>x.split('-').reverse().join('.'),nextId:()=>++id};
+  execute([code('maDatumGueltig'),code('naechsteDatum'),code('wkTermin'),code('wkPlan'),
+    section('const INTERVALL_OPTS_LABEL = {','\n};')+'\n};'].join('\n'),env);
+  const w={bezeichnung:'Scherenlift',intervall:'taeglich',naechsteFaelligkeit:'2026-12-21'};
+  const t='2026-12-24',plan=env.wkPlan([w],[],t);
+  assert.equal(plan.jobs.length,1);
+  assert.equal(plan.jobs[0].datum,t);
+  assert.match(plan.jobs[0].notizen,/21\.12\.2026.*3/);
+  assert.equal(plan.rows[0].naechsteFaelligkeit,'2026-12-25');
+  assert.equal(w.naechsteFaelligkeit,'2026-12-21');
+  assert.equal(env.wkPlan([w],plan.jobs,t).jobs.length,0);
+  assert.equal(env.wkPlan(plan.rows,plan.jobs,t).changed,false);
+  assert.equal(env.wkPlan([{...w,naechsteFaelligkeit:'2000-01-01'}],[],t).jobs.length,1);
+  const end={...w,intervall:'monatlich',naechsteFaelligkeit:'2027-01-31'};
+  const feb=env.wkPlan([end],[],'2027-03-01');
+  assert.equal(feb.jobs[0].datum,'2027-02-28');
+  assert.equal(feb.rows[0].naechsteFaelligkeit,'2027-03-31');
+  assert.equal(env.wkPlan([{...w,intervall:'woechentlich'}],[],'2027-01-06').jobs[0].datum,'2027-01-04');
+  assert.equal(env.wkPlan([{...w,intervall:'jaehrlich',naechsteFaelligkeit:'2024-02-29'}],[],'2027-03-01').rows[0].naechsteFaelligkeit,'2028-02-29');
+});
+
+test('37 · Vorlagen von älteren Geräten werden ergänzt und überschreiben keine abweichenden Daten',()=>{
+  const saved={id:5,bezeichnung:'Kompressor',mech:'A',naechsteFaelligkeit:'2027-04-12',intervall:'woechentlich'};
+  const env={get:()=>[{...saved}]};
+  execute([code('wkId'),code('maDatumGueltig'),section('const INTERVALL_OPTS_LABEL = {','\n};')+'\n};',
+    section('  function compare(k,old){','  function scan(){')].join('\n'),env);
+  const check=env.compare('recurring',[{...saved,id:undefined},{...saved,intervall:'taeglich'},{...saved,bezeichnung:'Lift'}]);
+  assert.equal(check.count,1);
+  assert.equal(check.conflicts,1);
+  assert.deepEqual(check.out[0],saved);
+  assert.equal(check.out[1].bezeichnung,'Lift');
+  assert.notEqual(check.out[1].id,saved.id);
+});
+
+test('38 · Die wiederkehrende Arbeit trägt die für die Uhr erforderliche Zuteilung',()=>{
+  const env={nextId:()=>1};
+  execute([code('maDatumGueltig'),code('naechsteDatum'),code('wkTermin'),code('wkPlan'),
+    section('const INTERVALL_OPTS_LABEL = {','\n};')+'\n};'].join('\n'),env);
+  const w={id:1,bezeichnung:'Kompressor',mech:'Pascal Runser',intervall:'taeglich',naechsteFaelligkeit:'2026-12-24'};
+  const [job]=env.wkPlan([w],[],'2026-12-24').jobs;
+  assert.equal(job.mechanikerName,w.mech);
+  assert.equal(job.internMech,w.mech);
+  assert.equal(job.wiederkehrendId,w.id);
+});
+
+test('18 · Trotz belegter Maschine bleiben sechs spätere, freie Vorschläge wählbar',()=>{
+  const worker={id:1,vorname:'Lara',nachname:'Neu'},db={auftraege:[]};
+  const context={db,loadMechKap:()=>({'Lara Neu':{tage:{1:8,2:8,3:8}}}),maAktivAm:()=>true,
+    getSchweizFeiertage:()=>({}),isoDate:i=>new Date(Date.UTC(2027,0,3+i)).toISOString().slice(0,10)};
+  functions('wpPositiveHours wpPersonHours tmMounting tmWindow tmConflict mechIstArbeitsauftrag rlArrival timeToMin',context);
+  execute(section('const ahBooking=(()=>{','// Es wird keine Bestellung ausgelöst.')+'\nthis.api=ahBooking;',context);
+  const days=['2027-01-04','2027-01-05','2027-01-06'];
+  for(const datum of days)for(const ankunft of ['07:30','13:00'])
+    db.auftraege.push({id:10+db.auftraege.length,fahrzeugId:8,status:'geplant',datum,ankunft,geplantH:1,mechanikerName:'Andere Person',beschreibung:'Reifenmontage'});
+  const job={id:1,fahrzeugId:2,status:'geplant',beschreibung:'Reifenwechsel'};
+  const blocked=[],free=context.api.options(job,worker,1,days[0],blocked);
+  assert.equal(blocked.length,1);
+  assert.equal(blocked[0].at,days[0]+' 07:30');
+  assert.deepEqual(Array.from(free,s=>s.at),days.flatMap(d=>[d+' 08:30',d+' 14:00']));
+  assert.equal(context.api.options({...job,beschreibung:'Radwechsel'},worker,1,days[0])[0].at,days[0]+' 07:30');
+});
+
+test('24 · Ein geleerter Vorschlag bleibt bis zum nächsten durchgeführten Service leer',()=>{
+ const job={id:77,kundeId:1,fahrzeugId:2,datum:'2026-09-10',beschreibung:'Service',status:'erledigt'};
+ const db={fahrzeuge:[{id:2,kundeId:1}],auftraege:[{...job,id:66,datum:'2025-09-10'},job]};
+ let raw='{}';
+ const c=functions('fzServiceStand loadFzDetail saveFzDetail',{db,FZ_DETAIL_STORAGE:'details',
+   ahStorage:{getItem:()=>raw,setItem:(k,v)=>{raw=v}}});
+ const read=()=>c.loadFzDetail(2);
+ assert.equal(read().naechsterService,'2027-09-10');
+ c.saveFzDetail(2,{...read(),naechsterService:'',serviceManuell:true});
+ assert.equal(read().naechsterService,'');
+ c.saveFzDetail(2,{...read(),bemerkungen:'Kunde meldet sich'});
+ assert.equal(read().naechsterService,'');
+ assert.equal(read().serviceHistorie.length,2);
+ const next={...job,id:88,datum:'2027-02-03'};
+ db.auftraege.push(next);
+ assert.equal(read().naechsterService,'2028-02-03');
+ next.status='storniert';
+ assert.equal(read().naechsterService,'');
+ c.saveFzDetail(2,{...read(),naechsterService:'2027-12-02',serviceManuell:true});
+ assert.equal(read().naechsterService,'2027-12-02');
 });

@@ -138,3 +138,11 @@ test('Kein Umteilen nach fehlgeschlagenem Abgleich oder bei neu geöffnetem Form
     assert.deepEqual(c.moves,[],String(change));
   }
 });
+
+test('R44 · Deaktivierung zwischen Öffnen und Speichern sperrt den Schnelltermin',async()=>{
+ for(const attrs of [{status:'inaktiv'},{geloescht:true}]){
+   const c=app();Object.assign(c.db.kunden[0],attrs);
+   await c.stSave();
+   assert.equal(c.db.auftraege.length,0);assert.deepEqual(c.writes,[]);
+ }
+});

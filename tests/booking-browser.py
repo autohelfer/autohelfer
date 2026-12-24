@@ -39,6 +39,19 @@ try:
         admin.get_by_role('button',name='Daten dieses Geräts übernehmen',exact=True).click()
         admin.wait_for_function("AH_SYNC.phase==='ready' && !!AH_SYNC.channel")
         assert admin.locator('.wl-mechanic').count()==3
+        assert admin.evaluate("['eingetroffenAm','fahrzeugannahme','abgeholtAm'].every(k=>!ahBooking.sheet({...db.auftraege[0],[k]:k==='fahrzeugannahme'?{}:'heute'}))")
+
+        # Eine Korrektur des Namens darf keine neue freie Schicht erzeugen.
+        assert admin.evaluate("""()=>{
+          const worker=loadMitarbeiter()[0],a=db.auftraege[0],base=ahBooking.options(a,worker,1,isoDate(1))[0];
+          const same=m=>ahBooking.options(a,m,1,isoDate(1))[0].at===base.at;
+          const job={...db.auftraege[1],id:999,datum:base.at.slice(0,10),ankunft:'07:30',geplantH:1,mechanikerName:' Pascal  Runser '};
+          db.auftraege.push(job);
+          try{
+            return !same({...worker,nachname:'RUNSER'})&&!same({...worker,nachname:'Neuer',planNamen:['Pascal Runser']})
+              &&same({...worker,nachname:'Anderer'});
+          }finally{db.auftraege.pop();}
+        }""")
         legacy_backup=admin.evaluate("localStorage.getItem('autohelfer_v4')")
         mechanic,mechanic_context=open_page('pascal',width=390)
         mechanic.wait_for_function("AH_SYNC.phase==='ready' && !!AH_SYNC.channel")
@@ -82,6 +95,12 @@ try:
         assert warning.count()==0
         panel.locator('#ahb-h').fill('1')
         assert warning.count()==1
+        assert panel.locator('#ahb-list input').first.is_disabled()
+        assert panel.locator('#ahb-list input:enabled').count()==6
+        assert '09:00' in panel.locator('#ahb-list label:has(input:enabled)').first.inner_text()
+        # Erst zwei konfliktfreie Angebote versenden. Die halbe Stunde endet vor der anderen Montage.
+        panel.locator('#ahb-h').fill('0.5')
+        assert panel.locator('#ahb-list input').first.is_enabled()
         for i in [0,1]: panel.locator('#ahb-list input').nth(i).check()
         panel.locator('#ahb-start').click()
         assert not panel.locator('#ahb-link').count()

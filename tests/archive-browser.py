@@ -104,6 +104,29 @@ try:
                     assert len(pdf)>=3 and 'Ölwechsel 86' in text
                 for page in pdf:
                     assert all(0<=b[0] and b[2]<595.5 and 0<=b[1] and b[3]<842 for b in page.get_text('blocks'))
+        # 35 · Ein alter Gerätestand darf bei fehlgeschlagenem Abgleich nicht ins ZIP.
+        other,_=open_page('admin')
+        other.wait_for_function("AH_SYNC.phase==='ready' && ahShared.ready")
+        def outage(route):
+            body=route.request.post_data_json
+            if body.get('name')=='ah_shared' or body.get('args',{}).get('p_rpc')=='ah_shared':
+                route.fulfill(json={'data':None,'error':{'message':'Test: Kein Abgleich'}})
+            else:
+                route.continue_()
+        admin.route('**/__test/rpc',outage)
+        assert other.evaluate("""saveErsatzwagen({fahrzeuge:[{id:1,kennzeichen:'BL35',bezeichnung:'Test'}],ausgaben:[],_c:0})""")
+        admin.evaluate("ahArchive.start()")
+        assert admin.locator('#ah-export-download').is_hidden()
+        assert not admin.locator('#ah-export-download').get_attribute('href')
+        assert 'Abgleich' in admin.locator('#ah-export-status').text_content()
+        admin.unroute('**/__test/rpc',outage)
+        admin.evaluate("ahArchive.start()")
+        with admin.expect_download() as event:
+            admin.locator('#ah-export-download').click()
+        with zipfile.ZipFile(event.value.path()) as archive:
+            data=json.loads(archive.read('Daten/Autohelfer.json'))
+            assert data['shared']['checked']
+            assert data['shared']['areas']['ah_ersatzwagen']['fahrzeuge'][0]['kennzeichen']=='BL35'
         assert not errors,errors
         print('Export als echtes ZIP mit gültigen PDF-Seiten, QR-Druckansicht, Daten und Zugriffstrennung bestanden')
         browser.close()

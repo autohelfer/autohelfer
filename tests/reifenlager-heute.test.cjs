@@ -63,3 +63,23 @@ test('Der Abschluss kennt die Arbeiten aus dem Leistungskatalog und ignoriert Zu
    assert.ok(!env.rwIsChange({...job,beschreibung}),beschreibung);
  }
 });
+
+test('30 · Reifenlager exportiert Firma, Privatperson und Freitext in XLS und CSV',async()=>{
+ const rows=[1,2,3,4].map(kundeId=>({kundeId,einlagerungsNr:2000+kundeId,kundeFreitext:kundeId===4?'Gast':''}));
+ const db={kunden:[{id:1,firma:'ABC & Co',kundenArt:'firma'},{id:2,kundenArt:'privat',vorname:'Lisa',nachname:'Meier'},
+   {id:3,firma:'Transport AG',vorname:'Max',nachname:'Muster'}],fahrzeuge:[]};
+ let exported;
+ const ctx={db,Blob,isoDate:()=>day,rlGetVisible:()=>rows,
+   document:{createElement:()=>({click(){}})},URL:{createObjectURL:b=>{exported=b}}};
+ vm.runInNewContext(html.slice(html.indexOf('function rlExportCustomer('),html.indexOf("el('btn-rl-export-xls')")),ctx);
+ ctx.rlExportXls();
+ const xls=await exported.text();
+ assert.match(xls,/>ABC &amp; Co</);
+ ctx.rlExportCsv();
+ const csv=await exported.text();
+ assert.match(csv,/"ABC & Co"/);
+ for(const doc of [csv,xls]){
+   assert.doesNotMatch(doc,/undefined/);
+   for(const name of ['Lisa Meier','Transport AG','Gast'])assert.ok(doc.includes(name));
+ }
+});

@@ -132,3 +132,25 @@ test('Realtime-Nachrichten enthalten nur eine geschuetzte Revisionsnummer',async
   const other=await database.authenticated(users.other,async tx=>(await tx.query('select * from public.ah_workshop_revisions')).rows);
   assert.equal(other.length,0);
 });
+
+test('38 · Alte interne Aufträge nur durch zugewiesene Person starten und danach korrekt weitergeben',async()=>{
+  const {a}=await rpc('ah_workshop_reserve_ids',{p_request_id:randomUUID()});
+  const job={id:a.next,auftragstyp:'intern',status:'offen',internMech:'Pascal Runser',
+    internObjekt:'Kompressor',kundeId:null,fahrzeugId:null};
+  const customer={...job,id:a.next+1,auftragstyp:'kunde',kundeId:1,fahrzeugId:1};
+  const assigned={...job,id:a.next+2,mechanikerName:'Ruben Costa'};
+  await rpc('ah_workshop_patch',{p_request_id:randomUUID(),p_operations:[job,customer,assigned].map(after=>({
+    kind:'auftraege',id:after.id,before:null,after
+  }))});
+  await assert.rejects(time('start',customer.id,'Pascal Runser',{},users.pascal),/AH_OWN_ORDER_REQUIRED/);
+  await assert.rejects(time('start',assigned.id,'Pascal Runser',{},users.pascal),/AH_OWN_ORDER_REQUIRED/);
+  await assert.rejects(time('start',job.id,'Pascal Runser',{},users.ruben),/AH_OWN_ORDER_REQUIRED/);
+  const active=await time('start',job.id,'Ruben Costa',{},users.pascal);
+  assert.equal(running(active).find(x=>x.order===job.id).mechanikerName,'Pascal Runser');
+  const next=await time('transfer',job.id,'Pascal Runser',{p_reason:'Ruben Costa'},users.pascal);
+  const row=next.data.auftraege.find(a=>a.id===job.id);
+  assert.equal(row.internMech,'Ruben Costa');
+  assert.equal(row.mechanikerName,'Ruben Costa');
+  await assert.rejects(time('start',job.id,'Pascal Runser',{},users.pascal),/AH_OWN_ORDER_REQUIRED/);
+  assert.equal(running(await time('start',job.id,'Ruben Costa',{},users.ruben)).find(x=>x.order===job.id).mechanikerName,'Ruben Costa');
+});

@@ -44,4 +44,52 @@ test('Tenant and version checks for shared resources and atomic reservations',as
  assert.deepEqual(await get(users.other),{});
  await assert.rejects(put('vendors',[],0),/CHANGED/);
  assert.equal((await get()).vendors.value.length,1);
+ await t.test('37 · Zwei Admin-Geräte können eine Fälligkeit nur einmal für diese Garage anlegen',async()=>{
+   const w={id:1,bezeichnung:'Tageskontrolle',intervall:'taeglich',mech:'Pascal Runser',naechsteFaelligkeit:'2026-12-24'};
+   await put('recurring',[w]);
+   assert.deepEqual((await get()).recurring.value,[w]);
+   assert.equal((await get(users.other)).recurring,undefined);
+   assert.equal((await get(users.pascal)).recurring,undefined);
+   await assert.rejects(put('recurring',[],1,{},users.pascal),/AH_ADMIN_REQUIRED/);
+   await assert.rejects(put('recurring',[{...w,naechsteFaelligkeit:'2026-02-30'}],1),/AH_SHARED_INVALID/);
+   const jobs=[{id:10,auftragstyp:'intern',status:'offen',wiederkehrendId:w.id,internMech:w.mech,
+     internObjekt:w.bezeichnung,wiederkehrendAm:w.naechsteFaelligkeit,datum:w.naechsteFaelligkeit}];
+   const advanced=[{...w,naechsteFaelligkeit:'2026-12-25'}];
+   const run=(id,rev=1)=>put('recurring',advanced,rev,{p_job:[{...jobs[0],id}],p_request:randomUUID()});
+   await assert.rejects(run(999),/AH_ID_NOT_RESERVED/);
+   assert.deepEqual((await get()).recurring.value,[w]);
+   const attempts=await Promise.allSettled([run(10),run(11)]);
+   assert.equal(attempts.filter(x=>x.status==='fulfilled').length,1);
+   assert.match(attempts.find(x=>x.status==='rejected').reason.message,/SHARED_CHANGED/);
+   assert.equal((await s.rpc('ah_workshop_snapshot')).data.auftraege.filter(x=>x.wiederkehrendId===w.id).length,1);
+   assert.deepEqual((await get()).recurring.value,advanced);
+   await put('recurring',[],2);
+   await assert.rejects(put('recurring',[w],2),/SHARED_CHANGED/);
+   assert.deepEqual((await get()).recurring.value,[]);
+ });
+
+});
+
+test('32 · Eine abgewählte Schnellterminreservation wird atomar freigegeben, echte Ausgaben bleiben geschützt',async t=>{
+ const {rpc,close}=await workshopDatabase();t.after(close);
+ const data=seedWorkshop();data.auftraege[0].ersatzwagen=true;
+ await rpc('ah_workshop_import',{p_data:data,p_request_id:randomUUID()});
+ const order=async()=>(await rpc('ah_workshop_snapshot')).data.auftraege[0];
+ const load=async()=>(await rpc('ah_shared')).areas.cars;
+ const job=await order();
+ const reservation={id:1,fahrzeugId:1,kundeId:1,von:job.datum,bis:job.datum,auftragId:job.id,notiz:'Reservation aus Schnelltermin',zurueck:false};
+ const prior={...reservation,id:2,zurueck:true},other={...reservation,id:3,fahrzeugId:2,auftragId:2};
+ const fleet={fahrzeuge:[{id:1},{id:2}],ausgaben:[reservation,prior,other],_c:3};
+ const put=(p_rev,p_value)=>rpc('ah_shared',{p_area:'cars',p_rev,p_value});
+ const release=()=>rpc('ah_workshop_patch',{p_request_id:randomUUID(),p_operations:[
+   {kind:'auftraege',id:job.id,before:job,after:{...job,ersatzwagen:false,wartekunde:true}}]});
+ await put(0,{...fleet,ausgaben:[{...reservation,kmAusgabe:43000},prior,other]});
+ const real=await load();
+ await assert.rejects(release(),/AH_CONFLICT_CAR_ISSUE/);
+ assert.deepEqual(await load(),real);assert.deepEqual(await order(),job);
+ await put(1,fleet);
+ await release();
+ assert.deepEqual(await load(),{rev:3,value:{...fleet,ausgaben:[prior,other]}});
+ assert.equal((await order()).ersatzwagen,false);
+ await assert.rejects(put(2,fleet),/AH_SHARED_CHANGED/);
 });

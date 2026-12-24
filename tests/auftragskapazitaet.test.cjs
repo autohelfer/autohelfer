@@ -28,7 +28,7 @@ test('Speichern & umteilen übernimmt die frische Zuteilung vor dem laufenden Ab
     const db={auftraege:[{...original}]};
     if(unchanged)db.auftraege[0].mechanikerName=form.mechanikerName;
     const helpers={
-      db,_editId:{auftrag:editId},_apos:[],_aSigData:null,aeSnapshot:null,aSigCheckOwner:noop,el:()=>null,
+      db,_editId:{auftrag:editId},_apos:[],_amat:[],_adiv:[],_aSigData:null,aeSnapshot:null,aSigCheckOwner:noop,el:()=>null,
       aeCanSave:()=>true,aeMerge:()=>true,aeDraft:()=>({...form}),
       aeUpdate:fields=>{if(unchanged)delete fields.mechanikerName;},
       nextId:()=>9,closeModal:noop,renderAuftraege:noop,renderDashboard:noop,
@@ -36,7 +36,7 @@ test('Speichern & umteilen übernimmt die frische Zuteilung vor dem laufenden Ab
       // Vor der Antwort zeigt der Abgleich kurz wieder den letzten bestätigten Stand.
       saveDb:()=>{db.auftraege=[{...original}];return success;}
     };
-    const save=new Function(...Object.keys(helpers),extract('saveAuftrag')+'\nreturn saveAuftrag;')(...Object.values(helpers));
+    const save=new Function(...Object.keys(helpers),extract('aeReleaseLoaner')+'\n'+extract('saveAuftrag')+'\nreturn saveAuftrag;')(...Object.values(helpers));
     save({currentTarget:{id:action}});
     return moved;
   }

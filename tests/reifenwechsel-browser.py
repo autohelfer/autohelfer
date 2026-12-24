@@ -297,6 +297,7 @@ try:
         expect(mech.locator('#rw-slot')).to_be_hidden()
         mech.locator('#rw-review').click()
         expect(mech.locator('#rw-unchanged')).to_be_visible()
+        expect(mech.locator('#rw-unchanged')).to_contain_text('Montagezustand')
         mech.locator('#rw-confirm').click()
         expect(dialog).to_be_hidden()
         assert len(requests) == 2 and requests[0] == requests[1], requests

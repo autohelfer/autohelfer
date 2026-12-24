@@ -9,7 +9,7 @@ function scenario(){
     material:[{beschreibung:'Motoröl',menge:4,preis:17.5,rabatt:10},part('Wischer')],
     diverses:[{...part('Entsorgung',10),typ:'diverses'}],
     mechMaterial:[{bezeichnung:'Dichtung',preis:0,menge:1},{bezeichnung:'Schraube',preis:4,menge:1}]};
-  const source=['posZwischensumme','ahDraftLines','ahJobLines','ahBillExcluded','ahInvoiceKey','ahCanInvoice',
+  const source=['ahHistoryNet','posZwischensumme','ahDraftLines','ahJobLines','ahBillExcluded','ahInvoiceKey','ahCanInvoice',
     'ahAuditInvoice','ahInvoiceReview','ahSyncStable','qiImport'].map(name=>{
     const i=html.indexOf('function '+name+'(');assert.ok(i>0,name);return html.slice(i,html.indexOf('\n}',i)+2);
   }).join('\n');
@@ -102,4 +102,16 @@ test('Späte Kundenantwort aktualisiert nur unveränderte Entwürfe, geänderte 
     assert.equal(app._positionen[0].preis,edit?165:175);
     assert.equal(check(app._positionen).stop.length>0,edit);
   }
+});
+
+test('R06 · Fahrzeughistorie enthält Arbeit, Material und Diverses samt Rabatt und Einbauentscheid',()=>{
+ const {app,a,fit,decisions}=scenario();
+ a.positionen=[{...part('Service',175),typ:'arbeit'}];a.kosten=175;
+ a.diverses=[];a.material=[{...part('Öl',100),rabatt:10}];
+ assert.equal(app.ahHistoryNet(a),265);
+ a.positionen=[];assert.equal(app.ahHistoryNet(a),90);
+ a.diverses=[{...part('Entsorgung',8),typ:'diverses'}];
+ assert.equal(app.ahHistoryNet(a),98);
+ decisions();fit['material:0']='nicht_verbaut';assert.equal(app.ahHistoryNet(a),8);
+ assert.equal(app.ahHistoryNet({kosten:70}),70);
 });

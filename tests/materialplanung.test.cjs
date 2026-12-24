@@ -218,3 +218,47 @@ test('Unverknüpfter echter Artikel und manuelle Bestellung oder Reservierung k�
     }
   }
 });
+
+test('R05 · Einbau erfüllt verknüpften oder direkten Bedarf, ohne wieder bestellbar zu werden',()=>{
+ const a=bound();
+ try{
+   env.ahPartOmitted=()=>true;
+   env.ahFitState=()=> 'verbaut';
+   assert.equal(env.bmLines(a,today).length,0);
+   assert.equal(summary(a,today).ready,true);
+   const raw={...a,materialPlan:undefined};
+   assert.equal(summary(raw,today).ready,true);
+   env.ahFitState=()=> 'nicht_verbaut';
+   assert.equal(summary(a,today).ready,false);
+   assert.equal(env.bmLines(a,today).length,0);
+ }finally{delete env.ahPartOmitted;delete env.ahFitState;}
+});
+
+test('03 · Lieferdaten alter verbauter Teile bleiben änderbar, ein neuer Einbauentscheid bleibt gesperrt',()=>{
+  for(const arrival of ['2026-12-22T10:00:00Z',null])for(const legacy of [false,true]){
+    const a={...job,material:[{...part,bestellStatus:legacy?'verbaut':'offen',wareneingang:arrival}]};
+    if(!legacy)a.teileLogistik={'material:0':{ref:env.bmRef(a,a.material[0]),bestellStatus:'verbaut',lieferant:'Alt',wareneingang:arrival}};
+    const l=env.bmLines(a,today)[0];
+    assert.equal(l.status,'verbaut');
+    env.bmSet(a,l.src,l.index,l.status,'Neu','2026-12-22');
+    const updated=env.bmLines(a,today)[0];
+    assert.equal(updated.supplier,'Neu');
+    assert.equal(updated.eta,'2026-12-22');
+    assert.equal(updated.status,'verbaut');
+    assert.equal(updated.arrival,arrival);
+  }
+  const a=bound();
+  env.bmSet(a,'material',0,'verbaut','Neu');
+  assert.equal(a.teileLogistik,undefined);
+  assert.equal(env.bmPart(a,'material',0).bestellStatus,'offen');
+});
+
+test('03 · Nur ein bestätigter Wareneingang setzt ein bisher unbekanntes Datum',()=>{
+  const a=bound();
+  env.bmSet(a,'material',0,'eingetroffen');
+  const entry=env.bmPart(a,'material',0);
+  assert.ok(Number.isFinite(Date.parse(entry.wareneingang)));
+  delete a.teileLogistik['material:0'].wareneingang;
+  env.bmSet(a,'material',0,'eingetroffen','Neu');
+  assert.equal(env.bmPart(a,'material',0).wareneingang,null);
+});

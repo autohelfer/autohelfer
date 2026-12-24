@@ -83,4 +83,20 @@ test('Telefonnotizen behalten Farbe und Priorität bei gleichzeitiger Nutzung be
   assert.equal(archived.paper,'pink');
   assert.equal(archived.urgent,true);
   assert.equal(archived.note,'Geändert');
+
+  // 39 · Ein einziger Aufruf speichert die Ergänzung und schliesst das To-do ab.
+  const finish={p_id:old,p_rev:1,p_action:'update_done',p_data:{...data,note:'Antwort erhalten',paper:'mint',urgent:true}};
+  await assert.rejects(call({...finish,p_rev:2}),/AH_CALL_CONFLICT/);
+  await assert.rejects(call({...finish,p_data:{...finish.p_data,note:''}}),/AH_CALL_INVALID/);
+  await assert.rejects(call(finish,users.pascal),/AH_ADMIN_REQUIRED/);
+  assert.deepEqual(await call(),done);
+  const finished=(await call(finish)).find(row=>row.id===old);
+  assert.equal(finished.note,'Antwort erhalten');
+  assert.ok(finished.completed);
+  assert.equal(finished.paper,'mint');
+  assert.equal(finished.urgent,true);
+  await assert.rejects(call(finish),/AH_CALL_CONFLICT/);
+  const restored=(await call({p_action:'reopen',p_id:old,p_rev:finished.revision})).find(row=>row.id===old);
+  assert.equal(restored.note,'Antwort erhalten');
+  assert.equal(restored.completed,null);
 });

@@ -106,3 +106,21 @@ test('Schnelltermin bietet einen überfälligen Ersatzwagen erst nach Rückgabe 
   old.zurueck=true;
   assert.equal(app.ewVergeben(3,day,pickup),false);
 });
+
+test('32 · Wartekunde und Ersatzwagen schliessen sich aus. Vertragsdaten bleiben erhalten',()=>{
+  const fields={};
+  const input=()=>({checked:false,addEventListener(t,fn){this.change=fn},dispatchEvent(){this.change()}});
+  fields['a-wartekunde']=input();fields['a-ersatzwagen']=input();
+  const r={...booking,id:1,notiz:'Reservation aus Schnelltermin',zurueck:false};
+  const ctx={el:k=>fields[k],Event,MutationObserver:class {},wpFleetReady:()=>true,showToast(){},loadErsatzwagen:()=>fleet(r)};
+  const start=html.indexOf('// Wartekunde: Abholung-Feld deaktivieren');
+  vm.runInNewContext(html.slice(start,html.indexOf('})();',start)+5),ctx);
+  vm.runInNewContext(html.slice(html.indexOf('function aeReleaseLoaner('),html.indexOf('function saveAuftrag(event)')),ctx);
+  const w=fields['a-wartekunde'],e=fields['a-ersatzwagen'];
+  w.checked=e.checked=true;w.change();assert.equal(e.checked,false);
+  e.checked=true;e.change();assert.equal(w.checked,false);
+  assert.equal(ctx.aeReleaseLoaner(job,{ersatzwagen:true,wartekunde:true}),false);
+  assert.equal(ctx.aeReleaseLoaner(job,{ersatzwagen:false}).ausgaben.length,0);
+  r.kmAusgabe=100;
+  assert.equal(ctx.aeReleaseLoaner(job,{ersatzwagen:false}),false);
+});

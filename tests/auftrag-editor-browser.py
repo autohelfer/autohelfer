@@ -194,7 +194,9 @@ try:
                 expect(editor.locator('#ae-basics')).to_be_hidden()
                 expect(editor.locator('#ae-context')).to_contain_text('VW Golf')
             if key=='parts':
-                expect(editor.locator('#a-grand-total-val')).to_have_text('CHF 218.00')
+                # Vereinbarter Arbeitspreis CHF 140 plus CHF 43 Material.
+                expect(field('appreis-1')).to_have_value('140')
+                expect(editor.locator('#a-grand-total-val')).to_have_text('CHF 183.00')
                 assert editor.locator('.amat-bst-badge').first.evaluate('e=>e.scrollWidth<=e.clientWidth+1')
         for width,height in [(1366,890),(390,844),(320,640),(1024,768),(768,1024)]:
             page.set_viewport_size(dict(width=width,height=height))
@@ -226,7 +228,8 @@ try:
         field('apmenge-1').fill('1')
         view('parts').click()
         field('ammenge-1').fill('2')
-        expect(field('a-grand-total-val')).to_have_text('CHF 261.00')
+        expect(field('appreis-1')).to_have_value('140')
+        expect(field('a-grand-total-val')).to_have_text('CHF 226.00')
         view('more').click()
         field('ae-sign-toggle').click()
         expect(field('a-sig-canvas')).to_be_visible()
