@@ -1,0 +1,50 @@
+# Projektstand und nächste Schritte
+
+**Fachlicher Ausgangsstand vom 24. Dezember 2026** · [Quellstand 0e1e7829](https://github.com/autohelfer/autohelfer/commit/0e1e7829e78b6d8cb4431b92420fde4a4ba3441c) · [erfolgreicher GitHub-Pages-Lauf](https://github.com/autohelfer/autohelfer/actions/runs/51507737223)
+
+Vor dem nächsten Auftrag den aktuellen Branch vergleichen. Dieser Abschnitt dokumentiert einen überprüfbaren Ausgangspunkt. Ob eine bestimmte Garage etwas nutzen darf, hängt zusätzlich von Profil, Einstellungen, Datenbank und externen Freischaltungen ab.
+
+## Was bereits vorliegt
+
+| Bereich | Nachweis im Projekt | Wichtige Grenze |
+| --- | --- | --- |
+| Kalender, Schnelltermin, Mechaniker und Ersatzwagen | [Werkstatt](werkstatt.md), [Planungstest](../tests/schnellplan-browser.py) | Offener Gasttermin bleibt bis zur Zuordnung eingeschränkt. |
+| Auftragsmaske, Annahme und Zeit | [Auftragseditor](../tests/auftrag-editor-browser.py), [zwei Geräte](../tests/workshop-browser.py) | Eintreffen, Arbeitsbeginn, interne Abnahme und Kundenfreigabe sind verschiedene Ereignisse. |
+| Radsätze, Kontrolle und Verkauf | [Erstkontrolle](../tests/mounted-inspection.test.mjs), [Wechsel](../tests/reifenwechsel.test.mjs) | Eine Nummer wird erstmals bei der Einlagerung vergeben und bleibt am Satz. |
+| Teile, Offerten und Kundenauswahl | [Material bis Einbau](teile-und-finanzen.md), [Teilefreigabe](../tests/parts-release-browser.py) | Portalübernahme, Bestellung, Wareneingang und Einbau bleiben getrennt. |
+| Rechnungen, Mahnungen und Archiv | [Finanztests](../tests/review-finance.test.cjs), [Archiv](../tests/archive-browser.py) | Historische Beträge und Referenzen erhalten, Zahlungsstatus gesondert prüfen. |
+| Dashboard, Verkauf und Assistenz | [Produktabläufe](produkt.md), [Verkauf](../tests/sales.test.mjs), [Intelligence](../tests/intelligence-browser.py) | Ein Vorschlag ist keine Einwilligung zu einer Kontaktaufnahme. |
+| Betriebsarten und Pilot | [Zugriff und Daten](datenmodell.md), [Betriebsarten](../tests/operation-scope.test.mjs), [Pilot](../tests/pilots.test.mjs) | Die Codex-Einrichtung verändert keinen Datenbestand. |
+
+Die letzte fachliche Überarbeitung enthält [47 Korrekturen und 12 Nachbesserungen](regressionen.md). Der Commit verzeichnet 598 Einzeltests, 54 Browserprogramme und 10 zusätzliche Datenbankfälle. Diese Zahlen beschreiben diesen Stand. Bei einem neuen Lauf die dann tatsächlich vorhandenen Tests zählen. Die geprüfte Kette endet hier mit [20261224041647_crm_review_47.sql](../supabase/migrations/20261224041647_crm_review_47.sql).
+
+## Nächster fachlicher Abgleich · Reifen im Schnelltermin
+
+**Stand im genannten Commit.** `stTireHTML` zeigt die Felder «Welcher Satz?», «Was montieren?», «Demontierter Satz» und «Neue Reifen». Zusatzzeit und Berechnung lassen sich aufklappen. `stTireCalc` berechnet die Dauer. `stTireStock` ermittelt aus eindeutigem Bestand einen Satz oder verlangt eine Prüfung. Die kompaktere Bedienung aus dem Entwurf ist in diesem Stand noch offen. Vor der Umsetzung prüfen, was seit diesem Commit bereits geändert wurde.
+
+**Gewünschter Ablauf.** Die häufigen Entscheidungen sollen direkt sichtbar sein. Die Arbeit «Radwechsel» oder «Reifenwechsel» wählen, bei Bedarf die Frage «Welchen Satz montieren?» beantworten und Auswuchten direkt ändern. Seltenere Angaben unter «Reifenoptionen» aufklappen. Dauer und Termin bleiben im Blick. Der Entwurf ist eine Bedienvorgabe. Die fachlichen Berechnungen im aktuellen CRM bleiben massgeblich, solange keine andere Berechnung beauftragt ist.
+
+| Prüfsituation | Abnahmekriterium für den Entwurf |
+| --- | --- |
+| Genau ein passender Satz | Saison und Nummer klar erkennbar, mitgebrachter Satz bleibt wählbar. Unsichere Zuordnungen verlangen eine Prüfung. |
+| Kein passender Satz | «Kunde bringt mit» ist ohne Auswahl eines Lagerplatzes möglich. Keine erfundene Bereitstellung. |
+| Sommer und Winter eingelagert | Beide Sätze eindeutig unterscheidbar, bewusste Wahl. Planung, Bereitstellung und Wechsel verwenden denselben Satz. |
+| Auswuchten | Änderung wirkt einmal mit 15 Minuten auf den Vorschlag. Eine manuell gesetzte Dauer bleibt geschützt. |
+| Weitere Optionen | Ziel des demontierten Satzes, Bedarf an neuen Reifen, Zusatzzeit und optionale Felgengrösse bleiben erreichbar. Bestehende Werte beim Auf- und Zuklappen erhalten. |
+| Fahrzeugwechsel oder aktuelle Änderung am Lager | Vorherige Auswahl erneut prüfen. Keine Übernahme fremder Räder. |
+| Wartekunde, Ersatzwagen, Mechaniker | Buchungsregeln, Kapazitätsanzeige und Umteilung bleiben erhalten. Keine Doppelbelegung über den Kundenlink. |
+| Speichern oder Abbrechen | Nur der bestätigte Termin wird gespeichert. Keine Lagerbewegung, Bestellung oder Rechnung. Bei Abbruch Eingaben schützen. |
+
+**Technischer Einstieg** · `stRender`, `stTireHTML`, `stTireBind`, `stTireUpdate`, `stRlRefresh`, `stTireCheck`, `stSave` und `rlWorkPlan` in [index.html](../index.html). Den älteren Block `stSpeichern` von der aktuellen Aufrufkette unterscheiden. Die vorhandenen Fälle [Reifenplanung](../tests/reifenplanung-browser.py), [Gäste](../tests/schnelltermin-gast.test.cjs), [Mechaniker](../tests/schnelltermin-mechaniker.test.cjs) und [Tarife](../tests/schnelltarife.test.mjs) gemeinsam prüfen.
+
+## Weitere Entscheidungen bei Bedarf
+
+- **Teileschnittstellen.** Vor Erweiterungen klären, welche Portalvorgänge zulässig sind. Für eine mögliche OrderBridge-Anbindung zuerst den unterstützten Datenumfang und die Zuordnung zum bestehenden Auftrag bestimmen. Manuelle Bestätigung und Schutz vor Doppelbestellungen erhalten.
+- **Geräte und Unterbrechungen.** Bei einer Änderung an Kamera, Sprache, Tastatur oder Druck gezielt auf echten Geräten prüfen. Mit ausstehender Synchronisation und einem zweiten Gerät testen. Vollständige Offlinefähigkeit ist nicht belegt.
+- **Neue Installationen.** Vor dem Aufbau einer neuen Supabase-Umgebung die benötigten Basistabellen, Profilanlage, Rollen und Dienste separat erfassen und in einer leeren Testumgebung nachweisen. Der lokale Datenbanktest stellt einen Teil dieser Voraussetzungen selbst bereit.
+
+Dies sind Prüf- und Entscheidungspunkte. Sie lösen keine Arbeiten oder Veröffentlichungen aus. Die historische Planung aus [Juli](../KAMPFPLAN.md) vor einer Wiederaufnahme gegen den Code abgleichen. Beispielsweise sind gemeinsamer Werkstattbestand, Echtzeitmeldungen und rollenbezogene Ansichten inzwischen vorhanden.
+
+## Pflege bei der nächsten Änderung
+
+Halte bei einer fachlichen Änderung Datum und Ausgangscommit, die geänderte Bedienung, die betroffenen Datenbereiche und die tatsächlichen Prüfergebnisse fest. Verschiebe erledigte Punkte aus den offenen Abschnitten. Verweise nach der Veröffentlichung auf den passenden Commit und den Auslieferungsnachweis. Geschäftszahlen, private Gesprächsverläufe, Originalbelege und Kundendaten bleiben ausserhalb dieses Dokuments.

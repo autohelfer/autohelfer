@@ -3,11 +3,15 @@
 Diese Regeln gelten fuer **jede** Arbeit an diesem Projekt. Sie haben Vorrang vor
 allgemeinen Konventionen. Lies sie vor jeder Aenderung.
 
+Die [Projektdokumentation](README.md) führt zu den Handbüchern und zur Technik.
+Für Codex gelten zusätzlich die [Arbeitsregeln](AGENTS.md).
+
 ## 1. Was ist autohelfer.ch
 
 - **autohelfer.ch** ist eine Schweizer Garagen-Software (Werkstatt-/Betriebssoftware).
-- Technisch eine **Single-File-App**: die gesamte Anwendung liegt in `index.html`
-  (~24'500 Zeilen HTML + CSS + JavaScript in einer Datei).
+- Die Hauptanwendung liegt in `index.html` mit HTML, CSS und JavaScript.
+  Eigene Kundenseiten, Datenbankmigrationen und die AUTEON-Funktion sind im
+  [Funktionsverzeichnis](docs/architektur.md) beschrieben.
 - **Produktiv im Einsatz** bei der **Garage Fuoco GmbH, Muttenz**. Es ist keine
   Spielwiese — Fehler treffen echte Kunden und echten Betrieb.
 - **Ziel**: spaeter Verkauf als SaaS (Multi-Tenant).
@@ -37,10 +41,9 @@ allgemeinen Konventionen. Lies sie vor jeder Aenderung.
    - Bei Fehler: **Aenderung sofort zuruecknehmen** (revert), Ursache pruefen.
    - Nie einen fehlerhaften Zustand stehen lassen.
 
-> Hinweis Werkzeug: `node --check` prueft eine `.js`-Datei. Da die App eine
-> Single-File-`index.html` ist, wird zur Validierung der betroffene `<script>`-Block
-> in eine temporaere `.js`-Datei extrahiert und mit `node --check` geprueft.
-> **Node.js muss dafuer installiert sein** (siehe Abschnitt 9).
+> `python3 tools/check.py syntax` extrahiert die eingebetteten Skriptblöcke
+> und übergibt sie einzeln an `node --check`. Dafür sind Node.js und Python 3
+> erforderlich (siehe Abschnitt 9).
 
 ## 5. Design & UI
 
@@ -62,17 +65,17 @@ allgemeinen Konventionen. Lies sie vor jeder Aenderung.
 - **Dreistufiges Mahnwesen** (1., 2., 3. Mahnung).
 - **Sprache: Deutsch (Schweiz).** **Kein `ß`** — immer `ss`.
 
-## 8. Seitenstruktur (Stand Ausgangszustand)
+## 8. Seitenstruktur der Hauptanwendung
 
-Alle Seiten sind `<div class="page" id="page-...">` innerhalb von `<main class="main">`.
-Vorhandene Seiten: dashboard, kunden, kunden-detail, fahrzeug-detail, fahrzeuge,
+Die Ansichten verwenden die Klasse `page` und IDs wie `page-auftraege`.
+Die Ansichten sind dashboard, verkauf, kunden, kunden-detail, fahrzeug-detail, fahrzeuge,
 reifenlager, auftraege, rechnungen, debitoren, mechaniker, mitarbeiter, lieferanten,
 team, vorlagen, ersatzwagen, einstellungen.
 
-## 9. Lokale Umgebung / Setup
+## 9. Lokale Umgebung
 
-- Diese Datei `index.html` ist statisch — kein Build-Schritt noetig.
-- **Node.js ist auf dieser Maschine aktuell NICHT installiert** — die in Abschnitt 4
-  geforderte `node --check`-Validierung kann erst laufen, wenn Node installiert ist.
-  Bis dahin ist keine automatische JS-Validierung moeglich. Node.js installieren:
-  <https://nodejs.org> (LTS).
+Für die HTML-Seiten gibt es keinen Build-Schritt. Prüfe die Werkzeuge der
+aktuellen Arbeitsumgebung. Die [Testanleitung](docs/betrieb.md) enthält die
+Einrichtung für Windows, Linux und macOS, die lokalen Tests mit PGlite und
+die separaten Browserprüfungen. Die normale CRM-Seite kann auch bei lokalem
+Start externe Dienste erreichen.

@@ -1,0 +1,85 @@
+# Datenmodell und Synchronisation
+
+Der gemeinsame Werkstattbestand liegt in PostgreSQL bei Supabase. Im Browser führt `db` mehrere Datenquellen für die Anzeige zusammen. **Ein Feld in `db` ist noch kein gemeinsam gespeichertes Feld.** Vor einer Erweiterung den zuständigen Schreibweg, seine Revision und die zulässigen Rollen bestimmen.
+
+## Anmeldung und Betriebsart
+
+In [index.html](../index.html) lädt `loadUserProfile()` nach der Anmeldung das eigene Profil. Die Anmeldung und die Garage hängen über `auth.users.id`, `public.profile.id` und `public.profile.garage_id` mit `public.garagen.id` zusammen. Die Einträge in `mitarbeiter` sind separate Personaldaten. Ein Mitarbeiterdatensatz allein gewährt keinen Login.
+
+`m51.init()` fragt `ah_operation_state` ab. Die Datenbank ermittelt den zulässigen Arbeitsbereich aus Anmeldung, Profil und gegebenenfalls `ah_core.operation_pairs`. Der effektive Werkstattschlüssel ist Text. Auch bei gleicher Kundennummer oder Auftragsnummer gehören Datensätze aus verschiedenen Arbeitsbereichen nie zusammen.
+
+| Modus | Datenbestand | Zu beachten |
+| --- | --- | --- |
+| `standard` | Stammgarage ohne Betriebspaar | Kein zweiter Bereich eingerichtet |
+| `test` | Stammgarage eines Betriebspaars | Änderungen bleiben gespeichert. Externe Verbindungen separat beurteilen |
+| `live` | Eigene Werkstatt mit eigenem Rechnungsbuch | Nur für den eingetragenen aktiven Inhaber mit Adminrolle und eingerichtetem Echtbetrieb |
+
+Die serverseitige Einrichtung legt den zweiten Bestand leer an. Beim ersten Start übernimmt `ah_operation_start` nur geprüfte, ausgewählte Einstellungen. Kunden, Personal, Fahrzeuge, Aufträge, Zeitbuchungen, Rechnungen und Nummernkreise bleiben getrennt. **Der Wechsel zu Codex erfordert keine Umstellung des CRM-Betriebs.**
+
+Die Auswahl gilt im jeweiligen Tab. `ahSyncRpc()` delegiert an `m51.call()`. Im Echtbetrieb führt `ah_operation_rpc` explizit zugelassene Fachfunktionen im passenden Transaktionskontext aus. `ah_garage_settings` prüft den Kontext separat. Fehlt die Bestätigung des gewählten Bereichs, den Vorgang abbrechen. Nie automatisch auf einen anderen Bestand ausweichen.
+
+Die Datenbank kombiniert zeilenbezogene Zugriffsregeln (RLS) mit Funktionsrechten und fachlichen Prüfungen. `admin` und `mechaniker` haben unterschiedliche Schreibrechte. Beim allgemeinen Auftragsabgleich darf ein Mechaniker nur eigene Aufträge bearbeiten. Spezialfunktionen prüfen ihre Voraussetzungen separat. Ein ausgeblendeter Menüpunkt reicht als Berechtigungsprüfung nicht aus.
+
+## Fachbereiche und Schreibwege
+
+Die Funktionsnamen bezeichnen die Schnittstellen der Anwendung. Die Implementierung kann in einem anderen Schema liegen. Die vollständige Abfolge steht in [supabase/migrations](../supabase/migrations).
+
+| Bereich | Führende Daten | Schnittstelle |
+| --- | --- | --- |
+| Werkstatt | `public.ah_workshops` mit `document` (JSONB) und `revision` je Garage | `ah_workshop_snapshot`, `ah_workshop_patch`, beim Erststart `ah_workshop_import`, für Flotten `ah_fleet_import` |
+| Zeit und Übergabe | `public.ah_workshop_sessions` je Garage und Auftrag | `ah_workshop_time` für Zeitbefehle und laufende Übergaben, `ah_workshop_reassign` für noch nicht begonnene Arbeit |
+| Fahrzeugannahme | `ah_core.vehicle_intake` mit vollständigem Protokoll je Auftrag, Kurzangaben im Auftrag | `ah_vehicle_intake` |
+| Gemeinsame Ressourcen | `ah_core.resources` mit eigener Revision pro Garage und Bereich | `ah_shared`, bei Radsatzwechsel und Prüfung am Fahrzeug auch `ah_workshop_tire_change` |
+| Offerten und Terminlinks | `ah_approvals.requests` und `ah_approvals.bookings` | `ah_approval_manage` und `ah_book_manage` im CRM, `ah_approval_customer` und `ah_book_customer` für den jeweiligen Kundenlink |
+| Rechnungen und Zahlungen | `ah_billing.books`, `bills`, `receipts`, `bank_matches` und `costs` | `ah_invoice_state`, `ah_invoice_commit`, `ah_camt_reconcile`, `ah_cost_sheet` |
+| To-dos und Verkauf | `ah_billing.callbacks` und separat `public.ah_sales` mit Revision je Verkaufsschlüssel | `ah_callbacks_v2`, `ah_sales_read`, `ah_sales_save` |
+| Einstellungen | `ah_core.garage_settings`, `garage_settings_history`, `dashboard_layouts` | `ah_garage_settings` für Firma, Garage und Tarife, `ah_dashboard_layout` für das persönliche Layout je Garage und Konto |
+| Pilot und Abos | `ah_billing.pilots`, `subscription_terms`, `subscription_months`, `subscription_log` | `ah_pilot_manage`, `ah_pilot_check`, `ah_pilot_accept`, `ah_subscriptions` |
+| AUTEON | `ah_core.auteon_connections` für die Kontoverknüpfung, `auteon_claims` als Nachweis externer Vorgänge | [Serverseitige Anbindung](../supabase/functions/auteon/README.md) mit eigener Prüfung von Konto, Garage und Betriebsart |
+
+### Beziehungen im Werkstattdokument
+
+- `kunden[].id` wird von `fahrzeuge[].kundeId` und `auftraege[].kundeId` referenziert. `auftraege[].fahrzeugId` verweist auf `fahrzeuge[].id`. Interne Arbeiten und Gasttermine gesondert behandeln. Vor Annahme oder Fakturierung die Zuordnung erneut prüfen.
+- `auftraege[]` enthält unter anderem Planung, `mechanikerName`, Status, `positionen`, `material` und `checkliste`. Namen kommen auch in Einsatzplanung und Kapazität vor. Bei Personaländerungen bestehende Zuweisungen und Historie prüfen.
+- `_c` verwaltet die Zähler `k`, `f`, `a` und `m`. `ah_workshop_reserve_ids` reserviert für jeden Tab eigene Nummernblöcke. Lücken sind möglich. Rechnungsnummern und Einlagerungsnummern folgen eigenen Regeln.
+- Der Server ergänzt `zeiterfassung` aus den gültigen Sitzungen. Je Garage darf pro Mechaniker und pro Auftrag höchstens eine aktive Sitzung bestehen. Bei unklarer Antwort auf einen Zeitbefehl mit der ursprünglichen Anfrage-ID `ah_workshop_command_status` prüfen. Ein erneuter Start mit neuer ID wäre ein weiterer Befehl.
+
+### Gemeinsame Ressourcen
+
+`ahShared` unterscheidet `cars` (Ersatzwagen und Ausgaben), `tires` (Radsätze), `capacity` (Kapazität), `vendors` (Lieferanten), `team` (Beiträge) und `recurring` (wiederkehrende Arbeiten). Über den allgemeinen Ressourcenaufruf ist für Mechaniker nur `team` freigegeben. Die auftragsbezogene Reifenprüfung hat ihren eigenen Zugriff.
+
+Beim Lesen begrenzt `p_seen` die Antwort auf geänderte Bereiche. Beim Schreiben muss `p_rev` der Bereichsrevision entsprechen. Bei Abweichung zuerst neu laden und die Änderung abgleichen. Die Anlage eines geplanten Auftrags mit Ersatzwagen kann zusammen mit der Reservation in einer Transaktion erfolgen. Dasselbe Prinzip schützt fällige Serienarbeiten und die Fortschreibung der nächsten Fälligkeit. Diese Vorgänge als Einheit testen.
+
+## Was beim Speichern auf zwei Geräten passiert
+
+1. `ahSyncConnect()` lädt die offenen Änderungen für Garage und Konto sowie den Serverstand. Fehlt das gemeinsame Dokument, kann ein Admin ausserhalb des Echtbetriebs einmalig einen Gerätebestand übernehmen oder leer starten. Der Import ersetzt kein vorhandenes Dokument.
+2. `ahSyncCapture()` und `ahSyncDiff()` vergleichen Kunden, Fahrzeuge, Aufträge und Mitarbeitende. Jede Operation enthält Art, ID, Vorher- und Nachherstand. Zeitbuchungen und Pausen bleiben beim normalen Auftragspatch aussen vor.
+3. `ahSyncSaveLocal()` bündelt maximal 200 Operationen je Anfrage. Die lokale Warteschlange in IndexedDB hält ausstehende Änderungen. `ahSyncOverlay()` zeigt viele Änderungen vorab. Bei bestehenden Aufträgen warten neue Mechanikerzuweisungen, Abschlussstatus und das Entfernen laufender Arbeit auf die Serverbestätigung.
+4. `ahSyncFlush()` sendet die Anfragen der Reihe nach. Der Server prüft in `public.ah_workshop_requests`, ob die gleiche Anfrage bereits verarbeitet wurde. Erst nach Erfolg entfällt sie aus der Warteschlange.
+5. `ahSyncApply()` berücksichtigt die aktuelle Revision und noch offene Änderungen. `AH_SYNC.epoch` schützt vor verspäteten Antworten nach einem Sitzungswechsel. Realtime meldet Änderungen über `public.ah_workshop_revisions` und `public.ah_settings_signals`. Ein sichtbarer Tab prüft zusätzlich alle zehn Sekunden. Rechnungen, Ressourcen und Einstellungen werden separat aktualisiert.
+
+**Beispiel für einen Konflikt.** Das Büro ändert die Abholzeit, die Werkstatt ergänzt eine Notiz. Der allgemeine Patch kann verschiedene Felder zusammenführen. Ändern beide Seiten dieselbe Notiz unterschiedlich, bleibt der Konflikt sichtbar. Eine Positionsliste gilt dabei als ein Feld.
+
+Bei «Änderungen sichern und Serverstand laden» löst `ahSyncResolveConflict()` einen JSON-Download aus, archiviert die betroffenen Anfragen lokal, nimmt sie aus der aktiven Warteschlange und lädt den Serverstand. Download prüfen, geschützt aufbewahren und fehlende Änderungen fachlich abgleichen. Es erfolgt keine automatische Wiedereinspielung. Bei Speicher- oder Verbindungsfehlern die Browserdaten erhalten und zuerst «Erneut verbinden» verwenden.
+
+## Gerätespeicher und Export
+
+`ahStorage` trennt lokale Einstellungen nach Garage. Das Lesen früherer, ungetrennter Bestände ist auf den vorgesehenen Altbestand begrenzt. `sessionStorage` hält unter anderem die Betriebswahl. IndexedDB enthält den lokalen Anwendungsstand und die Warteschlange. Das ermöglicht die Wiederaufnahme ausstehender Änderungen, garantiert aber keinen vollständigen Offlinebetrieb.
+
+`ahArchive.start()` gleicht offene Änderungen ab, ruft `ah_garage_archive` auf und ergänzt die Antwort um Einstellungen, gemeinsame Ressourcen und lokale Zusatzdaten des aktuellen Geräts. Das ZIP ist unverschlüsselt. Andere Geräte können weitere lokale Daten enthalten. Für eine Datenbankumstellung eine separate, auf Wiederherstellbarkeit geprüfte Sicherung vorsehen.
+
+## Migrationen prüfen
+
+**Für eine leere Datenbank fehlen Voraussetzungen.** Die SQL-Dateien bauen auf Supabase Auth sowie vorhandenen Tabellen `public.profile` und `public.garagen` auf. Rollen, Profilanlage, Zugriffsregeln und die Zuordnung zur Garage vor einer neuen Installation prüfen. Für Realtime die Veröffentlichung der Signaltabellen kontrollieren. Die AUTEON-Anbindung benötigt zusätzlich die konfigurierte Serverfunktion und den Geheimnisspeicher Vault.
+
+Die Reihenfolge ist fachlich relevant. Beispielsweise verschiebt [private_workshop_api](../supabase/migrations/20261214225941_private_workshop_api.sql) frühere Implementierungen nach `ah_core`. [separate_workshop_modes](../supabase/migrations/20261220231959_separate_workshop_modes.sql) führt die Betriebsarten ein. [crm_review_47](../supabase/migrations/20261224041647_crm_review_47.sql) ersetzt unter anderem Buchungs-, Reifen-, Ressourcen- und Zeitfunktionen. Bei der Suche nach einer Funktion auch spätere Ersetzungen, Umbenennungen und Trigger prüfen.
+
+1. Bei Änderungen an einem bestehenden Stand eine neue, eindeutig datierte Migration ergänzen. Datenbestand, ältere Clients und bereits erteilte Rechte berücksichtigen. Bei neuen RPCs auch die Freigabe je Betriebsart und die Testsignaturen prüfen.
+2. Nach Installation der Abhängigkeiten im Projektverzeichnis den lokalen Datenbanktest starten.
+
+   ```sh
+   node --test --test-concurrency=1 tests/supabase-sync.test.mjs tests/operation-scope.test.mjs tests/operation-local.test.cjs tests/operation-prefs.test.cjs tests/shared.test.mjs tests/garage-settings.test.mjs
+   ```
+
+3. [workshop-db.mjs](../tests/support/workshop-db.mjs) erzeugt eine flüchtige PGlite-Datenbank, simuliert Rollen und die benötigten Basistabellen und spielt alle SQL-Dateien nach Dateinamen sortiert ein. Die Tests prüfen unter anderem getrennte Garagen und Betriebsarten, gleichzeitige Änderungen, Zeitbefehle und Bereichsrevisionen. Ergänzend die betroffenen Fachtests und `npm test` ausführen.
+4. Vor einer Datenbankfreigabe auch die Aktualisierung vom bisherigen Schemastand mit synthetischen Bestandsdaten prüfen. Auf einer isolierten Testinstallation die Anmeldung, die Rollen, zwei Geräte, Realtime und die betroffenen externen Dienste separat prüfen. Lokale Tests allein belegen weder den Stand einer entfernten Datenbank noch eine erfolgreiche Auslieferung.

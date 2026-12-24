@@ -1,0 +1,4 @@
+# Browserprüfungen und Auswertung der exportierten PDF-Dateien
+playwright==1.62.0
+PyMuPDF==1.26.6
+tzdata>=2024.1; sys_platform == "win32"

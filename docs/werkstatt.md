@@ -1,0 +1,145 @@
+# Vom ersten Kontakt bis zur Fahrzeugübergabe
+
+Dieses Handbuch folgt einem normalen Werkstatttag. Die Bezeichnungen entsprechen der Oberfläche in [index.html](../index.html). Je nach Rolle, Auftrag und Verbindung sind nur die passenden Aktionen sichtbar. Die Werkstatt arbeitet am zugeteilten Auftrag. Der Kundendienst verwaltet die Planung und den Lagerbestand und nimmt abgeschlossene Arbeiten ab.
+
+| Situation | Einstieg | Nächster Schritt |
+| --- | --- | --- |
+| Das Telefon klingelt | [Kunden und Fahrzeuge](#kunden-und-fahrzeuge) | Person und Fahrzeug suchen oder einen Gasttermin erfassen |
+| Ein Radwechsel ist gewünscht | [Schnelltermin mit Reifen](#schnelltermin-mit-reifen) | Satz, Montageart und Zeit prüfen |
+| Der gewünschte Tag ist voll | [Kapazität und Ersatzwagen](#kapazität-und-ersatzwagen) | Konflikt prüfen, bei Bedarf umteilen |
+| Der Kunde gibt den Schlüssel ab | [Auftrag und Fahrzeugannahme](#auftrag-und-fahrzeugannahme) | Ankunft erfassen oder die Annahme dokumentieren |
+| Der Mechaniker entdeckt einen Mangel | [Arbeit und Zeit](#arbeit-und-zeit) | Rückfrage erfassen oder Reifenkontrolle öffnen |
+| Die Räder sind gewechselt | [Radsätze und Reifenverkauf](#radsätze-und-reifenverkauf) | Tatsächlichen Wechsel bestätigen, Bedarf prüfen |
+| Das Auto kann abgeholt werden | [Abnahme und Übergabe](#abnahme-und-übergabe) | Auftrag freigeben, Kontakt und Übergabe bestätigen |
+
+## Kunden und Fahrzeuge
+
+1. Suche nach Name, Firma oder Kontrollschild. Prüfe bei mehreren Treffern die Telefonnummer und das Fahrzeug. Ein Kennzeichen allein beweist keine eindeutige Zuordnung.
+2. Erfasse bei einer neuen Privatperson Vor- und Nachnamen, bei einer Firma den vollständigen Firmennamen einschliesslich Rechtsform in einem Feld. Prüfe einen Dublettenhinweis vor dem Speichern. Deaktivierte Kunden lassen sich reaktivieren. Beim Deaktivieren bleiben Fahrzeuge, Aufträge und Rechnungen erhalten.
+3. Hinterlege am Fahrzeug mindestens Kontrollschild und Marke. Prüfe Halter, Fahrzeugdaten und die bestehende Historie vor einem neuen Auftrag. Startest Du den Schnelltermin aus der Kunden- oder Fahrzeugansicht, kontrolliere die Vorauswahl.
+4. Bei einer Meldung über eine zeitgleiche Bearbeitung kopierst Du die eigene Eingabe, öffnest den Datensatz neu und übernimmst nur die noch fehlenden Angaben.
+
+Für eine Aufgabe im Dashboard bei **To-Dos** auf **+** tippen. In der aufgeklappten Liste heisst die Schaltfläche **+ Notiz**. Für eine allgemeine Notiz genügt der Text. Du kannst die Farbe wählen oder «Dringend» markieren. Für «Rückruf» braucht es eine bestätigte Rufnummer mit Vorwahl. Prüfe eine vorgeschlagene Zuordnung, bevor Du sie übernimmst.
+
+## Termin im Kalender
+
+Öffne den gewünschten Tag im Kalender und wähle **Schnelltermin**. Prüfe den Tag auch bei einer vorausgefüllten Maske.
+
+- **Bestehender Kunde** · Wähle den aktiven Kunden und, falls bekannt, das Fahrzeug. «Ohne Fahrzeug» hält die Auswahl offen. Beschreibe die Arbeit, prüfe Dauer, Ankunft und Abholung. Das Abholdatum kann auf einen späteren Tag fallen.
+- **Gast** · Wähle «Ohne Kundendaten fortfahren» und erfasse Name, Telefon, Fahrzeug und Arbeit als Kurznotiz. Erkennt die Suche eine passende Notiz ohne Kundentreffer, kann «Als Gasttermin speichern» direkt erscheinen. Öffne später den Auftrag und wähle «Kundendaten ergänzen». Prüfe bestehende Treffer oder lege Kunde und Fahrzeug an. Solange die Gastzuordnung offen ist, sind die digitale Annahme und die Rechnung gesperrt.
+- **Wartekunde** · Aktiviere diese Option nur bei einem Kunden, der vor Ort wartet. Prüfe die Ankunftszeit besonders genau. Wartekunde und Ersatzwagen schliessen sich aus.
+- **Zuteilung** · Wähle einen Mechaniker oder lasse die Auswahl offen. Speichere den Termin und kontrolliere im Kalender, ob Dauer, Zuteilung und eine allfällige Wagenreservation bestätigt sind.
+
+### Kunde wählt die Zeit selbst
+
+Bei einem offenen oder geplanten Kundenauftrag mit Fahrzeug kann der Kundendienst **Termine anbieten**. Mehrtagestermine, Ersatzwagen, ein gesetzter MFK-Termin, erfasste Arbeitszeit oder eine bereits erfolgte Ankunft schliessen diese Auswahl aus.
+
+1. Wähle Mechaniker, benötigte Stunden und das früheste Datum. Prüfe die angebotenen Zeiten und Ressourcen. Bei belegter Reifenmontiermaschine ist der betroffene Vorschlag gesperrt.
+2. Markiere passende Zeiten, bestätige die Prüfung und erstelle den Link. Kopiere ihn direkt oder bereite die Nachricht vor. Wer den Link erhält, kann über die [Terminseite](../termin.html) buchen. Behandle ihn vertraulich.
+3. Der Link gilt sieben Tage und reserviert noch keinen Platz. Die bestätigte Buchung ersetzt die bisherige Planung dieses Auftrags. Prüfe das Ergebnis im Kalender. Bei einer Planänderung lässt sich ein noch offener Link widerrufen oder ersetzen.
+
+## Schnelltermin mit Reifen
+
+Wähle **Radwechsel** für Kompletträder oder **Reifenwechsel** für die Montage loser Reifen. Die Maske wertet auch den Arbeitstext aus. Eine reine Einlagerung ist kein Montageauftrag.
+
+| Feld | Entscheidung |
+| --- | --- |
+| Welcher Satz? | Eingelagerten Satz mit Saison und Nummer prüfen oder «Kunde bringt mit» wählen. Bei mehreren möglichen Sätzen die Saison im Auftrag präzisieren und Zuordnung prüfen. |
+| Was montieren? | «Kompletträder» oder «Lose Reifen» mit dem Bestand und der Arbeit abgleichen. |
+| Demontierter Satz | «Noch abklären», «Einlagern» oder «Kunde nimmt mit» festhalten. Die tatsächliche Lagerbewegung folgt beim Werkstattabschluss. |
+| Neue Reifen | «Offerte vorbereiten» hält einen Wunsch fest. «Bestellung vormerken» verlangt eine spätere separate Bestätigung. Beides löst keine Bestellung aus. |
+| Auswuchten und Zusatzzeit | Auswahl und Berechnung prüfen. Die Felgengrösse ist optional. Bei widersprüchlichen Grössen die Preisgrundlage separat prüfen. |
+
+**Zeitbeispiel** · Ein Radwechsel mit eingelagerten Kompletträdern und Auswuchten ergibt 30 Minuten Grundzeit plus 15 Minuten Lagerarbeit plus 15 Minuten Auswuchten, insgesamt **60 Minuten**. Bei mitgebrachten losen Reifen mit Auswuchten ergeben 45 plus 15 Minuten ebenfalls **60 Minuten**. Das sind Planungsvorschläge. Bei einer zusätzlichen Arbeit wie einem Service ist die Gesamtdauer manuell festzulegen.
+
+Eine manuell gewählte Dauer bleibt erhalten. «Zur berechneten Dauer» übernimmt den Vorschlag erneut. Bei «Arbeit und Auswahl widersprechen sich» zuerst Text und Auswahl angleichen. Meldet die App beim Speichern eine geänderte Reifenplanung, prüfe den aktuellen Bestand und den Zeitbedarf nochmals.
+
+## Kapazität und Ersatzwagen
+
+**Mechaniker** · Die geplante Dauer zählt einmal am Ankunftstag, auch bei späterer Abholung. Für die verfügbare Zeit zählen Anstellungsperioden, Arbeitsplan, Absenzen und Produktivität. Prüfe bei einem Wiedereintritt die neuen Beschäftigungsdaten im Bereich Mitarbeiter und erhalte die früheren Perioden.
+
+| Anzeige | Vorgehen |
+| --- | --- |
+| Grün | Verbleibende Zeit nach der Zuteilung prüfen. «Passt genau» bedeutet, dass keine Reserve bleibt. |
+| Gelb | Offene Dauer, fehlende Zeiten oder unbestätigten Datenstand klären. |
+| Rot | Grund lesen. Fehlende Stunden, Abwesenheit und ein Zeitkonflikt beim Wartekunden erfordern unterschiedliche Lösungen. Wenn angeboten, ist «Trotzdem speichern» möglich. |
+
+«Speichern & umteilen» speichert zuerst den aktuellen Auftrag. Anschliessend wählst Du im Dialog **Anderen Auftrag umteilen** eine geeignete Arbeit und einen anderen Mechaniker aus. Prüfe danach beide Tagespläne. Bei einem noch offenen Terminlink kann die Umteilung gesperrt sein. Bereits begonnene Arbeiten gibt die Werkstatt über «Weitergeben» weiter.
+
+**Ersatzwagen** · Prüfe im Wagenbuch den ganzen Zeitraum einschliesslich Rückgabetag. «Später festlegen» lässt den konkreten Wagen offen. Kontrolliere die Ausgabe unter **Ersatzwagen** und ergänze die Angaben im bestehenden Eintrag. Eine überfällige Ausgabe bleibt bis zur erfassten Rückgabe belegt. Erfasse bei der Rückgabe Datum, Kilometerstand, Tankstand und allfällige Schäden mit Fotos. Ein Rückgabestand unter dem Ausgabestand ist unzulässig. Bei einem Abgleichkonflikt zuerst die Reservation klären.
+
+## Auftrag und Fahrzeugannahme
+
+Unter **Aufträge** suchst Du nach Auftrag, Auto oder Teil. «Laufend» zeigt den laufenden Bestand. Die Filter «Jetzt bestellen», «Überfällig», «Lieferung offen» und «Bereit» betreffen den Materialablauf. «Jetzt bestellen» umfasst auch überfällige Fälle. Prüfe den Arbeitsstatus separat.
+
+| Bereich der Auftragsmaske | Inhalt |
+| --- | --- |
+| Auftrag | Kunde, Fahrzeug, Arbeitsauftrag, Werkstatthinweis, Datum, Ankunft, Abholung, Mechaniker und Dauer |
+| Arbeiten | Arbeitspositionen und weitere Leistungen prüfen |
+| Material | Teile, Mengen und Materialpositionen prüfen |
+| Checkliste | Vorlage wählen und offene Prüfpunkte kontrollieren |
+| Mehr | Unter anderem Auftragsart, MFK-Termin, Unterschrift und KI-Text |
+
+Für einen internen Auftrag erfasse Objekt oder Aufgabe und die Zuteilung. Der Ablauf kommt ohne Kundenofferte und Kundenrechnung aus.
+
+Bei der Schlüsselübergabe kannst Du **Fahrzeug da** beziehungsweise **Fahrzeug eingetroffen** setzen. Für die dokumentierte Annahme öffnet der berechtigte Kundendienst beim gespeicherten Kundenauftrag mit eindeutigem Fahrzeug **Fahrzeug annehmen**. Warte auf einen vollständigen Datenabgleich.
+
+1. **Auftrag & Wünsche** · Prüfe die Arbeit, trage den Kilometerstand ein und ergänze die Wünsche. Ein vereinbartes Kostendach ist der Gesamtbetrag in CHF inkl. MwSt. Ohne Vereinbarung bleibt das Feld leer.
+2. **Rundgang** · Wähle den Zustand. Dokumentiere Vorschäden durch eine Beschreibung oder markiere sie auf einem Foto. Bei fehlender Prüfung wähle «Nicht geprüft». Es gibt vier Fahrzeugseiten und bis zu vier Detailfotos.
+3. **Prüfen & signieren** · Gehe die Angaben gemeinsam durch. Lass den Kunden unterschreiben und wähle «Annahme bestätigen». Prüfe danach das gespeicherte **Annahmeprotokoll**. Die signierte Fassung gehört zu diesem Auftrag. Vor Mehrarbeit über dem vereinbarten Kostendach Rücksprache halten.
+
+## Arbeit und Zeit
+
+1. Öffne den zugeteilten Auftrag und kontrolliere Fahrzeug, Arbeitsumfang und Hinweise aus der Annahme. Bei «Fahrzeug noch nicht da» muss der Kundendienst die Ankunft bestätigen. Interne und undatierte Arbeiten können direkt begonnen werden.
+2. Prüfe die Uhr. Die Arbeitsaktion auf der Auftragskarte kann die Zeit bereits starten. Falls die Uhr noch steht, wähle im Auftrag **Start**. **Pause** unterbricht die Buchung. Ergänze bei Bedarf den Grund, etwa «Warten auf Ersatzteil». Mit **Fortsetzen** läuft die Zeit weiter. Wechselt derselbe Mechaniker die Arbeit, pausiert die bisherige Uhr. Frühere Zeitbuchungen bleiben auch nach einer Übergabe beim ausführenden Mechaniker.
+3. Erfasse bei einer Unklarheit über **Rückfrage** den Sachverhalt. Der Kundendienst bearbeitet offene Rückfragen. Prüfe die Antwort und die Freigabe vor Zusatzarbeiten.
+4. Arbeite die Checkliste ab und dokumentiere den Einbauentscheid bei den betroffenen Teilen. **Fertig** führt je nach Auftrag zum Reifenwechsel oder zur Abnahme. Kontrolliere den Abschluss und die gestoppte Uhr.
+
+## Radsätze und Reifenverkauf
+
+### Vor dem Termin
+
+Öffne **Reifenlager → Heute bereitstellen** oder **Nächster Arbeitstag**. Die Liste ist nach Ankunft geordnet. Gleiche Auftrag, Fahrzeug, Saison, Satznummer und Lagerplatz mit dem physischen Satz ab. Markiere erst danach die Bereitstellung. Ein Gasttermin, zwei mögliche Sätze oder ein Satz für zwei Termine verlangen eine Prüfung. Bei einer Termin- oder Lagerplatzänderung die Zuordnung nochmals kontrollieren.
+
+«Montagebereit» beschreibt die dokumentierte Beurteilung. «Bereitgestellt» bestätigt, dass die Räder für den konkreten Termin vorbereitet wurden. Für eine grüne Beurteilung verlangt das CRM unter anderem vier gültige Messwerte von mindestens 3 mm, einen passenden Prüftag und einen positiven Zustandsentscheid. **3 mm ist hier die Schwelle des CRM-Filters.** Ein gemeldeter Handlungsbedarf hat Vorrang.
+
+### Bei der Kontrolle am Fahrzeug
+
+Wähle im laufenden Auftrag **Reifenkontrolle**. Ist noch kein Satz erfasst, gib Saison, Marke und Grösse ein. Berücksichtige abweichende Hinterreifen. Erfasse den Kilometerstand und das Profil vorne links, vorne rechts, hinten links und hinten rechts. Wähle «In Ordnung», «Ersatz empfehlen» oder «Ersatz notwendig» und bei Bedarf die betroffene Achse. Speichere die Kontrolle. Bei unklarer Zuordnung klärt der Kundendienst den montierten Satz im Lager.
+
+Ein erstmals am Fahrzeug erfasster Satz hat noch keine Einlagerungsnummer. Bei der ersten tatsächlichen Einlagerung erhält er seine dauerhafte Nummer. Verwende denselben Datensatz beim nächsten Wechsel. Der Lagerplatz ist separat veränderbar und kann nachgetragen werden.
+
+### Beim Abschluss des Wechsels
+
+Gib im Dialog **Reifenwechsel** an, welche Räder tatsächlich montiert wurden und welcher Satz ins Lager geht. Berücksichtige auch mitgebrachte Räder, «Kein Wechsel durchgeführt» und «Keine Einlagerung». Wähle einen vorhandenen Rücklaufsatz, falls er bereits erfasst ist. Prüfe Umfang, vier Profilwerte, Ersatzbedarf und Lagerplatz vor der Bestätigung. Bei unklarer Bereitstellung zuerst den Kundendienst beiziehen. Prüfe nach dem Abschluss den montierten Satz und den eingelagerten Satz getrennt.
+
+### Bei Ersatzbedarf
+
+Öffne **Reifenlager → Reifenverkauf**. Prüfe Kunde, Fahrzeug, betroffenen Satz und Reifengrössen. Ein Fahrzeugtermin allein belegt die Montage dieses Satzes noch nicht. Öffne eine passende Offerte oder erstelle eine neue. Prüfe bei Mischbereifung beide Dimensionen und die noch offenen Preise. Kontrolliere vor einer Kontaktaufnahme Nummer, Kanalfreigabe und allfällige Abmeldung. Ein Nachrichtenentwurf ist kein Versandbeleg. Speichere den Kontaktstatus beim richtigen Satz.
+
+## Abnahme und Übergabe
+
+| Anzeige | Bedeutung |
+| --- | --- |
+| Offen / Termin / Eingeplant | Ohne Datum ist der Auftrag offen. Mit Datum erscheint «Termin». Erst mit Mechaniker und positiver Dauer erscheint «Eingeplant». |
+| In Arbeit | Laufende und pausierte Arbeit bleiben als begonnen erkennbar. |
+| Zur Abnahme | Der Mechaniker hat die Arbeit beendet. Der Kundendienst prüft Rückfragen, Checkliste und Einbauentscheide. |
+| Freigegeben / Fakturiert | «Auftrag freigeben» bestätigt die interne Abnahme. Die Kundenfreigabe für Mehrarbeit und die Rechnung sind eigene Vorgänge. |
+
+Bestätige **Kunde informiert** erst nach erfolgtem Kontakt und **Abgeholt** erst bei tatsächlicher Übergabe. Die geplante Abholzeit erzeugt keinen Übergabenachweis. Kontrolliere eine offene Ersatzwagenrückgabe im Wagenbuch.
+
+## Prüffälle für Änderungen
+
+Die folgenden Fälle eignen sich für automatisierte Tests und eine Sichtprüfung mit synthetischen Daten. Die Funktionsnamen sind Suchbegriffe in [index.html](../index.html).
+
+| Prüffall und erwartetes Ergebnis | Einstieg im Code | Bestehende Tests |
+| --- | --- | --- |
+| Gasttermin bleibt bis zur Zuordnung für die Rechnung gesperrt | `stQuickNote`, `stErgaenzen`, `stSave` | [Gasttermin](../tests/schnelltermin-gast.test.cjs) |
+| Mitgebrachte Räder lösen keine Lagerbereitstellung aus. Gemischte Arbeiten erfordern eine Gesamtdauer. | `stTireCalc`, `stTireStock`, `stTireCheck` | [Reifenplanung](../tests/reifenplanung.test.cjs) |
+| Eine fehlgeschlagene Speicherung öffnet keine Umteilung. Eine offene Rückgabe blockiert den Wagen. | `acPlan`, `ewVergeben` | [Zuteilung](../tests/schnelltermin-mechaniker.test.cjs), [Werkstattplan](../tests/werkstattplan.test.cjs) |
+| Die digitale Buchung bietet keine Zeit mit belegter Montiermaschine an. | `ahBooking`, `tmConflict` | [Terminwahl](../tests/booking-browser.py) |
+| Eine ungültige Annahme verändert weder Kilometerstand noch Ankunft. | `ahIntake`, `ah_vehicle_intake` | [Annahme](../tests/fahrzeugannahme.test.mjs) |
+| Beim Fahrzeugwechsel läuft pro Mechaniker nur eine Uhr. | `mechStarteArbeit`, `mechUebergebeAuftrag` | [Zeiterfassung](../tests/zeiterfassung.test.cjs) |
+| Erstkontrolle ohne Nummer, erste Einlagerung mit Nummer, erneuter Wechsel mit derselben Nummer | `inspectMounted`, `ah_workshop_tire_change` | [Kontrolle](../tests/mounted-inspection-browser.py), [Wechsel](../tests/reifenwechsel.test.mjs) |
+| Ein unsicherer Halterbezug verhindert eine unpassende Verkaufsaktion. | `rlWorkPlan`, `openReifenVerkaufsliste` | [Bereitstellung](../tests/reifenservice.test.cjs), [Verkauf](../tests/reifenverkauf.test.cjs) |
+| Ein geöffneter Nachrichtenentwurf gilt nicht als bestätigter Kontakt. | `calAuftragsStand`, `ahServiceVermerk` | [Auftragsstatus](../tests/auftrag-status.test.cjs) |

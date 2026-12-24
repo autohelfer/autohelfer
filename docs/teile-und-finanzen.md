@@ -1,0 +1,104 @@
+# Vom Materialbedarf bis zum Zahlungseingang
+
+**Beispiel für die Abnahme** · Eine Offerte enthält drei Teile. Der Kunde wählt eines ab. Zwei kommen an, die Werkstatt verbaut nur eines. Auf die Rechnung darf aus diesen drei Positionen genau das verbaute Teil. Beim zweiten gelieferten Teil ist die Rückgabe zu prüfen. Der [Browserfall für Teilfreigaben](../tests/parts-release-browser.py) prüft mit einem simulierten Portal die Bestellung, die Einbauentscheide und die Auswahl der verrechenbaren Positionen.
+
+| Entscheidung | Wer sie trifft | Woran sie erkennbar ist |
+| --- | --- | --- |
+| Was wird wann benötigt? | Kundendienst | Materialbedarf und Bestellfrist |
+| Was darf ausgeführt werden? | Kunde | Vollständige Freigabe, Teilfreigabe oder Ablehnung zur konkreten Offerte |
+| Was wurde bestellt? | Bestellverantwortliche Person der Garage im Lieferantenportal | Bestätigung des Händlers und abgeglichener Bestellstatus |
+| Was ist vorhanden? | Warenannahme | Bestätigter Eingang oder reservierter Bestand |
+| Was ist eingebaut? | Werkstatt | «Verbaut» oder «Nicht verbaut» pro Teil |
+| Was darf verrechnet werden? | Kundendienst nach Abnahme | Geprüfter Rechnungsentwurf |
+| Was ist bezahlt? | Administration | Erfasste Zahlung oder bestätigter Bankabgleich |
+
+## 1. Material planen
+
+Unter **Aufträge → Material** den betreffenden Auftrag wählen und **Bedarf planen** öffnen. Der Plan erzeugt weder Rechnungszeilen noch Bestellungen. Das hält schon beim Schnelltermin den Bedarf fest, auch wenn der genaue Artikel noch fehlt.
+
+1. «Vorbestellen», «Nach Diagnose», «Kein Bedarf» oder «Später klären» wählen. Bei «Vorbestellen» vorgeschlagene Teile, Mengen und Vorlauf prüfen. Für eine offene Zusatzfrage «Zusätzlich nach Diagnose prüfen» aktivieren.
+2. **Bedarf speichern**. Der früheste offene Termin bestimmt «Bestellen bis». Der Vorlauf von 0 bis 30 Arbeitstagen zählt ab dem Werkstatttermin rückwärts. Die Berechnung berücksichtigt Montag bis Freitag und die im Kalender hinterlegten Feiertage. Nach Terminverschiebungen Frist und Lieferdatum vergleichen.
+3. Unter **Teile zuordnen** die passende Auftragsposition mit gleicher Menge auswählen. Ohne Auftragsposition unter **Bestellung / Eingang erfassen** je Teil «Noch offen», «Extern bestellt» oder «Eingetroffen / reserviert» wählen. Lieferant und Lieferdatum prüfen. **Status speichern**.
+4. Nur vollständige Mengen als vorhanden bestätigen. Eine Teilbestellung lässt die übrigen Positionen offen. Bei «Zuordnung prüfen» Auftrag, Fahrzeug, Artikel und Menge abgleichen. Bei «Lieferung prüfen» die bestehende Bestellung beim Lieferanten klären, damit keine Doppelbestellung entsteht.
+
+«Bedarf prüfen» bedeutet, dass die Planung noch offen ist. «Freigabe prüfen» erfordert die Klärung des Kundenentscheids oder einer Rückfrage. «Bereit» bezieht sich auf das Material. Der Werkstattabschluss und die Abholung haben eigene Zustände.
+
+## 2. Teile beschaffen und kalkulieren
+
+Für den Direktabgleich braucht es einen gespeicherten Kundenauftrag mit eindeutigem Fahrzeug und Kunden, einen passenden Zugang und eine berechtigte Rolle. Die möglichen Auftragsstände sind `offerte`, `geplant`, `offen` und `in_arbeit`. Interne Aufträge und provisorische Gästedaten sind ausgeschlossen.
+
+**Vor jedem Abgleich das angezeigte Zielportal prüfen.** Der CRM-Testbetrieb allein garantiert keine simulierte Partnerverbindung.
+
+| CRM | Ziel in AUTEON | Bedeutung |
+| --- | --- | --- |
+| Testbetrieb | Testwerkstatt · Demo | Eingerichteter Testzugang für berechtigte Admins |
+| Testbetrieb | Garagenkonto · echt | Nur für den gesondert berechtigten Inhaber. Das Portal ist real und kann vorausgewählt sein. Keine Testdaten übertragen. |
+| Echtbetrieb | Garagenkonto | Nur mit gesonderter Freigabe für den Inhaber. Eine eingerichtete Verbindung allein genügt nicht. |
+
+Ein Zielwechsel verwirft die Vorschau. Bereits gespeichertes Material bleibt im CRM. Auch der separate manuelle Portalzugang kann ins echte Portal führen. Für automatisierte Tests ausschliesslich simulierte Antworten verwenden.
+
+1. Im Auftrag **AUTEON → Teile suchen** wählen. Auftragsnummer, optionale Namensangabe, Fahrzeug, VIN und Suchpositionen kontrollieren. Die bestätigte Übergabe kann im Zielportal einen Auftrag und Suchaufgaben anlegen. Die Bezeichnung kann auf Lieferpapieren erscheinen.
+2. Im Portal Angebote wählen und den Warenkorb füllen. Für eine Offerte reicht dieser Schritt. Bei unklarer Rückmeldung erst den bestehenden Partnerauftrag prüfen.
+3. Zurück im selben CRM-Auftrag **Warenkorb übernehmen** wählen. Nur eindeutig passende Zeilen auswählen. Lieferant, Artikel, Menge und **Netto-Verkaufspreis in CHF** kontrollieren. Die direkte Testvorschau unterstützt auch EUR-Einkaufspreise. Einen CHF-Verkaufspreis dafür selbst eintragen. Es erfolgt keine automatische Umrechnung. Im Echtbetrieb unterstützt der Direktimport CHF.
+4. Mit **Material übernehmen** bestätigen. Die erneute Prüfung kann die Auswahl bei Änderungen verwerfen. Einkaufspreise gehören ausschliesslich in die interne Prüfung. Auch in Freitexten der Offerte interne Angaben vermeiden.
+
+Als Alternative steht **Import** für eine passende CSV zur Verfügung. Artikelnummer, Bezeichnung und Menge müssen getrennten Spalten zugeordnet sein. Bei **partslink24** lässt sich eine eindeutige VIN kopieren und im Katalog einfügen. Eine automatische Übernahme via OrderBridge ist eine mögliche Erweiterung.
+
+Die [AUTEON-Dokumentation](../supabase/functions/auteon/README.md) erläutert Einrichtung, Verbindungsprüfung und Sonderfälle. Aus dem Quellstand lässt sich der Freigabestatus eines einzelnen Betriebs nicht ableiten.
+
+## 3. Kundenentscheid und Bestellung
+
+Im Auftrag **Kundenfreigabe** öffnen. Preise, Rabatt, MwSt, Gesamtbetrag und Texte in der Kundenvorschau prüfen. Nur einzeln verzichtbare Materialpositionen als wählbar markieren. Die übrigen Positionen bleiben zusammen.
+
+- **Aus der Ferne** · «Vorschau geprüft» bestätigen, **Link erstellen** wählen und den Link vor dem Schliessen kopieren. Er gilt sieben Tage und erlaubt eine Entscheidung. Wer ihn erhält, kann entscheiden. Nur an den vorgesehenen Empfänger weitergeben. Ein offener Link lässt sich widerrufen oder ersetzen.
+- **Vor Ort** · «Vor Ort unterschreiben» wählen, **Unterschrift vorbereiten** und **Kundenansicht öffnen**. Das Zeitfenster beträgt 30 Minuten. Den Kunden seine Auswahl selbst bestätigen lassen.
+- **Nach der Antwort** · Verlauf, abgewählte Teile und gültigen Betrag prüfen. Bei «Auftrag geändert» die neue Grundlage erneut prüfen und bei Bedarf eine neue Freigabe einholen. Eine Offerte wird separat mit **→ Auftrag** in einen offenen Auftrag überführt. Danach den Termin kontrollieren.
+
+Bei passender Freigabe zeigt der Auftrag offene freigegebene Teile als **zur Bestellung bereit**. Unter **Warenkorb prüfen** die Auswahl mit dem Portal abgleichen. Abgewählte, widersprüchliche oder bereits erledigte Positionen klären. Ein abweichender Preis erfordert eine neue Prüfung.
+
+**Die Bestellung erfolgt manuell beim Lieferanten.** «In AUTEON selbst bestellen» öffnet das Portal. Auch «Bestellliste CSV» erstellt nur eine Datei. Nach der Bestellung erneut abgleichen und **Bestellstatus übernehmen** für bestätigte Positionen wählen. Bei ausstehender Bestätigung den Händlerstatus prüfen. Den Wareneingang separat erfassen.
+
+## 4. Einbau, Abnahme und Rechnung
+
+Die zugeteilte Werkstattkraft oder ein berechtigter Admin wählt pro relevantem Teil **Verbaut** oder **Nicht verbaut**. Abgelehnte Teile bleiben gesperrt. Eine Änderung der Teilezuordnung kann einen neuen Einbauentscheid erfordern. Bei «Rückgabe prüfen» die tatsächliche Retoure separat organisieren.
+
+1. Zeiterfassung beenden, offene Rückfragen klären und Checkliste abschliessen. Die Werkstatt meldet den Auftrag als «fertig» zur Abnahme. Die interne Abnahme ist ein eigener Schritt neben dem Kundenentscheid.
+2. Unter **Aufträge → Rechnung** einen freigegebenen oder erledigten Auftrag ohne aktive Rechnung öffnen. Gastdaten vorher zuordnen. Interne Aufträge sind ausgeschlossen. Bei Schnellterminen einen vorgeschlagenen Tarif anhand der tatsächlichen Leistung, des montierten Satzes und der Preisversion prüfen.
+3. Arbeit, Material und Diverses mit dem Auftrag abgleichen. Abgelehnte und als «Nicht verbaut» markierte Teile fallen aus dem Entwurf. Werkstattnotizen erzeugen keine zusätzlichen Preispositionen. Bei älteren abgeschlossenen Aufträgen ohne Einbauprotokoll die bisherigen Positionen besonders prüfen.
+4. Datum, Adressen, QR-IBAN, Mengen, Einzelpreise, Rabatte und MwSt kontrollieren. «Vor dem Speichern korrigieren» blockiert die Ausgabe. Unter «Bitte prüfen» beispielsweise doppelte Positionen, Differenzen, erfasste Zeit und fehlende Leistungen prüfen und erst dann bestätigen.
+5. Nur tatsächlich bereits beglichene Belege als bezahlt ausstellen. Nach dem Speichern die Bestätigung und unter **Rechnungen** den Beleg prüfen. Bei unklarer Rückmeldung den Stand neu laden, bevor ein weiterer Versuch erfolgt.
+
+Der Beleg hält die damaligen Firmen-, Kunden-, Fahrzeug- und Auftragsangaben fest. Positionsbeträge werden auf Rappen, MwSt-Betrag und Total auf fünf Rappen gerundet. Die QR-Referenz hat 27 Stellen einschliesslich Prüfziffer. Der Server prüft unter anderem Auftragsversion, Nummer, Referenz und Summen. Bei Erfolg erhält der Auftrag den Status `fakturiert`.
+
+**Rechnung stornieren** erhält Beleg und Nummer. Wenn damit die letzte aktive Rechnung des fakturierten Auftrags entfällt, wechselt der Auftrag zurück auf `erledigt`. Allfällige Geldrückzahlungen sind separat zu klären. Bei «Lokale Rechnung prüfen» zuerst die Zuordnung und bestehende zentrale Belege vergleichen.
+
+## 5. Zahlungen und Mahnungen
+
+- **Manuell** · Unter **Rechnungen → + Zahlung** Betrag und Zahlungsart prüfen. Der offene Saldo ist vorausgefüllt. Teilzahlungen in fünf Rappen-Schritten bis zum Saldo sind möglich. Sie erhalten die Mahnstufe, solange ein Rest offen bleibt. Ein konfigurierter Wallee-Zahlungslink bereitet die Zahlung vor. Der Zahlungseingang ist gesondert zu prüfen.
+- **Bankabgleich** · Unter **Debitoren → camt.053 prüfen** die XML-Datei wählen. Das Gerät prüft gebuchte CHF-Gutschriften, Konto, eindeutige Bankkennung, QR-Referenz, Datum und vollen Rechnungsbetrag. Stornos, unklare Sammelbuchungen, Teilzahlungen, Gebühren und Mehrfachtreffer separat prüfen. Bei mehr als 250 Treffern einen kürzeren Zeitraum wählen.
+- **Übernahme** · Treffer auswählen, «Auswahl und Beträge geprüft» bestätigen und als bezahlt markieren. Die Datei bleibt lokal. Die bestätigte Auswahl wird serverseitig erneut geprüft. Bei einer Abweichung den Stand unter Rechnungen kontrollieren und die Datei neu einlesen. Der Abgleich löst weder Überweisungen noch Nachrichten aus.
+- **Mahnwesen** · Vor jeder Mahnung Rechnungsversand und letzte Eingänge prüfen. Die Folge lautet «Zahlungserinnerung», «2. Mahnung», «3. Mahnung». Fälligkeit, Wartezeiten und aktuelle Stufengebühr berücksichtigen. Ein vorzeitiges Auslösen verlangt eine zusätzliche Bestätigung. Das CRM protokolliert die Stufe und erstellt das PDF. Den Versand separat ausführen. «Mahnstufe zurücknehmen» korrigiert jeweils die letzte Stufe und berechnet den Saldo ohne zusätzliche Zahlung neu.
+
+**Warum können zwei Anzeigen abweichen?** Die Finanzübersicht in `ahFinanceData` zeigt offene Restbeträge ohne Mahngebühren. «Davon überfällig» ist eine Teilmenge. Für die Zahlung berücksichtigt `rMahnInfo` die Gebühr der aktuellen Stufe einmal. Offerten und noch zu verrechnende Aufträge bilden eigene Gruppen.
+
+## 6. Kalkulation und Archiv
+
+Unter **Kosten erfassen** den internen Stundensatz, Materialeinkauf netto und weitere direkte Kosten angeben. Das optionale Stundenfeld überschreibt für die Kalkulation die gestempelte Zeit. Bei Material und Fremdleistungen nur dann 0 eintragen, wenn tatsächlich keine Kosten angefallen sind. Der interne Stundensatz muss positiv sein. Laufende Zeiten oder unvollständige Angaben können den Deckungsbeitrag offenlassen.
+
+Der Deckungsbeitrag ergibt sich aus dem Nettoerlös abzüglich Arbeitskosten, Materialeinkauf und Fremdleistungen. Die Vorkalkulation nutzt den Auftragswert, die Nachkalkulation die aktive Rechnung. Die Monatsauswertung berücksichtigt für die Marge nur vollständig kalkulierte Belege.
+
+Unter **Einstellungen → Datenexport der Garage → ZIP mit PDFs erstellen** den abgeschlossenen Abgleich abwarten und **ZIP herunterladen**. Das unverschlüsselte Archiv enthält vertrauliche Daten. Geschützt ablegen und das Verzeichnis prüfen. Es umfasst gemeinsame CRM-Daten und lokale Ergänzungen dieses Geräts. Andere Geräte können weitere lokale Daten enthalten. Die PDF-Archivkopien werden ohne Zahlteil neu erstellt. Der Export ersetzt keine überprüfte Datenbanksicherung.
+
+## Wegweiser für Änderungen
+
+Die genannten Funktionen stehen in [index.html](../index.html). Für serverseitige Änderungen auch die [Migrationen](../supabase/migrations) und für den Kundenentscheid die [Kundenansicht](../freigabe.html) prüfen.
+
+| Thema | Einstieg im Code | Gezielte Gegenprobe |
+| --- | --- | --- |
+| Bedarf und Fristen | `ahMPEdit`, `ahMPCore.summary`, `ahMP`, `bmPart` | [Teilbestellung und Terminverschiebung](../tests/materialplanung.test.cjs) |
+| Portal und Import | `ahAuteon`, `ahParts`, [Bridge](../supabase/functions/auteon/bridge.mjs), [Warenkorb](../supabase/functions/auteon/cart.mjs) | [Portalwahl](../tests/auteon-owner-portal.test.mjs), [Rückübernahme](../tests/auteon-roundtrip.test.mjs) |
+| Entscheid und Bestellung | `ahApproval`, `ahBuy`, `ah_approval_manage`, `ah_approval_customer` | [Teilfreigabe mit Unterschrift](../tests/parts-signed-browser.py) |
+| Einbau und Abnahme | `ahFitNeedsCheck`, `ahFitMissing`, `ahApproveJob`, `ahJobLines` | [Zuordnung und Abschluss](../tests/parts-fit.test.mjs), [Ausschlüsse](../tests/invoice-parts.test.cjs) |
+| Rechnung | `ahCanInvoice`, `ahAuditInvoice`, `saveRechnung`, `ahBills`, `ah_invoice_commit` | [Parallele Geräte](../tests/invoices.test.mjs), [Schnelltarife](../tests/schnellrechnung.test.cjs) |
+| Zahlung und Mahnung | `ahRi`, `rMahnInfo`, `ahBank`, `ah_camt_reconcile` | [Bankdatei und Doppelbuchung](../tests/camt-browser.py), [Mahnfristen und Rundung](../tests/review-finance.test.cjs) |
+| Kosten und Export | `ahCost`, `ah_cost_sheet`, `ahArchive`, `ah_garage_archive` | [Nachkalkulation](../tests/costs-browser.py), [Archivinhalt](../tests/archive-browser.py) |

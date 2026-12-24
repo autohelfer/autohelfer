@@ -12,8 +12,12 @@ $RECYCLE.BIN/
 *~
 .DS_Store
 
-# Node (falls spaeter genutzt)
+# Lokale Entwicklungs- und Testumgebung
 node_modules/
+.venv/
+.env
+.env.*
+!.env.example
 __pycache__/
 test-results/
 
