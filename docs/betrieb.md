@@ -81,6 +81,14 @@ AH_TEST_EMPTY_SETUP=1 python3 tests/operation-browser.py
 
 Der letzte Befehl ist eine zusätzliche Variante zum regulären Lauf. Bei Änderungen an der Betriebsart beide Varianten ausführen.
 
+### Reifenplanung und Reifenverkauf prüfen
+
+Für die Reifenetappe zusätzlich [Plan und Upgrade](../tests/tire-plan.test.mjs), [Zeitleser](../tests/crm-tire-times.test.cjs), [unbekannte Lagerbefunde](../tests/warehouse-findings.test.cjs), [Verkaufsgrundlage](../tests/tire-sale-proof.test.cjs) und [Bereitstellung mit Satzofferte](../tests/reifenservice.test.cjs) verwenden. Die lokale PGlite-Kette enthält [20261225110000_crm_tire_plan.sql](../supabase/migrations/20261225110000_crm_tire_plan.sql). Der Upgradetest erhält synthetische Bestandsdokumente, Preise und bestehende Kundenlinks ohne stilles Nachfüllen.
+
+Der [durchgehende Reifenbrowser](../tests/tire-flow-browser.py) ergänzt die vorhandenen Browser für [Planung](../tests/reifenplanung-browser.py), [Lager](../tests/reifenlager-browser.py), [Montiermaschine](../tests/reifenmaschine-browser.py), [Erstkontrolle](../tests/mounted-inspection-browser.py), [Wechsel](../tests/reifenwechsel-browser.py), [Verkauf](../tests/reifenverkauf-browser.py), [Teilfreigabe](../tests/parts-release-browser.py) und [Schnellrechnung](../tests/schnellrechnung-browser.py). Gezielt zwei gleichartige Sätze, mitgebrachte Räder, manuelle Dauer, 20/40/50 Minuten, konkurrierende Halter-/Bestandsänderungen sowie Offerte und verneinten Ersatzbedarf prüfen. In den Tests Satzherkunft bewusst wählen und Bestandsdetails unter «Reifenoptionen» öffnen.
+
+`AH_TEST_REPO_ROOT` kann bei Reifenalltag, Lager und Montiermaschine auf einen separaten integrierten Teststand zeigen. Die Testprogramme sperren echte Dienste und verwenden simulierte Kontakte und synthetische Preise. Bildschirmgrössen und Touchsimulation sind keine echten Geräteprüfungen. Tatsächliche Laufresultate und offene Prüfungen stehen im [Arbeitsstand](crm-alltag-arbeitsstand.md); daraus folgt keine Veröffentlichung oder produktive Migration.
+
 ## Veröffentlichung
 
 Der verifizierte [Ausgangsstand](projektstand.md) wurde über GitHub Pages veröffentlicht. Vor einer Änderung das Ziel anhand des aktuellen Projekts und seiner letzten Auslieferung prüfen. Ein erfolgreicher Pages-Lauf belegt ausschliesslich die Auslieferung der statischen Seite.

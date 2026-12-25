@@ -42,17 +42,18 @@ Bei einem offenen oder geplanten Kundenauftrag mit Fahrzeug kann der Kundendiens
 
 Wähle **Radwechsel** für Kompletträder oder **Reifenwechsel** für die Montage loser Reifen. Die Maske wertet auch den Arbeitstext aus. Eine reine Einlagerung ist kein Montageauftrag.
 
-| Feld | Entscheidung |
+| Direkt sichtbar | Entscheidung |
 | --- | --- |
-| Welcher Satz? | Eingelagerten Satz mit Saison und Nummer prüfen oder «Kunde bringt mit» wählen. Bei mehreren möglichen Sätzen die Saison im Auftrag präzisieren und Zuordnung prüfen. |
-| Was montieren? | «Kompletträder» oder «Lose Reifen» mit dem Bestand und der Arbeit abgleichen. |
-| Demontierter Satz | «Noch abklären», «Einlagern» oder «Kunde nimmt mit» festhalten. Die tatsächliche Lagerbewegung folgt beim Werkstattabschluss. |
-| Neue Reifen | «Offerte vorbereiten» hält einen Wunsch fest. «Bestellung vormerken» verlangt eine spätere separate Bestätigung. Beides löst keine Bestellung aus. |
-| Auswuchten und Zusatzzeit | Auswahl und Berechnung prüfen. Die Felgengrösse ist optional. Bei widersprüchlichen Grössen die Preisgrundlage separat prüfen. |
+| Arbeit | Radwechsel oder Reifenwechsel wählen; zusätzliche Arbeiten im selben Text erfassen. **Diktieren** führt in den korrigierbaren Entwurf. |
+| Radsatz | Ein eindeutig passender eingelagerter Satz wird mit Saison und dauerhafter Nummer vorgeschlagen. Bei mehreren Sätzen bewusst den konkreten Satz wählen. «Kunde bringt mit» nur für tatsächlich mitgebrachte Räder verwenden. Unklaren Bestand zuerst klären. |
+| Auswuchten | Direkt ändern und den einmaligen Zeitzuschlag kontrollieren. |
+| Dauer und Termin | Vorschlag, Ankunft, Mechaniker und verfügbare Ressourcen prüfen. Eine gemischte Arbeit braucht eine bewusst gewählte Gesamtdauer. |
 
-**Zeitbeispiel** · Ein Radwechsel mit eingelagerten Kompletträdern und Auswuchten ergibt 30 Minuten Grundzeit plus 15 Minuten Lagerarbeit plus 15 Minuten Auswuchten, insgesamt **60 Minuten**. Bei mitgebrachten losen Reifen mit Auswuchten ergeben 45 plus 15 Minuten ebenfalls **60 Minuten**. Das sind Planungsvorschläge. Bei einer zusätzlichen Arbeit wie einem Service ist die Gesamtdauer manuell festzulegen.
+Unter **Reifenoptionen** bleiben Montageart, Ziel des demontierten Satzes, Offertwunsch, Bestellvormerkung, Zusatzzeit, Felgengrösse und Bestandsdetails erreichbar. Ein Offertwunsch oder eine Vormerkung bestellt nichts. Beim Gasttermin führt der Speicherversuch ebenfalls zur bewussten Satzwahl; bis zur sicheren Zuordnung sind Lagerzugriff und tatsächlicher Wechsel gesperrt.
 
-Eine manuell gewählte Dauer bleibt erhalten. «Zur berechneten Dauer» übernimmt den Vorschlag erneut. Bei «Arbeit und Auswahl widersprechen sich» zuerst Text und Auswahl angleichen. Meldet die App beim Speichern eine geänderte Reifenplanung, prüfe den aktuellen Bestand und den Zeitbedarf nochmals.
+**Zeitberechnung** · Das CRM verwendet die gemeinsam gespeicherte Grundzeit für Radwechsel oder Reifenmontage, dazu je einmal Lagerarbeit beim eingelagerten Satz und Auswuchten, sofern gewählt. Fehlen eigene Garagenzeiten, zeigt es ausdrücklich die bisherigen Standardzeiten **30 / 45 / 15 / 15 Minuten**. Damit ergeben Kompletträder aus dem Lager mit Auswuchten **60 Minuten**. Vorhandene ungültige Einstellungen werden zur Prüfung angehalten. [Planungszeiten einstellen](produkt.md#planungszeiten-für-räder-und-reifen).
+
+Eine manuell gewählte Dauer bleibt erhalten. **Zur berechneten Dauer** übernimmt den Vorschlag erneut. Bei «Arbeit und Auswahl widersprechen sich» zuerst Text und Auswahl angleichen. Vor dem Speichern werden Einstellungen, Bestand und Halter erneut abgeglichen. Bei einer Änderung den Entwurf prüfen und erneut speichern. Die konkrete Satzwahl bleibt auch bei Zusatzarbeiten, manuell gewählter Dauer und Offertwünschen im Auftrag erhalten. Die Terminbuchung bewegt keine Räder.
 
 ## Kapazität und Ersatzwagen
 
@@ -103,6 +104,8 @@ Bei der Schlüsselübergabe kannst Du **Fahrzeug da** beziehungsweise **Fahrzeug
 
 Öffne **Reifenlager → Heute bereitstellen** oder **Nächster Arbeitstag**. Die Liste ist nach Ankunft geordnet. Gleiche Auftrag, Fahrzeug, Saison, Satznummer und Lagerplatz mit dem physischen Satz ab. Markiere erst danach die Bereitstellung. Ein Gasttermin, zwei mögliche Sätze oder ein Satz für zwei Termine verlangen eine Prüfung. Bei einer Termin- oder Lagerplatzänderung die Zuordnung nochmals kontrollieren.
 
+Die gespeicherte Satzwahl führt die Bereitstellung. Mitgebrachte Räder erzeugen keine Lageraufgabe. Eine offene Offerte zum konkreten Satz erscheint zusätzlich als **Offerte prüfen**; der Reifenbefund bleibt sichtbar. Bei mehreren Offerten die passende Fassung bewusst öffnen und die Freigabe kontrollieren. Mehrere Probleme erzeugen keine zusätzlichen Auftragszeilen.
+
 «Montagebereit» beschreibt die dokumentierte Beurteilung. «Bereitgestellt» bestätigt, dass die Räder für den konkreten Termin vorbereitet wurden. Für eine grüne Beurteilung verlangt das CRM unter anderem vier gültige Messwerte von mindestens 3 mm, einen passenden Prüftag und einen positiven Zustandsentscheid. **3 mm ist hier die Schwelle des CRM-Filters.** Ein gemeldeter Handlungsbedarf hat Vorrang.
 
 ### Bei der Kontrolle am Fahrzeug
@@ -111,13 +114,19 @@ Wähle im laufenden Auftrag **Reifenkontrolle**. Ist noch kein Satz erfasst, gib
 
 Ein erstmals am Fahrzeug erfasster Satz hat noch keine Einlagerungsnummer. Bei der ersten tatsächlichen Einlagerung erhält er seine dauerhafte Nummer. Verwende denselben Datensatz beim nächsten Wechsel. Der Lagerplatz ist separat veränderbar und kann nachgetragen werden.
 
+Im Lager unter **Befund und Ersatzbedarf** Ersatzbedarf mit «Unbekannt», «Ja» oder «Nein» und die betroffene Achse festhalten. Ohne passende bestätigte Kontrolle bleiben fehlende Altwerte unbekannt. «NOK» allein bedeutet weder vier Ersatzreifen noch eine bestätigte Achse. Ein ausdrücklich verneinter Bedarf oder eine Notiz wie «Kein Schaden» gibt keine Verkaufsansprache frei. Bei alten Sätzen ist eine fehlende Hinterachsengrösse ungeklärt; gleiche Dimensionen erst bewusst bestätigen oder beide Grössen erfassen. Fehlende Messungen, DOT und Radzustände werden nicht ergänzt.
+
 ### Beim Abschluss des Wechsels
 
 Gib im Dialog **Reifenwechsel** an, welche Räder tatsächlich montiert wurden und welcher Satz ins Lager geht. Berücksichtige auch mitgebrachte Räder, «Kein Wechsel durchgeführt» und «Keine Einlagerung». Wähle einen vorhandenen Rücklaufsatz, falls er bereits erfasst ist. Prüfe Umfang, vier Profilwerte, Ersatzbedarf und Lagerplatz vor der Bestätigung. Bei unklarer Bereitstellung zuerst den Kundendienst beiziehen. Prüfe nach dem Abschluss den montierten Satz und den eingelagerten Satz getrennt.
 
 ### Bei Ersatzbedarf
 
-Öffne **Reifenlager → Reifenverkauf**. Prüfe Kunde, Fahrzeug, betroffenen Satz und Reifengrössen. Ein Fahrzeugtermin allein belegt die Montage dieses Satzes noch nicht. Öffne eine passende Offerte oder erstelle eine neue. Prüfe bei Mischbereifung beide Dimensionen und die noch offenen Preise. Kontrolliere vor einer Kontaktaufnahme Nummer, Kanalfreigabe und allfällige Abmeldung. Ein Nachrichtenentwurf ist kein Versandbeleg. Speichere den Kontaktstatus beim richtigen Satz.
+Öffne **Reifenlager → Reifenverkauf**. Niedriges Profil, alte DOT oder eine ungeklärte Notiz bleiben interne Prüfhinweise. Eine Offerte lässt sich aus einem datierten, dokumentierten Ersatzbedarf mit bestätigter Achse und passenden Dimensionen vorbereiten. Vorne oder hinten ergibt zwei Reifen; beide Achsen ergeben vier, bei Mischbereifung aufgeteilt nach Dimension. Unbekannte Preise bleiben offen. Prüfe zuerst Kunde, aktuelles Fahrzeug und konkreten Satz; eine vorhandene passende Offerte wird wieder geöffnet.
+
+Der Fall zeigt den nächsten Schritt, etwa **Befund prüfen**, **Offerte prüfen**, **Antwort offen**, **Bestellung prüfen** oder **Auftrag prüfen**. Ein Werkstattauftrag ist kein Nachweis einer Lieferantenbestellung. Kundenentscheid, Bestellung, Wareneingang, Einbau und Rechnung bleiben getrennt. Auch nach Halterwechsel oder erledigtem Ersatz den bisherigen Fall und seinen Abschluss prüfen.
+
+Eine Wechselbuchung unterdrückt die Wechsel-Einladung; der dokumentierte Schaden bleibt intern sichtbar. Vor einer Ansprache bisherigen Kundenentscheid und Kontakt beachten. Die [gemeinsame Kontaktprüfung](crm-kontaktpruefung.md) prüft vor Freigabe und App-Übergabe erneut Empfänger, Zweckberechtigung und aktuellen Fall. Erst nach tatsächlichem Versand den Kontakt bestätigen. Für die Schnellrechnung müssen gespeicherte Planung und tatsächlicher Wechsel übereinstimmen; verrechnet werden nur bestätigte Leistungen und eingebaute Teile.
 
 ## Abnahme und Übergabe
 
@@ -144,4 +153,5 @@ Die folgenden Fälle eignen sich für automatisierte Tests und eine Sichtprüfun
 | Beim Fahrzeugwechsel läuft pro Mechaniker nur eine Uhr. | `mechStarteArbeit`, `mechUebergebeAuftrag` | [Zeiterfassung](../tests/zeiterfassung.test.cjs) |
 | Erstkontrolle ohne Nummer, erste Einlagerung mit Nummer, erneuter Wechsel mit derselben Nummer | `inspectMounted`, `ah_workshop_tire_change` | [Kontrolle](../tests/mounted-inspection-browser.py), [Wechsel](../tests/reifenwechsel.test.mjs) |
 | Ein unsicherer Halterbezug verhindert eine unpassende Verkaufsaktion. | `rlWorkPlan`, `openReifenVerkaufsliste` | [Bereitstellung](../tests/reifenservice.test.cjs), [Verkauf](../tests/reifenverkauf.test.cjs) |
+| Konkreter Satz, Ganzminuten, unbekannte Altwerte und verneinter Ersatzbedarf bleiben über Planung, Wechsel und Offerte konsistent. | `rlTirePlan`, `ahSettings.tireTimes`, `rvCandidates` | [Plan und Migration](../tests/tire-plan.test.mjs), [Befund](../tests/warehouse-findings.test.cjs), [Reifenalltag im Browser](../tests/tire-flow-browser.py) |
 | Ein geöffneter Nachrichtenentwurf gilt nicht als bestätigter Kontakt. | `calAuftragsStand`, `ahServiceVermerk` | [Auftragsstatus](../tests/auftrag-status.test.cjs) |

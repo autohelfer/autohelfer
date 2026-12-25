@@ -15,6 +15,12 @@ Die folgenden Wege ergänzen das [Werkstatthandbuch](werkstatt.md) und die [Anle
 
 Unter **Einstellungen** die Anschrift und das Logo, Zahlungsangaben, MwSt, Fristen, Stundenansatz und Leistungspreise kontrollieren. Anschliessend einen Beispielauftrag in einer isolierten Umgebung vom Tarifvorschlag bis zur Belegvorschau prüfen. Ein leerer Wert und eine bewusst gesetzte Null haben unterschiedliche Bedeutungen. Die Stammdaten des Betriebs gehören in die Einstellungen. Für bereits erstellte Rechnungen ist die gespeicherte Belegfassung massgeblich.
 
+### Planungszeiten für Räder und Reifen
+
+Als Admin unter **Einstellungen → Preise → Garagenpreise für Schnelltermine** die **Planungszeiten für Räder und Reifen** öffnen. Grundzeiten für Radwechsel und Reifenmontage sowie die Zuschläge für Lagerarbeit und Auswuchten in ganzen Minuten speichern. Grundzeiten müssen mindestens 1 Minute, Zuschläge mindestens 0 Minuten betragen; je Feld sind höchstens 240 Minuten erlaubt. Die Zeiten gelten gemeinsam in der gewählten Garage und Betriebsart. Sie ändern keine Leistungspreise und keine bewusst gesetzte Termindauer.
+
+Solange eigene Zeiten fehlen, ist **Bisherige Standardzeiten: 30 / 45 / 15 / 15 Minuten** sichtbar. Ungültige vorhandene Werte oder ein ungeklärter Abgleich erlauben keine automatische Ersatzberechnung. Bei einem Konflikt den aktuellen Stand laden und den eigenen Entwurf abgleichen. Die Berechnung mit Grundzeit und Zuschlägen ist im [Schnelltermin](werkstatt.md#schnelltermin-mit-reifen) nachvollziehbar.
+
 ### Testbetrieb und Echtbetrieb
 
 Eine eingerichtete Kopplung zeigt den aktuellen Bereich an. Ohne Kopplung kann der Standardbetrieb ohne Umschalter erscheinen. Änderungen im Testbetrieb können auf weiteren Geräten sichtbar werden. **Codex kann schon mit den lokalen Tests arbeiten, ohne diese Einstellungen zu öffnen.**
