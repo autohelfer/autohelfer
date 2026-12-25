@@ -69,13 +69,14 @@ const server=http.createServer(async(request,response)=>{
             const msg={table:'ah_settings_signals',new:{actor:user,live:input.p_garage.startsWith('live-')}};
             for(const target of events)target.write('data: '+JSON.stringify(msg)+'\n\n');
           }
-        }else if(!(op==='ah_contact_manage'&&['state','read','daily'].includes(input.p_action))&&!(op==='ah_shared'&&!input.p_area)&&!(['ah_workshop_tire_change','ah_vehicle_intake'].includes(op)&&!input.p_data)&&
+        }else if(!(op==='ah_contact_manage'&&['state','read','daily'].includes(input.p_action))&&!(op==='ah_vehicle_history'&&['read','hint'].includes(input.p_action))&&!(op==='ah_shared'&&!input.p_area)&&!(['ah_workshop_tire_change','ah_vehicle_intake'].includes(op)&&!input.p_data)&&
            !['ah_operation_state','ah_operation_start','ah_dashboard_layout','ah_sales_read','ah_workshop_snapshot','ah_workshop_command_status','ah_invoice_state','ah_approval_manage','ah_approval_customer','ah_cost_sheet','ah_callbacks','ah_callbacks_v2','ah_subscriptions','ah_garage_archive','ah_book_manage'].includes(op))
           for(const target of events)target.write('data: {}\n\n');
       } catch(error) {response.writeHead(200,{'content-type':'application/json'});response.end(JSON.stringify({data:null,error:{message:error.message,code:error.code}}));}
       return;
     }
-    if(['/lib/voice-draft.js','/lib/voice-draft-ui.js','/lib/contact-review-ui.js','/lib/contact-review.css'].includes(url.pathname)){response.writeHead(200,{'content-type':url.pathname.endsWith('.css')?'text/css':'text/javascript'});response.end(await readFile(new URL('../..'+url.pathname,import.meta.url)));return;}
+    if(['/lib/voice-draft.js','/lib/voice-draft-ui.js','/lib/contact-review-ui.js','/lib/contact-review.css',
+        '/lib/vehicle-history-ui.js','/lib/vehicle-history.css','/lib/vehicle-billing-ui.js','/lib/vehicle-billing.css'].includes(url.pathname)){response.writeHead(200,{'content-type':url.pathname.endsWith('.css')?'text/css':'text/javascript'});response.end(await readFile(new URL('../..'+url.pathname,import.meta.url)));return;}
     if(url.pathname==='/pilot.html') {response.writeHead(200,{'content-type':'text/html'});response.end(await readFile(new URL('../../pilot.html',import.meta.url)));return;}
     if(url.pathname==='/termin.html') {response.writeHead(200,{'content-type':'text/html'});response.end(await readFile(new URL('../../termin.html',import.meta.url)));return;}
     if(url.pathname==='/freigabe.html') {response.writeHead(200,{'content-type':'text/html'});response.end(await readFile(new URL('../../freigabe.html',import.meta.url)));return;}
