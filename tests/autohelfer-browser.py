@@ -3,7 +3,7 @@ import json, os, shutil, subprocess, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-root = Path(__file__).resolve().parents[1]
+root = Path(os.environ.get('AH_TEST_REPO_ROOT',str(Path(__file__).resolve().parents[1])))
 server = subprocess.Popen(['node','tests/support/workshop-server.mjs'],cwd=root,stdout=subprocess.PIPE,text=True)
 try:
     base = 'http://127.0.0.1:'+str(json.loads(server.stdout.readline())['port'])
@@ -59,6 +59,10 @@ try:
             }""",fixture['data'])
             link='#felp=Toyota+Yaris+Hybrid&vk=15900&art=Kleinwagen'
             p.goto(base+'/'+link)
+            legacy=p.locator('#vs-legacy')
+            legacy.wait_for()
+            if not legacy.evaluate('e=>e.open'):
+                legacy.locator(':scope > summary').click()
             p.locator('.vs-felp').wait_for()
             assert p.locator('.vs-row').count()==2
             assert 'Sandra' in p.locator('.vs-row').first.inner_text()

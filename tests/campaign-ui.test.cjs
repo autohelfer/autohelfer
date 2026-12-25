@@ -50,3 +50,15 @@ test('Verspätete Antworten nach Rollen-, Modus- oder Epochenwechsel füllen kei
   const s=setup(),late=deferred();s.env.ahSyncRpc=()=>late.promise;const mounting=s.api.mount();change(s);s.poll();late.resolve({...s.context,groups:[],fields:[]});await mounting;assert.equal(s.nodes.get('acu-root').innerHTML,'');assert.equal(s.reviews.length,0);
  }
 });
+
+test('Vorbereitete persönliche Nachricht bleibt deckungsgleich mit den gespeicherten Vorschlägen',async()=>{
+ const s=setup();await s.api.mount();s.nodes.get('acu-root').oninput({target:{dataset:{acuText:'3'},value:'Grüezi Anna, mein geprüfter persönlicher Text.'}});s.t.selected().add('3');await s.t.prepare();const sent=s.calls.find(c=>c.args.p_action==='draft').args.p_data.targets[0].text;
+ assert.equal(sent,'Grüezi Anna, mein geprüfter persönlicher Text.');s.nodes.get('acu-root').onclick({target:{closest:()=>({dataset:{acuResetPerson:'3'}})}});assert.equal(s.t.preview(s.row).text,sent);assert.match(s.nodes.get('acu-root').innerHTML,/data-acu-reset-person="3" disabled/);assert.equal(s.calls.filter(c=>c.args.p_action==='draft').length,1);
+});
+test('Späte Draft-Antwort nach Seitenwechsel öffnet keine Kontaktprüfung über der neuen Aufgabe',async()=>{
+ const s=setup();await s.api.mount();s.t.selected().add('3');const late=deferred(),started=deferred(),original=s.env.ahSyncRpc;
+ s.env.ahSyncRpc=async(name,args)=>{if(args.p_action==='draft'){started.resolve();return late.promise;}return original(name,args);};const preparing=s.t.prepare();await started.promise;s.nodes.get('acu-root').isConnected=false;s.poll();late.resolve({...s.context,ok:true,proposals:[{id:'10000000-0000-4000-8000-000000000001'}]});await preparing;assert.equal(s.reviews.length,0);
+});
+test('Leerer E-Mail-Betreff hält den Entwurf bereits in der persönlichen Vorschau an',async()=>{
+ const s=setup();await s.api.mount();s.nodes.get('acu-channel').value='mail';s.nodes.get('acu-root').onchange({target:s.nodes.get('acu-channel')});s.row.channel='mail';s.row.destination='anna@example.test';await s.t.run();s.nodes.get('acu-root').oninput({target:{dataset:{acuSubject:'3'},value:''}});assert.equal(s.t.preview(s.row).problem,'E-Mail-Betreff fehlt.');s.t.selected().add('3');await s.t.prepare();assert.equal(s.calls.filter(c=>c.args.p_action==='draft').length,0);
+});
