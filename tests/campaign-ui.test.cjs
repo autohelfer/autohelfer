@@ -5,18 +5,18 @@ function setup(){
  const nodes=new Map(),timers=[],calls=[],reviews=[];let count=0;
  const context={garage:'g',actor:'a',mode:'standard',day:'2026-12-25'},id='00000000-0000-4000-8000-000000000001';
  let group={id,rev:1,key:'a:audience.'+id,version:1,name:'Testgruppe',purpose:'marketing',topic:'campaign',rules:{all:[{field:'vehicle.brand',op:'eq',value:'VW'}],any:[],exclude:[]},sort:{field:'customer.name',dir:'asc'},archived:false,valid:true};
- const fields=[{field:'vehicle.brand',type:'text',ops:['eq','ne','contains','is_unknown']},{field:'set.stored',type:'boolean',ops:['eq','ne','is_unknown']},{field:'vehicle.km',type:'number',ops:['eq','between','is_unknown']}];
+ const fields=[{field:'vehicle.model',type:'text',ops:['eq','ne','contains','is_unknown']},{field:'customer.city',type:'text',ops:['eq','ne','contains','is_unknown']},{field:'vehicle.brand',type:'text',ops:['eq','ne','contains','is_unknown']},{field:'set.stored',type:'boolean',ops:['eq','ne','is_unknown']},{field:'vehicle.km',type:'number',ops:['eq','gte','lte','between','is_unknown']}];
  const row={customer:3,name:'Anna Beispiel',vehicleIds:[7,8],cases:[{vehicle:7,topic:'campaign'},{vehicle:8,topic:'campaign'}],vehicles:[{id:7,brand:'VW',model:'Golf',plate:'TEST7',facts:{purchaseCHF:'PRIVATE_SECRET'}},{id:8,brand:'VW',model:'Polo',plate:'TEST8'}],channel:'wa',destination:'41790000000',language:'de',tone:'sie',eligible:true,reason:'Prüfen',reviewBasis:{version:1,owner:1},tokens:{Anrede:'Grüezi Anna Beispiel',Name:'Anna Beispiel',Fahrzeuge:'VW Golf TEST7, VW Polo TEST8',Garage:'Testgarage'}};
  const evaluation=()=>({...context,group,stats:{persons:1,vehicles:2,eligibleContacts:1,excludedContacts:1,unknownFacts:0},rows:[row],excluded:[{name:'Gesperrter Kontakt',reason:'Abgemeldet'}]});
  const doc={activeElement:null,hidden:false,documentElement:{dataset:{}},getElementById:id=>nodes.get(id)||null};
  class Node{constructor(id=''){this.id=id;this.value='';this.disabled=false;this.hidden=false;this.dataset={};this.isConnected=true;this.classList={contains:()=>true};}
-  set innerHTML(html){this.html=html;if(this.id==='acu-root'){for(const id of nodes.keys())if(id.startsWith('acu-')&&id!=='acu-root')nodes.delete(id);for(const m of html.matchAll(/\bid="([^"]+)"/g))nodes.set(m[1],new Node(m[1]));for(const m of html.matchAll(/<input[^>]*id="([^"]+)"[^>]*value="([^"]*)"/g))nodes.get(m[1]).value=m[2];}}
+  set innerHTML(html){const before=this.beforeReplace;this.beforeReplace=null;before?.();this.html=html;if(this.id==='acu-root'){for(const id of nodes.keys())if(id.startsWith('acu-')&&id!=='acu-root')nodes.delete(id);for(const m of html.matchAll(/\bid="([^"]+)"/g))nodes.set(m[1],new Node(m[1]));for(const m of html.matchAll(/<input[^>]*id="([^"]+)"[^>]*value="([^"]*)"/g))nodes.get(m[1]).value=m[2];}}
   get innerHTML(){return this.html||'';}querySelector(){return null;}querySelectorAll(){return [];}replaceChildren(){this.html='';}contains(n){return !!n?.id?.startsWith('acu-');}focus(){doc.activeElement=this;}setAttribute(){}scrollIntoView(){}
  }
  nodes.set('acu-root',new Node('acu-root'));nodes.set('page-verkauf',new Node('page-verkauf'));
  const env={document:doc,window:{addEventListener(){}},setInterval:(f,ms)=>timers.push({f,ms}),AH_SYNC:{phase:'ready',actor:'a',garage:'g',epoch:1,outbox:[]},CURRENT_PROFILE:{id:'a',garage_id:'g',rolle:'admin'},CURRENT_USER:{id:'a'},ahStorage:{garage:'g',live:false},m51:{live:()=>false},showPage(){},ahSales:{focusProfile(){}},ahSyncUuid:()=>`00000000-0000-4000-8000-${String(++count+100).padStart(12,'0')}`,
   ahContact:{open:async args=>{reviews.push(args);return true;}},ahSyncRpc:async(name,args)=>{calls.push({name,args});if(args.p_action==='list')return {...context,groups:[group],fields};if(args.p_action==='evaluate')return evaluation();if(args.p_action==='save'){group={...args.p_data,id:args.p_id,rev:args.p_rev+1};return {...context,ok:true,group};}if(args.p_action==='draft')return {...context,ok:true,proposals:[{id:'10000000-0000-4000-8000-000000000001',status:'draft'}]};throw Error('Nicht erlaubte Aktion');}};
- vm.runInNewContext(source.replace('return Object.freeze({mount,open,reset});','globalThis.__test={preview,renderText,record,run,prepare,choose,flatRules,draft:()=>draft,selected:()=>selected};return Object.freeze({mount,open,reset});'),env);
+ vm.runInNewContext(source.replace('return Object.freeze({mount,open,reset});','globalThis.__test={preview,renderText,record,render,run,prepare,choose,flatRules,draft:()=>draft,selected:()=>selected};return Object.freeze({mount,open,reset});'),env);
  return {env,nodes,calls,reviews,row,evaluation,context,api:env.ahCampaign,t:env.__test,poll:()=>timers.filter(x=>x.ms===250).forEach(x=>x.f())};
 }
 
@@ -61,4 +61,17 @@ test('Späte Draft-Antwort nach Seitenwechsel öffnet keine Kontaktprüfung übe
 });
 test('Leerer E-Mail-Betreff hält den Entwurf bereits in der persönlichen Vorschau an',async()=>{
  const s=setup();await s.api.mount();s.nodes.get('acu-channel').value='mail';s.nodes.get('acu-root').onchange({target:s.nodes.get('acu-channel')});s.row.channel='mail';s.row.destination='anna@example.test';await s.t.run();s.nodes.get('acu-root').oninput({target:{dataset:{acuSubject:'3'},value:''}});assert.equal(s.t.preview(s.row).problem,'E-Mail-Betreff fehlt.');s.t.selected().add('3');await s.t.prepare();assert.equal(s.calls.filter(c=>c.args.p_action==='draft').length,0);
+});
+
+test('Bucket-Wechsel ignoriert reentrante Werteereignisse der alten Darstellung und erhält den gespeicherten Regelbaum',async()=>{
+ const s=setup();await s.api.mount();const rules=s.t.draft().data.rules;
+ rules.all=[{field:'customer.city',op:'eq',value:'Basel'},{field:'vehicle.model',op:'eq',value:'Golf'}];rules.any=[{field:'vehicle.brand',op:'eq',value:'VW'},{field:'vehicle.km',op:'gte',value:180000}];rules.exclude=[];s.t.render();
+ const root=s.nodes.get('acu-root'),generation=root.innerHTML.match(/data-acu-generation="(\d+)"/)[1];
+ const oldValue={dataset:{acuValue:'1',acuGeneration:generation},value:'Golf',isConnected:true};
+ root.beforeReplace=()=>root.onchange({target:oldValue});
+ root.onchange({target:{dataset:{acuBucket:'1',acuGeneration:generation},value:'exclude',isConnected:true}});
+ root.onchange({target:oldValue});
+ assert.equal(rules.any[0].value,'VW');assert.equal(rules.any[1].value,180000);assert.equal(rules.exclude[0].value,'Golf');
+ await s.t.run();const saved=s.calls.find(c=>c.args.p_action==='save').args.p_data.rules;
+ assert.deepEqual(JSON.parse(JSON.stringify(saved)),{all:[{field:'customer.city',op:'eq',value:'Basel'}],any:[{field:'vehicle.brand',op:'eq',value:'VW'},{field:'vehicle.km',op:'gte',value:180000}],exclude:[{field:'vehicle.model',op:'eq',value:'Golf'}]});
 });
