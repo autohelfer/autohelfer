@@ -11998,6 +11998,7 @@ function mfsRender(auftragId) {
       (laufend?'':' disabled')+'>'+(ti?'Reifenkontrolle aktualisieren':'Reifenkontrolle')+(laufend?'':' · Arbeit starten')+'</button>';
   }
   h+=extra('time','Zeiten und Fahrzeug');
+  if(open&&(!ahSyncUsesCloud()||mfsSpeechScope(auftrag)))h+='<button type="button" class="btn btn-secondary" id="mfs-add-time" onclick="mfsAddZeit()">Zeit nachtragen</button>';
   if (kunde) h+=kontaktButtons({telefon:kunde.telefon,mobile:kunde.mobile,email:kunde.email});
   // Session-Liste
   const sessions = auftrag.zeiterfassung;
@@ -13296,7 +13297,14 @@ function mfsBstToggle(matIdx) {
 // ── Zusatzzeit erfassen ──
 function mfsAddZeit() {
   var a = db.auftraege.find(function(x){ return x.id === _mfsAuftragId; });
-  if (!a) return;
+  if (!a || document.querySelector('[data-mfs-cancel="zeit"]')) return;
+  const timeScope=job=>{
+    if(!job||!mechIstArbeitsauftrag(job))return null;
+    const access=ahSyncUsesCloud()?mfsSpeechScope(job):'local';
+    return access?JSON.stringify([access,job.id,job.kundeId??null,job.fahrzeugId??null,job.internFahrzeugId??null,job.mechanikerName||job.internMech||'']):null;
+  };
+  const scope=timeScope(a);if(!scope)return;
+  let busy=false,watch;
 
   var ov = document.createElement('div');
   ov.dataset.mfsCancel='zeit';
@@ -13320,11 +13328,18 @@ function mfsAddZeit() {
   '</div>';
 
   document.body.appendChild(ov);
+  const close=()=>{clearInterval(watch);ov.remove();};
+  const valid=()=>ov.isConnected&&_mfsAuftragId===a.id&&scope===timeScope(db.auftraege.find(job=>job.id===a.id));
+  watch=setInterval(()=>{if(!valid())close();},250);
 
   async function addMinutes(min) {
-    if (!min || min <= 0) return;
+    if(busy)return;
+    if(!valid()){close();showToast('Auftrag oder Zugriff geändert. Zeit nicht übernommen.','warning');return;}
+    if(!Number.isFinite(min)||min<1||min>1440){showToast('Bitte 1 bis 1440 Minuten angeben.','warning');return;}
+    busy=true;ov.querySelectorAll('button,input').forEach(control=>control.disabled=true);
+    try{
     if (typeof ahSyncUsesCloud==='function' && ahSyncUsesCloud()) {
-      if (await ahSyncTime('add_time',a.id,{p_minutes:Math.round(min),p_mechanic_name:mechArbeitsIdentitaet(a).mechanikerName})) ov.remove();
+      if (await ahSyncTime('add_time',a.id,{p_minutes:Math.round(min),p_mechanic_name:mechArbeitsIdentitaet(a).mechanikerName})) close();
       return;
     }
     if (!a.zeiterfassung) a.zeiterfassung = [];
@@ -13332,11 +13347,11 @@ function mfsAddZeit() {
     var now = new Date();
     var start = new Date(now.getTime() - min * 60000);
     a.zeiterfassung.push({ start: start.toISOString(), stop: now.toISOString(), manuell: true, notiz: 'Zusatzzeit' });
-    a.geplantH = parseFloat(a.geplantH || 0) + (min / 60);
     a.updatedAt = now.toISOString();
     saveDb();
-    ov.remove();
+    close();
     mfsRender(_mfsAuftragId);
+    }finally{busy=false;if(ov.isConnected)ov.querySelectorAll('button,input').forEach(control=>control.disabled=false);}
   }
 
   var parseMap = { '15 min':15, '30 min':30, '45 min':45, '1h':60, '1h 30min':90, '2h':120, '3h':180 };
@@ -13347,7 +13362,7 @@ function mfsAddZeit() {
     var min = parseInt(document.getElementById('mfs-zeit-manuell').value);
     addMinutes(min);
   });
-  document.getElementById('mfs-zeit-cancel').addEventListener('click', function() { ov.remove(); });
+  document.getElementById('mfs-zeit-cancel').addEventListener('click', close);
 }
 
 
@@ -48385,20 +48400,28 @@ async function ahSyncTime(action,id,extra={}) {
     showToast(AH_SYNC.conflict?'Bitte zuerst den Änderungskonflikt prüfen.':'Die gemeinsame Zeiterfassung ist noch nicht bereit.','warning');return false;
   }
   const epoch=AH_SYNC.epoch;
+  const timeContext=()=>JSON.stringify([AH_SYNC.epoch,AH_SYNC.garage,AH_SYNC.actor,
+    typeof CURRENT_PROFILE==='undefined'?null:[CURRENT_PROFILE?.id,CURRENT_PROFILE?.rolle,CURRENT_PROFILE?.aktiv,CURRENT_PROFILE?.garage_id],
+    typeof ahStorage==='undefined'?null:ahStorage.live,typeof document==='undefined'?null:document.documentElement?.dataset?.m51]);
+  const context=timeContext();
   AH_SYNC.timeBusy=true;
   const request={p_action:action,p_order_id:Number(id),p_request_id:ahSyncUuid(),...extra};
   try {
     if (!conflictAllowsPause) await ahSyncFlush();
+    if(context!==timeContext())return false;
     const snapshot=await ahSyncRpc('ah_workshop_time',request);
+    if(context!==timeContext())return false;
     AH_SYNC.error='';ahSyncApply(snapshot);return true;
   } catch(error) {
-    if (epoch!==AH_SYNC.epoch) return false;
+    if (context!==timeContext()) return false;
     // Ein unsicher bestaetigter Stempelbefehl wird niemals spaeter blind wiederholt.
     try {
       const status=await ahSyncRpc('ah_workshop_command_status',{p_request_id:request.p_request_id});
+      if(context!==timeContext())return false;
       if(status.snapshot)ahSyncApply(status.snapshot);
       if(status.applied){AH_SYNC.error='';return true;}
     } catch(_ignored) {}
+    if(context!==timeContext())return false;
     AH_SYNC.error=ahSyncMessage(error);showToast(AH_SYNC.error,'warning');ahSyncRenderStatus();return false;
   } finally {if(epoch===AH_SYNC.epoch)AH_SYNC.timeBusy=false;}
 }
