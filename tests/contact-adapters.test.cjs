@@ -153,7 +153,7 @@ function tires(options={}){
   const row={dataset:{index:'0'},isConnected:true,querySelector:s=>s==='textarea'?text:s==='input'?check:
     s==='.rv-status'?state:s==='[data-action=confirm]'?confirm:null};
   let profile={log:[{topic:'bestehend'}],tireContacts:{other:{state:'ordered'}}},rev=1;
-  const c={key:'r:4',safe:true,identity:'same',rev:1,k:{id:1},f:{id:7},r:{id:4},profile,
+  const c={key:'r:4',safe:true,identity:'same',rev:1,k:{id:1},f:{id:7},r:{id:4},lines:[],wheels:[],profile,
     dest:'41790000999',state:'open'};
   const fresh=()=>({...c,profile,rev});
   const env={busy:false,cases:[c],active:()=>true,rlTodayReady:()=>true,window:app.window,info,AH_SYNC:{actor:'admin'},
@@ -164,6 +164,7 @@ function tires(options={}){
       confirm:async t=>{events.push(['confirm',t]);profile={...profile,log:[{topic:'zentral bestätigt'},...profile.log],note:'aktuell'};rev++;}},
     ahSyncRpc:async(name,args)=>{events.push([name,args]);assert.equal(name,'ah_sales_save');assert.equal(args.p_rev,rev);return {rev:rev+1};},
     fail:()=>events.push(['fail'])};
+  vm.runInNewContext(section('function rvConditionKey(','function rvContactState('),env);
   vm.runInNewContext(section('  async function run(action,row,button){','  d.onclick=',html.indexOf('async function openReifenVerkaufsliste()')),env);
   return {env,events,row,check,text,confirm,info,...app};
 }

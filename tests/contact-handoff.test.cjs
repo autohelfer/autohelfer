@@ -59,3 +59,12 @@ test('Termineinladung verwendet den gemeinsamen Vorschlag und überschreibt kein
   await assert.rejects(s.env.handoff(invitation,review));assert.deepEqual(s.actions,[]);
  }
 });
+
+test('Alte Terminbasis bleibt vierzehnteilig; nur ein vorhandener Reifenplan erweitert sie',()=>{
+ const {env}=setup();const job={id:5,kundeId:1,fahrzeugId:2};
+ assert.equal(env.bookingPlan(job).length,14);
+ const plan={version:1,source:'stock',setId:7,season:'winter',kind:'komplett',balance:true};
+ assert.equal(env.bookingPlan({...job,reifenPlan:plan}).length,15);
+ assert.equal(env.bookingPlan({...job,reifenPlan:null}).length,15);
+ env.db.auftraege=[{...job,reifenPlan:plan}];assert.equal(env.reviewBasis({...input,job:5},{}).plan.length,19);
+});

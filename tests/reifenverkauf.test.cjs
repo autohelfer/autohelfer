@@ -20,7 +20,7 @@ vm.runInNewContext([
 
 const customers=[{id:10,vorname:'Lina',nachname:'Test'},{id:11,nachname:'Probe'}];
 const cars=[20,21].map(id=>({id,kundeId:10,marke:'Test',modell:'Auto',kennzeichen:'BL '+id}));
-const row={id:1,kundeId:10,fahrzeugId:20,status:'eingelagert',saison:'winter',umfang:'komplett',
+const row={groesseSyncHinten:true,id:1,kundeId:10,fahrzeugId:20,status:'eingelagert',saison:'winter',umfang:'komplett',
   regal:'A-11',einlagerungsNr:'1001',ptVL:'2,5',ptVR:5,ptHL:5,ptHR:5,datumEin:'2026-10-20',zustand:'ok'};
 const good={...row,id:2,einlagerungsNr:'1002',saison:'sommer',ptVL:3};
 const job={id:101,kundeId:10,fahrzeugId:20,datum:day,status:'geplant',beschreibung:'Radwechsel',ankunft:'08:15'};
@@ -57,14 +57,15 @@ test('Alte DOT und Empfehlungen am Fahrzeug bleiben als Prüfhinweis sichtbar',(
   assert.equal(cases([],[],{20:{reifen:{baujahr:'2022',bemerkungen:' ',profilHL:'3'}}}).length,0);
 });
 
-test('Pro Radsatz ein eigener Kontaktstatus, stabil bei Regalwechsel und getrennt bei neuer Einlagerung',()=>{
+test('Pro Radsatz ein eigener Kontaktstatus, stabil bei Lageränderungen und getrennt bei anderem Satz oder Halter',()=>{
   const summer={...good,ptHL:1};
   const list=cases([row,summer],[],{20:{reifen:{saison:'allwetter',profilHL:2}}});
   assert.equal(list.length,3);
   assert.equal(new Set(list.map(c=>c.key)).size,3);
   const key=cases()[0].key;
   assert.equal(cases([{...row,regal:'B-22'}])[0].key,key);
-  for(const change of [{id:3},{einlagerungsNr:'1003'},{datumEin:'2026-12-17'},{fahrzeugId:21},{saison:'sommer'}]){
+  for(const change of [{einlagerungsNr:'1003'},{datumEin:'2026-12-17'},{saison:'sommer'}])assert.equal(cases([{...row,...change}])[0].key,key);
+  for(const change of [{id:3},{fahrzeugId:21}]){
     assert.notEqual(cases([{...row,...change}])[0].key,key,JSON.stringify(change));
   }
   assert.notEqual(cases([{...row,kundeId:11}],[],{},[{...cars[0],kundeId:11}])[0].key,key);
@@ -200,6 +201,6 @@ test('Satz ohne Lagernummer behält die offene Offerte bei der ersten Lagerbuchu
   assert.equal(cases([row],[offer])[0].offer?.id,offer.id);
   assert.equal(cases([{...row,id:3}],[offer])[0].offer,null);
   assert.equal(cases([row],[{...offer,fahrzeugId:21}])[0].offer,null);
-  assert.equal(cases([row],[{...offer,status:'fertig'}])[0].order,null);
+  assert.equal(cases([row],[{...offer,status:'fertig'}])[0].order.id,offer.id);
   assert.equal(cases([row],[{...offer,status:'storniert'}])[0].offer,null);
 });
