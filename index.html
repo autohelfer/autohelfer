@@ -9999,6 +9999,7 @@ body:has(#ah-sheet[open],#schnelltermin-overlay.open,#avd-dialog[open]) #aa-bubb
     <div class="page" id="page-fahrzeug-detail">
       <button class="back-btn" id="back-to-fahrzeuge"><svg class="icon-svg" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg> Zur&#252;ck</button>
       <div class="fahrzeug-detail-header" id="fahrzeug-detail-header"></div>
+      <div id="fzd-private-history" hidden></div>
 
       <!-- Tabs: Offene Punkte / Servicehistorie / Infos -->
       <div class="mech-tabs" id="fzd-tabs" role="tablist" style="margin-bottom:16px">
@@ -40141,6 +40142,7 @@ function showFahrzeugDetail(fzId, openTab) {
   if (_initTab === 'historie')  renderFzHistorie(fzId);
   if (_initTab === 'infos')     renderFzInfos(fzId);
   if (_initTab === 'besitz')    renderFzBesitz(fzId);
+  void globalThis.ahVehicleHistory?.mount(fzId);
 }
 
 // ---- Servicehistorie aus Auftraegen ableiten ----
@@ -47785,6 +47787,8 @@ renderMitarbeiter();
 <script src="lib/voice-draft-ui.js"></script>
 <link rel="stylesheet" href="lib/vehicle-billing.css">
 <script src="lib/vehicle-billing-ui.js"></script>
+<link rel="stylesheet" href="lib/vehicle-history.css">
+<script src="lib/vehicle-history-ui.js"></script>
 
 <!-- Gemeinsamer Werkstattbestand: keine administrativen Zugangsdaten im Browser. -->
 <script id="ah-workshop-sync">
