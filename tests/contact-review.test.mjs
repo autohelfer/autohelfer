@@ -56,7 +56,7 @@ before(async()=>{
   await w.rpc('ah_workshop_import',{p_data:seedWorkshop(),p_request_id:randomUUID()},users.other);
 });
 beforeEach(async()=>{
-  await w.db.exec('truncate ah_contacts.requests,ah_contacts.events,ah_contacts.proposals,ah_contacts.dues,ah_contacts.consents,ah_contacts.settings,ah_contacts.days;delete from public.ah_sales;delete from ah_core.resources;');
+  await w.db.exec('truncate ah_contacts.campaign_targets,ah_contacts.requests,ah_contacts.events,ah_contacts.proposals,ah_contacts.dues,ah_contacts.consents,ah_contacts.settings,ah_contacts.days;delete from public.ah_sales;delete from ah_core.resources;');
   const seed=seedWorkshop();
   Object.assign(seed.kunden[0],{vorname:'Mara',nachname:'Muster',email:'mara@example.test',mobile:'079 000 00 00'});
   for(const a of seed.auftraege)Object.assign(a,{datum:today,status:'storniert'});
@@ -271,7 +271,7 @@ test('Private Helfer und Tabellen sind auch für Admins nicht direkt zugänglich
   assert.equal((await call('read',{}, {},users.other)).dues.length,0);
   await assert.rejects(consent('job_message',{customer:999}),/AH_CONTACT_CUSTOMER/);
   const functions=await w.db.query("select p.oid::regprocedure::text as signature,has_function_privilege('authenticated',p.oid,'execute') as allowed from pg_proc p where pronamespace='ah_contacts'::regnamespace");
-  assert.deepEqual(functions.rows.filter(x=>x.allowed).map(x=>x.signature),['ah_contacts.manage(text,uuid,bigint,jsonb,uuid)']);
+  assert.deepEqual(functions.rows.filter(x=>x.allowed).map(x=>x.signature).sort(),['ah_contacts.campaign_manage(text,uuid,bigint,jsonb,uuid)','ah_contacts.manage(text,uuid,bigint,jsonb,uuid)']);
 });
 test('Kontaktabstand berücksichtigt tatsächliche Kontakte; geöffneter Entwurf zählt nicht',async()=>{
   await consent('marketing');

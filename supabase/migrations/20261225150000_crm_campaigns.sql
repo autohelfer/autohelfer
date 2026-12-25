@@ -15,7 +15,7 @@ create function ah_contacts.campaign_fields() returns jsonb language sql immutab
  ('customer.city','text'),('customer.postcode','text'),('customer.language','text'),('customer.channel','text'),
  ('customer.lastContact','date'),('customer.lastVisit','date'),('customer.revenueCHF','number'),('customer.visits','number'),('customer.bookedWork','boolean'),
  ('vehicle.brand','text'),('vehicle.model','text'),('vehicle.ageYears','number'),('vehicle.km','number'),('vehicle.purchasedOn','date'),('vehicle.soldOn','date'),
- ('vehicle.soldByUs','boolean'),('vehicle.warrantyUntil','date'),('vehicle.openBenefits','number'),('vehicle.serviceDue','date'),('vehicle.mfkDue','date'),
+ ('vehicle.soldByUs','boolean'),('vehicle.warrantyUntil','date'),('vehicle.openBenefits','number'),('vehicle.serviceDue','date'),('vehicle.mfkDue','date'),('vehicle.lastTopicContact','date'),('vehicle.topicContacted','boolean'),
  ('vehicle.bookedWork','boolean'),('vehicle.bookedService','boolean'),('vehicle.bookedMfk','boolean'),('vehicle.bookedWheels','boolean'),
  ('set.stored','boolean'),('set.season','text'),('set.condition','text'),('set.replacementNeed','boolean')) x(f,t)
 $$;
@@ -25,6 +25,7 @@ begin
  if jsonb_typeof(v) is distinct from 'object' or v-array['version','name','purpose','topic','rules','sort','archived']<>'{}' or v->'version' is distinct from '1'::jsonb or
  jsonb_typeof(v->'name') is distinct from 'string' or coalesce(length(btrim(v->>'name')),0) not between 1 and 80 or coalesce(v->>'purpose','') not in ('marketing','appointment_invite') or
  coalesce(v->>'topic','') not in ('campaign','warranty_expiry','reactivation','service','mfk','wheels') or
+ v->>'purpose'='marketing' and v->>'topic' not in ('campaign','warranty_expiry','reactivation') or
  v->>'purpose'='appointment_invite' and v->>'topic' not in ('service','mfk','wheels') or
  v ? 'archived' and jsonb_typeof(v->'archived')<>'boolean' or jsonb_typeof(v->'rules') is distinct from 'object' or
  not (v->'rules') ?& array['all','any','exclude'] or (v->'rules')-array['all','any','exclude']<>'{}' or
@@ -73,14 +74,15 @@ begin
   if f='null'::jsonb then f:=null;end if;
   for r in select x from jsonb_array_elements(case when set_filter then coalesce((select jsonb_agg(x order by (x->>'id')::bigint) from jsonb_array_elements(coalesce(stock,'[]')) x where x->>'kundeId'=kid::text and x->'fahrzeugId'=f->'id' and x->>'geloescht' is distinct from 'true' and x->>'status' is distinct from 'inaktiv' and (nullif(x->>'vin','') is null or upper(x->>'vin')=upper(f->>'vin'))),'[null]'::jsonb) else '[null]'::jsonb end) x loop
    if r='null'::jsonb then r:=null;end if;
-   facts:=ah_contacts.campaign_facts(g,doc,k,f,r,ch);match_value:=ah_contacts.campaign_match(facts,group_row.data->'rules',day);
+   facts:=ah_contacts.campaign_facts(g,doc,k,f,r,ch,group_row.data->>'topic');match_value:=ah_contacts.campaign_match(facts,group_row.data->'rules',day);
    if match_value is null then unknown_count:=unknown_count+1;continue;elsif not match_value then continue;end if;
    have_match:=true;
    if f is not null and not ids @> jsonb_build_array(f->'id') then
     ids:=ids||jsonb_build_array(f->'id');vehicles:=vehicles||jsonb_build_array(jsonb_build_object('id',f->'id','plate',f->'kennzeichen','brand',f->'marke','model',f->'modell','facts',facts));
    end if;
    select coalesce(jsonb_object_agg(key,value),'{}') into basis_facts from jsonb_each(facts) where key=group_row.data#>>'{sort,field}' or exists(select from jsonb_array_elements((group_row.data#>'{rules,all}')||(group_row.data#>'{rules,any}')||(group_row.data#>'{rules,exclude}')) c where c->>'field'=key);
-   bases:=bases||jsonb_build_array(jsonb_build_object('vehicle',f->'id','setId',r->'id','ownerRev',(select owner_rev from ah_vehicles.heads where garage=g and vehicle=(f->>'id')::bigint),'ownerBasis',ah_contacts.owner_basis(f),'facts',basis_facts));
+   bases:=bases||jsonb_build_array(jsonb_build_object('vehicle',f->'id','setId',r->'id','ownerRev',(select owner_rev from ah_vehicles.heads where garage=g and vehicle=(f->>'id')::bigint),
+    'ownerBasis',jsonb_build_object('id',f->'id','customer',f->'kundeId','vin',f->'vin','history',case when jsonb_typeof(f->'besitzHistory')='array' then (select jsonb_agg(jsonb_build_object('customer',x->'kundeId','from',x->'von','until',x->'bis')) from jsonb_array_elements(f->'besitzHistory') x) end),'facts',basis_facts));
    candidate:=jsonb_strip_nulls(jsonb_build_object('vehicle',f->'id','topic',group_row.data->>'topic','setId',r->'id'));
    if group_row.data->>'purpose'='appointment_invite' then
     select * into due from ah_contacts.dues d where d.garage=g and d.customer=kid and d.vehicle=(f->>'id')::bigint and d.topic=group_row.data->>'topic' and d.set_key=coalesce((r->>'id')::bigint,0);
@@ -89,6 +91,7 @@ begin
    cases:=cases||jsonb_build_array(candidate);
    item:=candidate||jsonb_build_object('purpose',group_row.data->>'purpose','customer',kid,'channel',ch,'text','Geprüfter Kampagnenentwurf','subject','Kampagne','language','de');
    e:=ah_contacts.evaluate_before_campaign(g,item,ignored);
+   if group_row.data->>'purpose'='appointment_invite' and exists(select from ah_vehicles.events h where h.garage=g and h.vehicle=(f->>'id')::bigint and h.action='owner_changed' and h.at>due.changed) then e:=e||jsonb_build_object('eligible',false,'reason','Fälligkeit nach Halter- oder Identitätsänderung erneut prüfen');end if;
    if e->'eligible' is distinct from 'true'::jsonb then eligible:=false;if why='' then why:=e->>'reason';end if;end if;
    proofs:=proofs||jsonb_build_array(jsonb_build_object('permission',e->'basis'->'permission','destination',e->>'destination','lastContact',e->'basis'->'lastContact','settings',e->'basis'->'settings','reason',e->>'reason'));
   end loop;
@@ -137,7 +140,10 @@ begin
   basis:=basis||jsonb_build_array(e->'basis');
  end loop;
  return jsonb_build_object('eligible',why='','classification',case when why='' then 'ready' else 'review' end,'reason',case when why='' then 'Zur Prüfung bereit' else why end,'destination',primary_e->>'destination',
- 'basis',jsonb_build_object('customer',primary_e->'basis'->'customer','vehicle',primary_e->'basis'->'vehicle','plan',primary_e->'basis'->'plan','set',primary_e->'basis'->'set','campaign',row_value->'reviewBasis','cases',basis,'payload',p,'reason',why));
+ 'basis',jsonb_build_object('customer',primary_e->'basis'->'customer','vehicle',primary_e->'basis'->'vehicle','plan',primary_e->'basis'->'plan','set',primary_e->'basis'->'set','destination',primary_e->>'destination','campaign',row_value->'reviewBasis','cases',basis,'payload',p,'reason',why));
+exception when raise_exception then
+ if sqlerrm<>'AH_CONTACT_CALENDAR' then raise;end if;
+ return jsonb_build_object('eligible',false,'classification','review','reason','Kalender nicht verfügbar: Übergabe gesperrt','basis',jsonb_build_object('calendar',false,'payload',p));
 end $$;
 create function ah_contacts.campaign_condition(facts jsonb,c jsonb,day date) returns boolean language plpgsql immutable set search_path='' as $$
 declare v jsonb:=facts->(c->>'field');a jsonb:=c->'value';op text:=c->>'op';t text;
@@ -176,9 +182,9 @@ begin
   unknown_value:=true;
  end loop;if unknown_value then return null;end if;return false;
 end $$;
-create function ah_contacts.campaign_facts(g text,doc jsonb,k jsonb,f jsonb,r jsonb,ch text) returns jsonb language plpgsql stable security definer set search_path='' as $$
+create function ah_contacts.campaign_facts(g text,doc jsonb,k jsonb,f jsonb,r jsonb,ch text,contact_topic text) returns jsonb language plpgsql stable security definer set search_path='' as $$
 declare p jsonb;d jsonb;v jsonb;h ah_vehicles.heads;t ah_vehicles.periods;day date:=(clock_timestamp() at time zone 'Europe/Zurich')::date;
- kid bigint:=(k->>'id')::bigint;fid bigint:=(f->>'id')::bigint;last_visit text;last_contact text;visits integer;amount numeric;incomplete boolean;km numeric;age integer;born date;benefits integer;sold boolean;dates jsonb;
+ kid bigint:=(k->>'id')::bigint;fid bigint:=(f->>'id')::bigint;last_visit text;last_contact text;last_topic text;topic_contact boolean;visits integer;amount numeric;incomplete boolean;km numeric;age integer;born date;benefits integer;sold boolean;dates jsonb;
 begin
  select data into p from public.ah_sales where garage_id=g and key='a:'||kid;
  select max(a->>'datum'),count(*) into last_visit,visits from jsonb_array_elements(doc->'auftraege') a where a->>'kundeId'=kid::text and a->>'geloescht' is distinct from 'true' and a->>'auftragstyp' is distinct from 'intern' and a->>'typ' is distinct from 'intern' and a->>'status' in ('erledigt','freigegeben','fakturiert') and ah_contacts.date_value(a->>'datum')<=day;
@@ -193,14 +199,28 @@ begin
  select * into t from ah_vehicles.periods q where q.garage=g and q.vehicle=fid and q.state='sold' and q.data->'buyer'=k->'id' and
   not exists(select from ah_vehicles.events e where e.garage=g and e.vehicle=fid and e.action='owner_changed' and e.id>coalesce((select max(s.id) from ah_vehicles.events s where s.garage=g and s.vehicle=fid and s.action in ('sell','attach_stock') and s.data#>>'{result,period}'=q.id::text),-1)) order by q.data->>'soldOn' desc limit 1;
  sold:=case when exists(select from ah_vehicles.periods q where q.garage=g and q.vehicle=fid and q.state='sold') or h.legacy_sold='yes' then true when h.legacy_sold='no' then false end;
+ select max((q.confirmed_at at time zone 'Europe/Zurich')::date::text) into last_topic from ah_contacts.proposals q where q.garage=g and q.payload->>'customer'=kid::text and q.payload->>'topic'=contact_topic and q.confirmed_at is not null and
+  (q.payload->>'vehicle'=fid::text or exists(select from ah_contacts.campaign_targets m,lateral jsonb_array_elements(m.cases) c where m.proposal=q.id and c->>'vehicle'=fid::text)) and
+  (contact_topic<>'warranty_expiry' or t.id is not null and (q.confirmed_at at time zone 'Europe/Zurich')::date::text>=t.data->>'soldOn');
+ topic_contact:=last_topic is not null;
+ if contact_topic='warranty_expiry' and t.id is null or exists(select from jsonb_array_elements(case when jsonb_typeof(p->'log')='array' then p->'log' else '[]'::jsonb end) x where x->>'topic'=contact_topic and x->>'vehicle' is null) then topic_contact:=null;end if;
  select coalesce(sum(ah_vehicles.remaining(q)),0) into benefits from ah_vehicles.promises q where q.garage=g and q.vehicle=fid and ah_vehicles.eligible(q) and ah_vehicles.remaining(q)>0;
  select jsonb_object_agg(topic,due_date) into dates from ah_contacts.dues q where q.garage=g and q.customer=kid and q.vehicle=fid and q.state='date' and q.owner_basis=ah_contacts.owner_basis(f) and q.set_key=0;
  return jsonb_build_object('customer.city',nullif(btrim(k->>'ort'),''),'customer.postcode',nullif(btrim(k->>'plz'),''),'customer.language',case when p->>'messageLang' in ('de','fr','it') then p->>'messageLang' end,'customer.channel',ch,
  'customer.lastContact',last_contact,'customer.lastVisit',last_visit,'customer.visits',case when last_visit is not null then visits end,'customer.revenueCHF',case when not incomplete then amount end,'customer.bookedWork',ah_contacts.campaign_booked(doc,kid,null,null,day),
  'vehicle.brand',nullif(f->>'marke',''),'vehicle.model',nullif(f->>'modell',''),'vehicle.km',km,'vehicle.ageYears',age,'vehicle.purchasedOn',t.data->'boughtOn','vehicle.soldOn',t.data->'soldOn','vehicle.soldByUs',sold,
- 'vehicle.warrantyUntil',case when t.data->'warranty'->>'type' in ('quality1','other') then t.data->'warranty'->'until' end,'vehicle.openBenefits',benefits,'vehicle.serviceDue',dates->'service','vehicle.mfkDue',dates->'mfk',
+ 'vehicle.warrantyUntil',case when t.data->'warranty'->>'type' in ('quality1','other') then t.data->'warranty'->'until' end,'vehicle.openBenefits',benefits,'vehicle.serviceDue',dates->'service','vehicle.mfkDue',dates->'mfk','vehicle.lastTopicContact',last_topic,'vehicle.topicContacted',topic_contact,
  'vehicle.bookedWork',ah_contacts.campaign_booked(doc,kid,fid,null,day),'vehicle.bookedService',ah_contacts.campaign_booked(doc,kid,fid,'service',day),'vehicle.bookedMfk',ah_contacts.campaign_booked(doc,kid,fid,'mfk',day),'vehicle.bookedWheels',ah_contacts.campaign_booked(doc,kid,fid,'wheels',day),
- 'set.stored',case when r is not null then r->>'status'='eingelagert' end,'set.season',nullif(r->>'saison',''),'set.condition',case when r->>'zustand' in ('ok','nok') then r->>'zustand' end,'set.replacementNeed',case when jsonb_typeof(r->'ersatzbedarf')='boolean' then r->'ersatzbedarf' end);
+ 'set.stored',case when r->>'status' in ('eingelagert','ausgegeben') then r->>'status'='eingelagert' end,'set.season',case when r->>'saison' in ('sommer','winter','allwetter') then r->>'saison' end,'set.condition',case when r->>'zustand' in ('ok','nok') then r->>'zustand' end,'set.replacementNeed',case when jsonb_typeof(r->'ersatzbedarf')='boolean' then r->'ersatzbedarf' end);
+end $$;
+create function ah_contacts.campaign_birthday(dob date,day date) returns boolean language plpgsql immutable set search_path='' as $$
+declare upcoming date;y integer:=extract(year from day);
+begin
+ if dob is null or dob>day then return null;end if;
+ upcoming:=make_date(y,extract(month from dob)::integer,extract(day from dob)::integer);
+ if upcoming<day then upcoming:=make_date(y+1,extract(month from dob)::integer,extract(day from dob)::integer);end if;
+ return upcoming<=day+30;
+exception when datetime_field_overflow then return null;
 end $$;
 create function ah_contacts.campaign_single_row(g text,source jsonb,kid bigint,fid bigint,ch text,ignored uuid default null) returns jsonb language plpgsql stable security definer set search_path='' as $$
 declare doc jsonb;k jsonb;f jsonb;p jsonb;e jsonb;s public.ah_sales;offer jsonb;safe jsonb;identity jsonb;topic text;why text:='';day date:=(clock_timestamp() at time zone 'Europe/Zurich')::date;
@@ -210,7 +230,7 @@ begin
  select data into p from public.ah_sales where garage_id=g and key='a:'||kid;
  if source->>'kind'='birthday' then
   topic:='birthday';safe:=jsonb_build_object('day',day,'dob',k->'geburtsdatum');
-  if source-array['kind','day','dob']<>'{}' or source->>'day' is distinct from day::text or fid is not null or ah_contacts.date_value(k->>'geburtsdatum') is null or source->'dob' is distinct from k->'geburtsdatum' or substr(k->>'geburtsdatum',6,5)<>to_char(day,'MM-DD') or k->>'geburtsdatum'>day::text then why:='Geburtstag und aktuelles Datum prüfen';end if;
+  if source-array['kind','day','dob']<>'{}' or source->>'day' is distinct from day::text or fid is not null or source->'dob' is distinct from k->'geburtsdatum' or ah_contacts.campaign_birthday(ah_contacts.date_value(k->>'geburtsdatum'),day) is distinct from true then why:='Geburtstag im bestehenden 30-Tage-Fenster und aktuelles Datum prüfen';end if;
  elsif source->>'kind'='offer' then
   topic:='offer';select * into s from public.ah_sales where garage_id=g and key=source->>'key';offer:=s.data;
   safe:=jsonb_build_object('key',s.key,'rev',s.rev,'kind',offer->'kind','status',offer->'status','price',offer->'price','marke',offer->'marke','modell',offer->'modell','ownerId',offer->'ownerId','vehicleId',offer->'vehicleId','confirmed',offer->'confirmed','confirmedOn',offer->'confirmedOn','until',offer->'until','identity',offer->'identity',
@@ -269,7 +289,14 @@ begin
    p_data->>'channel'='mail' and coalesce(length(btrim(p_data->>'subject')),0)<1 or coalesce(p_data->>'language','') not in ('de','fr','it') then raise exception 'AH_CAMPAIGN_TEXT';end if;
   row_value:=ah_contacts.campaign_single_row(g,p_data->'source',(p_data->>'customer')::bigint,(p_data->>'vehicle')::bigint,p_data->>'channel');
   if row_value->'eligible' is distinct from 'true'::jsonb or p_data ? 'reviewBasis' and p_data->'reviewBasis' is distinct from row_value->'reviewBasis' then raise exception 'AH_CAMPAIGN_SELECTION_CHANGED';end if;
+  if row_value->>'language' in ('de','fr','it') and row_value->>'language' is distinct from p_data->>'language' then raise exception 'AH_CAMPAIGN_TEXT';end if;
   identity:=gen_random_uuid();p:=jsonb_strip_nulls((p_data-array['source','reviewBasis'])||jsonb_build_object('purpose','marketing','topic',row_value->>'topic','campaign',jsonb_build_object('single',identity)));
+  select existing.* into q from ah_contacts.proposals existing join ah_contacts.campaign_targets m on m.proposal=existing.id where m.garage=g and m.group_key is null and m.source=p_data->'source' and existing.payload->'customer'=p->'customer' and existing.payload->'channel'=p->'channel' and existing.status in ('draft','approved') and m.review_basis=row_value->'reviewBasis' order by existing.changed limit 1;
+  if q.id is not null then
+   if q.payload-'campaign' is distinct from p-'campaign' then raise exception 'AH_CAMPAIGN_DRAFT_EXISTS';end if;
+   result:=context||jsonb_build_object('ok',true,'proposals',jsonb_build_array(ah_contacts.proposal_view(q)),'reused',true);
+   insert into ah_contacts.requests(garage,request,actor,arguments,result) values(g,p_request,actor,args,result);return result;
+  end if;
   insert into ah_contacts.proposals(id,garage,occurrence,status,payload,basis,reason,actor) values(identity,g,'campaign:'||identity,'review',p,'{}','Einzelquelle prüfen',actor) returning * into q;
   insert into ah_contacts.campaign_targets(proposal,garage,source,vehicle_ids,cases,review_basis,actor) values(q.id,g,p_data->'source',case when p->>'vehicle' is null then '[]'::jsonb else jsonb_build_array(p->'vehicle') end,'[]',row_value->'reviewBasis',actor);
   e:=ah_contacts.evaluate(g,p,q.id);if e->'eligible' is distinct from 'true'::jsonb then raise exception 'AH_CAMPAIGN_SELECTION_CHANGED';end if;
@@ -303,6 +330,11 @@ begin
     p_data->>'channel'='mail' and coalesce(length(btrim(target->>'subject')),0)<1 or target->>'language' is distinct from row_value->>'language' then raise exception 'AH_CAMPAIGN_TEXT';end if;
    identity:=gen_random_uuid();
    p:=jsonb_strip_nulls(jsonb_build_object('purpose',s.data->>'purpose','customer',kid,'channel',p_data->>'channel','text',btrim(target->>'text'),'subject',coalesce(target->>'subject',''),'language',target->>'language','campaign',jsonb_build_object('key',key,'rev',s.rev))||(row_value->'cases'->0));
+   select existing.* into q from ah_contacts.proposals existing join ah_contacts.campaign_targets m on m.proposal=existing.id where m.garage=g and m.group_key=key and m.group_rev=s.rev and existing.payload->'customer'=p->'customer' and existing.payload->'channel'=p->'channel' and existing.status in ('draft','approved') and m.review_basis=row_value->'reviewBasis' order by existing.changed limit 1;
+   if q.id is not null then
+    if q.payload is distinct from p then raise exception 'AH_CAMPAIGN_DRAFT_EXISTS';end if;
+    proposals:=proposals||jsonb_build_array(ah_contacts.proposal_view(q));continue;
+   end if;
    insert into ah_contacts.proposals(id,garage,occurrence,status,payload,basis,reason,actor) values(identity,g,'campaign:'||identity,'review',p,'{}','Kampagnengrundlage wird geprüft',actor) returning * into q;
    insert into ah_contacts.campaign_targets(proposal,garage,group_key,group_rev,vehicle_ids,cases,review_basis,actor) values(q.id,g,key,s.rev,row_value->'vehicleIds',row_value->'cases',row_value->'reviewBasis',actor);
    e:=ah_contacts.evaluate(g,p,q.id);
@@ -333,7 +365,7 @@ begin
     f->>'geloescht'='true' or k->>'status'='inaktiv' or f->>'status'='inaktiv'$n$;
  if strpos(def,needle)=0 then raise exception 'AH_CAMPAIGN_CONTACT_REVIEW';end if;
  def:=replace(def,needle,$r$nk<>1 or k->>'geloescht'='true' or k->>'status'='inaktiv' or
-    (not (purpose='marketing' and fid is null and topic in ('campaign','birthday','offer')) and
+    (not (purpose='marketing' and fid is null and topic in ('campaign','birthday','offer') and p->>'setId' is null and p->>'job' is null and p->>'dueId' is null) and
       (nf<>1 or f->>'kundeId' is distinct from kid::text or f->>'geloescht'='true' or f->>'status'='inaktiv'))$r$);
  execute def;
  def:=pg_get_functiondef('ah_contacts.manage(text,uuid,bigint,jsonb,uuid)'::regprocedure);

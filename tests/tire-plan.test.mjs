@@ -45,7 +45,7 @@ before(async()=>{
   await w.db.query("select set_config('request.jwt.claim.sub',$1,false)",[users.admin]);
 });
 beforeEach(async()=>{
-  await w.db.exec('truncate ah_contacts.requests,ah_contacts.events,ah_contacts.proposals,ah_contacts.dues,ah_contacts.consents,ah_contacts.settings,ah_contacts.days;delete from public.ah_sales;delete from ah_core.resources;delete from ah_core.garage_settings_history;delete from ah_core.garage_settings;');
+  await w.db.exec('truncate ah_contacts.campaign_targets,ah_contacts.requests,ah_contacts.events,ah_contacts.proposals,ah_contacts.dues,ah_contacts.consents,ah_contacts.settings,ah_contacts.days;delete from public.ah_sales;delete from ah_core.resources;delete from ah_core.garage_settings_history;delete from ah_core.garage_settings;');
   const seed=seedWorkshop();seed.kunden[0].email='muster@example.test';
   for(const a of seed.auftraege)Object.assign(a,{datum:when,status:'storniert'});
   Object.assign(seed.auftraege[0],{status:'geplant',beschreibung:'Radwechsel'});
