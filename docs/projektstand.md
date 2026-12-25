@@ -1,5 +1,7 @@
 # Projektstand und nächste Schritte
 
+**Entwicklungsstand vom 25. Dezember 2026 · lokal, unveröffentlicht:** Die sieben CRM-Aufträge sind im Code und in der automatisierten Abnahme bearbeitet. `python3 tools/check.py full` besteht mit 888 Fachtests, zehn SQL-Zusatzfällen und 64 Browserprogrammen. Fünf Migrationen sind lokal vorbereitet. Echte Geräte und Mitarbeiter-Praxis bleiben offen. Details und Vergleich: [Abnahmebericht](crm-abnahmebericht.md); [Aufgabenblatt](crm-praxistest.md). `main` wurde nicht verändert.
+
 **Fachlicher Ausgangsstand vom 24. Dezember 2026** · [Quellstand 0e1e7829](https://github.com/autohelfer/autohelfer/commit/0e1e7829e78b6d8cb4431b92420fde4a4ba3441c) · [erfolgreicher GitHub-Pages-Lauf](https://github.com/autohelfer/autohelfer/actions/runs/51507737223)
 
 Vor dem nächsten Auftrag den aktuellen Branch vergleichen. Dieser Abschnitt dokumentiert einen überprüfbaren Ausgangspunkt. Ob eine bestimmte Garage etwas nutzen darf, hängt zusätzlich von Profil, Einstellungen, Datenbank und externen Freischaltungen ab.
@@ -18,7 +20,9 @@ Vor dem nächsten Auftrag den aktuellen Branch vergleichen. Dieser Abschnitt dok
 
 Die letzte fachliche Überarbeitung enthält [47 Korrekturen und 12 Nachbesserungen](regressionen.md). Der Commit verzeichnet 598 Einzeltests, 54 Browserprogramme und 10 zusätzliche Datenbankfälle. Diese Zahlen beschreiben diesen Stand. Bei einem neuen Lauf die dann tatsächlich vorhandenen Tests zählen. Die geprüfte Kette endet hier mit [20261224041647_crm_review_47.sql](../supabase/migrations/20261224041647_crm_review_47.sql).
 
-## Nächster fachlicher Abgleich · Reifen im Schnelltermin
+## Früherer fachlicher Abgleich · Reifen im Schnelltermin
+
+Die folgende Vorgabe ist im Entwicklungszweig umgesetzt und mit den übrigen CRM-Abläufen geprüft. Sie beschreibt den ursprünglichen Abgleich; der aktuelle Bedienweg und die Einstellungszeiten stehen im [Werkstatthandbuch](werkstatt.md).
 
 **Stand im genannten Commit.** `stTireHTML` zeigt die Felder «Welcher Satz?», «Was montieren?», «Demontierter Satz» und «Neue Reifen». Zusatzzeit und Berechnung lassen sich aufklappen. `stTireCalc` berechnet die Dauer. `stTireStock` ermittelt aus eindeutigem Bestand einen Satz oder verlangt eine Prüfung. Die kompaktere Bedienung aus dem Entwurf ist in diesem Stand noch offen. Vor der Umsetzung prüfen, was seit diesem Commit bereits geändert wurde.
 
@@ -29,7 +33,7 @@ Die letzte fachliche Überarbeitung enthält [47 Korrekturen und 12 Nachbesserun
 | Genau ein passender Satz | Saison und Nummer klar erkennbar, mitgebrachter Satz bleibt wählbar. Unsichere Zuordnungen verlangen eine Prüfung. |
 | Kein passender Satz | «Kunde bringt mit» ist ohne Auswahl eines Lagerplatzes möglich. Keine erfundene Bereitstellung. |
 | Sommer und Winter eingelagert | Beide Sätze eindeutig unterscheidbar, bewusste Wahl. Planung, Bereitstellung und Wechsel verwenden denselben Satz. |
-| Auswuchten | Änderung wirkt einmal mit 15 Minuten auf den Vorschlag. Eine manuell gesetzte Dauer bleibt geschützt. |
+| Auswuchten | Änderung wirkt genau einmal mit den geltenden Einstellungszeiten auf den Vorschlag. Eine manuell gesetzte Dauer bleibt geschützt. |
 | Weitere Optionen | Ziel des demontierten Satzes, Bedarf an neuen Reifen, Zusatzzeit und optionale Felgengrösse bleiben erreichbar. Bestehende Werte beim Auf- und Zuklappen erhalten. |
 | Fahrzeugwechsel oder aktuelle Änderung am Lager | Vorherige Auswahl erneut prüfen. Keine Übernahme fremder Räder. |
 | Wartekunde, Ersatzwagen, Mechaniker | Buchungsregeln, Kapazitätsanzeige und Umteilung bleiben erhalten. Keine Doppelbelegung über den Kundenlink. |
@@ -49,6 +53,6 @@ Dies sind Prüf- und Entscheidungspunkte. Sie lösen keine Arbeiten oder Veröff
 
 Halte bei einer fachlichen Änderung Datum und Ausgangscommit, die geänderte Bedienung, die betroffenen Datenbereiche und die tatsächlichen Prüfergebnisse fest. Verschiebe erledigte Punkte aus den offenen Abschnitten. Verweise nach der Veröffentlichung auf den passenden Commit und den Auslieferungsnachweis. Geschäftszahlen, private Gesprächsverläufe, Originalbelege und Kundendaten bleiben ausserhalb dieses Dokuments.
 
-## Laufende CRM-Überarbeitung · noch nicht veröffentlicht
+## CRM-Überarbeitung · noch nicht veröffentlicht
 
-Die sieben Aufträge vom 25. Dezember 2026 werden auf einem separaten Entwicklungsbranch umgesetzt. Der [Arbeitsstand mit tatsächlichen Prüfungen](crm-alltag-arbeitsstand.md) trennt fertige Änderungen, laufende Prüfungen und noch offene Etappen. Daraus folgt keine Freigabe für die produktive Anwendung.
+Die sieben Aufträge vom 25. Dezember 2026 liegen auf `codex/crm-garagenalltag-20261225`. Der [Arbeitsstand mit tatsächlichen Prüfungen](crm-alltag-arbeitsstand.md) und der [kurze Abschlussbericht](crm-abnahmebericht.md) trennen Umsetzung, automatisierte Abnahme und noch offene echte Praxisversuche. Daraus folgt keine Freigabe für die produktive Anwendung. Kein Push, Merge, Deployment oder produktive Migration.

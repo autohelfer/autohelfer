@@ -106,7 +106,7 @@ Die neue Fahrzeugakte verwendet `ah_vehicle_history` mit eigenem Revisionsstand 
 
 ## Gespeicherte Kampagnenregeln
 
-`ah_campaign_manage` speichert Zielgruppendefinitionen mit eigener Revision und berechnet Treffer mit aktuellen Werkstatt-, Kontakt- und berechtigten Fahrzeugdaten neu. Alle/ODER/Ausschlüsse werden serverseitig geprüft; Bedingungen am Fahrzeug müssen am selben Fahrzeug passen. Unbekannte Werte bleiben unbekannt. Die Vorbereitung bündelt passende Fahrzeuge je Person und bindet ungeprüfte Kontaktvorschläge an die konkrete Regelrevision, Auswahl und Textgrundlage. Freigabe und Übergabe bleiben ausschliesslich im zentralen Kontaktweg. Lokale Migration: `20261225150000_crm_campaigns.sql`; Bedienung und laufende Abnahme: [Kundenkampagnen](crm-kampagnen.md).
+`ah_campaign_manage` speichert Zielgruppendefinitionen mit eigener Revision und berechnet Treffer mit aktuellen Werkstatt-, Kontakt- und berechtigten Fahrzeugdaten neu. Alle/ODER/Ausschlüsse werden serverseitig geprüft; Bedingungen am Fahrzeug müssen am selben Fahrzeug passen. Unbekannte Werte bleiben unbekannt. Die Vorbereitung bündelt passende Fahrzeuge je Person und bindet ungeprüfte Kontaktvorschläge an die konkrete Regelrevision, Auswahl und Textgrundlage. Freigabe und Übergabe bleiben ausschliesslich im zentralen Kontaktweg. Lokale Migration: `20261225150000_crm_campaigns.sql`; Bedienung und Abnahmegrenzen: [Kundenkampagnen](crm-kampagnen.md).
 
 ## Öffentliche Kundenlinks
 

@@ -12,7 +12,7 @@ Die vollständigen sieben Aufträge aus der Übergabe werden nacheinander bearbe
 | 4 · Reifen | Umgesetzt und Etappenprüfung bestanden: bewusste stabile Satzwahl, Einstellungszeiten, unveränderte manuelle Dauer, Vorbereitung und Wechsel, dokumentierte Verkaufschance, Teilfreigabe und tatsächlicher Einbau. |
 | 5 · Eigenbestand | Umgesetzt und Etappenprüfung bestanden: private Besitzperioden/Garantie/Zusagen, interne Kostenbelege, einmalige Einlösung, Storno und bestehende bestätigte Verkaufsdaten mit bewusster Zuordnung. |
 | 6 · Kampagnen | Umgesetzt und Etappenprüfung bestanden: gespeicherte Regeln, frische Treffer, Fahrzeugbündel, persönliche Texte und gemeinsame Admin-Freigabe. Filterereignisse und vollständige Fahrzeuganzeige nach unabhängigen Befunden korrigiert. |
-| 7 · Abnahme | Schlussprüfung läuft. Zusätzliche Formularbaseline mit 48 Ansichten erfasst; Gesamtlauf und echte Praxisabnahme noch offen. |
+| 7 · Abnahme | Automatisierte Gesamtabnahme bestanden: 888 Fachtests, zehn SQL-Fälle, 64 Browserprogramme. Gleiche Baselines und hell/dunkel geprüft; echte Geräte und Mitarbeiter-Praxistest bleiben offen und sind vorbereitet. |
 
 ## Lokale Nachweise
 
@@ -28,7 +28,7 @@ Tests verwenden PGlite und einen lokalen Testserver mit gesperrten externen Brow
 
 ## Noch zu prüfen
 
-Die Gesamtabnahme in Etappe 7 einschliesslich `python3 tools/check.py full`, abschliessender unabhängiger Gegenprüfung und `git diff --check` steht noch aus. Echte Geräte, echte Bildschirmtastatur, Schweizer Dialekt und Praxistest mit neuem Mitarbeiter sind nicht durchgeführt. Keine Zeiten oder Fehlbedienungsquoten erfinden. Zehn Sekunden für den Reifen-Schnelltermin bleiben ein Prüfziel.
+Die automatisierte Gesamtabnahme einschliesslich `python3 tools/check.py full`, Gegenprüfungen und `git diff --check` ist bestanden. Offen bleiben echte Geräte, echte Bildschirmtastatur, Mikrofon/Dialekt, Praxistest mit neuem Mitarbeiter sowie reale verteilte Last und Cron-Ausführung. Das Aufgabenblatt ist vorbereitet; Zeiten, Fehler und Hilfe wurden nicht erhoben. Zehn Sekunden für den Reifen-Schnelltermin bleiben ein Prüfziel. Keine Veröffentlichung oder produktive Migration.
 
 ## Sprache · Zwischenprüfung
 
@@ -117,3 +117,19 @@ Der Geburtstagsbrowser besteht mit sieben Fallgruppen, einer simulierten Überga
 Die Gegenprüfung fand zwei Fehler: Ein spätes Formularereignis konnte nach Filterumordnung den falschen Wert verändern; die letzte Kontaktprüfung zeigte bei mehreren Fahrzeugen nur das erste. Beide sind korrigiert und mit Regressionen abgesichert. Die Freigabeansicht erhält nur geprüfte Fahrzeug-/Satz-IDs und Gruppenzuordnung, keine privaten Filterfakten oder Kalkulation. Gespeicherte Gruppen öffnen kompakt; Einzelkundenwege bleiben unter «Mehr».
 
 Die letzte Kurzprüfung einschliesslich der zusätzlich gefundenen Dauerregression besteht mit 100 Testdateien und zehn SQL-Zusatzfällen. 20/40/50 Minuten bleiben beim erneuten Öffnen und unveränderten Speichern exakt; manuelle und konkurrierende Änderungen sind geprüft. `main` steht nach erneutem Lesen unverändert auf dem Ausgangscommit. Alles bleibt lokal und unveröffentlicht.
+
+## Garagenalltag · automatisierter Abschluss
+
+Produkt- und Teststand `6bcb05f`, Dokumentation danach ergänzt. Der wiederholte vollständige Lauf `python3 tools/check.py full` ist mit Exitcode 0 beendet: 888 Fachtests aus 104 Dateien, zehn zusätzliche SQL-Fälle und sämtliche 64 Browserprogramme bestanden, keine ausgelassenen Tests. Syntax und `git diff --check` bestehen. Log: `test-results/crm-alltag/full.log`; der frühere gestoppte Lauf bleibt als `full-before-final-duration.log` erhalten.
+
+Die Kundendetails zeigen 11 statt 14, Fahrzeugdetails acht statt elf, undatierte Offerte zwei statt acht und Rechnung sieben statt neun gerenderte Felder auf 390 px. Werte, OCR-Übernahme, Pflicht-/Prüffehler und bewusste Steuer-/Statusänderungen sind mit tatsächlichen lokalen Speicherfällen geprüft. Dauerwerte bleiben auch bei Erfahrungswerten und erneutem Laden exakt; neue Optionen zeigen verständliche Kalenderminuten. Die aktive Navigation verwendet gezielt Orange. Die 44 Haupt-, 48 Formular- und zwölf Kampagnenansichten haben je Paar identische Eingaben; drei Fixture-Prüfsummen sind bytegleich. Quellen und Vergleichsinventare liegen unter `test-results/crm-alltag/`, die 19 Dateiprüfsummen unter `quellstand-final.json`. Der [Abnahmebericht](crm-abnahmebericht.md) nennt Zählweisen und unterschiedliche Baseline-Stände.
+
+Der zusätzliche Garagentag besteht in sieben Gruppen: bewusst simuliertes de-CH-Mikrofon, Originalsatz, Mengen/Einheiten, korrigierbarer Text, explizite Testpreise, doppelfreie Übernahme, zweifacher AUTEON-Abgleich desselben Artikels, lokale Kunden-Teilfreigabe, Einbauentscheid und 90 bewusst synthetische Arbeitsminuten. Der Rechnungsentwurf enthält ausschliesslich Arbeit und eingebaute Bremsscheiben. Der alte Zeitdialog wird beim Auftragswechsel geschlossen; ein nachträglicher Klick schreibt nichts. Zeitbefehle bleiben über Flush, RPC und Statusabfrage an Person, Rolle, Garage und Betriebsart gebunden.
+
+Unabhängig gefundene P1-Befunde zu öffentlichen Altlinks sind durch die fünfte lokale Migration `20261225170000_crm_public_internal_guard.sql` korrigiert: beide internen Kennzeichen und heutige eindeutige Halterbindung werden vor Erstellung, Lesen und Schreiben geprüft. 13 neue Fälle und bestehende Kundenlinks bestehen; gültige normale 14-teilige Planbasen bleiben erhalten. Ein zusätzlich gefundener Archiv-P2 verhindert späte private Downloads nach Zugriffsverlust und entwertet bereits bekannte Blob-URLs. Die fünf Archiv- und sieben Zeitkontextfälle bestehen. Der [Gegenprüfbericht](crm-unabhaengige-pruefung.md) grenzt SQL-Mitautorschaft und den zusätzlichen unabhängigen Review ab.
+
+Der erste Gesamtlauf stoppte bei einer durch ein spätes Haltersignal ausgeblendeten Schliessentscheidung. Die Entscheidung und der ungespeicherte Entwurf bleiben nun bei erneutem Rendern erhalten; die Regression war vorher rot und danach mit elf UI-Fällen grün. Auch der fehlerhafte Test-Gate für erwartete Sitzungswechsel leitet Ablehnungen korrekt weiter, ohne Sicherheitsprüfungen oder Zeitlimits zu lockern. Der strenge Fahrzeugbrowser besteht mit allen 16 Gruppen, anschliessend auch im wiederholten Gesamtlauf.
+
+Echte Geräte, echte Tastatur, Mikrofon, Dialekt, neue Mitarbeiter, verteilte Datenbanklast und echte Cron-/Versandwege bleiben ungeprüft. Fahrzeugdiagnosen und Messwerte waren synthetisch. Das [Praxistestblatt](crm-praxistest.md) enthält sechs Aufgaben und je drei leere Versuchszeilen; es gibt keine behaupteten Mitarbeiterzeiten oder Erfolgsquoten. Zehn Sekunden bleiben ein Prüfziel. Alle fünf Migrationen sind ausschliesslich lokal vorbereitet. Kein Push, Merge, Deployment, produktiver Zugriff, echter Versand, Auftrag an einen Lieferanten oder Zahlung.
+
+Nach dem erfolgreichen Gesamtlauf wurden nur Handbücher abgeschlossen und neun reine Leerzeilen in `tests/garage-day-browser.py` bereinigt. Dessen Python-Syntaxbaum ist identisch zum getesteten Stand; alle 19 erfassten Quell-/Prüfdateien bleiben bytegleich. Der kumulative Diff gegen den Ausgangscommit ist ebenfalls ohne Whitespacefehler.

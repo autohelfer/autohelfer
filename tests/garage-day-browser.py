@@ -145,7 +145,7 @@ try:
             assert job(admin) == original
             assert admin.evaluate('[...(aeDraft().positionen||[]),...(aeDraft().material||[])]') == []
             admin.locator('#avd-review').click()
-    
+
             def prices_and_correction(check_unknown=False):
                 rows = voice.locator('[data-avd-row]')
                 expect(rows).to_have_count(3)
@@ -171,7 +171,7 @@ try:
                     review.append({'description': row.locator('[data-avd-description]').input_value(),
                                    'quantity': qty, 'unit': unit, 'priceCHF': price})
                 return review
-    
+
             expect(admin.locator('#avd-apply')).to_be_disabled()
             manifest['reviewedLines'] = prices_and_correction(True)
             admin.locator('#avd-reviewed').check()
@@ -207,7 +207,7 @@ try:
             assert saved['material'][0]['artNr'] == 'TEST-BR-01'
             assert all(p.get('voiceKey') for p in saved['positionen'] + saved['material'])
             checks.append('Bewusstes de-CH-Mikrofon, Originalsatz, korrigierbarer Text, Mengen/Einheiten und ausschliesslich explizite Testpreise; doppelte Übernahme bleibt bei drei Positionen.')
-    
+
             # Derselbe offene Warenkorb wird zweimal bewusst abgeglichen. Die
             # Edge-Antwort ist vollständig lokal; push/order/Portal sind verboten.
             admin.evaluate(cart_mock, {'items': [{'id': 'cart-disc', 'article': 'TEST-BR-01', 'supplierArticle': 'TEST-S-01',
@@ -238,7 +238,7 @@ try:
             assert admin.evaluate("partsSimulation.calls.every(c=>['connection','status','pull'].includes(c.body.action))")
             manifest['auteonActions'] = admin.evaluate('partsSimulation.calls.map(c=>c.body.action)')
             checks.append('Derselbe simulierte AUTEON-Artikel wird zweimal abgeglichen: zwei Materialpositionen bleiben erhalten, kein doppeltes Teil, keine Bestellung.')
-    
+
             admin.evaluate('ahSheet.open(1)')
             sheet = admin.locator('#ah-sheet')
             approval_button = sheet.locator('[data-sheet=approval]')
@@ -258,7 +258,7 @@ try:
             customer_context = browser.new_context(viewport={'width': 390, 'height': 844}, locale='de-CH',
                                                    timezone_id='Europe/Zurich', service_workers='block')
             contexts.append(customer_context)
-    
+
             def public_route(route):
                 req = route.request
                 if req.url.startswith(base + '/freigabe.html'):
@@ -267,7 +267,7 @@ try:
                     return route.fulfill(status=200, json=rpc('ah_approval_customer', req.post_data_json, 'other'),
                                          headers={'access-control-allow-origin': '*'})
                 return route.abort()
-    
+
             customer_context.route('**/*', public_route)
             customer = customer_context.new_page()
             customer.on('pageerror', lambda error: errors.append(str(error)))
@@ -289,7 +289,7 @@ try:
             assert admin.evaluate("!ahFitState(db.auftraege.find(a=>a.id===1),'material',0)")
             assert len(job(admin)['material']) == 2
             checks.append('Der lokale öffentliche Kundenlink bestätigt Arbeit/Bremsscheiben und lehnt den Satz Beläge ab; Freigabe erzeugt noch keinen Einbau.')
-    
+
             # Explizit simulierter Eingang bereits vorhandenen Materials. Kein
             # Lieferantenaufruf und kein Bestellstatus aus einer Sprachübernahme.
             admin.evaluate("""async()=>{const a=db.auftraege.find(a=>a.id===1);
@@ -339,7 +339,7 @@ try:
             manifest['fulfilledLines'] = admin.evaluate('ahJobLines(db.auftraege.find(a=>a.id===1),true).rows')
             assert [p['beschreibung'] for p in manifest['fulfilledLines']] == ['Bremsen vorne ersetzen', disc]
             checks.append('Werkstatt bestätigt nur die freigegebenen Bremsscheiben als verbaut und erfasst bewusst 90 synthetische Arbeitsminuten; abgelehnte Beläge bleiben gesperrt.')
-    
+
             # Verspätete Erkennung nach Abbruch darf keinen anderen Auftrag ändern.
             admin.evaluate("openModal('auftrag',2);ahVoiceDraft.open()")
             admin.locator('#avd-mic').click()
@@ -350,7 +350,7 @@ try:
             assert admin.evaluate('db.auftraege.find(a=>a.id===3).material.length') == 0
             admin.evaluate("closeModal('auftrag')")
             checks.append('Verspätetes simuliertes Mikrofonresultat nach Abbruch und Auftragswechsel verändert keinen fremden Entwurf.')
-    
+
             admin.evaluate('ahSheet.open(1)')
             sheet.locator('[data-sheet=approve]').click()
             sheet.locator('[data-sheet=bill]').click()

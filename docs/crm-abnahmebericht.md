@@ -1,6 +1,6 @@
 # CRM im Garagenalltag · Abnahmebericht
 
-**Lokal umgesetzt, noch nicht veröffentlicht. Die abschliessende Gesamtprüfung läuft.** Entwicklungszweig: `codex/crm-garagenalltag-20261225`, Ausgangspunkt `1b517cc3907d2e2e6d01424e8074429a90a76fd9`. Fremde Arbeit wurde erhalten; `main` steht nach erneutem Lesen unverändert auf diesem Ausgangspunkt. Kein Push, Merge, Deployment oder produktiver Datenbankzugriff.
+**Lokal umgesetzt und automatisiert geprüft, noch nicht veröffentlicht. Echte Praxisabnahme offen.** Entwicklungszweig: `codex/crm-garagenalltag-20261225`, Produkt- und Teststand `6bcb05f`, Ausgangspunkt `1b517cc3907d2e2e6d01424e8074429a90a76fd9`. Fremde Arbeit wurde erhalten; `main` steht nach erneutem Lesen unverändert auf diesem Ausgangspunkt. Kein Push, Merge, Deployment oder produktiver Datenbankzugriff.
 
 Im Alltag stehen Termin, konkrete Arbeit und nächster Schritt früher im Blick. Seltene Angaben bleiben unter Details. Sprache und Tastatur führen in denselben korrigierbaren Entwurf. Reifenplanung, Offerte, Kundenentscheid, Bestellung, Einbau und Rechnung bleiben getrennt. Interne Aufbereitung erzeugt keine Kundenforderung. Erinnerungen und Kampagnen brauchen eine konkret geprüfte Admin-Auswahl; ein offener App-Entwurf zählt noch nicht als Kontakt.
 
@@ -38,7 +38,9 @@ Der fachliche Standardweg bleibt Kunde/Fahrzeug → Termin → Annahme → Werks
 | Reifenbefund und Buchung nach Kontaktfreigabe | Reifen-, Kontakt- und Kampagnenbrowser; überholte Einladung bleibt ohne Übergabe, Schaden bleibt interner Bedarf |
 | Mehrere Fahrzeuge je Person und Ausschlüsse | Drei gespeicherte Beispielgruppen; zwölf Personen/dreizehn Fahrzeuge, acht erlaubte/vier ausgeschlossene Kontakte; elf Browser-Prüfgruppen |
 
-Der Fachteil des laufenden Gesamttests besteht mit **888 Tests aus 104 Testdateien und zehn SQL-Zusatzfällen**. Gezielte Fachprüfungen umfassen unter anderem 40 Kontakt-, 25 Reifenplan-, 25 Fahrzeughistorien-, 27 Kampagnen- und 13 neue öffentliche Linkfälle. Die vollständigen 64 Browserprogramme aus `python3 tools/check.py full` und die abschliessende Diff-Prüfung stehen noch aus.
+`python3 tools/check.py full` ist vollständig bestanden: **888 Tests aus 104 Testdateien, zehn SQL-Zusatzfälle und alle 64 Browserprogramme**, keine ausgelassenen Tests. Syntax und `git diff --check` bestehen ebenfalls. Gezielte Fachprüfungen umfassen unter anderem 40 Kontakt-, 25 Reifenplan-, 25 Fahrzeughistorien-, 27 Kampagnen- und 13 neue öffentliche Linkfälle. Log: `test-results/crm-alltag/full.log`.
+
+Der erste Gesamtlauf stoppte bei einer während des Halterabgleichs ausgeblendeten Verwerf-Entscheidung. Die Ursache ist korrigiert und mit einer vorher roten, danach grünen Regression belegt. Der breite Fahrzeugbrowser und anschliessend der gesamte Lauf wurden wiederholt. Auch der zweite Pfad für präzise Erfahrungszeiten ist korrigiert: 40/100 Minuten werden nicht mehr zu 41/101. Die abschliessende Prüfung bezieht sich auf den vollständig korrigierten Stand.
 
 Die unabhängigen Gegenproben fanden und korrigierten unter anderem späte Filterereignisse, unvollständige Fahrzeuganzeige, Rundungsverlust, unerreichbare manuelle Zeiterfassung sowie öffentliche Altlinks zu internen oder inzwischen anders gehaltenen Fahrzeugen. Auch späte Zeit- und Archivantworten nach Zugriffsverlust werden verworfen. Gültige normale Kundenlinks behalten ihre 14-teilige Planbasis. Der [separate Gegenprüfbericht](crm-unabhaengige-pruefung.md) beschreibt Umfang, Befunde, Mitautorschaft und Grenzen.
 

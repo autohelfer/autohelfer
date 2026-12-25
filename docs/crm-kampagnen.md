@@ -1,6 +1,6 @@
 # Kundenkampagnen und gespeicherte Zielgruppen
 
-**Etappe 6 · lokal umgesetzt, gemeinsame Abnahme läuft · noch nicht veröffentlicht.** Der [Arbeitsstand](crm-alltag-arbeitsstand.md) hält die tatsächlich abgeschlossenen Prüfungen fest. Eine gespeicherte Zielgruppe erteilt keine Kontakt- oder Versandfreigabe.
+**Etappe 6 · lokal umgesetzt und automatisiert abgenommen · noch nicht veröffentlicht.** Der [Arbeitsstand](crm-alltag-arbeitsstand.md) hält die tatsächlich abgeschlossenen Prüfungen fest. Eine gespeicherte Zielgruppe erteilt keine Kontakt- oder Versandfreigabe.
 
 ## Zielgruppe im Verkauf prüfen
 
@@ -53,4 +53,4 @@ Die lokale Migration heisst `20261225150000_crm_campaigns.sql`. `ah_campaign_man
 
 Der Oberflächenentwurf bleibt nur innerhalb derselben Sitzung und desselben Zugriffsbereichs erhalten. Garagen-, Benutzer-, Rollen- oder Betriebsartwechsel entfernen alte Ansichten; verspätete Antworten öffnen keine fremde Aufgabe. Es gibt keinen neuen Versanddienst und keine automatische Kampagne.
 
-Für die lokale Abnahme die Fach-/Datenbankfälle in `tests/campaigns.test.mjs`, die gezielten Oberflächenfälle in `tests/campaign-ui.test.cjs` und `tests/marketing-review.test.cjs` sowie den Browser `tests/campaign-browser.py` verwenden. Die bestehenden Verkaufs-, Wiederkontakt- und Autohelfer-Browser prüfen die Wege unter «Mehr» weiter. Die gemeinsame Abnahme läuft; Gerätesimulation belegt weder echte Geräte noch Mitarbeiterversuche oder tatsächlichen Versand. Die Migration wurde in dieser Bearbeitung nicht produktiv eingespielt.
+Für die lokale Abnahme die Fach-/Datenbankfälle in `tests/campaigns.test.mjs`, die gezielten Oberflächenfälle in `tests/campaign-ui.test.cjs` und `tests/marketing-review.test.cjs` sowie den Browser `tests/campaign-browser.py` verwenden. Die bestehenden Verkaufs-, Wiederkontakt- und Autohelfer-Browser prüfen die Wege unter «Mehr» weiter. Die automatisierte Gesamtabnahme ist bestanden; Gerätesimulation belegt weder echte Geräte noch Mitarbeiterversuche oder tatsächlichen Versand. Die Migration wurde in dieser Bearbeitung nicht produktiv eingespielt.
