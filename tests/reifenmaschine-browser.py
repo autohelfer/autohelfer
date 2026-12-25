@@ -59,6 +59,17 @@ try:
         a = editor.locator('#a-machine-warning')
         work = quick.locator('#st-work')
         time = quick.locator('#st-ankunft')
+        def set_time(digits):
+            if time.get_attribute('type') != 'time':
+                time.fill(digits)
+                return
+            # Der native Zeitwähler verwirft ungültige Uhrzeiten selbst.
+            value = digits.zfill(4)
+            if digits == '2561':
+                time.evaluate("""e=>{e.value='25:61';e.dispatchEvent(new Event('input',{bubbles:true}))}""")
+                expect(time).to_have_value('')
+            else:
+                time.fill(value[:2] + ':' + value[2:])
         duration = quick.locator('#st-duration')
         description = editor.locator('#a-beschreibung')
         arrival = editor.locator('#a-ankunft')
@@ -173,13 +184,13 @@ try:
             search = quick.locator('#st-suche')
             guest = 'Walter Beispiel 079 000 00 00 BMW X5 '
             search.fill(guest + 'Radwechsel')
-            time.fill('815')
+            set_time('815')
             expect(st).to_be_hidden()
             search.fill(guest + 'Reifenwechsel')
             warning(st)
-            time.fill('900')
+            set_time('900')
             expect(st).to_be_hidden()
-            time.fill('1415')
+            set_time('1415')
             warning(st, '14:00', '15:00')
             # Ohne bekannten Bestand muss die Herkunft vor dem Buchen bewusst gewählt werden.
             quick.locator('#st-save').click()
@@ -202,11 +213,11 @@ try:
             quick.locator('#st-time-more > summary').click()
             expect(quick.locator('#st-tire-breakdown')).to_contain_text('Reifenwechsel')
             expect(st).to_be_hidden()
-            time.fill('815')
+            set_time('815')
             warning(st)
-            time.fill('2561')
+            set_time('2561')
             expect(st).to_be_hidden()
-            time.fill('815')
+            set_time('815')
             warning(st)
             work.fill('')
             picks.get_by_role('button', name='Radwechsel', exact=True).click()
@@ -215,10 +226,10 @@ try:
             work.fill('Reifenwechsel')
             quick.locator('#st-tire-source').select_option('brought')
             warning(st)
-            time.fill('900')
+            set_time('900')
             expect(st).to_be_hidden()
             duration.select_option('0.50')
-            time.fill('730')
+            set_time('730')
             expect(st).to_be_hidden()
             duration.select_option('0.75')
             warning(st)

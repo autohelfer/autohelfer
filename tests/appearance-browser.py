@@ -255,6 +255,32 @@ try:
             pg.emulate_media(reduced_motion='reduce')
             pg.locator('.at-header [data-ah-theme]').click()
             assert pg.locator('.at-header [data-ah-theme] svg').evaluate("e=>getComputedStyle(e).animationName")=='none'
+        # Synthetische interne Arbeiten, ohne die geteilten Daten zu ändern.
+        admin.set_viewport_size(dict(width=390,height=844))
+        admin.evaluate("""() => {
+            const sample={typ:'intern',auftragstyp:'intern',kundeId:null,fahrzeugId:null,
+                internObjekt:'Prüfstand',beschreibung:'Prüfstand',datum:isoDate(0),
+                status:'geplant',positionen:[],ankunft:'08:15',geplantH:2};
+            db.auftraege=[{...sample,id:61},{...sample,id:62,beschreibung:'Kalibrieren'},
+                          {...sample,id:63,auftragstyp:null,internFahrzeugId:1}];
+            showPage('dashboard');
+            el('at-nav-calendar').click();
+        }""")
+        for width in (390, 1440):
+            admin.set_viewport_size(dict(width=width,height=844))
+            cards=admin.locator('#wp-plan .wp-row')
+            assert cards.count()==3
+            for jobid in (61,62,63):
+                row=admin.locator(f'#wp-plan .wp-row[data-job="{jobid}"]')
+                assert row.inner_text().count('Prüfstand')==1
+                assert 'Intern' in row.inner_text()
+            assert 'Kalibrieren' in cards.nth(1).inner_text()
+            assert 'BL 123450' in cards.nth(2).inner_text()
+        admin.evaluate("showPage('auftraege')")
+        assert admin.locator('#auftraege-tbody [data-job="61"]').inner_text().count('Prüfstand')==1
+        admin.evaluate("showPage('dashboard');openTagAnsicht(isoDate(0))")
+        assert admin.locator('.cd-card[data-id="61"]').inner_text().count('Prüfstand')==1
+        admin.evaluate("closeModal('tag-ansicht')")
         admin.evaluate("db.auftraege=[];ahToday.render()")
         assert 'Heute sind keine Termine geplant.' in orders.inner_text()
         assert not orders.locator('[data-at-job]').count()

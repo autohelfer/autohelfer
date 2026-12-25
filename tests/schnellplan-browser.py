@@ -42,6 +42,54 @@ def save_and_reload(page, guest):
         assert job['kundeId'] == job['fahrzeugId'] == 1
 
 
+def mobile_entry(page):
+    # Das Layout bleibt gross, während Safari den sichtbaren Ausschnitt
+    # verschiebt. Kein resize zwischen der Kundensuche und dem Arbeitsfeld.
+    visible = """() => {
+        const field=el('st-work'), box=field.getBoundingClientRect();
+        const pane=el('st-content').getBoundingClientRect(), v=visualViewport;
+        return document.activeElement===field && box.top>=pane.top && box.bottom<=pane.bottom &&
+            box.top>=v.offsetTop && box.bottom<=v.offsetTop+v.height-54;
+    }"""
+    for width in (320, 390):
+        page.set_viewport_size(dict(width=width, height=844))
+        page.evaluate('stOpen()')
+        page.evaluate("""() => {
+            Object.defineProperties(visualViewport,{
+                height:{value:358,configurable:true},offsetTop:{value:94,configurable:true}});
+            visualViewport.dispatchEvent(new Event('resize'));
+        }""")
+        page.locator('#st-suche').fill(seed['data']['fahrzeuge'][0]['kennzeichen'])
+        page.locator('.at-direct').tap()
+        page.wait_for_function(visible)
+        note = 'Kontrolle\nLicht prüfen\nFilter prüfen\nReifendruck prüfen'
+        page.keyboard.insert_text(note)
+        page.wait_for_function(visible)
+        page.evaluate("""() => {
+            Object.defineProperty(visualViewport,'offsetTop',{value:32});
+            visualViewport.dispatchEvent(new Event('scroll'));
+        }""")
+        page.wait_for_function(visible)
+        expect(page.locator('#st-work')).to_have_value(note)
+        page.evaluate("""() => {
+            delete visualViewport.height; delete visualViewport.offsetTop;
+            visualViewport.dispatchEvent(new Event('resize'));
+        }""")
+        for key, value in [('ankunft','08:15'), ('abholung','10:07')]:
+            field = page.locator('#st-' + key)
+            expect(field).to_have_attribute('type','time')
+            field.focus()
+            expect(page.locator('#st-content .st-zeit-liste')).to_have_count(0)
+            field.fill(value)
+        page.locator('#st-toggle-warte').click()
+        page.locator('#st-toggle-warte').click()
+        expect(page.locator('#st-ankunft')).to_have_value('08:15')
+        expect(page.locator('#st-abholung')).to_have_value('10:07')
+        page.locator('#st-abholung').fill('')
+        expect(page.locator('#st-abholung')).to_have_value('')
+        page.evaluate('stClose()')
+
+
 def service(page):
     page.locator('[data-at-new]:visible').click()
     page.locator('#st-suche').fill(seed['data']['fahrzeuge'][0]['kennzeichen'])
@@ -140,6 +188,7 @@ try:
         page.set_default_timeout(12000)
         page.goto(base)
         page.wait_for_function(ready)
+        mobile_entry(page)
         service(page)
         guest(page)
         links(page)

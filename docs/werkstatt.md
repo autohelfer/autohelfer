@@ -25,6 +25,10 @@ Für eine Aufgabe im Dashboard bei **To-Dos** auf **+** tippen. In der aufgeklap
 
 Öffne den gewünschten Tag im Kalender und wähle **Schnelltermin**. Prüfe den Tag auch bei einer vorausgefüllten Maske.
 
+Auf dem iPhone öffnet sich für **Ankunft** und **Abholung** die Zeitauswahl des Geräts. Auch einzelne Minuten sind möglich. Am PC kannst Du weiterhin eine Viertelstunde aus der Liste wählen oder beispielsweise `815` für 08.15 Uhr eingeben.
+
+Bei internen Arbeiten zeigt der Kalender die Beschreibung einmal an. Ein abweichendes Objekt oder ein eindeutig zugeordnetes eigenes Fahrzeug steht separat dabei.
+
 - **Bestehender Kunde** · Wähle den aktiven Kunden und, falls bekannt, das Fahrzeug. «Ohne Fahrzeug» hält die Auswahl offen. Beschreibe die Arbeit, prüfe Dauer, Ankunft und Abholung. Das Abholdatum kann auf einen späteren Tag fallen.
 - **Gast** · Wähle «Ohne Kundendaten fortfahren» und erfasse Name, Telefon, Fahrzeug und Arbeit als Kurznotiz. Erkennt die Suche eine passende Notiz ohne Kundentreffer, kann «Als Gasttermin speichern» direkt erscheinen. Öffne später den Auftrag und wähle «Kundendaten ergänzen». Prüfe bestehende Treffer oder lege Kunde und Fahrzeug an. Solange die Gastzuordnung offen ist, sind die digitale Annahme und die Rechnung gesperrt.
 - **Wartekunde** · Aktiviere diese Option nur bei einem Kunden, der vor Ort wartet. Prüfe die Ankunftszeit besonders genau. Wartekunde und Ersatzwagen schliessen sich aus.

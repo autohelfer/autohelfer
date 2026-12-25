@@ -11774,6 +11774,14 @@ function ahWorkVehicle(a,vehicles=db.fahrzeuge){
   if(!Number.isSafeInteger(id)||id<1)return null;
   const found=vehicles.filter(f=>f.id===id&&!f.geloescht&&f.status!=='inaktiv');return found.length===1?found[0]:null;
 }
+// Interne Arbeiten werden auch als Beschreibung gespeichert. Nur abweichende
+// Objektangaben als zusätzliche Zeile zeigen, ohne die Auftragsdaten zu ändern.
+function ahObjectLabel(a){
+  const label=String(a.internObjekt||'').trim();
+  if(!label||!(a.auftragstyp==='intern'||a.typ==='intern'))return label;
+  const normal=s=>s.replace(/\s+/g,' ').toLocaleLowerCase('de-CH');
+  return normal(label)===normal(String(a.beschreibung||'').trim())?'':label;
+}
 function mechFahrzeug(a,fz) {
   if (fz) return [fz.marke,fz.modell].filter(Boolean).join(' ') || 'Fahrzeug';
   if (a.auftragstyp==='intern'||a.typ==='intern') return a.internObjekt || 'Interner Auftrag';
@@ -22946,7 +22954,7 @@ const ahSheet=(()=>{
     const parsed=guest?.phone?guest:null;
     const name=k?.firma||[k?.vorname,k?.nachname].filter(Boolean).join(' ')||parsed?.name||'';
     const phone=k?.mobile||k?.telefon||guest?.phone||'';
-    const vehicle=[f?.kennzeichen,[f?.marke,f?.modell,f?.typ].filter(Boolean).join(' ')].filter(Boolean).join(' · ')||parsed?.car||a.internObjekt||'';
+    const vehicle=[f?.kennzeichen,[f?.marke,f?.modell,f?.typ].filter(Boolean).join(' ')].filter(Boolean).join(' · ')||parsed?.car||ahObjectLabel(a);
     const work=guest?(parsed?(parsed.work||'Arbeit offen'):a.schnellinfo):(a.beschreibung||'Arbeit offen');
     const km=[a.kmEingang?'Eingang '+a.kmEingang+' km':'',a.kmAusgang?'Ausgang '+a.kmAusgang+' km':''].filter(Boolean).join(' · ');
     const summarize=(...parts)=>esc(parts.filter(Boolean).join(' · '));
@@ -23116,11 +23124,11 @@ function renderAuftraege(){
   const counts={aktiv:0,now:0,late:0,waiting:0,ready:0,closed:0,review:0,all:0,attention:0,geloescht:0};
   const groups=new Map();
   for(const a of db.auftraege){
-    const k=customers.get(a.kundeId),f=cars.get(a.fahrzeugId);
-    const guest=a.schnellinfo?stKurzinfo(a.schnellinfo):null;
     const internal=a.auftragstyp==='intern'||a.typ==='intern',stand=calAuftragsStand(a);
+    const k=customers.get(a.kundeId),f=internal?ahWorkVehicle(a):cars.get(a.fahrzeugId);
+    const guest=!internal&&a.schnellinfo?stKurzinfo(a.schnellinfo):null;
     const name=internal?'Intern':k?.firma||[k?.vorname,k?.nachname].filter(Boolean).join(' ')||guest?.name||'Kundendaten ergänzen';
-    const car=f?[f.marke,f.modell,kz(f.kennzeichen)].filter(Boolean).join(' · '):guest?.car||a.internObjekt||'Fahrzeug offen';
+    const car=f?[f.marke,f.modell,kz(f.kennzeichen)].filter(Boolean).join(' · '):guest?.car||ahObjectLabel(a)||(internal?'':'Fahrzeug offen');
     const status=a.status==='storniert'?'Storniert':stand.label;
     const closed=['fakturiert','storniert'].includes(a.status)||billed.has(a.id)||(internal&&a.status==='erledigt');
     const m=!closed?ahMP.summary(a,today,index):null;
@@ -23177,7 +23185,7 @@ function renderAuftraege(){
     const tools=a.geloescht?action('btn-ra','Wiederherstellen'):shortcut+(missingCar?action('btn-fz-zuteilen','+ Fahrzeug'):'')+
       action('btn-ea','Bearbeiten')+action('btn-da','Löschen');
     const body=`<span class="ao-when"><b>${esc(a.ankunft||'–')}</b><small>${nr}</small></span>
-      <span class="ao-who"><b>${esc(name)}</b><small>${esc(car)}</small></span>
+      <span class="ao-who"><b>${esc(name)}</b>${car?'<small>'+esc(car)+'</small>':''}</span>
       <span class="ao-work"><span class="ao-task">${esc(a.beschreibung||'Arbeit offen')}</span><small>${esc(status)}${buyCount?'<span class="ao-buy"> · '+buyCount+' zur Bestellung</span>':''}</small>${needs.length?'<small class="ao-needs">'+esc(needs.join(' · '))+'</small>':''}</span>`;
     return `<article class="ao-row" ${a.geloescht?'':'data-job="'+id+'"'}${ahSheet.selected()===id?' data-ao-selected':''}>
       <div class="ao-grid">
@@ -25073,6 +25081,9 @@ function stOpen(prefillDate,preselected=false) {
 
 window.visualViewport?.addEventListener('resize',stFitScreen);
 window.visualViewport?.addEventListener('scroll',stFitScreen);
+// Die Tastatur kann beim Wechsel von der Suche zur Arbeit bereits offen sein.
+el('st-content').addEventListener('focusin',stRevealField);
+el('st-content').addEventListener('input',stRevealField);
 
 function stClose() {
   tmShow('st-machine-warning',null);
@@ -25184,8 +25195,23 @@ function stFitScreen() {
   const overlay=el('schnelltermin-overlay'),vp=window.visualViewport;
   if(!vp||!overlay?.classList.contains('open')||vp.scale!==1)return;
   overlay.style.setProperty('--st-available',Math.floor(vp.height)+'px');
-  overlay.style.bottom=Math.max(0,window.innerHeight-vp.height-vp.offsetTop)+'px';
-  if(overlay.contains(document.activeElement))document.activeElement.scrollIntoView({block:'nearest'});
+  overlay.style.top=Math.max(0,vp.offsetTop)+'px';
+  overlay.style.height=Math.floor(vp.height)+'px';
+  stRevealField();
+}
+
+function stRevealField() {
+  const field=document.activeElement,content=el('st-content');
+  if(!content.contains(field)||!field.matches('input,textarea,select'))return;
+  requestAnimationFrame(()=>{
+    if(field!==document.activeElement||!content.contains(field)||!content.clientHeight)return;
+    // Nur im Formular scrollen. Safari verschiebt sonst auch die Seite hinter dem Dialog.
+    const pane=content.getBoundingClientRect(),r=field.getBoundingClientRect();
+    const gap=Math.min(24,Math.max(0,(pane.height-r.height)/2));
+    if(r.top<pane.top+gap-1||r.bottom>pane.bottom-gap+1){
+      content.scrollTop+=(r.top+r.bottom-pane.top-pane.bottom)/2;
+    }
+  });
 }
 
 function stResizeWork(field) {
@@ -25195,6 +25221,9 @@ function stResizeWork(field) {
 
 function stTimeField(key,label) {
   const id='st-'+key;
+  if(matchMedia('(pointer: coarse)').matches){
+    return `<div class="st-time"><input type="time" step="60" aria-label="${label}" id="${id}" class="form-input" value="${esc(_st[key]||'')}" oninput="stTeamRefresh()"></div>`;
+  }
   return `<div class="st-time"><input type="text" inputmode="numeric" maxlength="5" aria-label="${label}" placeholder="Uhrzeit" id="${id}" class="form-input" value="${esc(_st[key]||'')}" onfocus="stZeitFokus(this)" oninput="el(this.id+'-liste').style.display='none';stTeamRefresh()" onblur="stZeitBlur(this)">${stZeitListeHTML(id)}</div>`;
 }
 
@@ -25544,7 +25573,7 @@ function stRlHinweise() {
     if(hint.textContent===value)continue;
     hint.textContent=value;hint.hidden=!value;changed=true;
   }
-  if(changed&&work===document.activeElement)work.scrollIntoView({block:'nearest'});
+  if(changed&&work===document.activeElement)stRevealField();
 }
 function stRlBoxHTML(rows,kid,fid,validCar) {
   const notice=text=>'<div class="str-check">'+stRlIcon('check')+'<span>'+esc(text)+'</span></div>';
@@ -25604,7 +25633,7 @@ function stRlRefresh() {
   }
   if(_st.tirePlan){stTireUpdate();stBalance();}
   stRlHinweise();
-  if(field?.isConnected&&field.matches('input,textarea,select'))field.scrollIntoView({block:'nearest'});
+  if(field?.isConnected&&field.matches('input,textarea,select'))stRevealField();
 }
 
 
@@ -41514,13 +41543,14 @@ function wpJob(a,day,fleet){
 }
 function wpRow(job){
   const {a,car,pickup,wait,duration,missing,later,arrival,departure}=job;
-  const k=db.kunden.find(x=>x.id===a.kundeId),v=db.fahrzeuge.find(x=>x.id===a.fahrzeugId);
-  const temp=a.schnellinfo?stKurzinfo(a.schnellinfo):null;
   const internal=a.auftragstyp==='intern'||a.typ==='intern';
+  const k=internal?null:db.kunden.find(x=>x.id===a.kundeId);
+  const v=internal?ahWorkVehicle(a):db.fahrzeuge.find(x=>x.id===a.fahrzeugId);
+  const temp=!internal&&a.schnellinfo?stKurzinfo(a.schnellinfo):null;
   const customer=internal?'Intern':k?.firma||[k?.vorname,k?.nachname].filter(Boolean).join(' ')||temp?.name||'Neukunde';
   const phone=String(k?.mobile||k?.telefon||temp?.phone||'');
   const tel=phone.replace(/[^+0-9]/g,'');
-  const vehicle=[v?.marke,v?.modell].filter(Boolean).join(' ')||temp?.car||a.internObjekt||'';
+  const vehicle=[v?.marke,v?.modell].filter(Boolean).join(' ')||temp?.car||ahObjectLabel(a);
   const plate=s=>esc(String(s||'').replace(/^([A-Z]{2})\s*(\d+)$/,'$1 $2'));
   const tasks=(a.positionen||[]).map(p=>p.beschreibung?.trim()).filter(Boolean);
   const work=String(a.beschreibung||temp?.work||tasks.shift()||auftragNr(a));
@@ -41544,7 +41574,7 @@ function wpRow(job){
     <div class="wp-in"><button type="button" data-wp="open" aria-label="${esc('Auftrag bearbeiten, '+customer+', '+time)}">${esc(time)}</button>${pickup?sub('vom '+shortDate(a.datum)):''}</div>
     <div class="wp-out">${wait?'<span class="wp-wait">Wartet</span>':esc(departure||pickupDate||'Offen')}${sub(wait?[pickupDate,departure].filter(Boolean).join(' '):departure?pickupDate:'')}</div>
     <div class="wp-client"><b>${esc(customer)}</b>${tel?`<a href="tel:${tel}">${esc(phone)}</a>`:temp?sub('Kurztermin'):''}</div>
-    <div class="wp-vehicle">${esc(vehicle||'–')}${v?.kennzeichen?`<small>${plate(v.kennzeichen)}</small>`:''}</div>
+    <div class="wp-vehicle${internal&&!vehicle&&!v?.kennzeichen?' wp-none':''}">${esc(vehicle||'–')}${v?.kennzeichen?`<small>${plate(v.kennzeichen)}</small>`:''}</div>
     <div class="wp-work">${esc(summary)}${job.machine?'<small class="wp-alert">'+esc(job.machine)+'</small>':''}${sub(info)}${more.length?`<details><summary>+ ${more.length} weitere</summary>${more.map(sub).join('')}</details>`:''}</div>
     <div class="wp-duration${missing?' wp-alert':''}">${h}${pickup&&duration?sub('am '+shortDate(a.datum)):''}</div>
     <div class="wp-car${car?'':' wp-none'}">${car?`<span>${icn('ersatzwagen','',17)}${esc(car.warning&&!car.plate?'Ersatzwagen':car.label)}</span>${car.plate?`<small>${plate(car.plate)}</small>`:''}${car.warning?`<small class="wp-alert">${esc(car.warning)}</small>`:''}`:'–'}</div>
@@ -43060,11 +43090,12 @@ function openTagAnsicht(dateStr,restore=null) {
   const cars=loadErsatzwagen();
   const customer=a=>db.kunden.find(k=>k.id===a.kundeId);
   function row(a) {
-    const k=customer(a),f=db.fahrzeuge.find(x=>x.id===a.fahrzeugId);
-    const guest=a.schnellinfo?stKurzinfo(a.schnellinfo):null;
-    const client=a.auftragstyp==='intern'?'Intern':k?.firma||[k?.vorname,k?.nachname].filter(Boolean).join(' ')||guest?.name;
+    const internal=a.auftragstyp==='intern'||a.typ==='intern';
+    const k=internal?null:customer(a),f=internal?ahWorkVehicle(a):db.fahrzeuge.find(x=>x.id===a.fahrzeugId);
+    const guest=!internal&&a.schnellinfo?stKurzinfo(a.schnellinfo):null;
+    const client=internal?'Intern':k?.firma||[k?.vorname,k?.nachname].filter(Boolean).join(' ')||guest?.name;
     const phone=String(k?.mobile||k?.telefon||guest?.phone||'').replace(/[^+0-9]/g,'');
-    const vehicle=[f?.marke,f?.modell,kz(f?.kennzeichen)].filter(Boolean).join(' · ')||guest?.car||a.internObjekt;
+    const vehicle=[f?.marke,f?.modell,kz(f?.kennzeichen)].filter(Boolean).join(' · ')||guest?.car||ahObjectLabel(a);
     const pause=mechIstPausiert(a)?a.zeitPause.grund||'Pausiert':'';
     const event=ahKundenauftrag(a)?(a.abgeholtAm?'Fahrzeug abgeholt':ahAbholbereit(a)&&ahKundeBenachrichtigt(a)?'Kunde informiert':
       a.eingetroffenAm&&mechIstArbeitsauftrag(a)?'Fahrzeug eingetroffen':''):'';

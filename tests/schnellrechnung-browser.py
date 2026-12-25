@@ -99,10 +99,10 @@ def book(page, vehicle):
     page.locator('#st-diameter [data-inch="18"]').click()
     page.locator('#st-team [data-person="Pascal Runser"]').click()
     # Der andere Mechaniker belegt die Maschine erst in der zweiten halben Stunde.
-    page.locator('#st-ankunft').fill('815')
+    page.locator('#st-ankunft').fill('08:15' if page.viewport_size['width'] < 1000 else '815')
     warning = page.locator('#st-machine-warning')
     expect(warning).to_contain_text('09:00–10:00 Uhr')
-    page.locator('#st-ankunft').fill('1000')
+    page.locator('#st-ankunft').fill('10:00' if page.viewport_size['width'] < 1000 else '1000')
     expect(warning).to_be_hidden()
     page.locator('#st-toggle-warte').click()
     expect(page.locator('#st-duration')).to_have_value('1.00')
