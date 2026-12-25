@@ -6,6 +6,7 @@ Die Basisfixture wird mit dem unveränderten Verkaufsstand bytegleich verglichen
 import hashlib
 import json
 import os
+from datetime import date, timedelta
 from pathlib import Path
 import shutil
 import subprocess
@@ -50,6 +51,8 @@ try:
         return result['data']
 
     plan = install_campaign_fixture(rpc, seed['data'])
+    day = date.fromisoformat(plan['day'])
+    at = lambda n: (day + timedelta(days=n)).isoformat()
     fixture_text = json.dumps(plan, ensure_ascii=False, sort_keys=True, indent=2) + '\n'
     assert fixture_text == (baseline / 'fixture.json').read_text(), 'Vorher/Nachher benötigt dieselbe synthetische Datums- und Eingabebasis'
     (artifacts / 'fixture.json').write_text(fixture_text)
@@ -230,6 +233,15 @@ try:
             assert result and len(result['proposals']) == len(customers), result
             pending = result['proposals']
             assert {p['customer'] for p in pending} == set(customers)
+            current = campaign('evaluate', {'channel': page.locator('#acu-channel').input_value()}, group_for(page))
+            for p in pending:
+                expected = next(row['vehicleIds'] for row in current['rows'] if row['customer'] == p['customer'])
+                displayed = p.get('reviewBasis', {}).get('campaign', {}).get('vehicles', [])
+                assert {row['vehicle'] for row in displayed} == set(expected), (p, expected)
+                assert all('facts' not in row and 'ownerBasis' not in row for row in displayed), displayed
+                for vehicle in expected:
+                    expect(review_row(p, page)).to_contain_text(next(f['kennzeichen'] for f in plan['fahrzeuge'] if f['id'] == vehicle))
+                expect(review_row(p, page)).to_contain_text({'de': 'Deutsch', 'fr': 'Français', 'it': 'Italiano'}[p['language']])
             shown = page.locator('#acr-dialog [data-acr-id]').evaluate_all('(rows)=>rows.map(row=>row.dataset.acrId)')
             assert set(shown) == {p['id'] for p in pending}, (shown, pending)
             assert page.locator('#acr-dialog [data-acr-select]:checked').count() == 0
@@ -387,7 +399,9 @@ try:
         french = by_customer[2]
         for page in (a, b):
             page.evaluate('async ids=>{await ahContact.sync(true);await ahContact.open({ids});}', [french['id']])
-            review_row(french, page).locator('[data-acr-action=claim]').evaluate('(button)=>button.click()')
+            expect(review_row(french, page).locator('[data-acr-action=claim]')).to_be_visible()
+        for page in (a, b):
+            page.evaluate("id=>document.querySelector('#acr-dialog [data-acr-id=\"'+id+'\"] [data-acr-action=claim]')?.click()", french['id'])
         wait_proposals([french['id']], 'claimed')
         for page in (a, b):
             settle(page)
@@ -410,6 +424,54 @@ try:
         for page in (a, b):
             page.locator('#acr-close').click()
         checks.append('Abmeldung nach Freigabe sperrt jede Übergabe; zwei getrennte Browser erhalten zusammen nur einen kanonischen App-Entwurf, erst die bewusste Versandbestätigung protokolliert einmaligen Kontakt')
+
+        winter_group, winter = choose_group(examples[0])
+        assert all(not row['eligible'] for row in winter['rows']), 'Marketingnachweise dürfen betriebliche Termineinladungen nicht freigeben'
+        for customer in (1, 2, 10, 11):
+            person = next(k for k in plan['kunden'] if k['id'] == customer)
+            for channel, destination in (('wa', '41' + person['mobile'].replace(' ', '')[1:]), ('mail', person['email'])):
+                rpc('ah_contact_manage', {'p_action': 'consent', 'p_rev': 0, 'p_request': str(uuid4()),
+                    'p_data': {'customer': customer, 'purpose': 'appointment_invite', 'channel': channel,
+                        'state': 'ok', 'dest': destination, 'source': 'Separater synthetischer betrieblicher Nachweis', 'attested': True}})
+        dues = {}
+        for tire in plan['tires']:
+            result = rpc('ah_contact_manage', {'p_action': 'due', 'p_rev': 0, 'p_request': str(uuid4()),
+                'p_data': {'customer': tire['kundeId'], 'vehicle': tire['fahrzeugId'], 'topic': 'wheels',
+                    'setId': tire['id'], 'state': 'date', 'due': at(-1), 'source': 'manual', 'attested': True}})
+            dues[tire['fahrzeugId']] = result['due']
+        rpc('ah_contact_manage', {'p_action': 'daily', 'p_data': {}})
+        winter_group, winter = run_group()
+        assert next(row for row in winter['rows'] if row['customer'] == 1)['vehicleIds'] == [1, 2]
+        assert next(row for row in winter['rows'] if row['customer'] == 10)['eligible'], 'Früheres Marketing und eine andere gebuchte Arbeit sperren die betriebliche Einladung nicht pauschal'
+        corrected_text(1)
+        winter_pending = prepare_selected([1])
+        target = a.evaluate("testCalls.filter(c=>c.name==='ah_campaign_manage'&&c.args.p_action==='draft').at(-1).args.p_data.targets[0]")
+        assert {(case['vehicle'], case['setId']) for case in target['cases']} == {(1, 101), (2, 102)}
+        assert all(case['dueId'] == dues[case['vehicle']]['id'] and case['due'] == at(-1) for case in target['cases'])
+        winter_approved, = approve_selected(winter_pending)
+        allocation = rpc('ah_workshop_reserve_ids', {'p_size': 4, 'p_request_id': str(uuid4())})
+        booked = dict(id=allocation['a']['next'], kundeId=1, fahrzeugId=2, datum=at(7), abholDatum=at(7),
+            ankunft='14:00', abholung='15:00', status='geplant', beschreibung='Radwechsel mit eingelagertem Satz',
+            mechanikerName='Pascal Runser', geplantH=0.75, positionen=[], material=[], diverses=[],
+            checkliste=[], zeiterfassung=[], mechNotizen='', mechFotos=[], kosten=0,
+            reifenPlan={'version': 1, 'source': 'stock', 'setId': 102, 'season': 'winter', 'kind': 'komplett', 'balance': False})
+        b.evaluate("""async job=>{await ahSyncRefresh();db.auftraege.push(job);
+          if(saveDb()===false)throw Error('Lokale Buchung nicht gespeichert');await ahSyncFlush();}""", booked)
+        b.wait_for_function(ready)
+        block_claim(winter_approved, 'Passende Buchung des zweiten Fahrzeugs nach Admin-Freigabe')
+        assert not any(p['purpose'] == 'appointment_reminder' for p in contact_state()['proposals'])
+        fresh_winter = campaign('evaluate', {'channel': 'mail'}, winter_group)
+        assert next(row for row in fresh_winter['rows'] if row['customer'] == 1)['vehicleIds'] == [1]
+        a.locator('#acr-close').click()
+        a.locator('#acu-channel').select_option('wa')
+        winter_group, winter = run_group()
+        corrected_text(11)
+        phone_pending = prepare_selected([11])
+        phone_approved, = approve_selected(phone_pending)
+        common_change('kunden', 11, {'mobile': '079 000 07 99'})
+        block_claim(phone_approved, 'Geänderte Nummer nach Freigabe')
+        a.locator('#acr-close').click()
+        checks.append('Betriebliche Einladung braucht eigene Zweckberechtigung und genaue Fälligkeit/Radsätze; eine Buchung am zweiten Gerät oder geänderte Nummer stoppt die gesamte alte Freigabe ohne Ersatznachricht')
 
         assert not errors and not external, (errors, external)
         manifest['checks'] = checks
