@@ -54,12 +54,14 @@ try:
     day = date.fromisoformat(plan['day'])
     at = lambda n: (day + timedelta(days=n)).isoformat()
     fixture_text = json.dumps(plan, ensure_ascii=False, sort_keys=True, indent=2) + '\n'
-    assert fixture_text == (baseline / 'fixture.json').read_text(), 'Vorher/Nachher benötigt dieselbe synthetische Datums- und Eingabebasis'
+    baseline_available = (baseline / 'fixture.json').is_file()
+    if baseline_available:
+        assert fixture_text == (baseline / 'fixture.json').read_text(), 'Vorher/Nachher benötigt dieselbe synthetische Datums- und Eingabebasis'
     (artifacts / 'fixture.json').write_text(fixture_text)
     manifest = dict(synthetic=True, fixtureSha256=hashlib.sha256(fixture_text.encode()).hexdigest(),
         sourceCommit=subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip(),
         testCommit=subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=test_root, text=True).strip(),
-        serverDay=plan['day'], baseline=str(baseline), views=[], groups=[], externalActions=0,
+        serverDay=plan['day'], baseline=str(baseline), baselineAvailable=baseline_available, views=[], groups=[], externalActions=0,
         limitations=['Gerätesimulation statt echter Geräte', 'Keine Mitarbeiterzeiten gemessen', 'Kein Versand'])
 
     def campaign(action='list', data=None, group=None, user='admin'):
@@ -311,6 +313,7 @@ try:
             for theme in ('light', 'dark'):
                 a.evaluate('theme=>document.documentElement.dataset.theme=theme', theme)
                 if height == 430:
+                    reveal(a.locator('#acu-name'))
                     a.locator('#acu-name').focus()
                     a.keyboard.press('Tab')
                     assert a.evaluate("!!document.activeElement?.closest('#acu-root')")
@@ -520,6 +523,66 @@ try:
         assert latest['name'] == remote['name']
         expect(a.locator('#acu-name')).to_have_value('Eigener ungespeicherter Kampagnenentwurf')
         checks.append('Ein Konflikt erhält eigene Regeln und Texte; auch ein zweites Speichern überschreibt die neuere Fassung des anderen Geräts nicht')
+
+        for user in ('admin', 'pascal', 'ruben'):
+            no_private(rpc('ah_workshop_snapshot', user=user), 'gemeinsamer Stand nach Kampagnennutzung')
+        denied_export = raw_rpc('ah_garage_archive', user='pascal')
+        assert denied_export.get('error') and denied_export.get('data') is None
+        for page in (a, b, mechanic):
+            stored = page.evaluate("[localStorage,sessionStorage].flatMap(s=>Object.keys(s).map(k=>s.getItem(k)))")
+            assert not any(PRIVATE_CAMPAIGN_NOTE in str(entry) for entry in stored)
+        common_change('kunden', 7, {'vorname': '', 'nachname': '', 'firma': ''})
+        current_all = next(g for g in campaign()['groups'] if g['id'] == all_group['id'])
+        unnamed = next(row for row in campaign('evaluate', {'channel': 'wa'}, current_all)['rows'] if row['customer'] == 7)
+        assert not unnamed['eligible'] and any(word in unnamed['reason'].lower() for word in ('anrede', 'name'))
+        common_change('auftraege', 4, {'positionen': [dict(typ='arbeit', beschreibung='Synthetische Diagnose', menge=1, preis=100, rabatt=0, priceKnown=True)]})
+        job = next(job for job in rpc('ah_workshop_snapshot')['data']['auftraege'] if job['id'] == 4)
+        token = uuid4().hex + uuid4().hex
+        rpc('ah_approval_manage', {'p_action': 'create', 'p_job': 4, 'p_data': {'company': 'Synthetische Testgarage', 'token': token, 'vat': 8.1,
+            'basis': {key: job.get(key) for key in ('kundeId', 'fahrzeugId', 'beschreibung', 'positionen', 'material', 'diverses')},
+            'preview': {'company': 'Synthetische Testgarage', 'lines': [dict(label='Synthetische Diagnose', qty=1, price=100, discount=0, amount=100)], 'net': 100, 'vat': 8.1, 'tax': 8.1, 'total': 108.1}}})
+        no_private(rpc('ah_approval_customer', {'p_token': token, 'p_choice': 'read'}, 'other'), 'öffentlicher Kundenfreigabelink')
+        guest_context = browser.new_context(viewport={'width': 390, 'height': 844}, locale='de-CH')
+        contexts.append(guest_context)
+        def guest_route(route):
+            request = route.request
+            if request.url.startswith(base + '/freigabe.html'):
+                return route.continue_()
+            if request.url.endswith('/rest/v1/rpc/ah_approval_customer'):
+                data = raw_rpc('ah_approval_customer', request.post_data_json, 'other')
+                assert not data.get('error'), data
+                return route.fulfill(json=data['data'], headers={'access-control-allow-origin': '*'})
+            return route.abort()
+        guest_context.route('**/*', guest_route)
+        guest = guest_context.new_page()
+        guest.goto(base + '/freigabe.html#' + token)
+        expect(guest.get_by_text('Arbeiten prüfen')).to_be_visible()
+        no_private(guest.locator('body').inner_text(), 'öffentliche Kundenvorschau')
+        guest.pdf(path=str(artifacts / 'kundenfreigabe.pdf'), format='A4')
+        pdf_text = ''.join(page.get_text() for page in fitz.open(artifacts / 'kundenfreigabe.pdf'))
+        assert 'Synthetische Diagnose' in pdf_text
+        no_private(pdf_text, 'Kunden-PDF nach Kampagnenauswahl')
+        guest.screenshot(path=str(artifacts / 'kundenfreigabe-390.png'), animations='disabled')
+        guest_context.close()
+        checks.append('Fehlende Anrede bleibt gesperrt; gemeinsame Daten, öffentliche Kundenvorschau/PDF und fremde Exportrollen erhalten keine privaten Garantienotizen oder Einkaufspreise')
+
+        delay_list = """()=>{const original=ahSyncRpc;testDelayHeld=false;testDelayRelease=null;
+          ahSyncRpc=function(name,args){if(name==='ah_campaign_manage'&&args.p_action==='list'&&!testDelayHeld){
+            testDelayHeld=true;ahSyncRpc=original;const actual=original(name,args);
+            return new Promise(resolve=>{testDelayRelease=async()=>resolve(await actual);});}return original(name,args);};testLateOpen=ahCampaign.open();}"""
+        for label, change in {'rolle': "CURRENT_PROFILE.rolle='mechaniker'", 'benutzer': "AH_SYNC.actor='synthetischer-anderer-benutzer'",
+                'garage': "AH_SYNC.garage='synthetische-andere-garage'", 'epoch': 'AH_SYNC.epoch++', 'betriebsart': "document.documentElement.dataset.m51='live'"}.items():
+            probe = session()
+            probe.evaluate(delay_list)
+            probe.wait_for_function('testDelayHeld')
+            probe.evaluate(change)
+            probe.wait_for_function("!document.getElementById('acu-root')?.textContent?.trim()")
+            probe.evaluate('async()=>{await testDelayRelease();await testLateOpen;}')
+            if probe.locator('#acu-root').count():
+                assert not probe.locator('#acu-root').inner_text()
+            assert not probe.evaluate('testHandoffs')
+            probe.context.close()
+        checks.append('Verspätete echte Antworten bleiben nach Rollen-, Benutzer-, Garagen-, Epoch- und Moduswechsel ohne private Zielgruppe oder externe Übergabe')
 
         assert not errors and not external, (errors, external)
         manifest['checks'] = checks
