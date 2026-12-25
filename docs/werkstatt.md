@@ -38,6 +38,10 @@ Bei einem offenen oder geplanten Kundenauftrag mit Fahrzeug kann der Kundendiens
 2. Markiere passende Zeiten, bestätige die Prüfung und erstelle den Link. Kopiere ihn direkt oder bereite die Nachricht vor. Wer den Link erhält, kann über die [Terminseite](../termin.html) buchen. Behandle ihn vertraulich.
 3. Der Link gilt sieben Tage und reserviert noch keinen Platz. Die bestätigte Buchung ersetzt die bisherige Planung dieses Auftrags. Prüfe das Ergebnis im Kalender. Bei einer Planänderung lässt sich ein noch offener Link widerrufen oder ersetzen.
 
+## Kunden- und Fahrzeugdaten ergänzen
+
+Bei Kunde und Fahrzeug bleiben Identität, Kontakt beziehungsweise Halter und Werkstatthinweise direkt sichtbar. **Weitere Kundendaten** enthält Geburtsdatum, abweichende Rechnungs-E-Mail und Standardrabatt. **Weitere Fahrzeugdaten** enthält Stammnummer, Typengenehmigung und Versicherung. Die Zusammenfassung zeigt bereits erfasste Angaben, insbesondere einen gesetzten Rabatt. Auf- und Zuklappen ändert keine Werte; eine geprüfte OCR-Übernahme öffnet betroffene Details. Fehler bleiben zur Korrektur erreichbar. Die Öffnung wird innerhalb desselben Datensatzes und Zugriffsbereichs gemerkt.
+
 ## Schnelltermin mit Reifen
 
 Wähle **Radwechsel** für Kompletträder oder **Reifenwechsel** für die Montage loser Reifen. Die Maske wertet auch den Arbeitstext aus. Eine reine Einlagerung ist kein Montageauftrag.

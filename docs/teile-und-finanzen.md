@@ -48,6 +48,8 @@ Die [AUTEON-Dokumentation](../supabase/functions/auteon/README.md) erläutert Ei
 
 ## 3. Kundenentscheid und Bestellung
 
+In einer Offerte liegt **Termin und Werkstattplanung** hinter Details. Vorhandener Termin, Ankunft, Abholung, Dauer, Mechaniker und Ressourcen bleiben zusammengefasst. Öffne die Planung, wenn Du sie tatsächlich festlegen oder ändern möchtest. Die Felder und Entwürfe bleiben erhalten; ein Planungsfehler öffnet den betroffenen Bereich. Bei normalen und internen Aufträgen bleibt die bisherige Planung direkt zugänglich.
+
 Im Auftrag **Kundenfreigabe** öffnen. Preise, Rabatt, MwSt, Gesamtbetrag und Texte in der Kundenvorschau prüfen. Nur einzeln verzichtbare Materialpositionen als wählbar markieren. Die übrigen Positionen bleiben zusammen.
 
 - **Aus der Ferne** · «Vorschau geprüft» bestätigen, **Link erstellen** wählen und den Link vor dem Schliessen kopieren. Er gilt sieben Tage und erlaubt eine Entscheidung. Wer ihn erhält, kann entscheiden. Nur an den vorgesehenen Empfänger weitergeben. Ein offener Link lässt sich widerrufen oder ersetzen.
@@ -67,6 +69,8 @@ Die zugeteilte Werkstattkraft oder ein berechtigter Admin wählt pro relevantem 
 3. Arbeit, Material und Diverses mit dem Auftrag abgleichen. Abgelehnte und als «Nicht verbaut» markierte Teile fallen aus dem Entwurf. Werkstattnotizen erzeugen keine zusätzlichen Preispositionen. Bei älteren abgeschlossenen Aufträgen ohne Einbauprotokoll die bisherigen Positionen besonders prüfen.
 4. Datum, Adressen, QR-IBAN, Mengen, Einzelpreise, Rabatte und MwSt kontrollieren. «Vor dem Speichern korrigieren» blockiert die Ausgabe. Unter «Bitte prüfen» beispielsweise doppelte Positionen, Differenzen, erfasste Zeit und fehlende Leistungen prüfen und erst dann bestätigen.
 5. Nur tatsächlich bereits beglichene Belege als bezahlt ausstellen. Nach dem Speichern die Bestätigung und unter **Rechnungen** den Beleg prüfen. Bei unklarer Rückmeldung den Stand neu laden, bevor ein weiterer Versuch erfolgt.
+
+Im Rechnungsentwurf stehen MwSt-Satz und Zahlungsstatus unter **Zusatzangaben**. Die Zusammenfassung zeigt den gültigen Satz und «Ausstehend» beziehungsweise «Bei Ausstellung bezahlt» auch bei geschlossenen Details. Nur tatsächlich bezahlte Arbeit als bezahlt ausstellen. Datum, Positionen, Summen und Rechnungskontrolle bleiben direkt sichtbar; Fehler werden durch die Details nicht verdeckt.
 
 Der Beleg hält die damaligen Firmen-, Kunden-, Fahrzeug- und Auftragsangaben fest. Positionsbeträge werden auf Rappen, MwSt-Betrag und Total auf fünf Rappen gerundet. Die QR-Referenz hat 27 Stellen einschliesslich Prüfziffer. Der Server prüft unter anderem Auftragsversion, Nummer, Referenz und Summen. Bei Erfolg erhält der Auftrag den Status `fakturiert`.
 
