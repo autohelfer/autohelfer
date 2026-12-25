@@ -25262,7 +25262,7 @@ function rlInspection(r,includeStored=false){
 }
 function rlBewertung(r) {
   const reason=String(r.handlungsbedarf||'').trim();
-  if(r.zustand==='nok'||reason)return {state:'action',label:reason||'Handlungsbedarf'};
+  if(r.ersatzbedarf===true||r.zustand==='nok'||reason)return {state:'action',label:reason||(r.ersatzbedarf===true?'Ersatzbedarf dokumentiert':'Handlungsbedarf')};
   const check=why=>({state:'check',label:'Prüfen',why});
   if(!r.kundeId||!r.fahrzeugId)return check('Fahrzeugzuordnung prüfen');
   if(!['winter','sommer','allwetter'].includes(r.saison))return check('Saison fehlt');
@@ -44029,13 +44029,27 @@ function rlRearSync(row,control=null){
   if(control)return control.indeterminate?null:control.checked===true;
   return !row?true:typeof row.groesseSyncHinten==='boolean'?row.groesseSyncHinten:null;
 }
+function rlReplacementDraft(row){
+  if(row&&(Object.hasOwn(row,'ersatzbedarf')||Object.hasOwn(row,'ersatzAchse'))){
+    const need=typeof row.ersatzbedarf==='boolean'?row.ersatzbedarf:null;
+    return {ersatzbedarf:need,ersatzAchse:need===false?null:['front','rear','all'].includes(row.ersatzAchse)?row.ersatzAchse:null};
+  }
+  const proof=row&&rlInspection(row,true),negative=/\b(?:kein(?:e|en|er)?|nicht|ohne)\b[^.;\n]*(?:ersatz|schaden|riss|ersetzen|erneuer)/i.test(String(row?.handlungsbedarf||'').normalize('NFD').replace(/[\u0300-\u036f]/g,''));
+  const valid=proof&&['recommend','replace'].includes(proof.grade)&&['front','rear','all'].includes(proof.axle)&&
+    rlGueltigerTag(proof.day)&&proof.day<=isoDate(0)&&proof.profiles.length===4&&proof.profiles.every(v=>rlProfilwert(v)!==null&&Number(v)>=0&&Number(v)<=20)&&!negative;
+  return {ersatzbedarf:valid?true:null,ersatzAchse:valid?proof.axle:null};
+}
+function rlReplacementValues(need,axis){
+  const value=need==='yes'?true:need==='no'?false:null;
+  return {ersatzbedarf:value,ersatzAchse:value===false?null:['front','rear','all'].includes(axis)?axis:null};
+}
 function openRlModal(editId = null, mountedId = null) {
   const vehicle=mountedId?db.fahrzeuge.find(f=>f.id===mountedId&&!f.geloescht):null;
   if(mountedId&&(!vehicle||!rlTodayReady()))return showToast('Bitte Fahrzeug und Lager zuerst abgleichen.','warning');
   const sharedVer=ahShared.rev('tires');
   const list = loadReifenlager();
   const r = editId ? list.find(x => x.id === editId) : null;
-  const rearSync=rlRearSync(r);
+  const rearSync=rlRearSync(r),replacement=rlReplacementDraft(r);
   if(editId&&!r)return showToast('Satz nicht mehr vorhanden. Bitte neu laden.','warning');
 
   // Hilfsfunktion: Profiltiefe-Dropdown generieren
@@ -44284,6 +44298,11 @@ function openRlModal(editId = null, mountedId = null) {
           <label for="rl-handlungsbedarf" hidden>Was ist zu tun? *
             <input class="form-input" id="rl-handlungsbedarf" placeholder="z. B. 2 Reifen ersetzen" maxlength="180">
           </label>
+          <details id="rl-ersatz-optionen" open><summary>Befund und Ersatzbedarf</summary>
+            <div class="rl-review-fields"><label for="rl-ersatzbedarf">Reifenersatz notwendig oder empfohlen?<select class="form-select" id="rl-ersatzbedarf"><option value="">Unbekannt / noch prüfen</option><option value="yes">Ja, Ersatzbedarf dokumentiert</option><option value="no">Nein, kein Reifenersatz</option></select></label>
+            <label for="rl-ersatz-achse">Betroffener Bereich<select class="form-select" id="rl-ersatz-achse"><option value="">Unbekannt / noch prüfen</option><option value="front">Vorne · 2 Reifen</option><option value="rear">Hinten · 2 Reifen</option><option value="all">Beide Achsen · 4 Reifen</option></select></label></div>
+            <p id="rl-ersatzhinweis" role="status">Fehlende Angaben bleiben unbekannt. Ein Befund ist keine Bestellung oder Lagerbewegung.</p>
+          </details>
           <p id="rl-pruefhinweis" role="status"></p>
         </div>
 
@@ -44455,10 +44474,12 @@ function openRlModal(editId = null, mountedId = null) {
   // Eine Freigabe gehört zum ausdrücklich geprüften Satz, nie zu einem Ersatzsatz.
   const zustand=el('rl-zustand'), pruefDatum=el('rl-pruefdatum');
   const handlung=el('rl-handlungsbedarf'), hinweis=el('rl-pruefhinweis');
+  const need=el('rl-ersatzbedarf'),axis=el('rl-ersatz-achse');
+  need.value=replacement.ersatzbedarf===true?'yes':replacement.ersatzbedarf===false?'no':'';axis.value=replacement.ersatzAchse||'';
   const body=overlay.querySelector('.modal-body');
   const profile=['vl','vr','hl','hr'].map(pos=>el('rl-pt-'+pos));
   const relevant=[...body.querySelectorAll('select,input')].filter(n=>
-    /^rl-(kunde|fz|saison|umfang|felge|einl-nr|datum|vermessung|runflat|nutzfahrzeug|lastindex|speedindex|groesse-sync|pt-..|dot-..|(?:breite|quer|rad|hersteller)(?:-h)?)$/.test(n.id));
+    /^rl-(kunde|fz|saison|umfang|felge|einl-nr|datum|vermessung|runflat|nutzfahrzeug|lastindex|speedindex|groesse-sync|ersatzbedarf|ersatz-achse|pt-..|dot-..|(?:breite|quer|rad|hersteller)(?:-h)?)$/.test(n.id));
   const reifenStand=()=>JSON.stringify(relevant.map(n=>n.type==='checkbox'?[n.checked,n.indeterminate]:n.value));
   function pruefProblem(){
     const kunde=Number(el('rl-kunde').value), fahrzeug=Number(el('rl-fz').value);
@@ -44472,11 +44493,14 @@ function openRlModal(editId = null, mountedId = null) {
   function zeigePruefung(){
     const offen=zustand.value==='offen';
     zustand.dataset.bewertung=zustand.value;
-    pruefDatum.parentElement.hidden=offen;
-    handlung.parentElement.hidden=zustand.value!=='nok';
+    pruefDatum.parentElement.hidden=offen&&need.value!=='yes';
+    handlung.parentElement.hidden=zustand.value!=='nok'&&need.value!=='yes';
     handlung.required=zustand.value==='nok';
-    if(offen)pruefDatum.value='';
+    if(offen&&need.value!=='yes')pruefDatum.value='';
   }
+  need.onchange=()=>{if(need.value==='no')axis.value='';axis.disabled=need.value==='no';zeigePruefung();el('rl-ersatzhinweis').textContent=need.value==='yes'&&!axis.value?'Betroffenen Bereich und Dimensionen prüfen. Ohne Zuordnung wird keine passende Offerte vorbereitet.':'Ein Befund ist keine Bestellung oder Lagerbewegung.';};
+  axis.onchange=()=>{el('rl-ersatzhinweis').textContent=need.value==='yes'&&!axis.value?'Betroffenen Bereich noch prüfen.':'Dimensionen am betroffenen Bereich prüfen. Kein automatischer Versand oder Bestellung.';};
+  axis.disabled=need.value==='no';
   handlung.value=typeof r?.handlungsbedarf==='string'?r.handlungsbedarf:'';
   pruefDatum.value=r?.pruefDatum||'';
   if(r?.zustand==='nok'||handlung.value.trim())zustand.value='nok';
@@ -44564,8 +44588,9 @@ function openRlModal(editId = null, mountedId = null) {
       felge:          el('rl-felge').value,
       umfang:         el('rl-umfang').value,
       zustand:        zustand.value,
-      pruefDatum:     zustand.value==='offen'?'':pruefDatum.value,
-      handlungsbedarf:zustand.value==='nok'?handlung.value.trim():'',
+      pruefDatum:     zustand.value==='offen'&&need.value!=='yes'?'':pruefDatum.value,
+      handlungsbedarf:zustand.value==='nok'||need.value==='yes'?handlung.value.trim():'',
+      ...rlReplacementValues(need.value,axis.value),
       vermessungErforderlich: el('rl-vermessung')?.checked||false,
       runflat:        el('rl-runflat')?.checked||false,
       nutzfahrzeug:   el('rl-nutzfahrzeug')?.checked||false,
@@ -44606,7 +44631,7 @@ function openRlModal(editId = null, mountedId = null) {
     if(r?.erfasstAm)neu.erfasstAm=r.erfasstAm;
     if(r){
       const inspection=rlInspection(r,true);
-      if(inspection&&neu.kundeId===r.kundeId&&neu.fahrzeugId===r.fahrzeugId&&neu.saison===r.saison&&
+      if(inspection&&neu.ersatzbedarf!==false&&(!['recommend','replace'].includes(inspection.grade)||neu.ersatzbedarf===true)&&neu.ersatzbedarf===replacement.ersatzbedarf&&neu.ersatzAchse===replacement.ersatzAchse&&neu.kundeId===r.kundeId&&neu.fahrzeugId===r.fahrzeugId&&neu.saison===r.saison&&
         neu.pruefDatum===r.pruefDatum&&neu.pruefAnlass===r.pruefAnlass&&neu.handlungsbedarf===r.handlungsbedarf&&
         rlSpec(neu)===rlSpec(r)&&['VL','VR','HL','HR'].every(p=>Number(neu['pt'+p])===Number(r['pt'+p]))){
         neu.montagePruefung=inspection;neu.zustand=r.zustand;
