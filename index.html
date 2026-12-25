@@ -11663,8 +11663,12 @@ let _mfsAuftragId  = null;
 let _mfsTimer      = null;
 let _mfsSpeechLang = 'de-CH';
 let _mfsSpeechObj  = null;
+// Reine Textentwürfe bleiben nur in dieser Sitzung beim ursprünglichen Auftrag.
+const _mfsSpeechDrafts = new Map();
+let _mfsSpeechDraftEpoch = null;
 
 function mfsOpen(auftragId) {
+  mfsSpeechStop();
   rwChange.close();
   const auftrag = db.auftraege.find(a => a.id === auftragId);
   if (!auftrag) return;
@@ -11846,6 +11850,7 @@ function ahFitSet(button){
 // AH-FIT-END
 
 function mfsRender(auftragId) {
+  mfsSpeechStop();
   const auftrag = db.auftraege.find(a => a.id === auftragId);
   if (!auftrag) return;
   if (!auftrag.zeiterfassung) auftrag.zeiterfassung = [];
@@ -12275,9 +12280,11 @@ function mfsRender(auftragId) {
   h+='</details>'+extra('notes','Bericht und Unterschrift');
   // ── 10. NOTIZEN + MIC ──
 
-  const notizVal = (auftrag.mechNotizen||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const voiceDraft = mfsSpeechDraft(auftrag);
+  const notizVal = (voiceDraft?.value??auftrag.mechNotizen??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   h += '<div class="mfs-section">';
-  h += '<div class="mfs-section-hdr">Notizen <button class="mfs-mic-btn" id="mfs-mic-btn" onclick="mfsMicToggle()"><svg style="width:13px;height:13px;display:inline-block;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></button></div>';
+  h += '<div class="mfs-section-hdr">Notizen <button class="mfs-mic-btn" id="mfs-mic-btn" style="width:auto;min-width:120px;min-height:44px;height:auto;border-radius:8px;padding:7px 10px;gap:6px" aria-label="Notiz diktieren" aria-pressed="false" onclick="mfsMicToggle()"><svg style="width:13px;height:13px;display:inline-block;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg> Diktieren</button></div>';
+  h += '<p id="mfs-voice-status" role="status" aria-live="polite" style="padding:0 14px">'+(voiceDraft?'Entwurf · Noch nicht gespeichert. Text prüfen und speichern.':'')+'</p>';
   h += '<div style="padding:4px 14px 0;display:flex;gap:6px">';
   ['de-CH','fr-CH','it-CH'].forEach(l => {
     const lab = l.slice(0,2).toUpperCase();
@@ -12320,9 +12327,15 @@ function mfsRender(auftragId) {
   if(notes.open)mfsSigInit();
   notes.addEventListener('toggle',()=>{if(notes.open)mfsSigInit();});
 
-  // Notiz Autosave
+  // Diktate und deren Korrekturen bleiben bis zum vorhandenen Speichern im Entwurf.
   const notizEl = document.getElementById('mfs-notiz');
+  if (voiceDraft && notizEl) { notizEl.mfsVoiceDraft=voiceDraft; notes.open=true; }
   if (notizEl) notizEl.addEventListener('input', () => {
+    if (notizEl.mfsVoiceDraft) {
+      mfsSpeechStop();
+      notizEl.mfsVoiceDraft.value=notizEl.value;
+      return;
+    }
     const a = db.auftraege.find(x => x.id === _mfsAuftragId);
     if (a) { a.mechNotizen = notizEl.value; a.updatedAt = new Date().toISOString(); saveDb(); }
   });
@@ -13412,9 +13425,21 @@ function mfsSaveNotiz() {
   const a = db.auftraege.find(x => x.id === _mfsAuftragId);
   const el2 = document.getElementById('mfs-notiz');
   if (a && el2) {
+    const draft=el2.mfsVoiceDraft;
+    if (draft && (draft.scope!==mfsSpeechScope(a) ||
+        (String(a.mechNotizen||'')!==draft.base && String(a.mechNotizen||'')!==el2.value))) {
+      showToast('Notiz oder Zuordnung inzwischen geändert. Entwurf kopieren und Auftrag neu prüfen.','warning');return;
+    }
+    mfsSpeechStop();
+    const previous={mechNotizen:a.mechNotizen,updatedAt:a.updatedAt};
     a.mechNotizen = el2.value;
     a.updatedAt = new Date().toISOString();
-    saveDb();
+    if(saveDb()===false){Object.assign(a,previous);return;}
+    if(draft){
+      _mfsSpeechDrafts.delete(draft.scope);delete el2.mfsVoiceDraft;
+      const status=document.getElementById('mfs-voice-status');
+      if(status)status.textContent='Notiz übernommen · Abgleich prüfen.';
+    }
     // Kurze Bestätigung
     const btn = document.querySelector('.mfs-lang-btn.save-btn');
     if (btn) {
@@ -13666,6 +13691,9 @@ const rwChange=(()=>{
 })();
 
 function mfsAbschliessen() {
+  if(document.getElementById('mfs-notiz')?.mfsVoiceDraft){
+    showToast('Sprachnotiz zuerst prüfen und mit Speichern übernehmen.','warning');return;
+  }
   const a = db.auftraege.find(x => x.id === _mfsAuftragId);
   if (!mechDarfMelden(a)) return;
   if (rwIsChange(a)&&ahSyncUsesCloud()) return rwChange.open(a);
@@ -13701,57 +13729,84 @@ function mfsMicToggle() {
   mfsSpeechStart();
 }
 
+function mfsSpeechScope(a) {
+  const role=CURRENT_PROFILE?.rolle;
+  if(!a||a.geloescht||!['admin','mechaniker'].includes(role)||
+      (role==='mechaniker'&&!mechGleicherMechaniker(mechArbeitsIdentitaet(a),mechIdentitaet(a.mechanikerName||a.internMech))))return null;
+  return JSON.stringify([AH_SYNC.epoch,AH_SYNC.garage,AH_SYNC.actor,role,a.id,
+    a.kundeId??null,a.fahrzeugId??null,a.mechanikerName||a.internMech||'']);
+}
+function mfsSpeechDraft(a) {
+  if(_mfsSpeechDraftEpoch!==AH_SYNC.epoch){_mfsSpeechDrafts.clear();_mfsSpeechDraftEpoch=AH_SYNC.epoch;}
+  const scope=mfsSpeechScope(a);
+  return scope?_mfsSpeechDrafts.get(scope):null;
+}
 function mfsSpeechStart() {
+  mfsSpeechStop();
+  const field=document.getElementById('mfs-notiz');
+  const job=db.auftraege.find(a=>a.id===_mfsAuftragId);
+  const scope=mfsSpeechScope(job);
+  const fullscreen=document.getElementById('mech-fullscreen');
+  if(!field||!scope||!fullscreen?.classList.contains('open'))return;
+  const status=document.getElementById('mfs-voice-status');
+  const report=text=>{if(status?.isConnected)status.textContent=text;};
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SpeechRecognition) {
-    showToast('Spracheingabe nicht unterstützt — bitte Safari oder Chrome verwenden.','info');
-    return;
+    report('Spracherkennung fehlt. Notiz direkt eingeben.');field.focus();return;
   }
-  const recognition = new SpeechRecognition();
+  let recognition;
+  try{recognition=new SpeechRecognition();}
+  catch{report('Aufnahme nicht gestartet. Notiz direkt eingeben.');field.focus();return;}
   recognition.lang = _mfsSpeechLang;
   recognition.interimResults = true;
   recognition.continuous = true;
   _mfsSpeechObj = recognition;
-
+  const original=field.value,base=String(job.mechNotizen||'');
+  let rendered=original;
+  const valid=()=>_mfsSpeechObj===recognition&&_mfsAuftragId===job.id&&
+    document.getElementById('mfs-notiz')===field&&fullscreen.classList.contains('open')&&
+    scope===mfsSpeechScope(db.auftraege.find(a=>a.id===job.id));
   const btn = document.getElementById('mfs-mic-btn');
-  if (btn) { btn.classList.add('listening'); btn.textContent = '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#e74c3c;flex-shrink:0;vertical-align:middle"></span>'; }
-
-  recognition.onresult = (e) => {
-    const notizEl = document.getElementById('mfs-notiz');
-    if (!notizEl) return;
-    let interim = '';
-    let final = '';
-    for (let i = e.resultIndex; i < e.results.length; i++) {
-      const t = e.results[i][0].transcript;
-      if (e.results[i].isFinal) final += t + ' ';
-      else interim += t;
-    }
-    if (final) {
-      notizEl.value += final;
-      // Autosave
-      const a = db.auftraege.find(x => x.id === _mfsAuftragId);
-      if (a) { a.mechNotizen = notizEl.value; saveDb(); }
-    }
+  if(btn){btn.classList.add('listening');btn.setAttribute('aria-pressed','true');btn.setAttribute('aria-label','Aufnahme beenden');btn.textContent='Aufnahme beenden';}
+  report('Aufnahme läuft · Erkannten Text anschliessend prüfen und speichern.');
+  recognition.onresult = e => {
+    if(!valid()){if(_mfsSpeechObj===recognition)mfsSpeechStop();return;}
+    // Eine Tastaturkorrektur hat Vorrang vor einer verspäteten Erkennung.
+    if(field.value!==rendered){mfsSpeechStop();return;}
+    const text=Array.from(e.results,r=>r[0]?.transcript||'').join(' ').trim();
+    if(!text)return;
+    const draft=field.mfsVoiceDraft||mfsSpeechDraft(job)||{scope,base,value:original};
+    field.mfsVoiceDraft=draft;
+    rendered=original+(original&&!/\s$/.test(original)?' ':'')+text;
+    field.value=draft.value=rendered;
+    _mfsSpeechDrafts.set(scope,draft);
+    field.focus({preventScroll:true});
   };
-
-  recognition.onerror = () => mfsSpeechStop();
-  recognition.onend   = () => {
-    const b = document.getElementById('mfs-mic-btn');
-    if (b) { b.classList.remove('listening'); b.innerHTML = '<svg style="width:13px;height:13px;display:inline-block;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>'; }
-    _mfsSpeechObj = null;
+  recognition.onerror = e => {
+    if(!valid()){if(_mfsSpeechObj===recognition)mfsSpeechStop();return;}
+    mfsSpeechStop();
+    report(e.error==='not-allowed'?'Mikrofon gesperrt. Notiz direkt eingeben.':'Aufnahme beendet. Notiz direkt prüfen oder eingeben.');
+    field.focus({preventScroll:true});
   };
-
-  recognition.start();
+  recognition.onend = () => {if(_mfsSpeechObj===recognition)mfsSpeechStop();};
+  try{recognition.start();}
+  catch{mfsSpeechStop();report('Aufnahme nicht gestartet. Notiz direkt eingeben.');field.focus();}
 }
 
 function mfsSpeechStop() {
-  if (_mfsSpeechObj) {
-    try { _mfsSpeechObj.stop(); } catch(e) {}
-    _mfsSpeechObj = null;
+  const recognition=_mfsSpeechObj;
+  _mfsSpeechObj=null;
+  if(recognition){
+    recognition.onstart=recognition.onresult=recognition.onerror=recognition.onend=null;
+    try{recognition.abort();}catch{}
   }
   const btn = document.getElementById('mfs-mic-btn');
-  if (btn) { btn.classList.remove('listening'); btn.innerHTML = '<svg style="width:13px;height:13px;display:inline-block;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>'; }
+  if(btn){btn.classList.remove('listening');btn.setAttribute('aria-pressed','false');btn.setAttribute('aria-label','Notiz diktieren');btn.textContent='Diktieren';}
+  const status=document.getElementById('mfs-voice-status');
+  if(recognition&&status)status.textContent='Aufnahme beendet · Entwurf prüfen und speichern.';
 }
+window.addEventListener('pagehide',mfsSpeechStop);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)mfsSpeechStop();});
 
 // ============================================================
 // ============================================================
@@ -14839,6 +14894,7 @@ function showPage(key){
   // Mechaniker-Vollbild schliessen falls offen
   const fs = document.getElementById('mech-fullscreen');
   if (fs && fs.classList.contains('open')) {
+    mfsSpeechStop();
     fs.classList.remove('open');
     if (_mfsTimer) { clearInterval(_mfsTimer); _mfsTimer = null; }
     _mfsAuftragId = null;
@@ -48236,6 +48292,7 @@ async function ahSyncConnect() {
   } catch(error) {if(epoch===AH_SYNC.epoch){AH_SYNC.phase='error';AH_SYNC.error=ahSyncMessage(error);ahSyncShowSetup(AH_SYNC.error);}}
 }
 function ahSyncDisconnect(clearData=false) {
+  mfsSpeechStop();_mfsSpeechDrafts.clear();
   ahAuteonSetup.close();
   closeRlVerkauf();
   delete el('modal-auftrag').rvSource;
