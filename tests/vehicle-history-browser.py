@@ -574,7 +574,8 @@ try:
         mixed_redemption, = [r for r in mixed_state['redemptions'] if r['status'] == 'active']
         assert mixed_redemption['bill'] == bill['id'] and mixed_redemption['job'] == mixed['id']
         assert mixed_state['promises'][0]['remaining'] == 0
-        customer_html = a.evaluate('id=>generatePdfRechnung(id)', bill['id'])
+        customer_html = a.evaluate('bill=>generatePdfRechnung(bill.id,bill)', bill)
+        assert isinstance(customer_html, str) and '<html' in customer_html
         no_private(customer_html, 'Kundenrechnung und Zahlungsdruckansicht')
         assert internal_doc['number'] not in customer_html and 'Interne Rechnung' not in customer_html
         customer_print = a.context.new_page()
