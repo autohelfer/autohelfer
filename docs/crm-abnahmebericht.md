@@ -8,6 +8,8 @@ Im Alltag stehen Termin, konkrete Arbeit und nächster Schritt früher im Blick.
 
 Automatisierte Chromium-Beobachtungen bei 390 px, keine Mitarbeiterzeiten. Pflichtangaben und Schreibwege bleiben erhalten. Zusätzliche Details-Zugänge zählen als eigene Bedienung; es werden keine Funktionen entfernt.
 
+Aufträge zählt Schaltflächen im sichtbaren Bildausschnitt. Die übrigen Inventare zählen gerenderte Bedienelemente auch im Scrollbereich; das Formularinventar schliesst Detailöffner ein, die Kampagnenzählung nur eigentliche Schaltflächen. Innerhalb jeder Ansicht bleibt die Zählweise vorher/nachher gleich.
+
 | Ansicht | Vorher | Nachher |
 | --- | --- | --- |
 | Heute | Erste Terminzeile bei 580 px | Nächster Termin bei 223 px; offene Arbeiten und Zuständigkeit direkt sichtbar |
@@ -20,6 +22,8 @@ Automatisierte Chromium-Beobachtungen bei 390 px, keine Mitarbeiterzeiten. Pflic
 | Verkauf/Kampagnen | 23 direkte Schaltflächen, 14 Felder | 5 Schaltflächen, 14 Felder einschliesslich zwölf Auswahlkästchen; Einzelkundenwege unter Mehr |
 
 Die Hauptbaseline umfasst 44 Ansichten, die zusätzliche Formularbaseline 48, die Kampagnenbaseline zwölf. Geprüft werden 320/390 px, iPad hoch/quer (768/1024 px) und PC (1440 px), jeweils hell/dunkel. Verkleinerte Höhen simulieren eine Tastaturfläche; sie erzeugen keine echte iOS-Tastatur. Suche, Auswahl, Detailzustand und ungespeicherte Entwürfe werden gezielt geprüft. Die vorbereitende Navigation für Bildschirmvergleiche erfolgt teilweise skriptgesteuert; daraus folgen keine gemessenen Mitarbeiterschritte oder Zeiten.
+
+Die Hauptbaseline stammt von `1b517cc`, die Formularbaseline vom Stand vor Etappe 7 und die Kampagnenbaseline von `c37e75f`. Jede Aufnahme hat ihren eigenen Quellhash; sie ist keine vollständige Momentaufnahme des späteren Gesamtstands. Verglichen werden pro Paar identische synthetische Eingaben.
 
 Der fachliche Standardweg bleibt Kunde/Fahrzeug → Termin → Annahme → Werkstattarbeit → Admin-Abnahme → Rechnungsentwurf. Die Stammdaten brauchen unverändert Vor-/Nachname oder Firma sowie Kontrollschild und Marke. Ein Kundenauftrag braucht die bewusste Kunden-/Fahrzeugzuordnung; bei mehreren Radsätzen ist eine zusätzliche Wahl erforderlich. Die Vereinfachung reduziert sichtbare Entscheidungen innerhalb dieser Stationen. Tatsächliche Mitarbeiter-Klickzahlen, Fehlbedienungen und Hilfe wurden nicht erhoben.
 
@@ -34,7 +38,7 @@ Der fachliche Standardweg bleibt Kunde/Fahrzeug → Termin → Annahme → Werks
 | Reifenbefund und Buchung nach Kontaktfreigabe | Reifen-, Kontakt- und Kampagnenbrowser; überholte Einladung bleibt ohne Übergabe, Schaden bleibt interner Bedarf |
 | Mehrere Fahrzeuge je Person und Ausschlüsse | Drei gespeicherte Beispielgruppen; zwölf Personen/dreizehn Fahrzeuge, acht erlaubte/vier ausgeschlossene Kontakte; elf Browser-Prüfgruppen |
 
-Der Fachteil des laufenden Gesamttests besteht mit **882 Tests aus 104 Testdateien und zehn SQL-Zusatzfällen**. Gezielte Fachprüfungen umfassen unter anderem 40 Kontakt-, 25 Reifenplan-, 25 Fahrzeughistorien-, 27 Kampagnen- und 13 neue öffentliche Linkfälle. Die vollständigen 64 Browserprogramme aus `python3 tools/check.py full` und die abschliessende Diff-Prüfung stehen noch aus.
+Der Fachteil des laufenden Gesamttests besteht mit **888 Tests aus 104 Testdateien und zehn SQL-Zusatzfällen**. Gezielte Fachprüfungen umfassen unter anderem 40 Kontakt-, 25 Reifenplan-, 25 Fahrzeughistorien-, 27 Kampagnen- und 13 neue öffentliche Linkfälle. Die vollständigen 64 Browserprogramme aus `python3 tools/check.py full` und die abschliessende Diff-Prüfung stehen noch aus.
 
 Die unabhängigen Gegenproben fanden und korrigierten unter anderem späte Filterereignisse, unvollständige Fahrzeuganzeige, Rundungsverlust, unerreichbare manuelle Zeiterfassung sowie öffentliche Altlinks zu internen oder inzwischen anders gehaltenen Fahrzeugen. Auch späte Zeit- und Archivantworten nach Zugriffsverlust werden verworfen. Gültige normale Kundenlinks behalten ihre 14-teilige Planbasis. Der [separate Gegenprüfbericht](crm-unabhaengige-pruefung.md) beschreibt Umfang, Befunde, Mitautorschaft und Grenzen.
 
@@ -57,6 +61,8 @@ Es gab keine produktive Migration. Altwerte werden nicht still ergänzt. Private
 ## Offene Praxisabnahme und Grenzen
 
 Echte iPhone-/iPad-Geräte, Bildschirmtastatur, Mikrofon, Schweizer Dialekt und neue Mitarbeiter wurden nicht beobachtet. Das [Aufgabenblatt mit drei Versuchen je Aufgabe](crm-praxistest.md) ist vorbereitet; Zeit, Fehler und Hilfe bleiben leer. Zehn Sekunden für einen einfachen Reifen-Schnelltermin sind ein ungeprüftes Ziel. Es gibt keine erfundenen Messwerte.
+
+Fahrzeugdiagnosen, Reifenmesswerte, Preise und geleistete Minuten in den Tests sind ausdrücklich synthetisch. Es wurde kein echtes Fahrzeug untersucht oder vermessen.
 
 PGlite und zwei Browserkontexte prüfen CAS, Wiederholungen, Verbindungsfehler und wechselnde Clients; sie ersetzen keine echte verteilte PostgreSQL-Lastprüfung. Der Tageslauf verwendet vorhandenes geeignetes Cron oder meldet ehrlich `on_open`; eine echte Cron-Ausführung wurde nicht geprüft. Tatsächliche Versandwege und Fremdsysteme wurden ausschliesslich simuliert. Vor produktiver Abnahme sind diese offenen Prüfungen und die separat autorisierte Migration nötig. Eine Veröffentlichung oder produktive Freigabe wird mit diesem Bericht nicht erteilt.
 
