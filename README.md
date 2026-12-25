@@ -18,6 +18,7 @@ Autohelfer unterstützt Schweizer Garagen vom ersten Kundenkontakt bis zur bezah
 | eine Änderung prüfen, ausliefern oder zurücknehmen | [Tests und Betrieb](docs/betrieb.md) |
 | einen der 47 geprüften Fälle wiederholen | [Prüfkatalog mit Testdateien](docs/regressionen.md) |
 | einen neuen Codex-Auftrag starten | [Einstieg und erste Aufgabe](docs/codex.md) und [Projektregeln](AGENTS.md) |
+| die CRM-Alltagsänderungen prüfen oder den Mitarbeitertest vorbereiten | [Abnahmebericht](docs/crm-abnahmebericht.md) und [Aufgabenblatt](docs/crm-praxistest.md) |
 
 ## Ein Auftrag im Überblick
 

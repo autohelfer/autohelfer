@@ -70,6 +70,9 @@ Der [Prüfkatalog](regressionen.md) ordnet die 47 früheren Befunde den jeweilig
 | Mahnungen und Bank | `tests/review-finance.test.cjs`, `tests/camt-browser.py` | Teilzahlungen, Gebühren und wiederholter Abgleich bleiben konsistent. |
 | Rollen und Betriebsart | `tests/operation-scope.test.mjs`, `tests/operation-browser.py`, `tests/teilezugriff-browser.py` | Keine Vermischung zwischen Rollen, Datensätzen oder Portalen. |
 | Persönliche Ansicht und Sprache | `tests/dashboard-layout.test.mjs`, `tests/appearance-browser.py`, `tests/language-browser.py`, `tests/voice-browser.py` | Bedienung und Darstellung bleiben für die jeweilige Rolle verständlich. |
+| CRM-Beispieltag und kompakte Formulare | `tests/garage-day-browser.py`, `tests/crm-forms-browser.py`, `tests/crm-alltag-browser.py` | Diktat, doppelfreier Abgleich, Teilfreigabe, tatsächlicher Einbau und Rechnungsentwurf; gleiche synthetische Formularbasis |
+| Erinnerungen, Kampagnen und private Akten | `tests/contact-review-browser.py`, `tests/campaign-browser.py`, `tests/vehicle-history-browser.py` | Frische Fahrzeug-/Terminauswahl, explizite Freigabe, einmalige Einlösung und kein privater Inhalt im Kundendokument |
+| Öffentliche Altlinks und verzögerte Zugriffe | `tests/public-internal-guard.test.mjs`, `tests/manual-time-scope.test.cjs`, `tests/archive-scope.test.cjs` | Interne oder anders zugeordnete Vorgänge bleiben gesperrt; alte Antworten schreiben oder zeigen nichts im fremden Kontext |
 
 Beispiele für Einzelaufrufe und den zusätzlichen Start mit leerem Datenbestand unter macOS oder Linux folgen hier.
 
@@ -80,6 +83,8 @@ AH_TEST_EMPTY_SETUP=1 python3 tests/operation-browser.py
 ```
 
 Der letzte Befehl ist eine zusätzliche Variante zum regulären Lauf. Bei Änderungen an der Betriebsart beide Varianten ausführen.
+
+Die CRM-Vergleichsbilder und Manifeste bleiben lokal unter `test-results/`. Vorhandene Baselines werden auf identische synthetische Eingaben geprüft; ein frischer Checkout benötigt keine ignorierten Artefakte für die Fachtests. [Abnahmebericht](crm-abnahmebericht.md) und [Mitarbeiter-Aufgabenblatt](crm-praxistest.md) trennen Browserautomation, Grössensimulation und noch nicht durchgeführte echte Praxisversuche.
 
 ### Reifenplanung und Reifenverkauf prüfen
 
