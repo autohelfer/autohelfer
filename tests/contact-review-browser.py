@@ -82,6 +82,10 @@ try:
     first_job = reserved['a']['next']
     jobs = {}
 
+    def confirmation_plan(job):
+        return [job.get(key) for key in ('kundeId','fahrzeugId','beschreibung','datum','ankunft','abholung',
+            'abholDatum','status','mechanikerName','geplantH','geloescht','auftragstyp','mfkDatum','ersatzwagen')]
+
     def planned(number, vehicle, offset, work, confirmed=False):
         customer = next(f['kundeId'] for f in seed['fahrzeuge'] if f['id'] == vehicle)
         job = dict(id=first_job+number, kundeId=customer, fahrzeugId=vehicle,
@@ -91,6 +95,7 @@ try:
             mechNotizen='', mechFotos=[], kosten=0)
         if confirmed:
             job['terminBestaetigtAm'] = at(-1) + 'T12:00:00Z'
+            job['terminBestaetigtPlan'] = confirmation_plan(job)
         return job
 
     jobs['seven'] = planned(0, 1, 7, 'Service')
@@ -276,7 +281,7 @@ try:
         expect(candidate.locator('[data-acr-action=confirm]')).to_be_disabled()
         candidate.locator('input[data-acr-sent]').check()
         candidate.locator('[data-acr-action=confirm]').click()
-        sent = wait_status(p, 'sent')
+        sent = wait_status(p, 'confirmed')
         assert len(log_entries(sent)) == 1
         checks.append('Keine Vorauswahl; Textänderung verlangt Speichern und erneute Freigabe; Kontakt erst nach Versandbestätigung')
 
@@ -297,7 +302,7 @@ try:
         # Ein Storno macht die Einladung wieder prüfbar; ein neuer Termin sperrt sie erneut.
         change_job('seven', status='storniert')
         revived = one(1)
-        assert revived['status'] not in ('suppressed', 'approved', 'claimed', 'sent'), revived
+        assert revived['status'] not in ('suppressed', 'approved', 'claimed', 'confirmed'), revived
         change_job('seven', status='geplant', datum=at(21), abholDatum=at(21))
         assert one(1)['status'] == 'suppressed'
 
@@ -311,8 +316,15 @@ try:
         change_job('reminder', datum=at(2), abholDatum=at(2), ankunft='15:30')
         blocked_claim(reminder, 'Verschiebung muss alten Text und Freigabe entwerten')
         fresh = [p for p in proposals(11, purpose='appointment_reminder')
-                 if p.get('job') == jobs['reminder']['id'] and p['status'] not in ('suppressed', 'rejected', 'sent')]
+                 if p.get('current') is not False and p.get('job') == jobs['reminder']['id']
+                 and p['status'] not in ('suppressed', 'rejected', 'confirmed')]
         assert len(fresh) == 1 and fresh[0]['status'] != 'approved', fresh
+        # Eine manuelle Verschiebung ist noch keine bestätigte Terminvereinbarung.
+        change_job('reminder', terminBestaetigtAm=at(-1)+'T12:00:00Z',
+                   terminBestaetigtPlan=confirmation_plan(jobs['reminder']))
+        fresh = [p for p in proposals(11, purpose='appointment_reminder')
+                 if p.get('current') is not False and p.get('job') == jobs['reminder']['id']]
+        assert len(fresh) == 1, fresh
         reminder = approve(fresh[0])
         change_job('reminder', status='storniert')
         blocked_claim(reminder, 'Stornierter Termin darf keinen Terminhinweis übergeben')
