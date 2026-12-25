@@ -1,0 +1,26 @@
+#acr-today {margin:8px 0 16px}
+#acr-today button {width:100%;text-align:left;padding:12px 16px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);font:500 15px/1.5 var(--at-font);cursor:pointer;min-height:48px}
+#acr-dialog {width:min(860px,100%);max-width:100%;max-height:94dvh;overflow:hidden;padding:0;border:1px solid var(--border);border-radius:18px;background:var(--surface);color:var(--text);font:400 16px/1.45 var(--at-font)}
+#acr-dialog[open] {display:flex;flex-direction:column}
+#acr-dialog::backdrop {background:#14223566}
+#acr-dialog>header,#acr-dialog>footer {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px;border-block:1px solid var(--border);flex:none}
+#acr-dialog h2 {font-size:20px;margin:0}
+#acr-body {overflow:auto;min-height:0;padding:16px;overscroll-behavior:contain}
+#acr-dialog :is(p,label,strong) {overflow-wrap:anywhere}
+#acr-dialog p {margin:8px 0;color:var(--text-muted)}
+#acr-dialog :is(input,select,textarea,button) {font:inherit;min-height:44px;box-sizing:border-box;max-width:100%}
+#acr-dialog :is(input:not([type=checkbox]),select,textarea) {display:block;width:100%;padding:10px;margin:5px 0 12px;border:1px solid var(--border);border-radius:10px;color:var(--text);background:var(--surface2)}
+#acr-dialog button {padding:10px 14px;border:1px solid var(--border);border-radius:10px;background:var(--surface2);color:var(--text);cursor:pointer;white-space:normal}
+#acr-dialog button:disabled {opacity:.55;cursor:default}
+#acr-dialog .acr-check {display:flex;align-items:center;gap:10px}
+#acr-dialog input[type=checkbox] {flex:none;width:22px;accent-color:#e8a020}
+#acr-dialog #acr-approve {background:#e8a020;color:#192534;border-color:transparent;font-weight:650}
+#acr-dialog article {padding:14px 0;border-top:1px solid var(--border)}
+#acr-dialog article>header,#acr-dialog .acr-actions,#acr-dialog .acr-toolbar {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#acr-dialog article>header {justify-content:space-between}
+#acr-dialog article b,#acr-status {color:var(--accent-ink)}
+#acr-dialog details {border-top:1px solid var(--border);padding:12px 0}
+#acr-dialog summary {cursor:pointer;min-height:44px;padding:8px 0}
+#acr-dialog :is(#acr-due-editor,#acr-consent-editor,#acr-settings) {padding-top:12px}
+body:has(#acr-dialog[open]) #aa-bubble {visibility:hidden}
+@media(max-width:700px){#acr-dialog{margin:auto auto 0;border-radius:18px 18px 0 0}#acr-dialog>footer{display:block}#acr-approve{width:100%;margin-top:10px}}

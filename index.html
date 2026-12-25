@@ -9826,6 +9826,7 @@ body:has(#ah-sheet[open],#schnelltermin-overlay.open,#avd-dialog[open]) #aa-bubb
           <section id="at-today" hidden aria-label="Heute"></section>
           <button type="button" id="ahd-adjust">Anpassen</button>
         </div>
+        <section id="acr-today" hidden aria-label="Erinnerungen"></section>
         <div id="ahd-editor" hidden></div>
         <div id="ahd-status" role="status"></div>
         <div id="ahd-greeting"></div>
@@ -27786,7 +27787,7 @@ const ahDrawer=(()=>{
 })();
 
 function renderDashboard(){
-  void ahApproval.overview();void ahCost.refresh();void ahCalls.refresh();
+  void ahApproval.overview();void ahCost.refresh();void ahCalls.refresh();if(typeof ahContact!=='undefined')void ahContact.sync();
   ahRenderMoney();
   renderDashboardWerkstatt();
   renderKalender();
@@ -47872,6 +47873,9 @@ renderMitarbeiter();
     </div>
   </div>
 
+<link rel="stylesheet" href="lib/contact-review.css">
+<dialog id="acr-dialog" aria-labelledby="acr-title"></dialog>
+<script src="lib/contact-review-ui.js"></script>
 <dialog id="avd-dialog" aria-labelledby="avd-title"></dialog>
 <script src="lib/voice-draft.js"></script>
 <script src="lib/voice-draft-ui.js"></script>
@@ -48039,7 +48043,7 @@ function ahSyncApply(snapshot) {
   calRefreshOpenDay();
   if(el('schnelltermin-overlay')?.classList.contains('open'))stBalance();
   ahSheet.render();
-  ahMP.sync();ahIntake.sync();
+  ahMP.sync();ahIntake.sync();void ahContact.sync(true);
   ixHub.sync();
   ahQ.refresh();
   if(el('modal-rechnung')?.classList.contains('open'))ahCheckDraft();
@@ -48320,7 +48324,7 @@ function ahSyncDisconnect(clearData=false) {
   GARAGE=loadGarage();FIRMA=loadFirma();
   AH_SYNC.legacyApp=null;AH_SYNC.importData=null;
   db=ahSyncCopy(EMPTY_DB);
-  ahSub.reset();ahFleet.reset();ahPilot.reset();ahBank.reset();ahCalls.reset();ahDesk.reset();ahVoiceDraft.reset();
+  ahSub.reset();ahFleet.reset();ahPilot.reset();ahBank.reset();ahCalls.reset();ahDesk.reset();ahVoiceDraft.reset();ahContact.reset();
   ahSales.reset();
   AH_SYNC.epoch++;
   if (AH_SYNC.channel && typeof _sb!=='undefined') void _sb.removeChannel(AH_SYNC.channel);
