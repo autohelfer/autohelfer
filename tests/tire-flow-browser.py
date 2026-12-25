@@ -12,6 +12,7 @@ import json
 import math
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import urllib.request
@@ -64,7 +65,7 @@ try:
             einlagerungsNr=str(number), regal='TEST-' + str(number), status='eingelagert',
             saison='winter', umfang='komplett', datumEin=at(-30), pruefDatum=at(-1),
             zustand='ok', ptVL='5', ptVR='5', ptHL='5', ptHR='5',
-            hersteller='Testreifen', breite='205', quer='55', rad='R16')
+            hersteller='Testreifen', breite='205', quer='55', rad='R16', groesseSyncHinten=True)
         row.update(changes)
         return row
 
@@ -146,7 +147,7 @@ try:
         balance = a.locator('#st-tire-balance')
         duration = a.locator('#st-duration')
         hint = a.locator('#st-tire-hint')
-        booking_day = a.evaluate('rlNextWorkday(isoDate(1))')
+        booking_day = a.evaluate('rlNextWorkday(isoDate(0))')
 
         def open_quick(vehicle, text='Radwechsel'):
             a.evaluate('({vehicle,day})=>stOpenFor(1,vehicle,day)', {'vehicle': vehicle, 'day': booking_day})
@@ -278,6 +279,7 @@ try:
         # schreibt weiterhin über den vorhandenen gemeinsamen Datenweg.
         def hold_save():
             a.evaluate("""()=>{
+              delete window.testSaveReached;delete window.testContinueSave;
               const refresh=ahSyncRefresh,save=stSave;
               ahSyncRefresh=async()=>{
                 window.testSaveReached=true;
@@ -304,7 +306,7 @@ try:
         release_save()
         expect(overlay).to_be_visible()
         assert len(all_jobs()) == count and not a.evaluate('AH_SYNC.outbox.length')
-        assert stock_rows(b)[-1]['umfang'] == 'reifen'
+        assert next(item for item in stock_rows(b) if item['id'] == 108)['umfang'] == 'reifen'
         close_quick()
         b.evaluate("""async()=>{const rows=loadReifenlager();rows.find(r=>r.id===108).umfang='komplett';
           if(!await saveReifenlager(rows))throw Error('Lagerfixture konnte nicht wiederhergestellt werden');}""")
@@ -348,6 +350,240 @@ try:
         close_quick()
         a.set_viewport_size({'width': 1440, 'height': 950})
         checks.append('Fünf Breiten, hell/dunkel, Tastaturnavigation und reduzierte Höhe ohne Überlauf simuliert')
+
+        def sales_case(vehicle, stock_id=None):
+            a.evaluate('openReifenVerkaufsliste()')
+            dialog = a.locator('#modal-reifen-verkauf')
+            expect(dialog.locator('.rv-case').first).to_be_visible()
+            dialog.locator('#rv-filter').select_option('all')
+            key = str(stock_id) if stock_id is not None else 'v'+str(vehicle)
+            candidate = dialog.locator('.rv-case[data-id="' + key + '"]')
+            expect(candidate).to_be_visible()
+            if not candidate.evaluate('(d)=>d.open'):
+                candidate.locator('summary').click()
+            return candidate
+
+        # Gemessene Werte allein begründen keine erfundene Verkaufsschwelle.
+        # Dieser Satz hat ausdrücklich dokumentierten Ersatzbedarf.
+        candidates = a.evaluate('rvCurrent().map(c=>c.r.id)')
+        assert candidates == [105], candidates
+        unknown_rear = a.evaluate("""()=>{const r={...loadReifenlager().find(r=>r.id===105)};
+          for(const key of ['groesseSyncHinten','breiteH','querH','radH'])delete r[key];
+          return rvCandidates([r],[],db.fahrzeuge,db.kunden,{},isoDate(0))[0].lines;}""")
+        assert len(unknown_rear) == 2 and '205/55 R16' in unknown_rear[0]['beschreibung'], unknown_rear
+        assert '205/55 R16' not in unknown_rear[1]['beschreibung'] and '245/40 R18' not in unknown_rear[1]['beschreibung'], unknown_rear
+        candidate = sales_case(5, 105)
+        candidate.locator('[data-action=offer]').click()
+        editor = a.locator('#modal-auftrag')
+        rows = editor.locator('#amat-tbody [data-amat-id]')
+        descriptions = rows.locator('.apos-desc').evaluate_all('rows=>rows.map(e=>e.value)')
+        assert any('205/55 R16' in text for text in descriptions), descriptions
+        assert any('245/40 R18' in text for text in descriptions), descriptions
+        for index, price in ((0, '120'), (1, '150')):
+            expect(rows.nth(index).locator('.apos-preis')).to_have_value('')
+            rows.nth(index).locator('.apos-preis').fill(price)
+        before_offer_ids = [item['id'] for item in all_jobs()]
+        editor.locator('#btn-save-auftrag').click()
+        expect(editor).to_be_hidden()
+        flush()
+        prep_quote, = [item for item in all_jobs() if item['id'] not in before_offer_ids]
+        assert prep_quote['status'] == 'offerte' and prep_quote['fahrzeugId'] == 5
+        assert not any(item.get('bestellStatus') == 'bestellt' for item in prep_quote['material'])
+
+        # Ein geplanter Wechsel bleibt bei fehlendem/fremdem Satz oder einer
+        # noch offenen Offerte als konkrete Vorbereitungsaufgabe sichtbar.
+        b.evaluate("""async()=>{await ahShared.refresh();let rows=loadReifenlager().filter(r=>r.id!==201);
+          Object.assign(rows.find(r=>r.id===202),{kundeId:1,fahrzeugId:2});
+          if(!await saveReifenlager(rows))throw Error('Vorbereitungsfixture nicht gespeichert');}""")
+        a.evaluate("async()=>{await ahSyncRefresh();await ahShared.refresh();rlOpenPlan('all');}")
+        for key in ('missing', 'wrong', 'offer'):
+            task = a.locator('[data-rl-task="' + str(jobs[key]['id']) + '"]')
+            expect(task).to_be_visible()
+            if task.locator('.rl-job').get_attribute('aria-expanded') != 'true':
+                task.locator('.rl-job').click()
+            expect(task).to_contain_text(re.compile('Offerte|Freigabe' if key == 'offer' else 'Zuordnung|fehlt|fehlend|prüfen'))
+            assert task.locator('[data-rl-mark]').count() == 0 or task.locator('[data-rl-mark]').is_disabled()
+        checks.append('Heute bereitstellen nennt fehlende/fremde Sätze und offene Offerten; Mischbereifung behält beide Dimensionen und unbekannte Preise')
+
+        # Der bestehende digitale Wechsel verwendet genau den bewusst
+        # gewählten Satz; der zweite Winterradsatz bleibt unangetastet.
+        a.evaluate("rlOpenPlan('all','next')")
+        mark = a.locator('[data-rl-mark="' + str(saved['id']) + '"]')
+        mark.click()
+        expect(mark).to_have_attribute('aria-pressed', 'true')
+        a.evaluate('id=>ahSheet.open(id)', saved['id'])
+        a.locator('#ah-sheet [data-sheet=arrival]').click()
+        mechanic.evaluate('id=>mfsOpen(id)', saved['id'])
+        mechanic.locator('.mfs-btn-start').click()
+        mechanic.locator('.mfs-complete-btn').click()
+        change = mechanic.locator('#rw-dialog')
+        expect(change).to_be_visible()
+        change.locator('#rw-mounted').select_option('stock')
+        change.locator('#rw-store').select_option('sommer')
+        change.locator('#rw-umfang').select_option('komplett')
+        change.locator('#rw-slot').fill('TEST-RUECKLAUF')
+        for corner in ('vl', 'vr', 'hl', 'hr'):
+            change.locator('#rw-' + corner).fill('5')
+        change.locator('[name=rw-replace][value=no]').check()
+        change.locator('#rw-review').click()
+        expect(change.locator('#rw-summary')).to_contain_text('1001')
+        change.locator('#rw-confirm').click()
+        expect(change).to_be_hidden()
+        a.wait_for_function('id=>db.auftraege.find(a=>a.id===id)?.status===\'fertig\'', arg=saved['id'])
+        a.evaluate('ahShared.refresh()')
+        completed = a.evaluate('id=>db.auftraege.find(a=>a.id===id)', saved['id'])
+        assert completed['reifenwechsel']['setId'] == 101
+        outgoing = next(item for item in stock_rows() if item['id'] == 101)
+        untouched = next(item for item in stock_rows() if item['id'] == 102)
+        assert outgoing['status'] == 'ausgegeben' and outgoing['einlagerungsNr'] == '1001'
+        assert untouched == next(item for item in original_stock if item['id'] == 102)
+        returned = next(item for item in stock_rows() if item['id'] == completed['reifenwechsel']['newId'])
+        assert returned['id'] != 101 and returned['status'] == 'eingelagert' and returned['saison'] == 'sommer'
+        assert all(returned.get('dot' + corner) in (None, '') for corner in ('VL', 'VR', 'HL', 'HR'))
+        identity = returned['id'], returned['einlagerungsNr']
+        a.evaluate('ahSheet.close()')
+        a.evaluate('id=>openRlModal(id)', returned['id'])
+        a.locator('#rl-regal-manuell').fill('TEST-NEUER-LAGERORT')
+        a.locator('#btn-rl-save').click()
+        expect(a.locator('#modal-reifenlager')).to_be_hidden()
+        a.reload()
+        a.wait_for_function(ready)
+        moved = next(item for item in stock_rows() if item['id'] == identity[0])
+        assert (moved['id'], moved['einlagerungsNr']) == identity and moved['regal'] == 'TEST-NEUER-LAGERORT'
+        checks.append('Tatsächlicher Wechsel trennt Montage und Rücklauf; Satz-ID/Nummer bleiben beim Lagerortwechsel erhalten; unbekannte DOT bleiben unbekannt')
+
+        # Ersterfassung am Fahrzeug verwendet den vorhandenen, geschützten
+        # Mechanikerweg; vor der Einlagerung wird keine Nummer erfunden.
+        mechanic.evaluate('id=>mfsOpen(id)', jobs['inspect']['id'])
+        mechanic.locator('.mfs-btn-start').click()
+        mechanic.locator('#ti-open').click()
+        inspection = mechanic.locator('#ti-inspection')
+        expect(inspection.locator('#ti-new')).to_be_visible()
+        inspection.locator('[name=season]').select_option('winter')
+        inspection.locator('[name=frontBrand]').fill('Testreifen')
+        inspection.locator('[name=frontSize]').fill('225/45 R18')
+        inspection.locator('[name=same]').uncheck()
+        inspection.locator('[name=rearSize]').fill('245/40 R18')
+        for i, depth in enumerate(('5.5', '5', '3', '3.5')):
+            inspection.locator('#ti-' + str(i)).fill(depth)
+        inspection.locator('[name=grade][value=recommend]').check()
+        inspection.locator('[name=axle]').select_option('rear')
+        counter = a.evaluate('loadRlCounter()')
+        inspection.locator('[type=submit]').click()
+        expect(inspection).to_be_hidden()
+        a.wait_for_function('loadReifenlager().some(r=>r.fahrzeugId===4&&r.amFahrzeug)')
+        mounted, = [item for item in stock_rows() if item['fahrzeugId'] == 4]
+        assert not mounted.get('einlagerungsNr') and a.evaluate('loadRlCounter()') == counter
+        assert mounted['breite'] == '225' and mounted['breiteH'] == '245'
+        assert [str(mounted['pt' + corner]) for corner in ('VL', 'VR', 'HL', 'HR')] == ['5.5', '5', '3', '3.5']
+        assert all(mounted.get('dot' + corner) in (None, '') for corner in ('VL', 'VR', 'HL', 'HR'))
+        assert mechanic.evaluate('loadReifenlager().length') == 0
+        cases = a.evaluate('rvCurrent().filter(c=>c.f.id===4).map(c=>({key:c.key,lines:c.lines}))')
+        assert len(cases) == 1 and len(cases[0]['lines']) == 1 and cases[0]['lines'][0]['menge'] == 2, cases
+        assert '245/40 R18' in cases[0]['lines'][0]['beschreibung'], cases
+        checks.append('Erstkontrolle am Fahrzeug hält vier Messwerte, getrennte Dimensionen und Hinterachsbedarf ohne erfundene Nummer oder DOT fest')
+
+        candidate = sales_case(4)
+        candidate.locator('[data-action=offer]').click()
+        editor = a.locator('#modal-auftrag')
+        rows = editor.locator('#amat-tbody [data-amat-id]')
+        expect(rows.nth(0).locator('.apos-desc')).to_have_value(re.compile('245/40 R18'))
+        expect(rows.nth(0).locator('.apos-menge')).to_have_value('2')
+        expect(rows.nth(0).locator('.apos-preis')).to_have_value('')
+        rows.nth(0).locator('.apos-preis').fill('110')
+        # Explizite lokale Testpreise; keine automatische Preisquelle.
+        for index, description, price in ((1, 'Ventilsatz', '15'), (2, 'Reifendrucksensor', '40')):
+            rows.nth(index).locator('.apos-desc').fill(description)
+            rows.nth(index).locator('.apos-menge').fill('1')
+            rows.nth(index).locator('.apos-preis').fill(price)
+        ids = [item['id'] for item in all_jobs()]
+        editor.locator('#btn-save-auftrag').click()
+        expect(editor).to_be_hidden()
+        flush()
+        quote, = [item for item in all_jobs() if item['id'] not in ids]
+        assert quote['status'] == 'offerte' and len(quote['material']) == 3 and quote['fahrzeugId'] == 4
+        count = len(all_jobs())
+        sales_case(4).locator('[data-action=offer]').click()
+        expect(editor).to_be_visible()
+        assert a.evaluate('_editId.auftrag') == quote['id'] and len(all_jobs()) == count
+        editor.locator('#btn-close-auftrag').click()
+        expect(editor).to_be_hidden()
+        assert len(a.evaluate('rvCurrent().filter(c=>c.f.id===4)')) == 1
+        checks.append('Ein dokumentierter Hinterachsbedarf ergibt eine Verkaufschance und genau eine wiederverwendete Offerte; Mengen und bestätigte Testpreise bleiben bearbeitbar')
+
+        # Bestehende Freigabe- und Einbauwege: drei Teile anbieten, eines
+        # ablehnen, nur eines der beiden freigegebenen Teile tatsächlich verbauen.
+        a.evaluate('id=>ahSheet.open(id)', quote['id'])
+        sheet = a.locator('#ah-sheet')
+        approval_button = sheet.locator('[data-sheet=approval]')
+        if not approval_button.is_visible():
+            sheet.locator('.ahs-extra > summary').click()
+        approval_button.click()
+        approval = a.locator('#ah-approval')
+        approval.locator('[data-optional-line="1"]').check()
+        approval.locator('#aha-reviewed').check()
+        approval.locator('[data-approval=create]').click()
+        expect(approval.locator('#aha-link')).to_be_visible()
+        link = approval.locator('#aha-link').input_value()
+        assert link.startswith(base + '/freigabe.html#')
+        customer_context = browser.new_context(viewport={'width': 390, 'height': 844}, timezone_id='Europe/Zurich')
+        contexts.append(customer_context)
+
+        def customer_route(route):
+            request = route.request
+            if request.url.startswith(base + '/freigabe.html'):
+                return route.continue_()
+            if request.url.endswith('/rest/v1/rpc/ah_approval_customer'):
+                data = rpc('ah_approval_customer', request.post_data_json, 'other')
+                return route.fulfill(status=200, json=data, headers={'access-control-allow-origin': '*'})
+            return route.abort()
+
+        customer_context.route('**/*', customer_route)
+        customer_page = customer_context.new_page()
+        customer_page.on('pageerror', lambda error: errors.append(str(error)))
+        customer_page.goto(link)
+        customer_page.get_by_text('Arbeiten prüfen').wait_for()
+        customer_page.locator('input[type=checkbox]').uncheck()
+        customer_page.locator('.positive').click()
+        customer_page.get_by_text('Auftrag verbindlich freigeben').click()
+        customer_page.get_by_text('Auswahl freigegeben').wait_for()
+        a.evaluate('async()=>{await ahSyncRefresh();await ahApproval.refresh();}')
+        approval.locator('[data-approval=close]').click()
+        a.evaluate('ahSheet.close()')
+
+        # Simulierter Wareneingang innerhalb der lokalen Testdaten. Kein
+        # Lieferantenportal wird geöffnet oder bestellt.
+        a.evaluate("""async id=>{await ahSyncRefresh();const job=db.auftraege.find(a=>a.id===id);
+          Object.assign(job,{status:'offen',datum:isoDate(0),abholDatum:isoDate(0),ankunft:'14:00',
+            mechanikerName:'Pascal Runser',eingetroffenAm:new Date().toISOString()});
+          job.material.forEach((p,index)=>{if(index!==1)p.bestellStatus='eingetroffen';});
+          if(saveDb()===false)throw Error('Simulierter Wareneingang nicht gespeichert');await ahSyncFlush();
+        }""", quote['id'])
+        mechanic.evaluate('ahSyncRefresh()')
+        mechanic.evaluate('id=>mfsOpen(id)', quote['id'])
+        mechanic.locator('.mfs-btn-start').click()
+        fitting = mechanic.locator('.mf-fit')
+        expect(fitting).to_contain_text('Abgelehnt')
+        expect(fitting.locator('[data-fit]')).to_have_count(4)
+        fitting.locator('.mf-fit-row').filter(has_text='245/40 R18').locator('[data-fit=verbaut]').click()
+        fitting.locator('.mf-fit-row').filter(has_text='Reifendrucksensor').locator('[data-fit=nicht_verbaut]').click()
+        mechanic.locator('.mfs-complete-btn').click()
+        a.wait_for_function('id=>db.auftraege.find(a=>a.id===id)?.status===\'fertig\'', arg=quote['id'])
+        lines = a.evaluate('id=>ahJobLines(db.auftraege.find(a=>a.id===id),true).rows', quote['id'])
+        assert len(lines) == 1 and '245/40 R18' in lines[0]['beschreibung'], lines
+        a.evaluate('id=>ahSheet.open(id)', quote['id'])
+        sheet.locator('[data-sheet=approve]').click()
+        sheet.locator('[data-sheet=bill]').click()
+        invoice = a.locator('#modal-rechnung')
+        expect(invoice).to_be_visible()
+        invoice_rows = invoice.locator('#pos-tbody tr[data-pid]')
+        expect(invoice_rows).to_have_count(1)
+        expect(invoice_rows.locator('[id^=pdesc-]')).to_have_value(re.compile('245/40 R18'))
+        expect(invoice_rows.locator('[id^=pmenge-]')).to_have_value('2')
+        expect(invoice_rows.locator('[id^=ppreis-]')).to_have_value('110')
+        assert not a.evaluate('db.rechnungen.length'), 'Die Prüfung endet im Rechnungsentwurf'
+        assert mechanic.evaluate('db.rechnungen.length') == 0
+        checks.append('Kundenteilfreigabe und Einbau sind getrennt; im Rechnungsentwurf steht ausschliesslich der tatsächlich verbaute Hinterreifensatz')
 
         assert not errors and not external, (errors, external)
         assert all(page.evaluate('testExternal.length') == 0 for page in (a, b, mechanic))
