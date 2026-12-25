@@ -258,7 +258,6 @@ try:
         expect(dialog).not_to_be_visible()
         a.evaluate("openModal('auftrag')")
         editor = a.locator('#modal-auftrag')
-        editor.locator('[data-ae-view=more]').click()
         editor.locator('#btn-typ-intern').click()
         editor.locator('[data-ae-view=plan]').click()
         editor.locator('#a-intern-objekt').fill('Aufbereitung der synthetischen Occasion')
