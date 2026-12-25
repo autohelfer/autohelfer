@@ -339,6 +339,7 @@ def case_37(page, session):
     page.evaluate("""async()=>{Object.assign(db.auftraege[0],{status:'freigegeben',positionen:[{typ:'arbeit',beschreibung:'Diagnose',preis:100,menge:1,rabatt:0}]});saveDb();await ahSyncFlush();
     Object.assign(FIRMA,{name:'Testgarage',strasse:'Musterweg',plz:'4000',ort:'Basel',qr_iban:'CH4431999123000889012'});
     openRechnungFromAuftrag(1)}""")
+    page.locator('#r-extra-details > summary').click()
     page.locator('#r-status').select_option('bezahlt')
     if page.locator('#ah-checked').is_visible(): page.locator('#ah-checked').check()
     page.locator('#btn-save-rechnung').click()
