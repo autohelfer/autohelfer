@@ -548,6 +548,8 @@ try:
           const a=db.auftraege.find(a=>a.id===Number(val('r-auftrag')));
           const blocked=!!ahVehicleBilling.invoiceProblem(a);p.beschreibung=old;return blocked;}""")
         a.evaluate("Object.assign(FIRMA,{name:'Synthetische Testgarage',strasse:'Musterweg 1',plz:'4000',ort:'Testort',qr_iban:'CH4431999123000889012'});")
+        expect(a.locator('#ah-checked')).not_to_be_checked()
+        a.locator('#ah-checked').check()
         a.locator('#btn-save-rechnung').click()
         a.wait_for_function('id=>db.rechnungen.some(r=>r.auftragId===id)&&!ahBills.busy', arg=mixed['id'])
         mixed_book = rpc('ah_invoice_state')
