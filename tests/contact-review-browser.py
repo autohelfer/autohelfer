@@ -524,9 +524,10 @@ try:
               catch(error){return {ticket:null,error:String(error.message||error)}}}""",
                 {'input': destination, 'review': review})
             assert not result.get('ticket') and result.get('error'), result
-            latest = one(19)
-            assert latest['status'] not in ('approved', 'claimed', 'confirmed') and not latest.get('claim'), latest
-            assert not log_entries(latest) and a.evaluate('testContactApps.length') == before_apps
+            for latest in proposals(19):
+                assert latest['status'] not in ('approved', 'claimed', 'confirmed') and not latest.get('claim'), latest
+                assert not log_entries(latest)
+            assert a.evaluate('testContactApps.length') == before_apps
         checks.append('handoff verlangt genau den geprüften kanonischen Empfänger; fehlender oder falscher Empfänger bleibt ohne Freigabe')
 
         # Eine geprüfte Reifenansprache bindet den konkreten Satz vollständig.
@@ -542,14 +543,15 @@ try:
               catch(error){return {ticket:null,error:String(error.message||error)}}}""",
                 {'input': wheels, 'review': review})
             assert not result.get('ticket') and result.get('error'), result
-            latest = one(21, 'wheels')
-            assert latest['status'] not in ('approved', 'claimed', 'confirmed') and not latest.get('claim'), latest
+            for latest in proposals(21, 'wheels'):
+                assert latest['status'] not in ('approved', 'claimed', 'confirmed') and not latest.get('claim'), latest
         result = a.evaluate("""async ({input,review})=>({ticket:await ahContact.handoff(input,review)})""",
             {'input': wheels, 'review': {'reviewed': True, 'expectedDest': wheels['destination'],
                 'expectedSet': wheel_set}})
         ticket = result['ticket']
         assert ticket['dest'] == wheels['destination'] and ticket['text'] == wheels['text'], ticket
-        assert one(21, 'wheels')['status'] == 'claimed' and not log_entries(wheels)
+        claimed_wheels = next(item for item in proposals(21, 'wheels') if item['id'] == ticket['id'])
+        assert claimed_wheels['status'] == 'claimed' and not log_entries(claimed_wheels)
         checks.append('Reifenübergabe verlangt den vollständig geprüften Satz; nur passende Rohdaten erhalten einmalig den kanonischen Entwurf')
 
         # Die Antwort kommt absichtlich erst nach einem Kontextwechsel zurück.
@@ -562,10 +564,10 @@ try:
             'Epoch': 'AH_SYNC.epoch++',
             'Betriebsart': "ahStorage.garage='live-simulierter-testwechsel'",
         }
+        target = one(20)
         for label, change in scope_changes.items():
             late = open_page()
             open_review(late)
-            target = one(20)
             late.evaluate("""({input,review})=>{
               const original=ahSyncRpc;
               ahSyncRpc=function(name,args){
@@ -584,9 +586,10 @@ try:
             assert not result.get('ticket') and result.get('error'), (label, result)
             actions = late.evaluate('testContactWrites.map(x=>x.action)')
             assert 'draft' in actions and not {'approve', 'claim', 'confirm'}.intersection(actions), (label, actions)
-            latest = one(20)
-            assert latest['status'] not in ('approved', 'claimed', 'confirmed') and not latest.get('claim'), (label, latest)
-            assert not log_entries(latest) and late.evaluate('testContactApps.length') == 0, label
+            for latest in proposals(20):
+                assert latest['status'] not in ('approved', 'claimed', 'confirmed') and not latest.get('claim'), (label, latest)
+                assert not log_entries(latest), label
+            assert late.evaluate('testContactApps.length') == 0, label
             expect(late.locator('#acr-dialog')).not_to_be_visible()
             expect(late.locator('#acr-dialog')).to_be_empty()
             late.close()
