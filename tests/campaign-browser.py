@@ -145,6 +145,54 @@ try:
             no_private(result, 'Kampagnentreffer und Vorlagengrundlage')
             return group, result
 
+        def choose_group(group, page=a):
+            count = page.evaluate("testCalls.filter(c=>c.name==='ah_campaign_manage'&&c.args.p_action==='evaluate').length")
+            page.locator('#acu-group').select_option(group['id'])
+            if page.locator('#acu-guard').is_visible():
+                page.locator('#acu-guard-discard').click()
+            page.wait_for_function("n=>testCalls.filter(c=>c.name==='ah_campaign_manage'&&c.args.p_action==='evaluate').length>n", arg=count)
+            settle(page)
+            group = group_for(page)
+            return group, campaign('evaluate', {'channel': page.locator('#acu-channel').input_value()}, group)
+
+        def common_change(kind, id, values):
+            b.evaluate("""async({kind,id,values})=>{await ahSyncRefresh();const row=db[kind].find(r=>r.id===id);
+              Object.assign(row,values);if(saveDb()===false)throw Error('Lokale Änderung nicht gespeichert');await ahSyncFlush();}
+            """, {'kind': kind, 'id': id, 'values': values})
+            b.wait_for_function(ready)
+
+        rule_labels = {'vehicle.brand': 'Marke', 'vehicle.model': 'Modell', 'vehicle.ageYears': 'Fahrzeugalter in Jahren',
+            'vehicle.km': 'Kilometerstand', 'customer.city': 'Ort'}
+
+        def add_rule(field, op, value=None, bucket='all'):
+            a.locator('#acu-filter-toggle').click()
+            a.locator('#acu-add-field').select_option(field)
+            a.locator('#acu-add').click()
+            condition = a.locator('[data-acu-condition]').filter(has=a.get_by_text(rule_labels[field], exact=True))
+            condition.locator('[data-acu-op]').select_option(op)
+            if op != 'is_unknown':
+                control = condition.locator('[data-acu-value]')
+                if isinstance(value, bool):
+                    control.select_option(str(value).lower())
+                elif isinstance(value, list) and op == 'between':
+                    for index, entry in enumerate(value):
+                        control.nth(index).fill(str(entry))
+                else:
+                    control.fill(', '.join(map(str, value)) if isinstance(value, list) else str(value))
+            else:
+                assert condition.locator('[data-acu-value]').count() == 0
+            if bucket != 'all':
+                condition.locator('[data-acu-bucket]').select_option(bucket)
+
+        def new_rules(name, rules):
+            a.locator('#acu-new').click()
+            if a.locator('#acu-guard').is_visible():
+                a.locator('#acu-guard-discard').click()
+            a.locator('#acu-name').fill(name)
+            for field, op, value, bucket in rules:
+                add_rule(field, op, value, bucket)
+            return run_group()
+
         for user in ('pascal', 'ruben'):
             denied = raw_rpc('ah_campaign_manage', {'p_action': 'list', 'p_data': {}}, user)
             assert denied.get('error') and denied.get('data') is None, denied
@@ -211,6 +259,28 @@ try:
                 a.screenshot(path=str(artifacts / f'verkauf-{width}-{height}-{theme}.png'), animations='disabled')
         a.set_viewport_size({'width': 1440, 'height': 950})
         checks.append('Identische zwölf Personen und dreizehn Fahrzeuge zeigen vier begründete Kontaktausschlüsse; fünf Breiten, hell/dunkel und reduzierte Tastaturhöhe bleiben ohne Überlauf bedienbar')
+
+        common_change('fahrzeuge', 1, {'km': 120000})
+        common_change('fahrzeuge', 2, {'km': 210000})
+        a.evaluate('ahSyncRefresh()')
+        _, same_car = new_rules('Alter UND Kilometer am selben Fahrzeug', [
+            ('vehicle.ageYears', 'gte', 12, 'all'), ('vehicle.km', 'gte', 180000, 'all')])
+        assert {r['customer']: r['vehicleIds'] for r in same_car['rows']} == {5: [6]}, same_car
+        assert 1 not in [r['customer'] for r in same_car['rows']], 'Altes Auto und anderes Auto mit hohen Kilometern dürfen nicht zusammengezählt werden'
+        _, logic = new_rules('Ort UND eine Fahrzeugbedingung mit Ausschluss', [
+            ('customer.city', 'eq', 'Basel', 'all'), ('vehicle.brand', 'eq', 'VW', 'any'),
+            ('vehicle.km', 'gte', 180000, 'any'), ('vehicle.model', 'eq', 'Golf', 'exclude')])
+        assert {r['customer']: r['vehicleIds'] for r in logic['rows']} == {1: [2], 4: [5]}, logic
+        assert 'Golf' not in a.locator('#acu-people').inner_text()
+        unknown_group, unknown = new_rules('Unbekannte Kilometer ausdrücklich prüfen', [
+            ('vehicle.km', 'is_unknown', None, 'all')])
+        assert {r['customer']: r['vehicleIds'] for r in unknown['rows']} == {7: [8], 8: [9]}, unknown
+        assert not next(r for r in unknown['rows'] if r['customer'] == 8)['eligible']
+        common_change('fahrzeuge', 1, {'km': plan['fahrzeuge'][0]['km']})
+        common_change('fahrzeuge', 2, {'km': plan['fahrzeuge'][1]['km']})
+        all_group, all_result = choose_group(all_group)
+        assert all_result['stats'] == manifest['allCounts']
+        checks.append('UND, ODER und Ausschlüsse bleiben am selben Fahrzeug; fehlende Kilometer werden ausdrücklich gesucht und nie als bekannte Werte ergänzt')
 
         assert not errors and not external, (errors, external)
         manifest['checks'] = checks
