@@ -69,7 +69,7 @@ const server=http.createServer(async(request,response)=>{
             const msg={table:'ah_settings_signals',new:{actor:user,live:input.p_garage.startsWith('live-')}};
             for(const target of events)target.write('data: '+JSON.stringify(msg)+'\n\n');
           }
-        }else if(!(op==='ah_contact_manage'&&['state','read','daily'].includes(input.p_action))&&!(op==='ah_vehicle_history'&&['read','hint'].includes(input.p_action))&&!(op==='ah_shared'&&!input.p_area)&&!(['ah_workshop_tire_change','ah_vehicle_intake'].includes(op)&&!input.p_data)&&
+        }else if(!(op==='ah_contact_manage'&&['state','read','daily'].includes(input.p_action))&&!(op==='ah_campaign_manage'&&['list','evaluate'].includes(input.p_action))&&!(op==='ah_vehicle_history'&&['read','hint'].includes(input.p_action))&&!(op==='ah_shared'&&!input.p_area)&&!(['ah_workshop_tire_change','ah_vehicle_intake'].includes(op)&&!input.p_data)&&
            !['ah_operation_state','ah_operation_start','ah_dashboard_layout','ah_sales_read','ah_workshop_snapshot','ah_workshop_command_status','ah_invoice_state','ah_approval_manage','ah_approval_customer','ah_cost_sheet','ah_callbacks','ah_callbacks_v2','ah_subscriptions','ah_garage_archive','ah_book_manage'].includes(op))
           for(const target of events)target.write('data: {}\n\n');
       } catch(error) {response.writeHead(200,{'content-type':'application/json'});response.end(JSON.stringify({data:null,error:{message:error.message,code:error.code}}));}
