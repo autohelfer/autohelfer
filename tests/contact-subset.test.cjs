@@ -18,3 +18,13 @@ test('Der bestehende Einstieg ohne Kampagnenauswahl behält seine ursprüngliche
   assert.equal(env.reviewRows(rows),rows);assert.equal(env.reviewRows(rows,{importLegacy:true}),rows);
   assert.equal(rows.length,2);assert.equal(rows[0].text,'Geprüfte Nachricht A');
 });
+
+test('Die Freigabe zeigt alle passenden Fahrzeuge einer Person und erfindet keinen Geburtstagswagen',()=>{
+ const a=text.indexOf('const car='),b=text.indexOf('function message(',a),c=text.indexOf('function contactVehicleLabel('),d=text.indexOf('function rowHTML(',c);
+ const ctx={db:{kunden:[],fahrzeuge:[{id:1,kennzeichen:'BL 000 001',marke:'Test',modell:'Wagen A'},{id:2,kennzeichen:'BL 000 002',marke:'Test',modell:'Wagen B'}]}};
+ vm.runInNewContext(text.slice(a,b)+text.slice(c,d),ctx);
+ const label=ctx.contactVehicleLabel({purpose:'marketing',vehicle:1,reviewBasis:{campaign:{vehicles:[{vehicle:1},{vehicle:2},{vehicle:2}]}}});
+ assert.ok(label.includes('Wagen A')&&label.includes('Wagen B'));assert.equal(label.split('Wagen B').length,2);
+ assert.equal(ctx.contactVehicleLabel({purpose:'marketing',topic:'birthday',vehicle:null}),'Personenbezogene Nachricht');
+ assert.equal(ctx.contactVehicleLabel({purpose:'appointment_invite',vehicle:null}),'Fahrzeug prüfen');
+});
