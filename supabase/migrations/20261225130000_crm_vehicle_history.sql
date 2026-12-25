@@ -296,11 +296,12 @@ begin
     select coalesce(jsonb_agg(jsonb_build_object('text',x->>'publicText','remaining',x->'remaining','validUntil',x->'validUntil')),'[]') into list
       from jsonb_array_elements(state->'promises') x where x->'eligible'='true'::jsonb and x->'released'='true'::jsonb;
     safe:=jsonb_build_object('openServices',case when admin then state->'summary'->'openServices' else
-      (select to_jsonb(coalesce(sum((x->>'remaining')::integer),0)) from jsonb_array_elements(state->'promises') x where x->'eligible'='true' and x->'released'='true' and x->>'kind'='service') end);
+      (select to_jsonb(coalesce(sum((x->>'remaining')::integer),0)) from jsonb_array_elements(state->'promises') x where x->'eligible'='true' and x->'released'='true' and x->>'kind'='service') end,
+      'openBenefits',(select coalesce(sum((x->>'remaining')::integer),0) from jsonb_array_elements(state->'promises') x where x->'eligible'='true' and (admin or x->'released'='true')));
     if admin then safe:=safe||jsonb_build_object('soldByUs',state->'summary'->'soldByUs','stockState',state->'summary'->'stockState',
       'lastSale',case when state->'summary'->'lastSale'<>'null'::jsonb then jsonb_build_object('date',state->'summary'->'lastSale'->'date','warrantyLabel',state->'summary'->'lastSale'->'warranty'->>'type') end);end if;
-    if p_data ? 'job' and a->'kundeId' is distinct from h.owner_basis->'customer' then list:='[]';safe:=safe||'{"openServices":0}';end if;
-    return jsonb_build_object('garage',g,'actor',actor,'mode',state->'mode','vehicle',p_vehicle,'rev',h.rev,'ownerRev',h.owner_rev,'hints',list,'openServices',safe->'openServices','summary',safe);
+    if p_data ? 'job' and a->'kundeId' is distinct from h.owner_basis->'customer' then list:='[]';safe:=safe||'{"openServices":0,"openBenefits":0}';end if;
+    return jsonb_build_object('garage',g,'actor',actor,'mode',state->'mode','vehicle',p_vehicle,'rev',h.rev,'ownerRev',h.owner_rev,'hints',list,'openServices',safe->'openServices','openBenefits',safe->'openBenefits','summary',safe);
   end if;
   if not admin or not exists(select from public.profile where id=actor and aktiv is true) then raise exception 'AH_ADMIN_REQUIRED' using errcode='42501';end if;
   if p_action='read' then if p_data<>'{}' then raise exception 'AH_VEHICLE_ARGUMENTS';end if;return ah_vehicles.state(g,p_vehicle);end if;

@@ -86,6 +86,16 @@ test('Unveröffentlichte aktuelle Zusage bleibt für Admin sichtbar, für Werkst
   const admin=await w.rpc('ah_vehicle_history',{p_action:'hint',p_vehicle:1});assert.equal(admin.openServices,1);
   const mech=await w.rpc('ah_vehicle_history',{p_action:'hint',p_vehicle:1,p_data:{job:1}},users.pascal);assert.deepEqual(mech.hints,[]);assert.equal(mech.openServices,0);
 });
+test('Kulanz wird Admin vor Verrechnung mitgezählt; Werkstatt sieht nur freigegebene öffentliche Hinweise',async()=>{
+  const p=await promise({kind:'goodwill',qty:2,released:false,text:'PRIVATE-KULANZ: Zwei Prüfungen',publicText:'Zwei zugesagte Prüfungen'});
+  const admin=await w.rpc('ah_vehicle_history',{p_action:'hint',p_vehicle:1,p_data:{job:1}});
+  assert.equal(admin.openBenefits,2);assert.equal(admin.summary.openBenefits,2);assert.equal(admin.openServices,0);
+  const hidden=await w.rpc('ah_vehicle_history',{p_action:'hint',p_vehicle:1,p_data:{job:1}},users.pascal);
+  assert.equal(hidden.openBenefits,0);assert.deepEqual(hidden.hints,[]);assert.doesNotMatch(JSON.stringify(hidden),/PRIVATE|Zwei zugesagte/);
+  await call('promise',promiseData({kind:'goodwill',qty:2,released:true,text:'PRIVATE-KULANZ: Zwei Prüfungen',publicText:'Zwei zugesagte Prüfungen'}),{p_id:p.promise});
+  const shown=await w.rpc('ah_vehicle_history',{p_action:'hint',p_vehicle:1,p_data:{job:1}},users.pascal);
+  assert.equal(shown.openBenefits,2);assert.equal(shown.openServices,0);assert.equal(shown.hints[0].text,'Zwei zugesagte Prüfungen');assert.doesNotMatch(JSON.stringify(shown),/PRIVATE/);
+});
 test('Vollständig gratis: genau eine Einlösung, privater Nullbeleg, keine Kundenforderung',async()=>{
   const p=(await promise()).promise,a=await redeem(p);assert.equal(a.state.promises[0].remaining,0);assert.equal(a.state.documents[0].kind,'free');
   assert.equal(a.state.documents[0].total,0);assert.match(a.state.documents[0].number,/^GL-/);
@@ -258,7 +268,7 @@ test('Betriebsarten bleiben unabhängig, Dispatcher kann keine fremde Garage wä
 test('Alter Auftrag von Käufer A zeigt keine aktuelle Zusage für Käufer B',async()=>{
   await patch('fahrzeuge',1,{kundeId:2});await promise({buyer:2});
   const current=await w.rpc('ah_vehicle_history',{p_action:'hint',p_vehicle:1});assert.equal(current.openServices,1);
-  const old=await w.rpc('ah_vehicle_history',{p_action:'hint',p_vehicle:1,p_data:{job:1}});assert.equal(old.openServices,0);assert.deepEqual(old.hints,[]);
+  const old=await w.rpc('ah_vehicle_history',{p_action:'hint',p_vehicle:1,p_data:{job:1}});assert.equal(old.openServices,0);assert.equal(old.openBenefits,0);assert.deepEqual(old.hints,[]);
   await assert.rejects(w.rpc('ah_vehicle_history',{p_action:'hint',p_vehicle:1,p_data:{job:1}},users.pascal),/AH_OWN_ORDER_REQUIRED/);
 });
 test('Upgrade erhält vorhandene Werkstatt-, Verkaufs-, Kosten- und Kundenrechnungsdaten unverändert',async()=>{
