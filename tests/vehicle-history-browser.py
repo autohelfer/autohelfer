@@ -189,11 +189,11 @@ try:
             }""", {'kind': kind, 'id': id, 'fields': fields})
             page.wait_for_function(ready)
 
-        def customer_job(description='Service gemäss zugesagter Leistung'):
+        def customer_job(description='Service gemäss zugesagter Leistung', customer_id=None, vehicle=1):
             current = rpc('ah_workshop_snapshot')['data']
             allocation = rpc('ah_workshop_reserve_ids', {'p_size': 4, 'p_request_id': str(uuid4())})
             job = copy.deepcopy(current['auftraege'][0])
-            job.update(id=allocation['a']['next'], kundeId=buyer_id, fahrzeugId=1,
+            job.update(id=allocation['a']['next'], kundeId=buyer_id if customer_id is None else customer_id, fahrzeugId=vehicle,
                 typ='kunde', auftragstyp='kunde', datum=at(0), status='freigegeben',
                 beschreibung=description, mechanikerName='Pascal Runser', geplantH=1,
                 positionen=[dict(typ='arbeit', beschreibung='Servicearbeit', menge=1, preis=150,
@@ -621,6 +621,23 @@ try:
         assert rpc('ah_invoice_state') == bill_before
         dialog.locator('#avh-close').click()
         checks.append('Erneuter Ankauf eröffnet eine zweite Besitzperiode; der abgeschlossene Verkauf mit Garantie, Kosten und alter Käuferzusage bleibt unverändert')
+
+        older_job = customer_job('Service des früheren Halters', customer_id=1, vehicle=3)
+        common_change('fahrzeuge', 3, {'kundeId': buyer_id})
+        other_vehicle = state(3)
+        history('promise', vehicle=3, current=other_vehicle, data={'buyer': buyer_id, 'period': None,
+            'kind': 'service', 'text': 'Zusage an aktuellen Halter ' + private_promise,
+            'publicText': public_promise, 'qty': 1, 'validFrom': at(0), 'validUntil': at(365),
+            'released': True, 'reviewed': True})
+        for user in ('admin', 'pascal'):
+            old_hint = raw_rpc('ah_vehicle_history', history_args('hint', vehicle=3,
+                data={'job': older_job['id']}), user)
+            assert old_hint.get('error') or (not old_hint['data'].get('hints') and not old_hint['data'].get('openServices')), old_hint
+        current_job = customer_job('Service des aktuellen Halters', customer_id=buyer_id, vehicle=3)
+        current_hint = history('hint', vehicle=3, data={'job': current_job['id']}, user='pascal')
+        assert public_promise in json.dumps(current_hint, ensure_ascii=False)
+        no_private(current_hint, 'Werkstatthinweis des passenden aktuellen Halters')
+        checks.append('Ein alter Auftrag eines früheren Halters zeigt keine Zusage des neuen Käufers; der passende aktuelle Auftrag erhält nur den freigegebenen Hinweis')
 
         # Der vorhandene Voll-Export ist eine bewusst geschützte Adminfunktion.
         # Private Perioden gehören dort in die gesonderten JSON-Vollstände; sie
