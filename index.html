@@ -23285,6 +23285,7 @@ function ahBillSnapshot(a){
 function ahAuditInvoice(a,lines,snapshot){
   const stop=[],review=[],info=[];
   const benefitProblem=globalThis.ahVehicleBilling?.invoiceProblem(a);if(benefitProblem)stop.push(benefitProblem);
+  const benefitReminder=globalThis.ahVehicleBilling?.invoiceReminder(a);if(benefitReminder)review.push(benefitReminder);
   if(!ahCanInvoice(a)||ahInvoiceSource!==ahInvoiceKey(a))stop.push('Auftrag geändert oder nicht mehr zur Verrechnung freigegeben. Bitte neu auswählen.');
   if(mechHatLaufendeSession(a))stop.push('Die Zeiterfassung läuft noch.');
   if(db.rechnungen.some(r=>r.auftragId===a.id&&r.status!=='storniert'&&!r.geloescht))stop.push('Zu diesem Auftrag besteht bereits eine Rechnung.');
@@ -23496,6 +23497,7 @@ const ahBills=(()=>{
         if(!ahCanInvoice(current)||ahInvoiceKey(current)!==ahInvoiceSource||
            ahBillExcluded(ahJobLines(current,true),draft.positionen).length)throw Error('AH_BILL_ORDER');
         if(!ahSyncEqual(draft.snapshot,ahBillSnapshot(current)))throw Error('AH_BILL_SETTINGS');
+        if(globalThis.ahVehicleBilling&&!await globalThis.ahVehicleBilling.beforeIssue(current))throw Error('AH_VEHICLE_REVIEW');
         draft.id=last+1;
         draft.qrr=buildQRR(rechnungNr(draft).replace(/\D/g,''));
         if(!buildQRBillHTML(draft,draft.snapshot.kunde).includes('data:image/png'))throw Error('AH_BILL_QR');
@@ -23513,7 +23515,8 @@ const ahBills=(()=>{
     } catch(error){
       if(epoch!==AH_SYNC.epoch)return false;
       const msg=error.message||'';
-      problem=/AH_VEHICLE_|AH_PROMISE_|AH_REDEEM_/.test(msg)?'Zugesagte Leistung geändert oder bereits eingelöst. Fahrzeugverlauf und Rechnungsentwurf neu prüfen.':
+      problem=/AH_VEHICLE_REVIEW/.test(msg)?'Zugesagte Leistung vor dem Ausstellen erneut prüfen. Es wurde noch keine Rechnung erstellt.':
+        /AH_VEHICLE_|AH_PROMISE_|AH_REDEEM_/.test(msg)?'Zugesagte Leistung geändert oder bereits eingelöst. Fahrzeugverlauf und Rechnungsentwurf neu prüfen.':
         /AH_BANK_/.test(msg)?'Bankbuchung bereits erfasst oder Beleg abweichend. Bitte Stand prüfen.':
         /AH_BILL_CONFLICT|AH_BILL_DUPLICATE|AH_CONFLICT/.test(msg)?'Rechnung bereits vorhanden oder geändert. Bitte aktuellen Stand prüfen.':
         /AH_BILL_SETTINGS/.test(msg)?'Firmen- oder Auftragsdaten geändert oder nicht erreichbar. Bitte Angaben prüfen und erneut versuchen.':

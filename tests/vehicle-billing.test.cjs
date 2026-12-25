@@ -41,3 +41,19 @@ test('Interner Ausdruck zeigt die serverseitig bestätigte Stempelzeit auch ohne
   const html=ctx.documentHTML({kind:'internal',number:'INT-2026-0002',complete:true,total:180,snapshot:{values:{rate:100,hours:null,material:30,external:0},lines:[{text:'Arbeit',hours:1.5}]}});
   assert.ok(html.includes('1.5 h'));assert.ok(html.includes('CHF 180.00'));
 });
+test('Frischer Zusagehinweis stoppt die Ausstellung bis zur erneuten Prüfung',async()=>{
+  let checks=0;
+  const calls=[],answer={garage:'g',actor:'a',vehicle:3,mode:'standard',rev:1,openServices:1};
+  const env={AH_SYNC:{phase:'ready',garage:'g',actor:'a',epoch:1},CURRENT_PROFILE:{rolle:'admin',aktiv:true,id:'a',garage_id:'g'},
+    CURRENT_USER:{id:'a'},ahStorage:{garage:'g',live:false},m51:{live:()=>false},document:{documentElement:{dataset:{m51:'standard'}}},
+    ahInvoiceSource:'draft',val:()=>7,el:()=>null,setInterval(){},ahCheckDraft(){checks++;return true;},
+    ahSyncRpc:async(name,args)=>{calls.push([name,args.p_action]);return {...answer};}};
+  vm.runInNewContext(source,env);const a={id:7,fahrzeugId:3};
+  assert.equal(await env.ahVehicleBilling.beforeIssue(a),false);assert.equal(checks,1);
+  assert.equal(await env.ahVehicleBilling.beforeIssue(a),true);
+  answer.rev=2;assert.equal(await env.ahVehicleBilling.beforeIssue(a),false);
+  assert.ok(calls.every(([name,action])=>name==='ah_vehicle_history'&&action==='hint'));
+  let release;env.ahSyncRpc=()=>new Promise(r=>{release=r;});
+  const pending=env.ahVehicleBilling.beforeIssue(a);env.document.documentElement.dataset.m51='test';release({...answer});
+  await assert.rejects(pending,/AH_SESSION_CHANGED/);
+});
