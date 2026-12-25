@@ -18355,15 +18355,16 @@ function aeInit(job){
    el('a-angekommen').disabled=!!job&&mechHatLaufendeSession(job);
    // Bestehende Zeiten auch ausserhalb des Auswahlrasters verlustfrei erhalten.
    for(const [id,value,label] of [['a-ankunft',job?.ankunft],['a-abholung',job?.abholung],
-     ['a-geplant',job?.geplantH>0?Number(job.geplantH).toFixed(2):'',job?.geplantH+' h']]){
+     ['a-geplant',job?.geplantH>0?String(Number(job.geplantH)):'',job?.geplantH+' h']]){
      const field=el(id);
      for(const e of field.querySelectorAll('[data-ae-extra]'))e.remove();
-     if(value&&![...field.options].some(o=>o.value===value)){
+     const existing=[...field.options].find(o=>o.value===value||id==='a-geplant'&&value!==''&&o.value!==''&&Number(o.value)===Number(value));
+     if(value&&!existing){
        const extra=new Option(label||value,value);
        extra.dataset.aeExtra='';
        field.add(extra);
      }
-     field.value=value||'';
+     field.value=existing?.value||value||'';
    }
    if(job)el('modal-auftrag-title').textContent='Auftrag '+auftragNr(job);
    const template=el('btn-vorlage-laden');
@@ -18417,7 +18418,7 @@ function prepAuftragModal(editId, vorDatum=null){
       const _de = new Date(a.datum + 'T12:00:00');
       const _wte = ['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'][_de.getDay()];
       _dispEl.innerHTML = '<span style="font-size:10px;color:var(--text-muted);display:block;margin-bottom:1px">' + _wte + '</span>' + formatDateDE(a.datum);
-    } else if (_dispEl) _dispEl.innerHTML = '<span class="datum-placeholder">Datum w\u00e4hlen &rsaquo;</span>'; setVal('a-geplant',Number(a.geplantH)>0?Number(a.geplantH).toFixed(2):'');
+    } else if (_dispEl) _dispEl.innerHTML = '<span class="datum-placeholder">Datum w\u00e4hlen &rsaquo;</span>'; setVal('a-geplant',Number(a.geplantH)>0?String(Number(a.geplantH)):'');
     setVal('a-ankunft',a.ankunft||''); setVal('a-abholung',a.abholung||'');
     // mfkDatum: ISO → TT.MM.JJJJ für Anzeige
     var mfkDisplay = a.mfkDatum && a.mfkDatum.includes('-') ? a.mfkDatum.split('-').reverse().join('.') : (a.mfkDatum||'');
