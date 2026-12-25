@@ -103,3 +103,7 @@ Der verifizierte [Ausgangsstand](projektstand.md) wurde über GitHub Pages verö
 | Fehler nach Veröffentlichung | Letzten funktionierenden Stand ermitteln und betroffenen Vorgang eingrenzen. Je nach Auswirkung gezielte Korrektur oder Gegencommit vorbereiten. |
 
 Für die Rücknahme einer einzelnen Frontend-Änderung den betroffenen Commit und nachfolgende Abhängigkeiten prüfen. Auf einem sauberen Arbeitsbranch einen gezielten `git revert` vorbereiten, den Unterschied kontrollieren, testen und im freigegebenen Umfang veröffentlichen. Die Historie bleibt dabei erhalten. Ein Gegencommit in Git stellt keine Geschäftsdaten wieder her. Für Datenbankänderungen eine kompatible Korrekturmigration oder eine separat geprüfte Wiederherstellung planen. Bereits versandte Nachrichten, freigegebene Aufträge und externe Bestellungen fachlich abgleichen.
+
+## Gemeinsame Erinnerungsprüfung
+
+Lokale Migration, Zweckberechtigungen, Scheduler-Grenzen und die getrennten Nachweise für Freigabe, manuelle Übergabe und bestätigten Kontakt sind in [Kontaktprüfung](crm-kontaktpruefung.md) beschrieben. Neue Kontakt-RPCs immer auch über den Betriebsart-Dispatcher und mit zwei getrennten Benutzern prüfen. Keine produktiven Nachrichten für Tests verwenden.

@@ -82,3 +82,7 @@ Eine frühere Prognose muss für den Vergleich mit dem späteren Ergebnis erhalt
 ## Relevante Gegenproben
 
 [Layout auf zwei Geräten](../tests/dashboard-sync.test.cjs) · [Pilot und Import](../tests/pilot-browser.py) · [Erstimportgrenzen](../tests/fleet.test.mjs) · [Aboverwaltung](../tests/subscriptions.test.mjs) · [Vorlagen](../tests/routine-browser.py) · [Verkauf](../tests/sales-browser.py) · [Kundenansichten](../tests/language-browser.py) · [Sprache](../tests/voice-browser.py) · [Lernverlauf](../tests/learn-history.test.cjs)
+
+## Fällige Erinnerungen prüfen
+
+Der Admin findet auf **Heute** einen einzigen kompakten Hinweis und prüft konkrete Vorschläge vor der Freigabe. Passende Zukunftstermine unterdrücken Einladungen je Fahrzeug und Anlass. Ein anderer Wagen desselben Kunden bleibt separat. Die externe App erhält ausschliesslich die erneut geprüfte Auswahl; der tatsächliche Versand braucht eine eigene Bestätigung. Fälligkeiten und Zweckberechtigungen sind unter **Mehr** erreichbar. Ablauf und Grenzen: [Kontaktprüfung](crm-kontaktpruefung.md).

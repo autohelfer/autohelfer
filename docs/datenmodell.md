@@ -83,3 +83,7 @@ Die Reihenfolge ist fachlich relevant. Beispielsweise verschiebt [private_worksh
 
 3. [workshop-db.mjs](../tests/support/workshop-db.mjs) erzeugt eine flüchtige PGlite-Datenbank, simuliert Rollen und die benötigten Basistabellen und spielt alle SQL-Dateien nach Dateinamen sortiert ein. Die Tests prüfen unter anderem getrennte Garagen und Betriebsarten, gleichzeitige Änderungen, Zeitbefehle und Bereichsrevisionen. Ergänzend die betroffenen Fachtests und `npm test` ausführen.
 4. Vor einer Datenbankfreigabe auch die Aktualisierung vom bisherigen Schemastand mit synthetischen Bestandsdaten prüfen. Auf einer isolierten Testinstallation die Anmeldung, die Rollen, zwei Geräte, Realtime und die betroffenen externen Dienste separat prüfen. Lokale Tests allein belegen weder den Stand einer entfernten Datenbank noch eine erfolgreiche Auslieferung.
+
+## Geschützte Kontaktprüfung
+
+`ah_contacts` führt geprüfte Fälligkeiten, Zweckberechtigungen, konkrete Vorschläge, Tagesläufe, unveränderliche Ereignisse und Anfragebelege getrennt vom allgemeinen Werkstattdokument. Nur `ah_contact_manage` im serverseitigen Garagen-/Betriebsartkontext ist vorgesehen. Freigabegrundlage und einmaliger Übergabeanspruch werden serverseitig verglichen. Altwerte werden nicht still migriert; fehlend, bewusst keine Fälligkeit und bestätigtes Datum bleiben unterscheidbar. Details: [Kontaktprüfung](crm-kontaktpruefung.md).
