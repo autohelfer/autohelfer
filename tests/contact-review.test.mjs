@@ -285,7 +285,7 @@ test('Kontaktabstand berücksichtigt tatsächliche Kontakte; geöffneter Entwurf
 test('Reifenbefund verlangt Satz, Messdatum und dokumentierten Bedarf; andere Sätze bleiben getrennt',async()=>{
   await consent('marketing');
   await w.rpc('ah_shared',{p_area:'tires',p_rev:0,p_value:{rows:[
-    {id:1,kundeId:1,fahrzeugId:1,einlagerungsNr:'1001',regal:'A1',status:'eingelagert',saison:'winter',zustand:'nok',pruefDatum:today,handlungsbedarf:'Ersatz vorne dokumentiert'},
+    {id:1,kundeId:1,fahrzeugId:1,einlagerungsNr:'1001',regal:'A1',status:'eingelagert',saison:'winter',zustand:'nok',pruefDatum:today,handlungsbedarf:'Ersatz vorne notwendig',ersatzbedarf:true,ersatzAchse:'front',breite:'225',quer:'45',rad:'R18'},
     {id:2,kundeId:1,fahrzeugId:2,einlagerungsNr:'1002',regal:'A2',status:'eingelagert',saison:'winter',zustand:'ok',pruefDatum:today}
   ]}});
   assert.equal((await manual('marketing',{topic:'tire_damage',setId:1})).proposal.status,'draft');

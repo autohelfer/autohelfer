@@ -216,6 +216,75 @@ begin
   return coalesce(k->1=to_jsonb(kid) and k->2=to_jsonb(fid) and k->3=to_jsonb(sid) and not exists(
     select from jsonb_array_elements(k) with ordinality e(v,i) where i>4 and jsonb_typeof(v) not in ('string','null')),false);
 end $$;
+create function ah_core.tire_dimension(r jsonb,suffix text) returns boolean
+language sql immutable set search_path='' as $$
+  select coalesce(r->>('breite'||suffix) ~ '^[1-4][0-9]{2}$' and r->>('quer'||suffix) ~ '^[1-9][0-9]$' and
+    r->>('rad'||suffix) ~* '^R?(1[0-9]|2[0-9])C?$',false)
+$$;
+create function ah_core.tire_damage_proof(r jsonb) returns jsonb
+language plpgsql stable set search_path='' as $$
+declare x jsonb:=r->'montagePruefung';note text;valid boolean:=false;positive boolean:=false;axle text;
+  why text:='';a text;b text;i integer;front_ok boolean;rear_ok boolean;rear_present boolean;
+begin
+  note:=replace(replace(replace(lower(coalesce(r->>'handlungsbedarf','')),'ä','ae'),'ö','oe'),'ü','ue');
+  if ah_contacts.date_value(r->>'pruefDatum') is null or ah_contacts.date_value(r->>'pruefDatum')>(clock_timestamp() at time zone 'Europe/Zurich')::date then
+    why:='Datierten Reifenbefund prüfen';
+  elsif r ? 'ersatzbedarf' and jsonb_typeof(r->'ersatzbedarf') not in ('boolean','null') then why:='Ersatzbedarf ausdrücklich prüfen';
+  elsif r ? 'ersatzbedarf' and r->'ersatzbedarf'='null'::jsonb then why:='Ersatzbedarf ausdrücklich prüfen';
+  elsif r->'ersatzbedarf'='false'::jsonb or note ~ '\m(kein(e|en|er)?|ohne) (ersatz|ersatzbedarf|bedarf|schaden|schaeden|riss|risse|beschaedigung(en)?|reifenschaden|reifenschaeden|reifenriss(e)?)\M' or
+    note ~ '\m(ersatz|erneuerung|wechsel|ersetzen|ersetzt|erneuern)\M[^,.;\n]{0,40}\m(nicht|kein(e|en|er)?)\M' or
+    note ~ '\m(nicht|ohne|kein(e|en|er)?)\M[^,.;\n]{0,80}\m(ersatz|ersetzen|ersetzt|erneuern|erneuerung|schaden|riss)\M' or
+    note ~ '\mnicht (ersetzen|erneuern|wechseln)\M' then why:='Widersprüchlichen oder verneinten Ersatzbedarf prüfen';end if;
+  if jsonb_typeof(x)='object' and x->'setId'=r->'id' and x->>'day'=r->>'pruefDatum' and
+    x->>'occasion'=r->>'pruefAnlass' and x->>'note'=coalesce(r->>'handlungsbedarf','') and
+    x->>'grade' in ('ok','recommend','replace') and x->>'axle' in ('front','rear','all') and
+    ah_contacts.timestamp_value(x->>'at') is not null and ah_contacts.timestamp_value(x->>'at')<=clock_timestamp() and
+    (ah_contacts.timestamp_value(x->>'at') at time zone 'Europe/Zurich')::date::text=x->>'day' and
+    jsonb_typeof(x->'profiles')='array' then
+    valid:=jsonb_array_length(x->'profiles')=4;
+    for i in 0..3 loop
+      a:=x->'profiles'->>i;b:=r->>('pt'||(array['VL','VR','HL','HR'])[i+1]);
+      if coalesce(a,'')!~'^[0-9]{1,2}(\.[0-9]{1,2})?$' or coalesce(b,'')!~'^[0-9]{1,2}(\.[0-9]{1,2})?$' then valid:=false;
+      elsif a::numeric<>b::numeric or a::numeric>20 then valid:=false;end if;
+    end loop;
+  end if;
+  if valid then
+    axle:=x->>'axle';positive:=x->>'grade' in ('recommend','replace');
+    if not positive and why='' then why:='Kontrolle dokumentiert keinen Ersatzbedarf';end if;
+    if r ? 'ersatzAchse' and r->>'ersatzAchse' is distinct from axle and why='' then
+      why:='Widersprüchliche oder ausdrücklich ungeklärte Achse prüfen';end if;
+  else
+    axle:=r->>'ersatzAchse';
+    positive:=r->'ersatzbedarf'='true'::jsonb or r->>'zustand'='nok' and
+      (note ~ '\m(ersatz|erneuerung)\M[^.;\n]{0,80}\m(notwendig|noetig|erforderlich|empfohlen)\M' or
+       note ~ '\m((sommer|winter|ganzjahres|allwetter|vorder|hinter)?(reifen|pneus?)|radsatz|satz)\M[^,.;\n]{0,60}\m(ersetzen|erneuern)\M');
+  end if;
+  if not coalesce(positive,false) and why='' then why:='Positiven dokumentierten Ersatzbedarf prüfen';end if;
+  if coalesce(axle,'') not in ('front','rear','all') and why='' then why:='Betroffene Achse ausdrücklich prüfen';end if;
+  front_ok:=ah_core.tire_dimension(r,'');rear_ok:=ah_core.tire_dimension(r,'H');
+  rear_present:=nullif(r->>'breiteH','') is not null or nullif(r->>'querH','') is not null or nullif(r->>'radH','') is not null;
+  if not rear_present and r->'groesseSyncHinten'='true'::jsonb then rear_ok:=front_ok;end if;
+  if r->'groesseSyncHinten'='true'::jsonb and rear_present and
+    jsonb_build_array(r->>'breite',r->>'quer',regexp_replace(upper(r->>'rad'),'^R','')) is distinct from
+    jsonb_build_array(r->>'breiteH',r->>'querH',regexp_replace(upper(r->>'radH'),'^R','')) then
+    if why='' then why:='Widersprüchliche Reifendimensionen prüfen';end if;
+  end if;
+  if (axle in ('front','all') and not front_ok or axle in ('rear','all') and not rear_ok or
+    r->'groesseSyncHinten'='false'::jsonb and (not front_ok or not rear_ok)) and why='' then
+    why:='Bestätigte Reifendimensionen für die betroffene Achse prüfen';end if;
+  return jsonb_build_object('eligible',why='','reason',why,'axle',axle);
+end $$;
+-- Eine neue bewusste Kontrolle aktualisiert auch die strukturierten Felder.
+-- Damit kann eine alte Prüfung später ausdrücklich verworfen werden, ohne dass
+-- sie fehlende/geleerte Angaben wieder still auffüllt.
+do $inspection$
+declare def text:=pg_get_functiondef('ah_core.mounted_inspection(bigint,jsonb,uuid)'::regprocedure);
+  needle text:=$n$'handlungsbedarf',note,'pruefDatum',today$n$;
+begin
+  if strpos(def,needle)=0 then raise exception 'AH_TIRE_INSPECTION_REVIEW';end if;
+  execute replace(def,needle,$r$'handlungsbedarf',note,'ersatzbedarf',grade<>'ok','ersatzAchse',
+    case when grade='ok' then null else axle end,'pruefDatum',today$r$);
+end $inspection$;
 create function ah_core.tire_damage_basis(g text,p jsonb) returns jsonb
 language plpgsql stable security definer set search_path='' as $$
 declare decisions jsonb;offers jsonb;profile jsonb;doc jsonb;blocked text:='';record jsonb;at timestamptz;days integer;
@@ -259,6 +328,14 @@ begin
     if strpos(def,needle)=0 then raise exception 'AH_TIRE_CONTACT_REVIEW';end if;
     def:=replace(def,needle,case when strpos(needle,'x->')=1 then 'ah_core.planned_tire_set(x)' else 'ah_core.planned_tire_set(a)' end);
     if fn='ah_contacts.evaluate(text,jsonb,uuid)'::regprocedure then
+      needle:=$n$    elsif topic='tire_damage' and (ah_contacts.date_value(wheel->>'pruefDatum') is null or
+      ah_contacts.date_value(wheel->>'pruefDatum')>today or (wheel->>'zustand' is distinct from 'nok' and
+      nullif(btrim(wheel->>'handlungsbedarf'),'') is null)) then
+      if reason='' then reason:='Dokumentierten Reifenbefund prüfen';end if;$n$;
+      if strpos(def,needle)=0 then raise exception 'AH_TIRE_CONTACT_REVIEW';end if;
+      def:=replace(def,needle,$r$    elsif topic='tire_damage' then
+      if (ah_core.tire_damage_proof(wheel)->'eligible') is distinct from 'true'::jsonb and reason='' then
+        reason:=ah_core.tire_damage_proof(wheel)->>'reason';end if;$r$);
       needle:=$n$  prior ah_contacts.proposals;$n$;
       if strpos(def,needle)=0 then raise exception 'AH_TIRE_CONTACT_REVIEW';end if;
       def:=replace(def,needle,$r$  prior ah_contacts.proposals;tire_decision jsonb;$r$);
@@ -293,6 +370,7 @@ end $contact$;
 revoke all on function ah_core.tire_plan_shape(jsonb),ah_core.tire_plan_current(text,jsonb,jsonb),ah_core.guard_tire_plan(),
   ah_core.tire_durations_valid(jsonb),ah_core.tire_durations(text),ah_core.settings_valid(jsonb),ah_core.settings_rates_valid(jsonb),
   ah_core.planned_tire_set(jsonb),ah_core.tire_case_key(text,bigint,bigint,bigint),ah_core.tire_damage_basis(text,jsonb),
+  ah_core.tire_dimension(jsonb,text),ah_core.tire_damage_proof(jsonb),
   ah_approvals.needs_tire_machine(jsonb),ah_approvals.needs_tire_machine_legacy(jsonb),
   ah_contacts.has_topic(jsonb,text),ah_contacts.has_topic_legacy(jsonb,text) from public,anon,authenticated;
 notify pgrst,'reload schema';

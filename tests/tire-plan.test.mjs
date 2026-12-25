@@ -197,7 +197,8 @@ test('Kundenlink prüft Bestand und Halter unmittelbar vor Buchung erneut',async
 });
 test('Privathelfer sind nicht direkt aufrufbar und Test-/Echtplanungen bleiben getrennt',async()=>{
   for(const sql of ["select ah_core.tire_plan_shape('{}')","select ah_core.tire_durations($1)",
-    "select ah_core.tire_plan_current($1,'{}','{}')","select ah_core.planned_tire_set('{}')"]){
+    "select ah_core.tire_plan_current($1,'{}','{}')","select ah_core.planned_tire_set('{}')",
+    "select ah_core.tire_damage_proof('{}')","select ah_core.tire_damage_basis($1,'{}')"]){
     await assert.rejects(w.authenticated(users.admin,tx=>tx.query(sql,sql.includes('$1')?[garages.other]:[])),/permission denied/);
   }
   const live=(await w.db.query('select ah_core.operation_provision($1,$2) as g',[garages.own,users.admin])).rows[0].g;
@@ -212,7 +213,7 @@ test('Privathelfer sind nicht direkt aufrufbar und Test-/Echtplanungen bleiben g
 });
 async function marketing(){
   await contact('consent',{customer:1,purpose:'marketing',channel:'mail',state:'ok',dest:'muster@example.test',source:'Im lokalen Test geprüft',attested:true},{p_rev:0});
-  await put([wheel(1,{zustand:'nok',handlungsbedarf:'Ersatz vorne dokumentiert'})]);
+  await put([wheel(1,{zustand:'nok',handlungsbedarf:'Ersatz vorne notwendig',ersatzbedarf:true,ersatzAchse:'front',breite:'225',quer:'45',rad:'R18'})]);
 }
 const damage=()=>contact('draft',{purpose:'marketing',customer:1,vehicle:1,topic:'tire_damage',setId:1,channel:'mail',
   text:'Grüezi, bitte den dokumentierten Reifenbefund prüfen.',subject:'Lokale Reifenofferte',language:'de'},{p_rev:0});
@@ -323,4 +324,59 @@ test('Beschädigter vorhandener Plan wird beim Kundenlink und bei Einladungen zu
   await contact('consent',{customer:1,purpose:'appointment_invite',channel:'mail',state:'ok',dest:'muster@example.test',source:'Lokal geprüft',attested:true},{p_rev:0});
   await contact('due',{customer:1,vehicle:1,topic:'wheels',state:'date',due:today,source:'manual',attested:true},{p_rev:0});
   assert.equal((await contact('daily')).proposals[0].status,'review');
+});
+test('Verneinte Befunde und explizit fehlender Ersatzbedarf erzeugen auch mit nok keine Verkaufsfreigabe',async()=>{
+  await marketing();const base=(await stock()).value.rows[0];
+  for(const handlungsbedarf of ['Kein Ersatz notwendig','Kein Ersatzbedarf','Kein Schaden festgestellt','Kein Riss','Keine Beschädigungen festgestellt','Reifen müssen nicht ersetzt werden']){
+    await put([{...base,handlungsbedarf}]);const row=(await damage()).proposal;
+    assert.equal(row.status,'review',handlungsbedarf);
+    const result=await contact('approve',{reviewed:true},{p_id:row.id,p_rev:row.rev});assert.equal(result.ok,false);
+  }
+  await put([{...base,ersatzbedarf:false}]);assert.equal((await damage()).proposal.status,'review');
+  await put([base]);const row=await approvedDamage();
+  await put([{...base,handlungsbedarf:'Kein Riss'}]);
+  const changed=(await contact('read')).proposals.find(p=>p.id===row.id);assert.equal(changed.status,'invalidated');
+  assert.equal((await contact('claim',{}, {p_id:changed.id,p_rev:changed.rev})).handoff,undefined);
+});
+test('Achse und Dimensionen bleiben unbekannt, bis bestätigte Werte vorliegen; Notizen ersetzen keine Achswahl',async()=>{
+  await marketing();const base=(await stock()).value.rows[0];
+  for(const fields of [
+    {ersatzAchse:null},{ersatzAchse:'unknown'},{ersatzAchse:'all'},
+    {breite:'Breite'},{quer:'??'},{rad:'unbekannt'},
+    {ersatzbedarf:null,handlungsbedarf:'Unsinniger Text'},
+    {ersatzbedarf:null,handlungsbedarf:'Motor ersetzen'},
+    {ersatzbedarf:null,handlungsbedarf:'Ersatz vorne notwendig',ersatzAchse:null},
+    {ersatzAchse:'rear',breiteH:'245',querH:'40',radH:'R19',groesseSyncHinten:true},
+    {ersatzAchse:'front',groesseSyncHinten:false}
+  ]){
+    await put([{...base,...fields}]);assert.equal((await damage()).proposal.status,'review',JSON.stringify(fields));
+  }
+  const legacy={...base};delete legacy.ersatzbedarf;
+  await put([legacy]);assert.equal((await damage()).proposal.status,'draft','Klarer positiver Altbefund braucht weiterhin die bewusst gespeicherte Achse');
+  await put([{...base,ersatzAchse:'all',groesseSyncHinten:true}]);assert.equal((await damage()).proposal.status,'draft');
+  await put([{...base,ersatzAchse:'all',groesseSyncHinten:false,breiteH:'245',querH:'40',radH:'R19'}]);
+  assert.equal((await damage()).proposal.status,'draft','Mischbereifung braucht beide bestätigten Dimensionen');
+});
+test('Gültige Montagekontrolle führt Grad und Achse; widersprechende Aussagen bleiben gesperrt',async()=>{
+  await marketing();const base=(await stock()).value.rows[0],note='Ersatz hinten empfohlen';
+  const checked={...base,zustand:'offen',handlungsbedarf:note,pruefAnlass:'Service',
+    ptVL:'5',ptVR:'5',ptHL:'3',ptHR:'3',breiteH:'245',querH:'40',radH:'R19',groesseSyncHinten:false,
+    montagePruefung:{setId:1,day:today,at:new Date().toISOString(),occasion:'Service',note,grade:'recommend',axle:'rear',profiles:['5','5','3','3']}};
+  delete checked.ersatzbedarf;delete checked.ersatzAchse;
+  await put([checked]);assert.equal((await damage()).proposal.status,'draft');
+  await put([{...checked,ersatzAchse:'front'}]);assert.equal((await damage()).proposal.status,'review','Widersprechende explizite Achse überschreibt keine Kontrolle');
+  await put([{...checked,ersatzbedarf:null}]);assert.equal((await damage()).proposal.status,'review','Bewusst ungeklärter Ersatzbedarf wird nicht wiederbelebt');
+  await put([{...checked,ersatzbedarf:false}]);assert.equal((await damage()).proposal.status,'review');
+  await put([{...checked,ersatzAchse:null,montagePruefung:{...checked.montagePruefung,profiles:['5','5','4','4']}}]);
+  assert.equal((await damage()).proposal.status,'review','Ungültige Kontrollbasis gibt keine Achse vor');
+  const ok={...checked,zustand:'nok',ersatzbedarf:true,handlungsbedarf:'',ptHL:'5',ptHR:'5',
+    montagePruefung:{...checked.montagePruefung,note:'',grade:'ok',axle:'all',profiles:['5','5','5','5']}};
+  await put([ok]);assert.equal((await damage()).proposal.status,'review','Ein gültiger negativer Kontrollentscheid wird nicht aus nok umgedeutet');
+});
+test('Neuerer kanonischer Offen-Stand übergeht keine widersprechende alte Ablehnung; History bleibt historisch',async()=>{
+  await marketing();
+  const old={state:'declined',at:new Date(Date.now()-86400000).toISOString()},fresh={state:'open',at:new Date().toISOString()};
+  await sales({[caseKey()]:fresh,[caseKey('lager')]:old});assert.equal((await damage()).proposal.status,'review');
+  await sales({[caseKey()]:{...fresh,history:[{key:caseKey('lager'),...old}]}});
+  assert.equal((await damage()).proposal.status,'draft','Nur nach bewusster Zusammenführung gilt der äussere kanonische Entscheid');
 });

@@ -43,9 +43,11 @@ test('Reifenkontrolle am Fahrzeug – Auftrag, Messwerte und Mandant',async t=>{
   const after=(await stock()).value;
   assert.deepEqual(after.rows[0],stored);assert.equal(after.rows[1].ptHR,'3.5');
   assert.equal(after.rows[1].einlagerungsNr,'0014');
+  assert.equal(after.rows[1].ersatzbedarf,true);assert.equal(after.rows[1].ersatzAchse,'rear');
   assert.deepEqual(after.rows[1].montagePruefung,check);assert.equal(after.next,2001);
   v=await view();await save({grade:'replace'});assert.equal((await stock()).value.rows[1].zustand,'nok');
   v=await view();await save({grade:'ok'});assert.equal((await stock()).value.rows[1].handlungsbedarf,'');
+  assert.equal((await stock()).value.rows[1].ersatzbedarf,false);assert.equal((await stock()).value.rows[1].ersatzAchse,null);
 });
 
 test('Erst- und Folgekontrolle ohne Einlagerung – ein montierter Satz ohne Nummer',async t=>{
