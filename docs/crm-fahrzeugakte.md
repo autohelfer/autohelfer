@@ -1,6 +1,6 @@
 # Eigene Fahrzeuge, interne Belege und zugesagte Leistungen
 
-**Entwicklungsstand Etappe 5 · noch nicht veröffentlicht.** Fahrzeugakten- und Belegmasken sind im Entwicklungszweig vorhanden. SQL- und Browserintegration sind noch offen. Tatsächliche Prüfresultate und verbleibende Punkte stehen im [Arbeitsstand](crm-alltag-arbeitsstand.md).
+**Lokal umgesetzte und geprüfte Etappe 5 · noch nicht veröffentlicht.** Fahrzeugakte, Datenbank und Belegwege sind im Entwicklungszweig integriert. Testumfang und verbleibende Geräte-/Praxisprüfungen stehen im [Arbeitsstand](crm-alltag-arbeitsstand.md).
 
 ## Fahrzeug und Besitzperiode prüfen
 
@@ -11,13 +11,13 @@
 3. **Verkauf erfassen:** Datum, Käufer und effektiven Verkaufspreis prüfen. Für die Garantie ausdrücklich «Keine», «Quality1», «Andere» oder «Noch ungeklärt» wählen; Laufzeit, Referenz und interne Notiz bei Bedarf ergänzen. Eine Anbindung an den Garantieanbieter besteht nicht.
 4. Berichtigungen bleiben bei derselben Periode. Für einen abgeschlossenen Verkauf ist ein Korrekturgrund erforderlich. Die Akte folgt der stabilen Fahrzeug-ID auch nach Kontrollschild- oder Halterwechsel. Unklare Dubletten zuerst manuell klären.
 
-Fehlende ältere Verkaufsangaben bedeuten **Unbekannt**, nicht «Nein». Vorhandene Occasionabschlüsse werden nicht automatisch mit einer Fahrzeugakte verbunden. Für ihre Übernahme müssen der konkrete aktuelle Bestandsdatensatz, dessen Stand und der Käufer ausdrücklich geprüft sein. Der Zuordnungsweg `attach_stock` ist Teil der noch offenen SQL-/Browserintegration.
+Fehlende ältere Verkaufsangaben bedeuten **Unbekannt**, nicht «Nein». Vorhandene Occasionabschlüsse werden nicht automatisch mit einer Fahrzeugakte verbunden. Für ihre Übernahme müssen der konkrete aktuelle Bestandsdatensatz, dessen Stand und der Käufer ausdrücklich geprüft sein. Der Zuordnungsweg `attach_stock` übernimmt nur den bestätigten aktuellen Quellstand und erhält den heutigen Halter bei einem historischen Abschluss.
 
 ## Aufbereitung als interne Rechnung festhalten
 
 Im zugeordneten internen Auftrag **Interne Rechnung** öffnen. Die Maske verwendet die vorhandene Nachkalkulation (`ah_cost_sheet`). Besitzperiode, internen Arbeitskostenansatz, tatsächliche Stunden, Materialeinkauf netto und Fremdkosten prüfen. Ein leeres Stundenfeld verwendet die gestempelte Zeit, soweit sie bestätigt ist. Laufende Zeit und fehlende Kosten bleiben ungeklärt. **0 nur eintragen, wenn tatsächlich keine Kosten entstanden sind.**
 
-Auch mit ungeklärten Angaben lässt sich ein ausdrücklich unvollständiger Belegentwurf speichern. Bei vollständiger Grundlage wird derselbe Vorgang als abgeschlossener interner Beleg geführt. Er hat einen eigenen **INT-Belegnummernkreis**, Fahrzeugbezug und die verwendete Kostenbasis. Bereits erfasste Aufbereitungskosten sollen einmal in der Fahrzeugkalkulation erscheinen; beim erneuten Öffnen den vorhandenen Beleg verwenden. Abgeschlossene Belege lassen sich wieder öffnen und über die bewusst geöffnete Druckansicht ausdrucken.
+Auch mit ungeklärten Angaben lässt sich ein ausdrücklich unvollständiger Belegentwurf speichern. Bei vollständiger Grundlage wird derselbe Vorgang als abgeschlossener interner Beleg geführt. Er hat einen eigenen **INT-Belegnummernkreis**, Fahrzeugbezug und die verwendete Kostenbasis. Bereits erfasste Aufbereitungskosten erscheinen einmal in der Fahrzeugkalkulation; beim erneuten Öffnen den vorhandenen Beleg verwenden. Abgeschlossene Belege lassen sich wieder öffnen und über die bewusst geöffnete Druckansicht ausdrucken.
 
 Interne Belege bleiben von Kundenrechnungen, Zahlungsreferenzen, offenen Forderungen, Mahnungen, Kundenumsatz und Versand getrennt. Einkauf plus interne Kosten wird nur mit bekannter Grundlage als Summe gezeigt; ungeklärte Werte bleiben erkennbar.
 
@@ -41,4 +41,4 @@ Nur berechtigte Admins öffnen die volle Akte und private Belege. Die Werkstatt 
 
 Die Fahrzeugakte hält eigene Eingabeentwürfe nur in der laufenden Sitzung. Beim Schliessen lassen sie sich bewusst merken oder verwerfen. Ein gemeldeter Versionskonflikt erhält die eigenen Angaben; zuerst den gemeinsamen Stand laden, beide Fassungen vergleichen und die erneute Prüfung bestätigen. Bei unklarer Speicherantwort zuerst den gemeinsamen Verlauf prüfen. Garagen-, Rollen-, Benutzer- und Betriebsartwechsel sperren alte Antworten und entfernen private Ansichten. Ein erneutes Anmelden stellt keine privaten Sitzungsentwürfe wieder her.
 
-Die lokale Migration heisst `20261225130000_crm_vehicle_history.sql`; der private Bereich `ah_vehicles` führt Revisionen, Besitzperioden, Zusagen, Notizen, Dokumente, Einlösungen und Ereignisse. Sie ist noch nicht produktiv eingespielt. Technische Grundlagen: [Datenmodell](datenmodell.md), [Werkstattablauf](werkstatt.md) und [Teile und Finanzen](teile-und-finanzen.md). Dieses Handbuch ersetzt weder die noch offene Integrationsprüfung noch eine Freigabe zur Veröffentlichung.
+Die lokale Migration heisst `20261225130000_crm_vehicle_history.sql`; der private Bereich `ah_vehicles` führt Revisionen, Besitzperioden, Zusagen, Notizen, Dokumente, Einlösungen und Ereignisse. Sie ist noch nicht produktiv eingespielt. Technische Grundlagen: [Datenmodell](datenmodell.md), [Werkstattablauf](werkstatt.md) und [Teile und Finanzen](teile-und-finanzen.md). Die lokalen Prüfungen ersetzen keinen echten Geräteschritt oder Mitarbeiterversuch und erteilen keine Freigabe zur Veröffentlichung.

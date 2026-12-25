@@ -7,10 +7,10 @@ Die vollständigen sieben Aufträge aus der Übergabe werden nacheinander bearbe
 | Auftrag | Stand |
 | --- | --- |
 | 1 · Bedienung | Umgesetzt und Etappenprüfung bestanden: zwei Direktfilter, einmaliger Handlungsbedarf je Auftrag, rechte Details ab 1000 px, mobile Details von unten, Zuständigkeit in der Morgenprüfung, nächster Termin im Kopf. |
-| 2 · Sprache | Umgesetzt und Etappenprüfung bestanden: gemeinsamer Sprach-/Textentwurf, lokaler Parser, offene Preise, bewusste Fahrzeugwahl, wiederholbare Übernahme und sichere Werkstattdiktate. Gemeinsame Zusagespeicherung folgt in Auftrag 5. |
+| 2 · Sprache | Umgesetzt und Etappenprüfung bestanden: gemeinsamer Sprach-/Textentwurf, lokaler Parser, offene Preise, bewusste Fahrzeugwahl, wiederholbare Übernahme und sichere Werkstattdiktate. Gemeinsame geschützte Zusagespeicherung ist in Auftrag 5 angeschlossen. |
 | 3 · Erinnerungen | Umgesetzt: gemeinsame geprüfte Fälligkeiten, getrennte Zwecke, exakte Admin-Freigabe, einmalige Übergabe und tatsächliche Versandbestätigung. Etappenprüfung bestanden: 87 Testprogramme, 10 SQL-Zusatzfälle, 40 Kontakt-Fachfälle und fünf betroffene Browserprogramme. |
 | 4 · Reifen | Umgesetzt und Etappenprüfung bestanden: bewusste stabile Satzwahl, Einstellungszeiten, unveränderte manuelle Dauer, Vorbereitung und Wechsel, dokumentierte Verkaufschance, Teilfreigabe und tatsächlicher Einbau. |
-| 5 · Eigenbestand | In Bearbeitung: geschützte Fahrzeugakte, stabile interne Auftragszuordnung und private Beleg-/Gratisleistungsmasken integriert. Neue SQL- und Browserabnahme noch offen. |
+| 5 · Eigenbestand | Umgesetzt und Etappenprüfung bestanden: private Besitzperioden/Garantie/Zusagen, interne Kostenbelege, einmalige Einlösung, Storno und bestehende bestätigte Verkaufsdaten mit bewusster Zuordnung. |
 | 6 · Kampagnen | Lesend geprüft: Kanal-/STOP-Prüfung besteht; gespeicherte Gruppen und konkrete gemeinsame Freigaben fehlen. Noch nicht umgesetzt. |
 | 7 · Abnahme | Identische synthetische Baseline mit fünf Breiten und zwei Farbschemata erfasst. Gesamtabnahme noch offen. |
 
@@ -90,3 +90,18 @@ Vor dem ersten Edit wurden erneut 44 Ansichten mit identischen synthetischen Dat
 Erste Kurzprüfung vor der SQL-Integration: 92 Testprogramme und zehn SQL-Zusatzfälle bestanden; der bisherige Auftragseditor besteht auf fünf Breiten. Sechs fokussierte Tests für die private Fahrzeugakte und sechs Belegtests bestehen. Das sind noch keine vollständige Etappen- oder Datenbankabnahme.
 
 Die unabhängige Gegenprüfung fand eine getrennte Kosten-/Belegtransaktion und noch bearbeitbare Formulare während des Speicherns. Der Belegweg übergibt die Kosten nun in einer einzigen Serveraktion; laufende Formulare sind gesperrt und werden bei einem Fehler wieder freigegeben. Die gezielte unabhängige Regression folgt. Neue Migration, Rollen-/Modustrennung, konkurrierende Einlösung und durchgängiger Browserablauf bleiben bis zu ihren tatsächlichen Prüfergebnissen offen.
+
+
+## Eigenbestand · Etappenabschluss
+
+Die lokale Migration `20261225130000_crm_vehicle_history.sql` führt den privaten Bereich `ah_vehicles` ein. Die Aktualisierung mit vorhandenen synthetischen Werkstatt-, Verkaufs-, Kosten- und Kundenrechnungsdaten besteht ohne Veränderung dieser Altstände. Neue fehlende Verkaufswerte bleiben unbekannt. Garage, Betriebsart, Actor und Rolle werden serverseitig geprüft; jede Mutation ist an Revision und wiederholbare Anfrage gebunden.
+
+25 Datenbank-Fachfälle bestehen. Der unabhängige SQL-Review prüfte zusätzlich Rechte, Helfer, Betriebsarten, Altaufträge, Quellenübernahme und Upgrade; keine verbleibenden kritischen Befunde. Die erste Hint-Gegenprüfung fand eine irreführende Zusage an einem Auftrag des früheren Halters. Die endgültige Prüfung bindet auch den Auftragskunden. Admins erhalten vor dem Verrechnen einen frischen Hinweis auf alle einlösbaren Leistungen, einschliesslich nicht für die Werkstatt freigegebener Kulanz.
+
+Der vollständige Fahrzeugbrowser besteht mit 16 Prüfgruppen, 13 Bildschirmbildern und zwei PDFs. Er spielt Ankauf, interne Aufbereitung, Verkauf mit Quality1, Kontrollschildwechsel, Einlösung auf zwei Browserkontexten, Rücknahme, Mischrechnung, erneuten Ankauf und bewusste Übernahme eines bestätigten Occasionabschlusses durch. Quellrevision, Centbeträge und heutiger Halter bleiben dabei geschützt. Such-/Assistenten-Nutzdaten, öffentliche Kundenfreigabe und Kundenrechnung enthalten keine privaten Prüfmarker. Der ausdrücklich geschützte Admin-Voll-Export enthält die separate Fahrzeughistorie.
+
+Zwei UI-Befunde wurden korrigiert: ein fehlendes Arbeitsdatum bietet jetzt den direkten Weg zum vorhandenen Kalender; ein eigener bestätigter Verkauf wartet den frischen gemeinsamen Halterstand ab, bevor eine weitere Zusage möglich wird. Bei einem Abgleichfehler bleibt die Änderung als gespeichert erkennbar und wird nicht nochmals angelegt. Verzögerte Antworten und A→B→A sind gezielt geprüft.
+
+Die letzte Kurzprüfung besteht mit 95 Testprogrammen und zehn SQL-Zusatzfällen. Zehn History-UI-, fünf atomare Beleg-UI- und zehn Beleg-/Kontextfälle sind gezielt geprüft. Die bisherigen Browser für Auftragseditor, Sprachentwurf, Schnellrechnung, Kundenrechnungen, Darstellung und Kontakt bestehen. Im Sprachfall ist das tatsächliche private bearbeitbare Zusageformular geprüft; Sprache allein speichert nichts.
+
+44 Nachheransichten und der Quellstand liegen unter `after-step5`; die Fixture-Prüfsumme stimmt mit der Ausgangsaufnahme überein. Lebenszyklus, PDF und unabhängige Review liegen unter `vehicle-step5/after`. Breiten und Tastaturfläche sind Simulationen. Echte Geräte, Dialekt und Mitarbeiterversuche bleiben offen. `main` steht unverändert auf dem anfänglichen Commit. Die Migration und alle Änderungen bleiben lokal und unveröffentlicht.
