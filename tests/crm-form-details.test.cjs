@@ -52,3 +52,13 @@ test('Nur Offerten klappen die vorhandene Planung ein; Termin, exakte Dauer und 
  s.el('a-status').value='offerte';s.ctx._mechMode=true;s.api.sync('auftrag');assert.equal(d.open,true);assert.equal(d.dataset.quote,'false');
  s.ctx._mechMode=false;s.el('a-auftragstyp').value='intern';s.api.sync('auftrag');assert.equal(d.open,true);assert.equal(d.dataset.quote,'false');
 });
+
+test('Rechnungszusatzangaben zeigen jeden gültigen MwSt- und Zahlungsstand ohne Auswahländerung',()=>{
+ const s=app();for(const rate of ['8.1','2.6','0'])for(const status of ['ausstehend','bezahlt']){
+  s.el('r-mwst').value=rate;s.el('r-status').value=status;s.api.prepare('rechnung',7);
+  assert.equal(s.el('r-extra-details').open,false);assert.match(s.el('r-extra-summary').textContent,new RegExp('MwSt '+rate.replace('.','\\.')+' %'));
+  assert.ok(s.el('r-extra-summary').textContent.includes(status==='bezahlt'?'Bei Ausstellung bezahlt':'Ausstehend'));
+  assert.equal(s.el('r-mwst').value,rate);assert.equal(s.el('r-status').value,status);
+ }
+ s.el('r-mwst').value='';s.api.sync('rechnung');assert.equal(s.el('r-extra-details').open,true);assert.match(s.el('r-extra-summary').textContent,/MwSt-Satz prüfen/);
+});

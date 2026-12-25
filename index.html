@@ -11121,6 +11121,9 @@ body:has(#ah-sheet[open],#schnelltermin-overlay.open,#avd-dialog[open]) #aa-bubb
       </div>
       <div class="form-group"><label>Rechnungsdatum</label><input class="form-input" id="r-datum" type="date" /></div>
     </div>
+    <details id="r-extra-details" class="crm-form-extra">
+      <summary>Zusatzangaben<span id="r-extra-summary"></span></summary>
+      <div class="crm-form-extra-body">
     <div class="form-row">
       <div class="form-group"><label>MwSt-Satz</label>
         <select class="form-select" id="r-mwst">
@@ -11137,6 +11140,8 @@ body:has(#ah-sheet[open],#schnelltermin-overlay.open,#avd-dialog[open]) #aa-bubb
         </select>
       </div>
     </div>
+      </div>
+    </details>
     <div id="qi-proposal" hidden role="status"></div>
     <div class="pos-import-hint" id="pos-import-hint">
       <svg class="icon-svg" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> Positionen aus Auftrag &#252;bernommen &mdash; du kannst sie noch anpassen.
@@ -15397,7 +15402,7 @@ function ahRevealFormDetails(field){
 }
 const ahFormDetails=(()=>{
   const remembered=new Map(),current=new Map();let scope='';
-  const config={kunde:['k-extra-details','k-extra-summary'],fahrzeug:['f-extra-details','f-extra-summary'],auftrag:['ae-quote-planning','ae-quote-plan-summary']};
+  const config={kunde:['k-extra-details','k-extra-summary'],fahrzeug:['f-extra-details','f-extra-summary'],auftrag:['ae-quote-planning','ae-quote-plan-summary'],rechnung:['r-extra-details','r-extra-summary']};
   const read=id=>String(el(id)?.value??'').trim();
   function sync(type){
     const c=config[type],out=c&&el(c[1]);if(!out)return;
@@ -15423,6 +15428,12 @@ const ahFormDetails=(()=>{
       if(read('a-mechaniker'))values.push(read('a-mechaniker'));
       if(el('a-wartekunde').checked)values.push('Wartekunde');
       if(el('a-ersatzwagen').checked)values.push('Ersatzwagen');
+    }
+    if(type==='rechnung'){
+      const rate=read('r-mwst'),status=read('r-status'),validRate=['8.1','2.6','0'].includes(rate),validStatus=['ausstehend','bezahlt'].includes(status);
+      values.push(validRate?'MwSt '+rate+' %':'MwSt-Satz prüfen');
+      values.push(status==='bezahlt'?'Bei Ausstellung bezahlt':status==='ausstehend'?'Ausstehend':'Zahlungsstatus prüfen');
+      if(!validRate||!validStatus)el(c[0]).open=true;
     }
     out.textContent=values.join(' · ')||'Keine zusätzlichen Angaben';
     if([...el(c[0]).querySelectorAll('input')].some(n=>n.validity?.valid===false))el(c[0]).open=true;
@@ -23274,6 +23285,7 @@ function qiClear(){
   el('pos-import-hint').style.display='none';
 }
 function qiImport(a,refresh=true){
+  if(typeof ahFormDetails!=='undefined')ahFormDetails.prepare('rechnung',a.id);
   qiClear();
   const customer=db.kunden.find(k=>k.id===a.kundeId),car=db.fahrzeuge.find(f=>f.id===a.fahrzeugId);
   const info=el('r-auftrag-info');
@@ -23443,6 +23455,7 @@ function ahAuditInvoice(a,lines,snapshot){
   return {stop,review,info};
 }
 function ahCheckDraft(submit=false){
+  if(typeof ahFormDetails!=='undefined')ahFormDetails.sync('rechnung');
   const root=el('ah-preflight');if(!root)return false;
   const a=db.auftraege.find(x=>x.id===Number(val('r-auftrag')));
   if(!a||!val('r-auftrag')){root.hidden=true;root.replaceChildren();root.ahKey=null;return false;}
@@ -23451,7 +23464,7 @@ function ahCheckDraft(submit=false){
   const missing=_positionen.find(p=>el('ppreis-'+p._id)?.value==='');
   if(missing)stop.push('Ein Preisfeld ist leer. Bei einer kostenlosen Leistung ausdrücklich 0 eingeben.');
   if(!val('r-datum'))stop.push('Das Rechnungsdatum fehlt.');
-  if(!['8.1','2.6','0'].includes(val('r-mwst')))stop.push('MwSt-Satz prüfen.');
+  if(!['8.1','2.6','0'].includes(val('r-mwst'))){ahRevealFormDetails(el('r-mwst'));stop.push('MwSt-Satz prüfen.');}
   const key=JSON.stringify([_positionen,stop,review,info,a.id,val('r-datum'),val('r-status'),val('r-mwst'),snapshot.kunde,snapshot.fahrzeug,ahSettings.rev]);
   root.hidden=false;
   if(root.ahKey!==key){
@@ -23740,6 +23753,7 @@ function prepRechnungModal(){
   if(_rMwstListener)mwstSel.removeEventListener('change',_rMwstListener);
   _rMwstListener=recalcTotals;
   mwstSel.addEventListener('change',_rMwstListener);
+  ahFormDetails.prepare('rechnung',null);
 }
 
 // "Position hinzufuegen" -- Fokus auf neue Beschreibung
