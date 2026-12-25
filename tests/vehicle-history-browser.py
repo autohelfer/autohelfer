@@ -494,6 +494,14 @@ try:
         assert success['data']['replayed'] is True and success['data']['redemption'] == active[0]['id'], replayed
         assert state()['rev'] == redeemed['rev'] and len(state()['redemptions']) == 1
         assert redeemed['rev'] == before_redemption['rev'] + 1
+        winner, = [page for page in (a, b) if page.locator('#avb-dialog .avb-document').count()]
+        loser = b if winner == a else a
+        expect(loser.locator('#avb-benefit-form')).to_be_visible()
+        assert loser.locator('#avb-dialog [role=status]').inner_text().strip()
+        expect(loser.locator('#avb-benefit-form [name=promise]')).to_have_value(promise['id'])
+        loser.locator('#avb-whole').evaluate('(button)=>button.click()')
+        settle(loser)
+        assert state()['rev'] == redeemed['rev'] and len(state()['redemptions']) == 1
         for page in (a, b):
             page.evaluate("()=>{ahVehicleBilling.reset();closeModal('rechnung');}")
         checks.append('Zwei unabhängig geprüfte Geräte lösen dieselbe Zusage nur einmal ein; Wiederholung derselben Anfrage liefert denselben privaten Gratisnachweis und keine Forderung')
