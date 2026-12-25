@@ -300,6 +300,21 @@ try:
             admin.wait_for_function(ready)
             mechanic = visit('pascal')
             mechanic.evaluate('mfsOpen(1)')
+            # Der Zeitentwurf gehört zum geöffneten Auftrag. Ein bereits
+            # zugestellter Klick des alten Dialogs darf nach dem Wechsel weder
+            # dem alten noch dem neuen Auftrag Zeit hinzufügen.
+            before_time_switch = mechanic.evaluate('db.auftraege.map(a=>({id:a.id,sessions:a.zeiterfassung}))')
+            mechanic.locator('[data-mf-section=time] > summary').click()
+            mechanic.locator('#mfs-add-time').click()
+            mechanic.locator('#mfs-zeit-manuell').fill('15')
+            mechanic.evaluate("window.obsoleteTimeButton=el('mfs-zeit-ok');mfsOpen(2)")
+            expect(mechanic.locator('[data-mfs-cancel=zeit]')).to_have_count(0)
+            mechanic.evaluate('obsoleteTimeButton.click()')
+            mechanic.evaluate('ahSyncRefresh()')
+            mechanic.wait_for_function(ready)
+            assert mechanic.evaluate('db.auftraege.map(a=>({id:a.id,sessions:a.zeiterfassung}))') == before_time_switch
+            checks.append('Auftragswechsel schliesst den alten Zeitdialog; auch dessen verspäteter Klick bucht weder beim alten noch beim neuen Auftrag Zeit.')
+            mechanic.evaluate('mfsOpen(1)')
             mechanic.locator('.mfs-btn-start').click()
             fit = mechanic.locator('.mf-fit')
             expect(fit).to_contain_text('Abgelehnt')
