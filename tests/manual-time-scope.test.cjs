@@ -15,6 +15,22 @@ function app(options={}){
   ahSyncRpc:async(name,args)=>{calls.push({name,args});return options.rpc?options.rpc(name,args):{localSnapshot:true};}};
  vm.runInNewContext(source,env);return {env,calls,applied,warnings};
 }
+test('Der sichtbare Zeitdialog verlangt aktive identische Person, Garage und Betriebsart',()=>{
+ const at=html.indexOf('function mfsTimeScope('),fn=html.slice(at,html.indexOf('\nfunction mfsAddZeit(',at));
+ const make=()=>{
+  const e={AH_SYNC:{phase:'ready',garage:'test-a',actor:'actor-a'},CURRENT_USER:{id:'actor-a'},
+   CURRENT_PROFILE:{id:'actor-a',garage_id:'test-a',rolle:'admin',aktiv:true},ahStorage:{garage:'test-a',live:false},
+   m51:{live:()=>false},ahSyncUsesCloud:()=>true,mechIstArbeitsauftrag:a=>a?.status==='offen',mfsSpeechScope:()=> 'berechtigter Auftrag'};
+  vm.runInNewContext(fn,e);return e;
+ };
+ const job={id:7,status:'offen',kundeId:1,fahrzeugId:2,mechanikerName:'Testperson'},valid=make();
+ assert.ok(valid.mfsTimeScope(job));assert.notEqual(valid.mfsTimeScope(job),valid.mfsTimeScope({...job,internFahrzeugId:4}));
+ for(const change of [s=>s.CURRENT_PROFILE.aktiv=false,s=>s.CURRENT_PROFILE.id='actor-b',s=>s.CURRENT_USER.id='actor-b',
+  s=>s.CURRENT_PROFILE.garage_id='test-b',s=>s.ahStorage.garage='test-b',s=>s.ahStorage.live=true,
+  s=>s.AH_SYNC.phase='offline',s=>s.mfsSpeechScope=()=>null]){
+  const e=make();change(e);assert.equal(e.mfsTimeScope(job),null);
+ }
+});
 test('Manuelle Zeit nutzt den bestehenden RPC; Doppeltipp schreibt nur einmal',async()=>{
  const pending=deferred(),s=app({rpc:()=>pending.promise});
  const first=s.env.ahSyncTime('add_time',7,{p_minutes:90});await Promise.resolve();

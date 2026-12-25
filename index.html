@@ -11998,7 +11998,7 @@ function mfsRender(auftragId) {
       (laufend?'':' disabled')+'>'+(ti?'Reifenkontrolle aktualisieren':'Reifenkontrolle')+(laufend?'':' · Arbeit starten')+'</button>';
   }
   h+=extra('time','Zeiten und Fahrzeug');
-  if(open&&(!ahSyncUsesCloud()||mfsSpeechScope(auftrag)))h+='<button type="button" class="btn btn-secondary" id="mfs-add-time" onclick="mfsAddZeit()">Zeit nachtragen</button>';
+  if(mfsTimeScope(auftrag))h+='<button type="button" class="btn btn-secondary" id="mfs-add-time" onclick="mfsAddZeit()">Zeit nachtragen</button>';
   if (kunde) h+=kontaktButtons({telefon:kunde.telefon,mobile:kunde.mobile,email:kunde.email});
   // Session-Liste
   const sessions = auftrag.zeiterfassung;
@@ -13295,15 +13295,20 @@ function mfsBstToggle(matIdx) {
 
 
 // ── Zusatzzeit erfassen ──
+function mfsTimeScope(job){
+  if(!job||!mechIstArbeitsauftrag(job))return null;
+  let access='local';
+  if(ahSyncUsesCloud()){
+    if(AH_SYNC.phase!=='ready'||CURRENT_PROFILE?.aktiv===false||CURRENT_PROFILE?.id!==AH_SYNC.actor||CURRENT_USER?.id!==AH_SYNC.actor||
+      String(CURRENT_PROFILE?.garage_id)!==String(AH_SYNC.garage)||String(ahStorage.garage)!==String(AH_SYNC.garage)||m51.live()!==ahStorage.live)return null;
+    access=mfsSpeechScope(job);if(!access)return null;
+  }
+  return JSON.stringify([access,job.id,job.kundeId??null,job.fahrzeugId??null,job.internFahrzeugId??null,job.mechanikerName||job.internMech||'']);
+}
 function mfsAddZeit() {
   var a = db.auftraege.find(function(x){ return x.id === _mfsAuftragId; });
   if (!a || document.querySelector('[data-mfs-cancel="zeit"]')) return;
-  const timeScope=job=>{
-    if(!job||!mechIstArbeitsauftrag(job))return null;
-    const access=ahSyncUsesCloud()?mfsSpeechScope(job):'local';
-    return access?JSON.stringify([access,job.id,job.kundeId??null,job.fahrzeugId??null,job.internFahrzeugId??null,job.mechanikerName||job.internMech||'']):null;
-  };
-  const scope=timeScope(a);if(!scope)return;
+  const scope=mfsTimeScope(a);if(!scope)return;
   let busy=false,watch;
 
   var ov = document.createElement('div');
@@ -13329,7 +13334,7 @@ function mfsAddZeit() {
 
   document.body.appendChild(ov);
   const close=()=>{clearInterval(watch);ov.remove();};
-  const valid=()=>ov.isConnected&&_mfsAuftragId===a.id&&scope===timeScope(db.auftraege.find(job=>job.id===a.id));
+  const valid=()=>ov.isConnected&&_mfsAuftragId===a.id&&scope===mfsTimeScope(db.auftraege.find(job=>job.id===a.id));
   watch=setInterval(()=>{if(!valid())close();},250);
 
   async function addMinutes(min) {
@@ -13359,7 +13364,7 @@ function mfsAddZeit() {
     btn.addEventListener('click', function() { addMinutes(parseMap[btn.dataset.v]); });
   });
   document.getElementById('mfs-zeit-ok').addEventListener('click', function() {
-    var min = parseInt(document.getElementById('mfs-zeit-manuell').value);
+    var min = parseInt(ov.querySelector('#mfs-zeit-manuell').value);
     addMinutes(min);
   });
   document.getElementById('mfs-zeit-cancel').addEventListener('click', close);
