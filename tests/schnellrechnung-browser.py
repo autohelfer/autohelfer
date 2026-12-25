@@ -94,6 +94,8 @@ def book(page, vehicle):
     expect(page.locator('#st-duration')).to_have_value('1.00')
     expect(page.locator('#st-tire-balance')).to_be_checked()
     page.locator('#st-tire-source').select_option('brought')
+    if not page.locator('#st-time-more').evaluate('d=>d.open'):
+        page.locator('#st-time-more > summary').click()
     page.locator('#st-diameter [data-inch="18"]').click()
     page.locator('#st-team [data-person="Pascal Runser"]').click()
     # Der andere Mechaniker belegt die Maschine erst in der zweiten halben Stunde.
@@ -143,7 +145,11 @@ def service(admin, mechanic, job_id):
 
 
 def invoice(admin, mechanic, job_id, vehicle):
-    expect(admin.locator('#qi-proposal')).to_be_visible()
+    try:
+        expect(admin.locator('#qi-proposal')).to_be_visible()
+    except AssertionError:
+        print('Synthetische Schnellrechnung-Diagnose:', admin.evaluate('''id=>{const a=db.auftraege.find(a=>a.id===id);return {id,status:a.status,text:a.beschreibung,quickService:a.quickService,reifenPlan:a.reifenPlan,reifenwechsel:a.reifenwechsel,derived:qiService(a),settingsRev:ahSettings.rev,canInvoice:ahCanInvoice(a),lines:ahJobLines(a)}}''', job_id))
+        raise
     expect(admin.locator('#qi-proposal')).to_contain_text('Garagenpreis' if vehicle == 3 else 'Katalogvorschlag')
     rows = admin.locator('#pos-tbody tr[data-pid]')
     expect(rows).to_have_count(1)

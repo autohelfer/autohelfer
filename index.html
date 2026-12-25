@@ -24487,7 +24487,7 @@ function stTireIntent(work){
   // Bei weiteren Arbeiten ist die Reifenzeit nur ein Teil des Termins.
   const rest=requested.replace(/\b(?:1[3-9]|2[0-3])\s*(?:zoll\b|[″”])|\br(?:1[3-9]|2[0-3])\b/gi,' ').replace(/\b(?:komplett|sommer|winter|ganzjahres|allwetter)?(?:rad|raedern?|reifen|pneus?)(?:wechsel|montage|tausch)?\b/g,' ')
     .replace(/\b(?:montieren|montage|mont|montiert|wechseln?|umstecken|aufziehen|umziehen|aufstecken|tausch(?:en)?|de|(?:aus)?wuchten|(?:aus)?wuchtung|bestellen|bestellt|bestellung|nötig|neue[nsr]?|lose[nr]?|felgen|lager|reifenhotel|eingelagert\w*|mitgebracht\w*|mitbringen|bringt|kunde|kundin|kundeneigen\w*|inkl|und|mit|ohne|kein[e]?|aus|dem|ab|bis|material|st[üu]ck)\b/g,' ')
-    .replace(/[\s0-9.,+&/();:"'–-]/g,'');
+    .replace(/[\s0-9.,+&·•/();:"'–-]/g,'');
   // Bei «Radwechsel, Motoröl mitgebracht» ist die Herkunft der Räder weiter offen.
   const tires='(?:komplett|sommer|winter|allwetter|ganzjahres)?(?:raedern?|reifen|pneus?)';
   const specific=new RegExp('\\b(?:'+tires+' (?:mitgebracht|mitbringen|mit)|(?:mitgebracht|kundeneigen)\\w* '+tires+')\\b');

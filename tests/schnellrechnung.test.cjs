@@ -137,3 +137,12 @@ test('Eine neue Preisversion, ein geänderter Rabatt oder ein bestehender Beleg 
   app.db.rechnungen.push({auftragId:a.id,status:'ausstehend'});
   assert.ok(!app.ahCanInvoice(a));
 });
+
+test('Die eigene Herkunftsangabe mit Mittelpunkt ist keine zusätzliche Werkstattarbeit',()=>{
+  const a=job('Reifenwechsel',18,{source:'brought'});
+  a.beschreibung+=' · Reifen mitgebracht';a.quickService.text=a.beschreibung;
+  a.reifenPlan={version:1,source:'brought',setId:null,season:null,kind:'reifen',balance:true};
+  assert.equal(app.stTireIntent(a.beschreibung).mixed,false);assert.equal(app.qiService(a).key,'t18');
+  a.beschreibung='Reifenwechsel · Service';a.quickService.text=a.beschreibung;
+  assert.equal(app.stTireIntent(a.beschreibung).mixed,true);assert.equal(app.qiService(a),null);
+});
