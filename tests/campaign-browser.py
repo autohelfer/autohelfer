@@ -69,7 +69,7 @@ try:
 
     def no_private(value, context):
         text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
-        assert PRIVATE_CAMPAIGN_NOTE not in text, context
+        assert all(secret not in text for secret in (PRIVATE_CAMPAIGN_NOTE, '12345.67', '12’345.67', "12'345.67")), context
 
     pw = sync_playwright().start()
     try:
@@ -193,6 +193,66 @@ try:
                 add_rule(field, op, value, bucket)
             return run_group()
 
+        def contact_state():
+            return rpc('ah_contact_manage', {'p_action': 'read', 'p_data': {}})
+
+        def proposal(id):
+            return next(p for p in contact_state()['proposals'] if p['id'] == id)
+
+        def review_row(p, page=a):
+            return page.locator('#acr-dialog [data-acr-id="' + p['id'] + '"]')
+
+        def wait_proposals(ids, status, page=a):
+            page.wait_for_function("""async({ids,status})=>{const s=await ahSyncRpc('ah_contact_manage',{p_action:'read',p_data:{}});
+              return ids.every(id=>s.proposals.some(p=>p.id===id&&p.status===status));}""", arg={'ids': ids, 'status': status}, polling=100)
+            page.evaluate('ahContact.sync(true)')
+
+        def contact_log(p):
+            profile = rpc('ah_sales_read', {'p_key': 'a:' + str(p['customer'])}).get('a:' + str(p['customer']), {})
+            return [entry for entry in profile.get('data', {}).get('log', []) if entry.get('contactReviewId') == p['id']]
+
+        def corrected_text(customer, page=a):
+            control = page.locator('[data-acu-text="' + str(customer) + '"]')
+            reveal(control)
+            text = control.input_value().replace('{Garage}', 'Synthetische Testgarage')
+            control.fill(text)
+            return text
+
+        def prepare_selected(customers, page=a):
+            count = page.evaluate("testCalls.filter(c=>c.name==='ah_campaign_manage'&&c.args.p_action==='draft').length")
+            for customer in customers:
+                page.locator('[data-acu-select="' + str(customer) + '"]').check()
+            page.locator('#acu-prepare').click()
+            page.wait_for_function("n=>testCalls.filter(c=>c.name==='ah_campaign_manage'&&c.args.p_action==='draft').length>n", arg=count)
+            settle(page)
+            expect(page.locator('#acr-dialog')).to_be_visible()
+            result = page.evaluate("testCalls.filter(c=>c.name==='ah_campaign_manage'&&c.args.p_action==='draft').at(-1).result")
+            assert result and len(result['proposals']) == len(customers), result
+            pending = result['proposals']
+            assert {p['customer'] for p in pending} == set(customers)
+            shown = page.locator('#acr-dialog [data-acr-id]').evaluate_all('(rows)=>rows.map(row=>row.dataset.acrId)')
+            assert set(shown) == {p['id'] for p in pending}, (shown, pending)
+            assert page.locator('#acr-dialog [data-acr-select]:checked').count() == 0
+            expect(page.locator('#acr-reviewed')).not_to_be_checked()
+            return pending
+
+        def approve_selected(pending, page=a):
+            for p in pending:
+                review_row(p, page).locator('[data-acr-select]').check()
+            page.locator('#acr-reviewed').check()
+            page.locator('#acr-approve').click()
+            wait_proposals([p['id'] for p in pending], 'approved', page)
+            return [proposal(p['id']) for p in pending]
+
+        def block_claim(p, reason, page=a):
+            before = sum(len(x.evaluate('testHandoffs')) for x in (a, b))
+            result = page.evaluate("""async p=>{try{return {ticket:await ahContact.claimApproved(p)}}catch(e){return {error:e.message}}}""", p)
+            assert result.get('error') and not result.get('ticket'), (reason, result)
+            current = proposal(p['id'])
+            assert not current.get('claim') and current['status'] not in ('claimed', 'confirmed'), (reason, current)
+            assert sum(len(x.evaluate('testHandoffs')) for x in (a, b)) == before, reason
+            assert not contact_log(p), reason
+
         for user in ('pascal', 'ruben'):
             denied = raw_rpc('ah_campaign_manage', {'p_action': 'list', 'p_data': {}}, user)
             assert denied.get('error') and denied.get('data') is None, denied
@@ -281,6 +341,75 @@ try:
         all_group, all_result = choose_group(all_group)
         assert all_result['stats'] == manifest['allCounts']
         checks.append('UND, ODER und Ausschlüsse bleiben am selben Fahrzeug; fehlende Kilometer werden ausdrücklich gesucht und nie als bekannte Werte ergänzt')
+
+        for customer, language in ((1, 'de'), (2, 'fr'), (3, 'it')):
+            control = a.locator('[data-acu-text="' + str(customer) + '"]')
+            reveal(control)
+            expect(a.locator('[data-acu-language="' + str(customer) + '"]')).to_have_value(language)
+            expect(a.locator('[data-acu-language="' + str(customer) + '"]')).to_be_disabled()
+            no_private(control.input_value(), 'persönliche WhatsApp-Vorschau')
+        a.locator('#acu-channel').select_option('mail')
+        assert a.locator('#acu-root [data-acu-select]:checked').count() == 0
+        all_group, mail_result = run_group()
+        assert mail_result['stats']['persons'] == 12 and mail_result['stats']['vehicles'] == 13
+        texts = {customer: corrected_text(customer) for customer in (1, 2, 3)}
+        assert texts[1].count('Anna Beispiel') == 1 and 'Golf' in texts[1] and 'Yaris' in texts[1]
+        assert 'Nous vous conseillons' in texts[2] and 'Siamo a disposizione' in texts[3]
+        for customer in (1, 2, 3):
+            no_private(a.locator('[data-acu-subject="' + str(customer) + '"]').input_value(), 'persönlicher E-Mail-Betreff')
+        a.locator('[data-acu-text="1"]').fill('{NichtBekannt}\n' + texts[1])
+        a.locator('[data-acu-select="1"]').check()
+        expect(a.locator('#acu-prepare')).to_be_disabled()
+        expect(a.locator('[data-acu-problem="1"]')).to_contain_text('Platzhalter')
+        assert not a.evaluate("testCalls.some(c=>c.name==='ah_campaign_manage'&&c.args.p_action==='draft')")
+        a.locator('[data-acu-text="1"]').fill(texts[1])
+        a.locator('[data-acu-select="1"]').uncheck()
+        pending = prepare_selected([1, 2, 3])
+        assert all(p['status'] == 'draft' for p in pending)
+        assert not a.evaluate("testCalls.some(c=>c.name==='ah_contact_manage'&&['approve','claim','confirm'].includes(c.args.p_action))")
+        assert not a.evaluate('testHandoffs')
+        a.locator('#acr-close').click()
+        for customer in (1, 2, 3):
+            expect(a.locator('[data-acu-text="' + str(customer) + '"]')).to_have_attribute('readonly', '')
+            expect(a.locator('[data-acu-reset-person="' + str(customer) + '"]')).to_be_disabled()
+        a.locator('#acu-contact').click()
+        expect(a.locator('#acr-reviewed')).not_to_be_checked()
+        approved = approve_selected(pending)
+        checks.append('Drei Kundensprachen und beide Kanäle führen in bearbeitbare Vorschauen; fehlende Platzhalter sperren, Auswahl bleibt bewusst und Kontaktvorschläge brauchen eine getrennte konkrete Admin-Freigabe')
+
+        by_customer = {p['customer']: p for p in approved}
+        consent = next(c for c in contact_state()['consents'] if c['customer'] == 3 and c['purpose'] == 'marketing' and c['channel'] == 'mail')
+        b.evaluate("args=>ahSyncRpc('ah_contact_manage',args)", {'p_action': 'consent',
+            'p_id': consent['id'], 'p_rev': consent['rev'], 'p_request': str(uuid4()),
+            'p_data': {'customer': 3, 'purpose': 'marketing', 'channel': 'mail', 'state': 'stop',
+                'dest': 'kampagne03@example.test', 'source': 'Bewusste synthetische Abmeldung auf Gerät B', 'attested': True}})
+        block_claim(by_customer[3], 'Zwischenzeitliche Abmeldung nach Freigabe')
+        french = by_customer[2]
+        for page in (a, b):
+            page.evaluate('async ids=>{await ahContact.sync(true);await ahContact.open({ids});}', [french['id']])
+            review_row(french, page).locator('[data-acr-action=claim]').evaluate('(button)=>button.click()')
+        wait_proposals([french['id']], 'claimed')
+        for page in (a, b):
+            settle(page)
+        opened = [(page, url) for page in (a, b) for url in page.evaluate('testHandoffs')]
+        assert len(opened) == 1 and opened[0][1].startswith('mailto:kampagne02@example.test?'), opened
+        winner = opened[0][0]
+        no_private(opened[0][1], 'simulierte kanonische E-Mail-Übergabe')
+        assert not contact_log(french), 'Ein geöffneter App-Entwurf ist kein tatsächlicher Kontakt'
+        sent = review_row(french, winner).locator('[data-acr-sent]')
+        expect(sent).not_to_be_checked()
+        review_row(french, winner).locator('[data-acr-action=confirm]').evaluate('(button)=>button.click()')
+        settle(winner)
+        assert not contact_log(french)
+        sent.check()
+        review_row(french, winner).locator('[data-acr-action=confirm]').click()
+        wait_proposals([french['id']], 'confirmed', winner)
+        assert len(contact_log(french)) == 1
+        winner.evaluate('p=>ahContact.confirm(p)', proposal(french['id']))
+        assert len(contact_log(french)) == 1
+        for page in (a, b):
+            page.locator('#acr-close').click()
+        checks.append('Abmeldung nach Freigabe sperrt jede Übergabe; zwei getrennte Browser erhalten zusammen nur einen kanonischen App-Entwurf, erst die bewusste Versandbestätigung protokolliert einmaligen Kontakt')
 
         assert not errors and not external, (errors, external)
         manifest['checks'] = checks
