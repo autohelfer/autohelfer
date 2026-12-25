@@ -554,6 +554,29 @@ try:
             page.evaluate("()=>{ahVehicleBilling.reset();closeModal('rechnung');}")
         checks.append('Gemischte Rechnung verbraucht die geprüfte Zusage atomar nur für bewusst gewählte Positionen; geänderter Entwurf wird gesperrt und Rechnungsstorno korrigiert den Anspruch')
 
+        open_history()
+        reveal(dialog.locator('#avh-note-new'))
+        dialog.locator('#avh-note-new').click()
+        conflicted_note = 'Eigener noch ungeprüfter Entwurf ' + private_note
+        dialog.locator('#avh-note').fill(conflicted_note)
+        history('note', current=state(), data={'text': 'Notiz des zweiten synthetischen Geräts'})
+        history_submit()
+        expect(dialog.locator('#avh-conflict')).to_be_visible()
+        expect(dialog.locator('#avh-note')).to_have_value(conflicted_note)
+        notes_after_conflict = state()['notes']
+        for attempt in range(2):
+            dialog.locator('#avh-save').evaluate('(button)=>button.click()')
+            settle()
+            assert state()['notes'] == notes_after_conflict
+        dialog.locator('#avh-refresh').click()
+        expect(dialog.locator('#avh-rebase')).to_be_visible()
+        expect(dialog.locator('#avh-note')).to_have_value(conflicted_note)
+        dialog.locator('#avh-rebase').click()
+        history_submit()
+        assert state()['notes'][-1]['text'] == conflicted_note
+        dialog.locator('#avh-close').click()
+        checks.append('Privater Entwurf übersteht CAS-Konflikt; wiederholtes Speichern überschreibt nichts und erst der bewusste Vergleich erlaubt die Übernahme')
+
         # A→B→A darf eine alte Zusage und einen offenen Entwurf nicht wieder
         # still aktivieren. Die aktuelle sichtbare Halter-ID allein genügt nicht.
         open_history()
@@ -600,12 +623,14 @@ try:
         dialog.locator('#avh-close').click()
         checks.append('Erneuter Ankauf eröffnet eine zweite Besitzperiode; der abgeschlossene Verkauf mit Garantie, Kosten und alter Käuferzusage bleibt unverändert')
 
-        # Private Perioden bleiben auch nach Benutzung aus allgemeinen Datenwegen
-        # ausgeschlossen. Der vorhandene Admin-Export darf seine bisherigen
-        # privaten Kostenansätze enthalten, aber keine neuen Fahrzeuggeheimnisse.
+        # Der vorhandene Voll-Export ist eine bewusst geschützte Adminfunktion.
+        # Private Perioden gehören dort in die gesonderten JSON-Vollstände; sie
+        # dürfen keine Kundenbelege oder allgemeineren Export-PDFs verändern.
         archive = rpc('ah_garage_archive')
-        no_private(archive, 'serverseitiger allgemeiner Garagenexport')
-        assert private_note not in json.dumps(archive)
+        private_export = archive.get('vehicleHistory')
+        assert isinstance(private_export, list)
+        assert all(marker in json.dumps(private_export, ensure_ascii=False) for marker in private_markers)
+        no_private({k: v for k, v in archive.items() if k != 'vehicleHistory'}, 'allgemeine Bereiche des geschützten Voll-Exports')
         a.evaluate("showPage('einstellungen')")
         a.locator('#ah-export-go').click()
         expect(a.locator('#ah-export-download')).to_be_visible(timeout=20000)
@@ -617,6 +642,10 @@ try:
                 raw = bundle.read(name)
                 if name.endswith('.pdf'):
                     no_private(''.join(p.get_text() for p in fitz.open(stream=raw, filetype='pdf')), 'Export-PDF ' + name)
+                elif name == 'Daten/Autohelfer.json':
+                    data = json.loads(raw)
+                    assert all(marker in json.dumps(data.get('vehicleHistory'), ensure_ascii=False) for marker in private_markers)
+                    no_private({k: v for k, v in data.items() if k != 'vehicleHistory'}, 'allgemeine Exportdaten')
                 else:
                     no_private(raw.decode('utf-8-sig', errors='replace'), 'Exportdatei ' + name)
         mechanic.evaluate("showPage('einstellungen')")
@@ -640,7 +669,7 @@ try:
         no_private(a.locator('body').inner_text(), 'sichtbare Antwort des bestehenden Assistenten')
         for page in (a, b, mechanic):
             assert not contains_private_storage(page)
-        checks.append('Mechaniker-RPC, gemeinsamer Stand, Assistent, simulierter Suchdienst, Kunden-PDF und allgemeiner ZIP-Export enthalten keine privaten Periodenmarker')
+        checks.append('Mechaniker-RPC, gemeinsamer Stand, Assistent, simulierter Suchdienst und Kundenbelege sind markerfrei; private Vollstände werden nur im geschützten Admin-Export gesondert ausgegeben')
 
         # Absichtlich angehaltene echte RPC-Antworten kommen nach Rollen-,
         # Benutzer-, Garagen-, Epoch- und Betriebsmoduswechseln zurück. Sie dürfen
