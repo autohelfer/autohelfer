@@ -32,6 +32,7 @@ const signatures = {
   ah_sales_read:{p_key:'text'},
   ah_sales_save:{p_key:'text',p_rev:'integer',p_data:'jsonb'},
   ah_contact_manage:{p_action:'text',p_id:'uuid',p_rev:'bigint',p_data:'jsonb',p_request:'uuid'},
+  ah_vehicle_history:{p_action:'text',p_vehicle:'bigint',p_id:'uuid',p_rev:'bigint',p_data:'jsonb',p_request:'uuid'},
   ah_vehicle_intake:{p_job:'bigint',p_data:'jsonb',p_request:'uuid'},
   ah_workshop_tire_change:{p_order_id:'bigint',p_data:'jsonb',p_request_id:'uuid'},
   ah_workshop_snapshot:{},
@@ -52,7 +53,7 @@ export function seedWorkshop() {
   };
 }
 
-export async function workshopDatabase({legacyHelpers=false}={}) {
+export async function workshopDatabase({legacyHelpers=false,stopBefore=null}={}) {
   const db = new PGlite();
   await db.exec(`create role anon;create role authenticated;create schema auth;
     create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
@@ -70,7 +71,7 @@ export async function workshopDatabase({legacyHelpers=false}={}) {
     create function public.meine_rolle() returns text language sql stable security definer set search_path=public as $$ SELECT rolle FROM profile WHERE id = auth.uid(); $$;
   `);
   const migrations=new URL('../../supabase/migrations/',import.meta.url);
-  for(const file of (await readdir(migrations)).filter(file=>file.endsWith('.sql')).sort()) await db.exec(await readFile(new URL(file,migrations),'utf8'));
+  for(const file of (await readdir(migrations)).filter(file=>file.endsWith('.sql')&&(!stopBefore||file<stopBefore)).sort()) await db.exec(await readFile(new URL(file,migrations),'utf8'));
   async function authenticated(user,fn) {
     return db.transaction(async tx=>{
       await tx.query("select set_config('request.jwt.claim.sub',$1,true)",[user||'']);
