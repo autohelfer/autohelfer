@@ -7,7 +7,6 @@ Die Datumsbasis stammt ausschliesslich aus der privaten serverseitigen Antwort.
 """
 import copy
 from datetime import date, timedelta
-import io
 import json
 import os
 from pathlib import Path
@@ -124,6 +123,7 @@ try:
             context.add_init_script('sessionStorage.setItem("test-user",' + json.dumps(fixture['users'][user]) + ');')
             context.add_init_script("""(()=>{
               window.testExternal=[];window.testPrints=0;window.testHistoryCalls=[];
+              window.testNativeOpen=window.open.bind(window);
               window.open=url=>{testExternal.push(String(url));return null;};
               window.print=()=>testPrints++;
               window.SpeechRecognition=window.webkitSpeechRecognition=class{
@@ -188,6 +188,39 @@ try:
               if(saveDb()===false)throw Error('Lokale Teständerung nicht gespeichert');await ahSyncFlush();
             }""", {'kind': kind, 'id': id, 'fields': fields})
             page.wait_for_function(ready)
+
+        def customer_job(description='Service gemäss zugesagter Leistung'):
+            current = rpc('ah_workshop_snapshot')['data']
+            allocation = rpc('ah_workshop_reserve_ids', {'p_size': 4, 'p_request_id': str(uuid4())})
+            job = copy.deepcopy(current['auftraege'][0])
+            job.update(id=allocation['a']['next'], kundeId=buyer_id, fahrzeugId=1,
+                typ='kunde', auftragstyp='kunde', datum=at(0), status='freigegeben',
+                beschreibung=description, mechanikerName='Pascal Runser', geplantH=1,
+                positionen=[dict(typ='arbeit', beschreibung='Servicearbeit', menge=1, preis=150,
+                    rabatt=0, priceKnown=True)], material=[], diverses=[], checkliste=[],
+                zeiterfassung=[], werkstattFragen=[], mechFotos=[], mechNotizen='',
+                notizen='', teileEinbau={}, kmAusgang='87500')
+            for key in ('updatedAt', 'gratisErledigt', 'internFahrzeugId', 'schnellinfo'):
+                job.pop(key, None)
+            rpc('ah_workshop_patch', {'p_operations': [dict(kind='auftraege', id=job['id'],
+                before=None, after=job)], 'p_request_id': str(uuid4())})
+            for page in (a, b, mechanic):
+                page.evaluate('ahSyncRefresh()')
+                page.wait_for_function(ready)
+            return next(j for j in rpc('ah_workshop_snapshot')['data']['auftraege'] if j['id'] == job['id'])
+
+        def benefit(page, job_id, promise_id):
+            page.evaluate('id=>openRechnungFromAuftrag(id)', job_id)
+            expect(page.locator('#modal-rechnung')).to_be_visible()
+            page.locator('#avb-invoice').get_by_role('button', name='Gratisleistung prüfen').click()
+            form = page.locator('#avb-benefit-form')
+            expect(form).to_be_visible()
+            expect(form.locator('[name=promise]')).to_have_value('')
+            assert form.locator('[name=line]:checked').count() == 0
+            expect(form.locator('[name=scope]')).not_to_be_checked()
+            form.locator('[name=promise]').select_option(promise_id)
+            form.locator('[name=scope]').check()
+            return form
 
         def contains_private_storage(page):
             return page.evaluate("""markers=>[localStorage,sessionStorage].some(store=>Object.keys(store)
@@ -324,7 +357,338 @@ try:
         assert changed_plate['ownerRev'] == owner_revision and changed_plate['promises'][0]['eligible']
         assert changed_plate['periods'][0]['id'] == period['id']
         checks.append('Verkauf mit Quality1 und einmaligem Gratisservice bleibt beim Kontrollschildwechsel am stabilen Fahrzeug; der Kopf zeigt nur den freigegebenen Hinweis')
+
+        open_history()
+        layout_results = []
+        for width, height in ((320, 640), (390, 844), (768, 1024), (1024, 768), (1440, 950)):
+            a.set_viewport_size({'width': width, 'height': height})
+            for theme in ('light', 'dark'):
+                a.evaluate('theme=>document.documentElement.dataset.theme=theme', theme)
+                issues = dialog.evaluate("""d=>[d,...d.querySelectorAll('article,header,footer,button,label,summary')]
+                  .filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.height&&
+                    (r.left< -1||r.right>innerWidth+1||e.scrollWidth>e.clientWidth+1)})
+                  .map(e=>e.id||e.className||e.tagName)""")
+                assert not issues and a.evaluate('document.documentElement.scrollWidth<=innerWidth+1'), (width, theme, issues)
+                counts = dialog.evaluate("""d=>({buttons:[...d.querySelectorAll('button')].filter(e=>e.offsetWidth&&e.offsetHeight).length,
+                  required:[...d.querySelectorAll('[required]')].filter(e=>e.offsetWidth&&e.offsetHeight).length})""")
+                layout_results.append({'width': width, 'height': height, 'theme': theme, **counts})
+                a.screenshot(path=str(artifacts / f'fahrzeugakte-{width}-{theme}.png'), animations='disabled')
+        a.set_viewport_size({'width': 390, 'height': 430})
+        reveal(dialog.locator('#avh-note-new'))
+        dialog.locator('#avh-note-new').click()
+        draft_text = 'Noch nicht gespeicherte synthetische Notiz'
+        dialog.locator('#avh-note').fill(draft_text)
+        for theme in ('light', 'dark'):
+            a.evaluate('theme=>document.documentElement.dataset.theme=theme', theme)
+            dialog.locator('#avh-note').focus()
+            a.keyboard.press('Tab')
+            assert a.evaluate("!!document.activeElement?.closest('#avh-dialog')")
+            dialog.locator('#avh-save').scroll_into_view_if_needed()
+            bounds = dialog.locator('#avh-save').bounding_box()
+            assert bounds and bounds['y']+bounds['height'] <= 431, bounds
+            a.screenshot(path=str(artifacts / f'fahrzeugakte-390-tastaturhoehe-{theme}.png'), animations='disabled')
+        dialog.locator('#avh-close').click()
+        expect(dialog.locator('#avh-unsaved')).to_be_visible()
+        dialog.locator('#avh-keep').click()
+        expect(dialog).not_to_be_visible()
+        open_history()
+        expect(dialog.locator('#avh-note')).to_have_value(draft_text)
+        assert len(state()['notes']) == 1 and not contains_private_storage(a)
+        dialog.locator('#avh-close').click()
+        dialog.locator('#avh-discard').click()
+        dialog.locator('#avh-close').click()
+        a.set_viewport_size({'width': 1440, 'height': 950})
+        (artifacts / 'layout.json').write_text(json.dumps(layout_results, ensure_ascii=False, indent=2) + '\n')
+        checks.append('Fünf Breiten in hell/dunkel und reduzierte Tastaturhöhe sind simuliert; private ungespeicherte Notizen bleiben nur in derselben Sitzung erhalten')
+
+        a.evaluate('({vehicle,id})=>ahVehicleBilling.openDocument(vehicle,id)', {'vehicle': 1, 'id': internal_doc['id']})
+        a.evaluate('()=>{window.testBlockedOpen=window.open;window.open=testNativeOpen;}')
+        try:
+            with a.expect_popup() as event:
+                a.locator('#avb-print').click()
+            printed = event.value
+            printed.wait_for_function("document.body.innerText.includes('Interne Rechnung')")
+            printed.pdf(path=str(artifacts / 'interne-rechnung.pdf'), format='A4')
+            text = ''.join(page.get_text() for page in fitz.open(artifacts / 'interne-rechnung.pdf'))
+            assert 'Interne Rechnung' in text and internal_doc['number'] in text and '252.75' in text
+            assert not re.search(r'\b[0-9]{27}\b', text)
+            printed.close()
+        finally:
+            a.evaluate('()=>{window.open=testBlockedOpen;delete window.testBlockedOpen;}')
+        billing.locator('[data-avb-close]').click()
+        assert rpc('ah_invoice_state') == bill_before
+        checks.append('Private interne Rechnung ist druckbar und nummeriert; Druck erzeugt keine Kundenrechnung oder Zahlungsreferenz')
+
+        service = customer_job()
+        own_hint = history('hint', data={'job': service['id']}, user='pascal')
+        no_private(own_hint, 'freigegebener Hinweis des zuständigen Mechanikers')
+        assert public_promise in json.dumps(own_hint, ensure_ascii=False)
+        assert 'purchaseCHF' not in own_hint and 'periods' not in own_hint
+        foreign_hint = raw_rpc('ah_vehicle_history', history_args('hint', data={'job': service['id']}), 'ruben')
+        assert foreign_hint.get('error') or not foreign_hint.get('data', {}).get('hints'), foreign_hint
+        for user in ('admin', 'pascal', 'ruben'):
+            public_snapshot(user)
+        assert not contains_private_storage(a) and not contains_private_storage(b)
+
+        link_job = customer_job('Service · Prüfung des bestehenden Kundenlinks')
+        a.evaluate('id=>ahSheet.open(id)', link_job['id'])
+        a.locator('[data-sheet=approval]').click()
+        approval = a.locator('#ah-approval')
+        approval.locator('#aha-reviewed').check()
+        approval.locator('[data-approval=create]').click()
+        expect(approval.locator('#aha-link')).to_be_visible()
+        public_link = approval.locator('#aha-link').input_value()
+        public_offer = rpc('ah_approval_customer', {'p_token': public_link.split('#')[1], 'p_choice': 'read'}, 'other')
+        no_private(public_offer, 'bestehender öffentlicher Kundenfreigabelink')
+        assert 'Servicearbeit' in json.dumps(public_offer, ensure_ascii=False)
+        guest_context = browser.new_context(viewport={'width': 390, 'height': 844}, locale='de-CH')
+        contexts.append(guest_context)
+
+        def guest_route(route):
+            request = route.request
+            if request.url.startswith(base + '/freigabe.html'):
+                return route.continue_()
+            if request.url.endswith('/rest/v1/rpc/ah_approval_customer'):
+                result = raw_rpc('ah_approval_customer', request.post_data_json, 'other')
+                assert not result.get('error'), result
+                return route.fulfill(json=result['data'], headers={'access-control-allow-origin': '*'})
+            return route.abort()
+
+        guest_context.route('**/*', guest_route)
+        guest = guest_context.new_page()
+        guest.goto(public_link)
+        expect(guest.get_by_text('Arbeiten prüfen')).to_be_visible()
+        no_private(guest.locator('body').inner_text(), 'öffentliche Kundenlink-Ansicht')
+        guest.screenshot(path=str(artifacts / 'kundenlink-390.png'), animations='disabled')
+        guest_context.close()
+        approval.locator('[data-approval=close]').click()
+        a.evaluate('ahSheet.close()')
+        checks.append('Der bestehende öffentliche Freigabelink bleibt nutzbar und enthält weder Einkauf, Garantievermerk noch private Zusage oder Notiz')
+
+        # Beide getrennten Geräte prüfen denselben Anspruch bewusst. Der zweite
+        # Save muss am privaten CAS scheitern, auch wenn der Plan gleich bleibt.
+        forms = [(a, benefit(a, service['id'], promise['id'])),
+                 (b, benefit(b, service['id'], promise['id']))]
+        before_redemption = state()
+        for page, form in forms:
+            form.locator('details > summary').click()
+            form.locator('[name=whole]').check()
+        for page, form in forms:
+            form.locator('#avb-whole').evaluate('(button)=>button.click()')
+        for page, form in forms:
+            page.wait_for_function("testHistoryCalls.some(c=>c.args.p_action==='redeem')")
+            settle(page)
+        redeemed = state()
+        active = [r for r in redeemed['redemptions'] if r['status'] == 'active']
+        assert len(active) == 1 and active[0]['job'] == service['id'] and active[0]['qty'] == 1, redeemed
+        free_doc, = [d for d in redeemed['documents'] if d['kind'] == 'free']
+        assert free_doc['total'] == 0 and free_doc['number'].startswith('GL-')
+        assert redeemed['promises'][0]['remaining'] == 0
+        assert rpc('ah_invoice_state') == bill_before
+        public_service = next(j for j in public_snapshot()['data']['auftraege'] if j['id'] == service['id'])
+        assert public_service['gratisErledigt'] is True
+        assert a.evaluate('id=>!ahCanInvoice(db.auftraege.find(a=>a.id===id))', service['id'])
+        requests = [page.evaluate("testHistoryCalls.filter(c=>c.args.p_action==='redeem').map(c=>c.args)")
+                    for page in (a, b)]
+        replayed = [raw_rpc('ah_vehicle_history', args) for group in requests for args in group]
+        success, = [r for r in replayed if not r.get('error')]
+        assert success['data']['replayed'] is True and success['data']['redemption'] == active[0]['id'], replayed
+        assert state()['rev'] == redeemed['rev'] and len(state()['redemptions']) == 1
+        assert redeemed['rev'] == before_redemption['rev'] + 1
+        for page in (a, b):
+            page.evaluate("()=>{ahVehicleBilling.reset();closeModal('rechnung');}")
+        checks.append('Zwei unabhängig geprüfte Geräte lösen dieselbe Zusage nur einmal ein; Wiederholung derselben Anfrage liefert denselben privaten Gratisnachweis und keine Forderung')
+
+        # Eine nachvollziehbare Korrektur macht denselben Anspruch wieder offen.
+        # Eine neue Einlösung bleibt an Auftrag und aktuellen Halter gebunden.
+        reversed_result = history('reverse', current=redeemed, id=active[0]['id'],
+            data={'reason': 'Synthetischer Stornotest: Leistung noch nicht übergeben'})
+        restored = reversed_result['state']
+        assert restored['promises'][0]['remaining'] == 1
+        assert restored['redemptions'][0]['status'] == 'reversed'
+        assert next(d for d in restored['documents'] if d['id'] == free_doc['id'])['status'] == 'void'
+        assert not next(j for j in public_snapshot()['data']['auftraege'] if j['id'] == service['id']).get('gratisErledigt')
+        assert rpc('ah_invoice_state') == bill_before
+        checks.append('Storno erhält den privaten Verlauf, verwirft den Gratisbeleg und korrigiert den Anspruch nachvollziehbar')
+
+        mixed = customer_job('Service und separate entgeltliche Zusatzarbeit')
+        common_change('auftraege', mixed['id'], {'positionen': [
+            dict(typ='arbeit', beschreibung='Servicearbeit', menge=1, preis=150, rabatt=0, priceKnown=True),
+            dict(typ='arbeit', beschreibung='Separate Zusatzarbeit', menge=1, preis=50, rabatt=0, priceKnown=True)]})
+        a.evaluate('ahSyncRefresh()')
+        form = benefit(a, mixed['id'], promise['id'])
+        form.locator('[name=line][value="0"]').check()
+        form.locator('[type=submit]').click()
+        expect(billing).not_to_be_visible()
+        assert a.evaluate('_positionen.map(p=>p.rabatt||0)') == [100, 0]
+        assert state()['promises'][0]['remaining'] == 1, 'Entwurfszuordnung ist noch keine Einlösung'
+        assert a.evaluate("""()=>{const p=_positionen[0],old=p.beschreibung;p.beschreibung+=' geändert';
+          const a=db.auftraege.find(a=>a.id===Number(val('r-auftrag')));
+          const blocked=!!ahVehicleBilling.invoiceProblem(a);p.beschreibung=old;return blocked;}""")
+        a.evaluate("Object.assign(FIRMA,{name:'Synthetische Testgarage',strasse:'Musterweg 1',plz:'4000',ort:'Testort',qr_iban:'CH4431999123000889012'});")
+        a.locator('#btn-save-rechnung').click()
+        a.wait_for_function('id=>db.rechnungen.some(r=>r.auftragId===id)&&!ahBills.busy', arg=mixed['id'])
+        mixed_book = rpc('ah_invoice_state')
+        bill, = [r for r in mixed_book['rows'] if r['auftragId'] == mixed['id']]
+        assert bill['subtotal'] == 50 and bill['total'] == 54.05, bill
+        assert [p.get('rabatt', 0) for p in bill['positionen']] == [100, 0]
+        mixed_state = state()
+        mixed_redemption, = [r for r in mixed_state['redemptions'] if r['status'] == 'active']
+        assert mixed_redemption['bill'] == bill['id'] and mixed_redemption['job'] == mixed['id']
+        assert mixed_state['promises'][0]['remaining'] == 0
+        customer_html = a.evaluate('id=>generatePdfRechnung(id)', bill['id'])
+        no_private(customer_html, 'Kundenrechnung und Zahlungsdruckansicht')
+        assert internal_doc['number'] not in customer_html and 'Interne Rechnung' not in customer_html
+        customer_print = a.context.new_page()
+        customer_print.set_content(customer_html, wait_until='load')
+        customer_print.pdf(path=str(artifacts / 'kundenrechnung.pdf'), format='A4')
+        no_private(''.join(p.get_text() for p in fitz.open(artifacts / 'kundenrechnung.pdf')), 'Kunden-PDF')
+        customer_print.close()
+        rpc('ah_invoice_commit', {'p_request_id': str(uuid4()), 'p_payload': {'action': 'change',
+            'rows': [{**bill, 'status': 'storniert'}]}})
+        after_void = state()
+        assert after_void['promises'][0]['remaining'] == 1
+        assert next(r for r in after_void['redemptions'] if r['id'] == mixed_redemption['id'])['status'] == 'reversed'
+        bill_before = rpc('ah_invoice_state')
+        for page in (a, b):
+            page.evaluate("()=>{ahVehicleBilling.reset();closeModal('rechnung');}")
+        checks.append('Gemischte Rechnung verbraucht die geprüfte Zusage atomar nur für bewusst gewählte Positionen; geänderter Entwurf wird gesperrt und Rechnungsstorno korrigiert den Anspruch')
+
+        # A→B→A darf eine alte Zusage und einen offenen Entwurf nicht wieder
+        # still aktivieren. Die aktuelle sichtbare Halter-ID allein genügt nicht.
+        open_history()
+        dialog.locator('#avh-promise-new').click()
+        dialog.locator('#avh-promise-scope').fill('Alter Entwurf vor Halterwechsel ' + private_promise)
+        stale_rev = state()['rev']
+        owner_before = state()['ownerRev']
+        common_change('fahrzeuge', 1, {'kundeId': other_buyer_id})
+        common_change('fahrzeuge', 1, {'kundeId': buyer_id})
+        after_aba = state()
+        assert after_aba['ownerRev'] > owner_before and after_aba['rev'] > stale_rev
+        assert after_aba['promises'][0]['eligible'] is False
+        assert after_aba['promises'][0]['remaining'] == 1
+        expect(dialog.locator('#avh-conflict')).to_be_visible()
+        dialog.locator('#avh-reviewed').check()
+        dialog.locator('#avh-save').evaluate('(button)=>button.click()')
+        settle()
+        expect(dialog.locator('#avh-conflict')).to_be_visible()
+        assert len(state()['promises']) == 1
+        # Ohne neuen Kontextabgleich ist auch ein zweiter Save gesperrt.
+        dialog.locator('#avh-save').evaluate('(button)=>button.click()')
+        settle()
+        assert len(state()['promises']) == 1
+        dialog.locator('#avh-close').click()
+        dialog.locator('#avh-discard').click()
+        dialog.locator('#avh-close').click()
+        checks.append('Halterwechsel A→B→A bleibt über ownerRev erkennbar; alte Zusage und alter Entwurf werden nicht ungeprüft übertragen')
+
+        closed_period = copy.deepcopy(state()['periods'][0])
+        open_history()
+        dialog.locator('#avh-acquire').click()
+        dialog.locator('#avh-purchase-date').fill(at(0))
+        dialog.locator('#avh-purchase-price').fill('17200')
+        history_submit()
+        reacquired = state()
+        assert len(reacquired['periods']) == 2
+        assert next(p for p in reacquired['periods'] if p['id'] == period['id']) == closed_period
+        second, = [p for p in reacquired['periods'] if p['id'] != period['id']]
+        assert second['state'] == 'owned' and second['purchaseCHF'] == 17200
+        assert reacquired['summary']['currentPeriod'] == second['id']
+        assert reacquired['promises'][0]['eligible'] is False
+        assert next(f for f in public_snapshot()['data']['fahrzeuge'] if f['id'] == 1).get('kundeId') is None
+        assert rpc('ah_invoice_state') == bill_before
+        dialog.locator('#avh-close').click()
+        checks.append('Erneuter Ankauf eröffnet eine zweite Besitzperiode; der abgeschlossene Verkauf mit Garantie, Kosten und alter Käuferzusage bleibt unverändert')
+
+        # Private Perioden bleiben auch nach Benutzung aus allgemeinen Datenwegen
+        # ausgeschlossen. Der vorhandene Admin-Export darf seine bisherigen
+        # privaten Kostenansätze enthalten, aber keine neuen Fahrzeuggeheimnisse.
+        archive = rpc('ah_garage_archive')
+        no_private(archive, 'serverseitiger allgemeiner Garagenexport')
+        assert private_note not in json.dumps(archive)
+        a.evaluate("showPage('einstellungen')")
+        a.locator('#ah-export-go').click()
+        expect(a.locator('#ah-export-download')).to_be_visible(timeout=20000)
+        with a.expect_download() as event:
+            a.locator('#ah-export-download').click()
+        with zipfile.ZipFile(event.value.path()) as bundle:
+            assert bundle.testzip() is None
+            for name in bundle.namelist():
+                raw = bundle.read(name)
+                if name.endswith('.pdf'):
+                    no_private(''.join(p.get_text() for p in fitz.open(stream=raw, filetype='pdf')), 'Export-PDF ' + name)
+                else:
+                    no_private(raw.decode('utf-8-sig', errors='replace'), 'Exportdatei ' + name)
+        mechanic.evaluate("showPage('einstellungen')")
+        assert mechanic.locator('#ah-export').count() == 0
+        for name in ('ah_garage_archive', 'ah_invoice_state'):
+            blocked = raw_rpc(name, user='pascal')
+            assert blocked.get('error') and blocked.get('data') is None, blocked
+
+        # Die vorhandene KI-Suche wird nur durch einen simulierten fetch bedient.
+        # Ihr tatsächlich erzeugter Request muss die private Akte ausschliessen.
+        a.evaluate("""async()=>{showPage('fahrzeuge');const original=fetch;testSearchPayload=null;
+          window.fetch=async(url,options)=>{if(String(url).includes('api.anthropic.com')){
+            testSearchPayload=JSON.parse(options.body);return new Response(JSON.stringify({content:[
+              {text:JSON.stringify({ids:[1],erklaerung:'Lokaler simulierter Treffer'})}]}),
+              {status:200,headers:{'content-type':'application/json'}});}return original(url,options);};
+          try{el('fz-ki-input').value='Testmarke Occasion';await fzKiSearch();}finally{window.fetch=original;}
+        }""")
+        no_private(a.evaluate('testSearchPayload'), 'simulierter Suchdienst-Request')
+        assert a.evaluate('testSearchPayload!==null')
+        a.evaluate("ahDesk.answer('Zeig mir die offenen Rechnungen.')")
+        no_private(a.locator('body').inner_text(), 'sichtbare Antwort des bestehenden Assistenten')
+        for page in (a, b, mechanic):
+            assert not contains_private_storage(page)
+        checks.append('Mechaniker-RPC, gemeinsamer Stand, Assistent, simulierter Suchdienst, Kunden-PDF und allgemeiner ZIP-Export enthalten keine privaten Periodenmarker')
+
+        # Absichtlich angehaltene echte RPC-Antworten kommen nach Rollen-,
+        # Benutzer-, Garagen-, Epoch- und Betriebsmoduswechseln zurück. Sie dürfen
+        # keinen privaten DOM und keinen gespeicherten Sitzungsentwurf beleben.
+        delay_read = """()=>{const original=ahSyncRpc;testDelayHeld=false;testDelayRelease=null;
+          ahSyncRpc=function(name,args){if(name==='ah_vehicle_history'&&args.p_action==='read'&&!testDelayHeld){
+            testDelayHeld=true;ahSyncRpc=original;const actual=original(name,args);
+            return new Promise(resolve=>{testDelayRelease=async()=>resolve(await actual);});}
+            return original(name,args);};testDelayedOpen=ahVehicleHistory.open(1);}"""
+        changes = {
+            'rolle': "CURRENT_PROFILE.rolle='mechaniker'",
+            'benutzer': "AH_SYNC.actor='synthetischer-anderer-benutzer'",
+            'garage': "AH_SYNC.garage='synthetische-andere-garage'",
+            'epoch': 'AH_SYNC.epoch++',
+            'betriebsart': "document.documentElement.dataset.m51='live'",
+        }
+        for label, change in changes.items():
+            probe = session()
+            if label == 'rolle':
+                open_history(page=probe)
+                reveal(probe.locator('#avh-note-new'))
+                probe.locator('#avh-note-new').click()
+                probe.locator('#avh-note').fill('Privater Sitzungsentwurf ' + private_note)
+                probe.locator('#avh-close').click()
+                probe.locator('#avh-keep').click()
+            probe.evaluate(delay_read)
+            probe.wait_for_function('testDelayHeld')
+            probe.evaluate(change)
+            expect(probe.locator('#avh-dialog')).not_to_be_visible()
+            probe.evaluate('async()=>{await testDelayRelease();await testDelayedOpen;}')
+            assert not probe.locator('#avh-dialog').inner_text()
+            no_private(probe.locator('body').inner_text(), 'verspätete Antwort nach ' + label)
+            assert not contains_private_storage(probe)
+            probe.context.close()
+        probe = session()
+        probe.evaluate(delay_read)
+        probe.wait_for_function('testDelayHeld')
+        probe.locator('#avh-close').click()
+        open_history(2, probe)
+        probe.evaluate('async()=>{await testDelayRelease();await testDelayedOpen;}')
+        no_private(probe.locator('#avh-dialog').inner_text(), 'verspätete Antwort nach Fahrzeugwechsel')
+        assert internal_doc['number'] not in probe.locator('#avh-dialog').inner_text()
+        probe.context.close()
+        checks.append('Verspätete echte Antworten bleiben nach Rollen-, Benutzer-, Garagen-, Epoch-, Modus- und Fahrzeugwechsel verworfen; private Sitzungsentwürfe verschwinden beim Scopewechsel')
         assert not errors and not external, (errors, external)
+        (artifacts / 'checks.json').write_text(json.dumps(checks, ensure_ascii=False, indent=2) + '\n')
+        print(json.dumps({'checks': checks, 'screenshots': len(list(artifacts.glob('fahrzeugakte-*.png'))),
+            'realDevices': False, 'externalActions': 0}, ensure_ascii=False))
         browser.close()
     except Exception:
         for name in ('a', 'b', 'mechanic'):
