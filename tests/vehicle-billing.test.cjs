@@ -57,3 +57,14 @@ test('Frischer Zusagehinweis stoppt die Ausstellung bis zur erneuten Prüfung',a
   const pending=env.ahVehicleBilling.beforeIssue(a);env.document.documentElement.dataset.m51='test';release({...answer});
   await assert.rejects(pending,/AH_SESSION_CHANGED/);
 });
+
+test('Die Werkstatt verwendet die interne Fahrzeug-ID und hält mehrdeutige Zuordnung zurück',()=>{
+  const html=fs.readFileSync(require.resolve('../index.html'),'utf8'),a=html.indexOf('function ahWorkVehicle('),b=html.indexOf('function mechReifenInfo(',a);
+  const app={stKurzinfo:()=>({})};vm.runInNewContext(html.slice(a,b),app);
+  const car={id:3,marke:'Testmarke',modell:'Werkstattwagen',kennzeichen:'BL 000 003'},other={id:4,marke:'Andere'};
+  const internal={auftragstyp:'intern',internFahrzeugId:3,fahrzeugId:null,internObjekt:'Aufbereiten'};
+  assert.equal(app.ahWorkVehicle(internal,[car,other]),car);assert.equal(app.mechFahrzeug(internal,car),'Testmarke Werkstattwagen');
+  assert.equal(app.ahWorkVehicle({...internal,internFahrzeugId:null,fahrzeugId:4},[car,other]),null);
+  assert.equal(app.ahWorkVehicle(internal,[car,{...car}]),null);
+  assert.equal(app.ahWorkVehicle({...internal,auftragstyp:'kunde',typ:'intern'},[car]),car);
+});

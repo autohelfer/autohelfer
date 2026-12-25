@@ -11734,9 +11734,14 @@ function mfsNaechster() {
 }
 
 
+function ahWorkVehicle(a,vehicles=db.fahrzeuge){
+  const internal=a?.auftragstyp==='intern'||a?.typ==='intern',id=internal?a?.internFahrzeugId:a?.fahrzeugId;
+  if(!Number.isSafeInteger(id)||id<1)return null;
+  const found=vehicles.filter(f=>f.id===id&&!f.geloescht&&f.status!=='inaktiv');return found.length===1?found[0]:null;
+}
 function mechFahrzeug(a,fz) {
   if (fz) return [fz.marke,fz.modell].filter(Boolean).join(' ') || 'Fahrzeug';
-  if (a.auftragstyp==='intern') return a.internObjekt || 'Interner Auftrag';
+  if (a.auftragstyp==='intern'||a.typ==='intern') return a.internObjekt || 'Interner Auftrag';
   const car=a.schnellinfo&&stKurzinfo(a.schnellinfo).car;
   return car ? car+' · vorläufig' : 'Fahrzeug offen';
 }
@@ -11880,7 +11885,7 @@ function mfsRender(auftragId) {
   };
 
   const kunde = db.kunden.find(k => k.id === auftrag.kundeId);
-  const fz    = db.fahrzeuge.find(f => f.id === auftrag.fahrzeugId);
+  const fz    = ahWorkVehicle(auftrag);
 
   // ── Topbar ──
   const titleMain = document.getElementById('mfs-title-main');
@@ -22815,7 +22820,7 @@ const ahSheet=(()=>{
     if(selected===null)return;
     const a=db.auftraege.find(x=>x.id===selected&&!x.geloescht);
     if(!a||CURRENT_PROFILE?.rolle!=='admin'||AH_SYNC.phase!=='ready'){close();return;}
-    const d=root(), k=db.kunden.find(x=>x.id===a.kundeId), f=db.fahrzeuge.find(x=>x.id===(a.fahrzeugId||a.internFahrzeugId));
+    const d=root(), k=db.kunden.find(x=>x.id===a.kundeId), f=ahWorkVehicle(a);
     const r=db.rechnungen.find(x=>x.auftragId===a.id&&!x.geloescht&&x.status!=='storniert');
     const guest=a.schnellinfo?stKurzinfo(a.schnellinfo):null;
     const internal=a.auftragstyp==='intern'||a.typ==='intern';
@@ -35456,7 +35461,7 @@ function mechStatusBadge(status) {
 // ---- Einzelne Auftragskarte (v2: nach Referenz-UI) ----
 function mechCardHTML(auftrag,first=false) {
   const kunde  = db.kunden.find(k  => k.id === auftrag.kundeId);
-  const fz     = db.fahrzeuge.find(f => f.id === auftrag.fahrzeugId);
+  const fz     = ahWorkVehicle(auftrag);
   const istAbgeschlossen = ['fertig','freigegeben','erledigt','fakturiert'].includes(auftrag.status);
   const istInArbeit      = mechHatLaufendeSession(auftrag);
   const istFakturiert    = auftrag.status === 'fakturiert';
@@ -36222,7 +36227,7 @@ function mechRenderDrawerContent(id) {
   if (!auftrag) return;
 
   const kunde = db.kunden.find(k => k.id === auftrag.kundeId);
-  const fz    = db.fahrzeuge.find(f => f.id === auftrag.fahrzeugId);
+  const fz    = ahWorkVehicle(auftrag);
 
   // Sicherstellen dass neue Felder existieren (migration-safe)
   if (!auftrag.zeiterfassung) auftrag.zeiterfassung = [];
