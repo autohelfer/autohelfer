@@ -88,6 +88,12 @@ try:
             p.locator('.vs-row').first.wait_for()
             assert 'Toyota Yaris' in p.locator('.vs-row').inner_text()
             assert p.evaluate("async()=>Object.values(await ahSyncRpc('ah_sales_read')).some(r=>r.data.messageLang==='it')")
+            p.evaluate("""async()=>{
+              for(const [channel,dest] of [['wa','41790000000'],['mail','m@example.org']])
+                await ahSyncRpc('ah_contact_manage',{p_action:'consent',p_rev:0,p_request:crypto.randomUUID(),
+                  p_data:{customer:1,purpose:'marketing',channel,state:'ok',dest,
+                    source:'Synthetische Marketingfreigabe für diesen Zweck',attested:true}});
+            }""")
             p.locator('#vs-all').check()
             act('wa').click()
             assert act('launch').is_disabled()
@@ -101,6 +107,10 @@ try:
             act('personal').click()
             assert 'wie besprochen' not in p.locator('.vs-preview').inner_text()
             snap('nachricht')
+            act('launch').click()
+            assert not p.locator('#vs-contact-reviewed').is_checked()
+            assert not p.evaluate('window.testUrl')
+            p.locator('#vs-contact-reviewed').check()
             act('launch').click()
             act('sent').wait_for()
             assert p.evaluate("window.testUrl.startsWith('https://wa.me/41790000000?text=Hallo%20Sandra')")
@@ -137,8 +147,12 @@ try:
             assert 'Testgarage' in p.locator('.vs-preview').inner_text()
             field('subject').fill('Test & Grüsse für {Vorname}')
             act('launch').click()
-            act('sent').wait_for()
-            assert p.evaluate("window.testMail.startsWith('mailto:m@example.org?subject=Test%20%26%20Gr%C3%BCsse%20f%C3%BCr%20Sandra&body=')")
+            p.locator('#vs-contact-reviewed').check()
+            act('launch').click()
+            # Auch ein anderer Kanal umgeht den zentralen Marketing-Kontaktabstand nicht.
+            p.wait_for_function("/Kontaktabstand|bereits/.test(document.querySelector('.vs-error').textContent)")
+            assert not p.evaluate('window.testMail')
+            assert act('sent').is_hidden()
             p.evaluate('window.testMail=null')
             await_unsubscribe="""async()=>{const a=(await ahSyncRpc('ah_sales_read'))['a:1'];
               a.data.mail.state='stop'; await ahSyncRpc('ah_sales_save',{p_key:'a:1',p_rev:a.rev,p_data:a.data});}"""

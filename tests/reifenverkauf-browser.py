@@ -62,8 +62,8 @@ try:
             pruefDatum:isoDate(0),zustand:'ok',ptVL:5,ptVR:5,ptHL:5,ptHR:5,breite:'205',quer:'55',rad:'R16',
             bemerkung:'Interner Hinweis <b>geheim</b>'};
           return saveReifenlager([
-            {...r,id:1,fahrzeugId:1,einlagerungsNr:'1001',ptVL:'1,5'},
-            {...r,id:2,fahrzeugId:1,einlagerungsNr:'1002',ptVR:2.5,saison:'sommer'},
+            {...r,id:1,fahrzeugId:1,einlagerungsNr:'1001',ptVL:'1,5',zustand:'nok',handlungsbedarf:'Ersatzbedarf bei Kontrolle dokumentiert'},
+            {...r,id:2,fahrzeugId:1,einlagerungsNr:'1002',ptVR:2.5,saison:'sommer',zustand:'nok',handlungsbedarf:'Reifenschaden bei Kontrolle dokumentiert'},
             {...r,id:3,fahrzeugId:2,einlagerungsNr:'1003',ptHL:0},
             {...r,id:4,fahrzeugId:2,einlagerungsNr:'1004',saison:'sommer'},
             {...r,id:5,fahrzeugId:3,einlagerungsNr:'1005',zustand:'nok',handlungsbedarf:'Ersatz notwendig'},
@@ -100,6 +100,13 @@ try:
               const wa={state,dest,at:new Date().toISOString(),source:'Testfreigabe'};
               await ahSyncRpc('ah_sales_save',{p_key:key,p_rev:entry?.rev||0,
                 p_data:{...entry?.data,wa,tone:'du',messageLang:'de',model:'Audi A4'}});
+              if(key==='a:1'&&dest==='41790000000'){
+                const current=await ahSyncRpc('ah_contact_manage',{p_action:'state'});
+                const consent=current.consents.find(c=>c.customer===1&&c.purpose==='marketing'&&c.channel==='wa');
+                await ahSyncRpc('ah_contact_manage',{p_action:'consent',p_rev:consent?.rev||0,p_request:crypto.randomUUID(),
+                  p_data:{customer:1,purpose:'marketing',channel:'wa',state,dest,
+                    source:'Synthetische Freigabe für Reifenverkaufsansprache',attested:true}});
+              }
             }""", [state, dest, key])
 
         def profile():
@@ -190,6 +197,10 @@ try:
             # Der Entwurf bleibt individuell editierbar. Das Öffnen von WhatsApp ist kein Versand.
             draft.fill(text + ' Individuelle Ergänzung.')
             target.locator('input[type=checkbox]').check()
+            draft.fill(text)
+            assert handoff.is_disabled() and target.locator('[data-action=confirm]').is_hidden()
+            draft.fill(text + ' Individuelle Ergänzung.')
+            target.locator('input[type=checkbox]').check()
             before = profile()
             handoff.click()
             admin.wait_for_function('window.testLinks.length===1')
@@ -197,14 +208,18 @@ try:
             assert (url.scheme, url.netloc, url.path) == ('https','wa.me','/41790000000')
             assert 'Individuelle Ergänzung.' in parse_qs(url.query)['text'][0]
             assert profile() == before
-            # Bei einer späteren Textänderung erlischt die Freigabe dieses Entwurfs.
+            # Nur die bewusste Bestätigung des tatsächlichen simulierten Versands erzeugt einen Kontakt.
             confirm = target.locator('[data-action=confirm]')
             assert confirm.is_visible()
-            draft.fill(text)
-            assert handoff.is_disabled() and confirm.is_hidden()
+            confirm.click()
+            target.wait_for(state='hidden')
+            before = profile()
+            assert len(before['data']['log'])==1 and before['data']['log'][0]['purpose']=='marketing'
+            assert before['data']['log'][0]['topic']=='tire_damage'
 
             # Separates Profil sperrt dieselbe Nummer erst nach der Vorschau.
             open_sales(reload=True)
+            filters.select_option('all')
             expand(1)
             wa.click()
             target.locator('input[type=checkbox]').check()
@@ -214,15 +229,16 @@ try:
             assert not admin.evaluate('window.testLinks')
             assert profile() == before
             open_sales(reload=True)
+            filters.select_option('all')
             expand(1)
             assert wa.is_disabled()
             status.select_option('contacted')
             target.locator('[data-action=status]').click()
-            target.wait_for(state='hidden')
+            admin.wait_for_function("document.querySelector('.rv-info').textContent.includes('Kontaktstatus gespeichert')")
             saved = profile()
             assert saved['rev'] == before['rev'] + 1
             assert saved['data']['wa'] == before['data']['wa'] and saved['data']['model'] == 'Audi A4'
-            assert not saved['data'].get('log'), 'Manueller Status darf keine Nachricht als versandt protokollieren'
+            assert saved['data']['log']==before['data']['log'], 'Manueller Status darf keinen weiteren Versand protokollieren'
             open_sales(reload=True)
             assert target.is_hidden()
             assert expand(2).locator('select.rv-status').input_value() == 'open'
@@ -283,7 +299,7 @@ try:
             editor.wait_for(state='hidden')
             admin.wait_for_function("!AH_SYNC.outbox.length && db.auftraege.find(a=>a.status==='offerte')?.material[0].zwischensumme===260")
 
-            # Die Bestätigung nach der Übergabe protokolliert genau einen WhatsApp-Kontakt.
+            # Ein zweiter Satz desselben Kunden umgeht den Marketing-Kontaktabstand nicht.
             consent('ok', key='f:10')
             open_sales(reload=True)
             second = expand(2)
@@ -291,12 +307,13 @@ try:
             assert appointment not in second.locator('textarea').input_value()
             second.locator('input[type=checkbox]').check()
             second.locator('[data-action=handoff]').click()
-            second.locator('[data-action=confirm]').click()
-            second.wait_for(state='hidden')
+            admin.wait_for_function("/Kontaktabstand|bereits/.test(document.querySelector('.rv-info').textContent)")
+            assert second.locator('[data-action=confirm]').is_hidden()
+            assert not admin.evaluate('window.testLinks')
             log = profile()['data']['log']
-            assert len(log)==1 and log[0]['ch']=='wa' and 'Sommer' in log[0]['topic']
+            assert len(log)==1 and log[0]['ch']=='wa' and log[0]['topic']=='tire_damage'
             filters.select_option('contacted')
-            assert cases.count()==2
+            assert cases.count()==1
 
             # Ein umgewandelter Auftrag beendet genau diesen Verkaufsfall.
             dialog.locator('[data-action=close]').click()

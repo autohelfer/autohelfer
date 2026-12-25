@@ -177,24 +177,25 @@ test('22 · Service samt Zusatzarbeiten zählt, Einzelarbeiten und abgelehnte Ar
   assert.equal(next(),undefined);
 });
 
-test('23 · Letzter Besuch bleibt bei überaltertem Servicevorschlag und gültiger Einwilligung verfügbar',()=>{
+test('23 · Service und MFK stammen nur aus der gemeinsamen Prüfung und bleiben je Fahrzeug getrennt',()=>{
  const car={id:7,kundeId:1,marke:'VW',modell:'Golf'};
  const job={id:11,kundeId:1,fahrzeugId:7,datum:'2024-10-01',status:'erledigt',beschreibung:'Service'};
- const db={fahrzeuge:[car],kunden:[{id:1,email:'test@example.org'}],auftraege:[job]};
+ const db={fahrzeuge:[car,{id:8,kundeId:1,marke:'VW',modell:'Polo'}],kunden:[{id:1,email:'test@example.org'}],auftraege:[job]};
+ const recalls=new Map(),calls=[];
  const c=functions('fzServiceStand jobs recallReason buildRows',{db,channels:['mail'],date:s=>s||'',displayDate:String,
    isoDate:n=>new Date(Date.UTC(2026,11,24+n)).toISOString().slice(0,10),number:Number,
-   norm:s=>s.toLowerCase(),compact:xs=>xs.filter(Boolean).join(' '),contact:k=>({mail:k.email})});
- const prefs={mail:{state:'ok',dest:'test@example.org'}},rows=()=>c.buildRows({'a:1':{data:prefs}})[0];
- assert.equal(rows().f.serviceDate,'2025-10-01');
- assert.equal(rows().recall.kind,'Besuch');
- car.naechsterService='2027-06-01';assert.equal(rows().recall,null);
- delete car.naechsterService;
- prefs.mail.state='stop';assert.equal(rows().recall,null);
- prefs.mail.state='ok';prefs.recallAfter='2026-12-25';assert.equal(rows().recall,null);
- delete prefs.recallAfter;
- job.datum='2025-12-22';assert.equal(rows().recall.kind,'Service');
- db.auftraege.push({...job,id:12,datum:'2027-01-02',status:'geplant'});
- assert.equal(rows().recall,null);
+   norm:s=>s.toLowerCase(),compact:xs=>xs.filter(Boolean).join(' '),contact:k=>({mail:k.email}),
+   ahContact:{recallFor:(key,fid)=>{calls.push([key,fid]);return recalls.get(fid)||null;}}});
+ const prefs={mail:{state:'ok',dest:'test@example.org'}},rows=()=>c.buildRows({'a:1':{data:prefs}});
+ assert.equal(rows()[0].f.serviceDate,'2025-10-01');
+ assert.ok(rows().every(r=>r.recall===null),'Kein Erinnerungsfallback aus alten lokalen Daten oder letztem Besuch');
+ recalls.set(7,{kind:'Service',when:'2026-12-28',dueId:'service-7'});
+ recalls.set(8,{kind:'MFK',when:'2026-12-31',dueId:'mfk-8'});
+ db.auftraege.push({...job,id:12,datum:'2027-01-02',status:'geplant',beschreibung:'Bremsen vorne'});
+ assert.deepEqual(Array.from(rows(),r=>r.recall.kind),['Service','MFK']);
+ recalls.delete(7);
+ assert.equal(rows()[0].recall,null);assert.equal(rows()[1].recall.kind,'MFK');
+ assert.ok(calls.every(([key])=>key==='a:1'));
 });
 
 test('24 · Notiz konserviert keinen überholten Service, manuelle Termine und freie Historie bleiben erhalten',()=>{

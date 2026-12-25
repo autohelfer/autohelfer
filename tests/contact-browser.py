@@ -78,6 +78,16 @@ try:
         language.select_option('de')
         assert original==content.input_value()
         admin.locator('#ahx-ok').check()
+        # Eine Reparaturfreigabe oder ein geöffneter Auftragsdialog ist keine Kontaktberechtigung.
+        admin.locator('#ahx-go').click()
+        admin.wait_for_function("el('ahx-status').innerText.includes('Kontaktberechtigung')")
+        assert not admin.evaluate("window.testUrl")
+        assert admin.locator('#ahx-done').is_hidden()
+        admin.evaluate("""async()=>{
+          await ahSyncRpc('ah_contact_manage',{p_action:'consent',p_rev:0,p_request:crypto.randomUUID(),
+            p_data:{customer:1,purpose:'job_message',channel:'wa',state:'ok',dest:'41790000000',
+              source:'Synthetisch vereinbarte Auftragsnachricht',attested:true}});
+        }""")
         admin.locator('#ahx-go').click()
         admin.locator('#ahx-done').wait_for()
         assert admin.evaluate("testUrl.startsWith('https://wa.me/41790000000?text=')")
@@ -126,7 +136,7 @@ try:
           await ahSyncRpc('ah_sales_save',{p_key:'a:1',p_rev:profile.rev,p_data:{...profile.data,wa:{state:'stop',dest:'41790000000'}}});
         }""")
         admin.locator('#ahx-go').click()
-        admin.wait_for_function("el('ahx-status').innerText.includes('neu öffnen')")
+        admin.wait_for_function("el('ahx-status').innerText.includes('Freigabe verändert')")
         assert not admin.evaluate("window.testUrl")
         admin.evaluate('ahSyncDisconnect(true)')
         assert not panel.text_content()

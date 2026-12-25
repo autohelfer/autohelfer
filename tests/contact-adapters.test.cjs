@@ -1,0 +1,187 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {readFileSync}=require('node:fs');
+const {join}=require('node:path');
+const vm=require('node:vm');
+const html=readFileSync(join(__dirname,'..','index.html'),'utf8');
+function section(a,b,offset=0){
+  const start=html.indexOf(a,offset),end=html.indexOf(b,start+a.length);
+  assert.ok(start>=0&&end>start,a);return html.slice(start,end);
+}
+function ticket(channel='wa'){
+  return {id:'local-contact',rev:3,channel,dest:channel==='wa'?'41790000001':'ticket@example.test',
+    text:'Geprüfter Tickettext',subject:'Geprüfter Betreff'};
+}
+function appWindow(events){
+  const popup={closed:false,location:{replace:url=>events.push(['navigate',url])},close(){this.closed=true;events.push(['close']);}};
+  return {popup,window:{open:url=>{events.push(['open',url]);return popup;},location:{}}};
+}
+function sales(options={}){
+  const events=[],app=appWindow(events),k={id:1,vorname:'Ada',nachname:'Beispiel'},f={id:7,kundeId:1};
+  const r={key:'a:1',k,f,vkey:'v:7',name:'Ada Beispiel',car:'VW Golf',p:{},
+    ok:{wa:true,mail:true},dest:{wa:'41790000999',mail:'old@example.test'},...options.row};
+  const campaign={recipients:[r],i:0,ch:options.channel||'wa',message:'Persönlicher Entwurf',title:'Mein Betreff',
+    seen:new Set(),template:options.topic?'recall':'offer',recall:!!options.topic};
+  if(options.topic)r.recall={kind:options.topic,when:'2026-12-31',dueId:'due',proposalId:'proposal'};
+  const nodes={button:{disabled:false,before(){}},review:{checked:options.reviewed!==false},sent:{hidden:true},
+    error:{textContent:''},dialog:{open:true}};
+  const env={campaign,data:{'a:1':{rev:1,data:{}}},rows:[],selection:new Set(['a:1']),
+    db:{kunden:[k],fahrzeuge:[f]},AH_SYNC:{epoch:1,actor:'admin',outbox:[]},
+    canSell:()=>options.allowed!==false,$:s=>s.includes('launch')?nodes.button:s.includes('sent')?nodes.sent:
+      s==='#vs-contact-reviewed'?nodes.review:s==='dialog'?nodes.dialog:nodes.error,
+    labels:{wa:'WhatsApp',mail:'E-Mail'},window:app.window,
+    ahSyncRefresh:async()=>events.push(['refresh']),
+    ahSyncRpc:async(name)=>{events.push([name]);assert.equal(name,'ah_sales_read');return env.data;},
+    ahSyncEqual:(a,b)=>JSON.stringify(a)===JSON.stringify(b),buildRows:()=>[r],
+    ahContact:{handoff:async(input,review)=>{events.push(['claim',input,review]);
+      if(options.denied)throw Error('Keine Kontaktfreigabe.');options.change?.(env,nodes);return ticket(campaign.ch);},
+      confirm:async t=>events.push(['confirm',t])},warn:text=>{nodes.error.textContent=text;},
+    problem:e=>e.message,advance:()=>events.push(['advance'])};
+  vm.runInNewContext(section('  async function launch() {','  // FILAKS PLUS: frei'),env);
+  return {env,events,nodes,campaign,r,...app};
+}
+test('Direkte Service- und MFK-Einstiege öffnen ausschliesslich die gemeinsame Prüfung',()=>{
+  const calls=[],env={ahContact:{open:args=>calls.push(args)}};
+  vm.runInNewContext(section('function openServiceErinnerungenModal()','\nfunction ')+
+    section('function seOpenKontaktkarte(','\nfunction '),env);
+  env.openServiceErinnerungenModal();env.seOpenKontaktkarte('7','MFK');env.seOpenKontaktkarte(8,'Service');
+  assert.equal(JSON.stringify(calls),JSON.stringify([{importLegacy:true},{vehicle:7,topic:'mfk',importLegacy:true},
+    {vehicle:8,topic:'service',importLegacy:true}]));
+});
+test('Abholbereit-Panels bieten nur berechtigten Admins den geprüften Auftragskontakt an',()=>{
+  for(const admin of [true,false]){
+    const a={id:9,kundeId:1,fahrzeugId:7},wrap={style:{}},content={};
+    const common={db:{kunden:[{id:1,nachname:'Beispiel',mobile:'079 000 00 00'}],fahrzeuge:[{id:7,modell:'Golf'}]},
+      auftrag:a,ahSales:{allowed:()=>admin},ahAbholbereit:()=>true,ahKundeBenachrichtigt:()=>false,esc:String};
+    const env={...common,document:{getElementById:id=>id==='a-ki-wrap'?wrap:content}};
+    vm.runInNewContext(section('function renderAdminKundeInformieren(','\nfunction adminKiLog('),env);
+    env.renderAdminKundeInformieren(a);
+    const start=html.indexOf('  // ── 3b. KUNDE INFORMIERT'),end=html.indexOf("  h+=extra('parts'",start);
+    const mfs={...common,h:''};vm.runInNewContext(html.slice(start,end),mfs);
+    for(const rendered of [content.innerHTML,mfs.h]){
+      assert.doesNotMatch(rendered,/wa\.me|mailto:/);
+      assert.match(rendered,/tel:0790000000/);
+      assert.match(rendered,/Bereits informiert/);
+      if(admin)assert.match(rendered,/ahMessage\.open\(9\)/);
+      else{assert.doesNotMatch(rendered,/ahMessage/);assert.match(rendered,/Kundendienst kontaktieren/);}
+    }
+  }
+});
+test('Verkauf blockiert ungeprüfte Texte und ungeklärte Importzuordnungen',async()=>{
+  for(const opts of [{reviewed:false},{row:{key:'f:1'}},{allowed:false}]){
+    const s=sales(opts);await s.env.launch();assert.deepEqual(s.events,[]);
+  }
+});
+test('Verkauf verwendet nur Ticketwerte und bestätigt keinen Kontakt beim Öffnen',async()=>{
+  const s=sales();await s.env.launch();assert.equal(s.events[0][1],'about:blank');
+  const claim=s.events.find(x=>x[0]==='claim');
+  assert.equal(claim[1].purpose,'marketing');assert.equal(claim[1].customer,1);assert.equal(claim[1].vehicle,7);
+  assert.equal(claim[2].reviewed,true);
+  assert.equal(s.events.at(-1)[1],'https://wa.me/41790000001?text='+encodeURIComponent(ticket().text));
+  assert.ok(!s.events.some(x=>x[0]==='confirm'));
+  const length=s.events.length;await s.env.launch();assert.equal(s.events.length,length);
+  await s.env.sent();assert.equal(s.events.filter(x=>x[0]==='confirm').length,1);
+  assert.equal(s.events.at(-1)[0],'advance');await s.env.sent();
+  assert.equal(s.events.filter(x=>x[0]==='confirm').length,1);
+});
+test('Konkrete Service- und MFK-Wiederkontakte werden als Termineinladung geprüft',async()=>{
+  for(const topic of ['Service','MFK']){
+    const s=sales({topic});await s.env.launch();const input=s.events.find(x=>x[0]==='claim')[1];
+    assert.equal(input.purpose,'appointment_invite');assert.equal(input.topic,topic.toLowerCase());
+    assert.equal(input.dueId,'due');assert.equal(input.due,'2026-12-31');
+  }
+});
+test('Abgelehnte oder veränderte Verkaufsentwürfe verlassen Autohelfer nicht',async()=>{
+  for(const opts of [{denied:true},{change:env=>env.campaign.message+=' korrigiert'},
+      {change:env=>env.AH_SYNC.actor='other'},{change:env=>env.db.fahrzeuge[0].kundeId=2}]){
+    const s=sales(opts);await s.env.launch();assert.ok(s.popup.closed);
+    assert.ok(!s.events.some(x=>x[0]==='navigate'));assert.equal(s.nodes.sent.hidden,true);
+    assert.ok(s.campaign.message.startsWith('Persönlicher Entwurf'));
+  }
+});
+test('E-Mail verwendet ausschliesslich den freigegebenen Empfänger, Betreff und Text',async()=>{
+  const s=sales({channel:'mail'});await s.env.launch();const t=ticket('mail');
+  assert.equal(s.window.location.href,'mailto:'+t.dest+'?subject='+encodeURIComponent(t.subject)+'&body='+encodeURIComponent(t.text));
+  assert.ok(!s.events.some(x=>x[0]==='open'||x[0]==='confirm'));
+});
+
+function jobMessage(options={}){
+  const events=[],app=appWindow(events),go={disabled:false},done={hidden:true,disabled:false};
+  const src={k:{id:1},a:{fahrzeugId:7,datum:'2026-12-31'},key:'a:1',sig:'same',dest:{wa:'41790000999',mail:'old@example.test'}};
+  const env={go,done,src,handed:null,alive:()=>true,bill:options.bill||null,id:9,share:'',booking:false,
+    mode:{value:'appointment'},language:{value:'de'},ch:{value:'wa'},check:{checked:true},
+    body:{value:'Korrigierbarer Text'},subject:{value:'Mein Betreff'},status:{textContent:''},
+    modes:{appointment:'Termin bestätigen',ready:'Fahrzeug abholbereit'},
+    db:{fahrzeuge:[{id:7,kundeId:1}]},AH_SYNC:{outbox:[]},window:app.window,
+    source:()=>src,address:()=>src.dest.wa,store:{'a:1':{rev:1}},ahAbholbereit:()=>false,
+    ahSyncRefresh:async()=>{},ahSyncRpc:async name=>{events.push([name]);return {'a:1':{rev:1}};},
+    ahContact:{handoff:async(input,review)=>{events.push(['claim',input,review]);
+      if(options.denied)throw Error('Kontakt gesperrt.');options.change?.(env);return ticket();},
+      confirm:async t=>events.push(['confirm',t])},
+    rechnungVersand:async(...args)=>{events.push(['bill',...args]);return true;},
+    close:()=>events.push(['closed']),showToast(){}};
+  const block=section('const ahMessage=(()=>{','const ahBooking=(()=>{');
+  const from=block.indexOf('    go.onclick=async()=>{'),to=block.indexOf('\n  }\n  return {close,open};',from);
+  assert.ok(to>from);vm.runInNewContext(block.slice(from,to),env);
+  return {env,events,go,done,...app};
+}
+test('Auftragsnachricht braucht ein job_message-Ticket und eine tatsächliche Versandbestätigung',async()=>{
+  const s=jobMessage();await s.go.onclick();
+  const input=s.events.find(x=>x[0]==='claim')[1];
+  assert.equal(input.purpose,'job_message');assert.equal(input.topic,'appointment');assert.equal(input.job,9);
+  assert.equal(input.customer,1);assert.equal(input.vehicle,7);
+  assert.ok(!s.events.some(x=>x[0]==='confirm'));assert.equal(s.done.hidden,false);
+  assert.match(s.events.find(x=>x[0]==='navigate')[1],/41790000001/);
+  await s.done.onclick();assert.equal(s.events.filter(x=>x[0]==='confirm').length,1);
+  assert.ok(!s.events.some(x=>x[0]==='ah_sales_save'));
+});
+test('Auftragsnachricht blockiert Adapterfehler und verspätete Antworten auf korrigierten Text',async()=>{
+  for(const opts of [{denied:true},{change:env=>env.body.value+=' korrigiert'}]){
+    const s=jobMessage(opts);await s.go.onclick();assert.ok(s.popup.closed);
+    assert.ok(!s.events.some(x=>x[0]==='navigate'||x[0]==='confirm'));assert.equal(s.done.hidden,true);
+  }
+});
+test('Rechnungsnachrichten behalten ihren vorhandenen Finanzweg',async()=>{
+  const s=jobMessage({bill:12});await s.go.onclick();await s.done.onclick();
+  assert.ok(!s.events.some(x=>x[0]==='claim'||x[0]==='confirm'));
+  assert.deepEqual(s.events.find(x=>x[0]==='bill'),['bill',12,'whatsapp']);
+});
+
+function tires(options={}){
+  const events=[],app=appWindow(events),check={checked:true},text={value:'Reifenbefund Entwurf'},
+    confirm={hidden:true},state={value:'open'},info={textContent:'',classList:{add(){}}};
+  const row={dataset:{index:'0'},isConnected:true,querySelector:s=>s==='textarea'?text:s==='input'?check:
+    s==='.rv-status'?state:s==='[data-action=confirm]'?confirm:null};
+  let profile={log:[{topic:'bestehend'}],tireContacts:{other:{state:'ordered'}}},rev=1;
+  const c={key:'r:4',safe:true,identity:'same',rev:1,k:{id:1},f:{id:7},r:{id:4},profile,
+    dest:'41790000999',state:'open'};
+  const fresh=()=>({...c,profile,rev});
+  const env={busy:false,cases:[c],active:()=>true,rlTodayReady:()=>true,window:app.window,info,AH_SYNC:{actor:'admin'},
+    read:async()=>[fresh()],rvCurrent:()=>[fresh()],rvIdentity:()=>options.changedIdentity?'other':'same',
+    current:()=>true,states:{open:'Offen',contacted:'Kontaktiert'},draw:msg=>events.push(['draw',msg]),
+    ahContact:{handoff:async(input,review)=>{events.push(['claim',input,review]);
+      if(options.denied)throw Error('Kontakt gesperrt.');return ticket();},
+      confirm:async t=>{events.push(['confirm',t]);profile={...profile,log:[{topic:'zentral bestätigt'},...profile.log],note:'aktuell'};rev++;}},
+    ahSyncRpc:async(name,args)=>{events.push([name,args]);assert.equal(name,'ah_sales_save');assert.equal(args.p_rev,rev);return {rev:rev+1};},
+    fail:()=>events.push(['fail'])};
+  vm.runInNewContext(section('  async function run(action,row,button){','  d.onclick=',html.indexOf('async function openReifenVerkaufsliste()')),env);
+  return {env,events,row,check,text,confirm,info,...app};
+}
+test('Reifenbefund übergibt den Satz und ergänzt bei Bestätigung ausschliesslich den frischen Satzstatus',async()=>{
+  const s=tires();await s.env.run('handoff',s.row,{});
+  const input=s.events.find(x=>x[0]==='claim')[1];
+  assert.equal(input.purpose,'marketing');assert.equal(input.topic,'tire_damage');assert.equal(input.setId,4);
+  assert.equal(input.vehicle,7);assert.equal(input.customer,1);assert.equal(s.confirm.hidden,false);
+  assert.ok(!s.events.some(x=>x[0]==='confirm'||x[0]==='ah_sales_save'));
+  await s.env.run('confirm',s.row,s.confirm);
+  const saved=s.events.find(x=>x[0]==='ah_sales_save')[1].p_data;
+  assert.equal(saved.note,'aktuell');assert.equal(saved.log.length,2);assert.equal(saved.log[0].topic,'zentral bestätigt');
+  assert.equal(saved.tireContacts.other.state,'ordered');assert.equal(saved.tireContacts['r:4'].state,'contacted');
+});
+test('Reifenbefund stoppt blockierte Freigaben und veränderte Identitäten ohne Textverlust',async()=>{
+  for(const opts of [{denied:true},{changedIdentity:true}]){
+    const s=tires(opts);await s.env.run('handoff',s.row,{});assert.ok(s.popup.closed);
+    assert.ok(!s.events.some(x=>x[0]==='navigate'||x[0]==='confirm'||x[0]==='ah_sales_save'));
+    assert.equal(s.text.value,'Reifenbefund Entwurf');assert.equal(s.confirm.hidden,true);
+  }
+});

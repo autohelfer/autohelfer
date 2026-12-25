@@ -306,8 +306,8 @@ test('41 · Beim Lieferanten lässt sich der gewählte Anhang als Datei laden',a
   assert.match(warning,/nicht verfügbar/);
 });
 
-test('42 · Fahrzeug und Kontaktkarte beantworten die angeklickte Zeile, auch bei gleichem Kontakttyp',()=>{
-  for(const card of [false,true]){
+test('42 · Fahrzeughistorie beantwortet die angeklickte Zeile, auch bei gleichem Kontakttyp',()=>{
+  {
     let state={kontaktLog:[
       {typ:'Service',datum:'2026-12-09',kanal:'WA',antwort:false},
       {typ:'MFK',datum:'2026-12-10',kanal:'Tel',antwort:false},
@@ -329,7 +329,7 @@ test('42 · Fahrzeug und Kontaktkarte beantworten die angeklickte Zeile, auch be
       document:{getElementById:()=>null},showToast(){},esc:String,formatDateDE:String,kz:String,
       isoDate:()=> '2026-12-24'};
     vm.runInNewContext(section('function renderFzdKontakte(','function showToast('),c);
-    if(card)c.seOpenKontaktkarte(1,'Service');else c.renderFzdKontakte(1);
+    c.renderFzdKontakte(1);
     assert.ok(events[2]);
     state.kontaktLog.push({typ:'Service',datum:'2026-12-12',kanal:'WA',antwort:false});
     events[0]();

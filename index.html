@@ -12024,14 +12024,8 @@ function mfsRender(auftragId) {
   if(ahAbholbereit(auftrag)){
   var ki = ahKundeBenachrichtigt(auftrag)?auftrag.kundeInformiert:null;
   var kiKunde = db.kunden.find(function(x){ return x.id === auftrag.kundeId; });
-  var kiFz    = db.fahrzeuge.find(function(x){ return x.id === auftrag.fahrzeugId; });
   var kiTel   = kiKunde ? (kiKunde.mobile || kiKunde.telefon || '') : '';
-  var kiTelRaw = kiTel.replace(/\s/g,'').replace(/^\+/,'00');
-  var kiWaNum = kiTel.replace(/\s/g,'').replace(/^\+41/,'41').replace(/^0041/,'41').replace(/^0([0-9])/,'41$1');
   var kiName  = kiKunde?.firma||[kiKunde?.vorname,kiKunde?.nachname].filter(Boolean).join(' ');
-  var kiFzText = kiFz ? (kiFz.marke + ' ' + kiFz.modell + ' ' + kiFz.kennzeichen) : '';
-  var kiMsg = 'Guten Tag ' + kiName + ', Ihr ' + kiFzText + ' ist fertig und kann abgeholt werden. Freundliche Grüsse, ' + (GARAGE.name || 'Garage');
-  var kiWaUrl  = 'https://wa.me/' + kiWaNum + '?text=' + encodeURIComponent(kiMsg);
   var kiTelUrl = 'tel:' + kiTel.replace(/\s/g,'');
 
   h += '<div class="mfs-section">';
@@ -12063,12 +12057,11 @@ function mfsRender(auftragId) {
     // Aktions-Buttons
     h += '<div style="display:flex;flex-direction:column;gap:8px">';
 
-    // WhatsApp Button
-    if (kiWaNum && kiWaNum.length > 5) {
-      h += '<a href="' + esc(kiWaUrl) + '" target="_blank" rel="noopener" ' +
-        'style="display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:8px;background:#25D366;color:#fff;text-decoration:none;font-size:13px;font-weight:700">' +
-        '<svg viewBox="0 0 24 24" fill="currentColor" style="width:16px;height:16px;flex-shrink:0"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>' +
-        'WhatsApp senden</a>';
+    // Der Kundendienst prüft den gespeicherten Auftragsentwurf vor jeder Übergabe.
+    if (ahSales.allowed()) {
+      h += '<button class="btn btn-secondary" onclick="ahMessage.open(' + auftrag.id + ')">Nachricht prüfen</button>';
+    } else {
+      h += '<div class="text-muted">Kundendienst kontaktieren</div>';
     }
 
     // Anruf Button
@@ -12086,14 +12079,6 @@ function mfsRender(auftragId) {
       'Bereits informiert</button>';
 
     h += '</div>';
-
-    // Vorschau der WA-Nachricht
-    if (kiWaNum && kiWaNum.length > 5) {
-      h += '<div style="margin-top:10px;padding:8px 10px;background:rgba(37,211,102,0.06);border:1px solid rgba(37,211,102,0.2);border-radius:6px;font-size:11px;color:var(--text-muted);line-height:1.5">';
-      h += '<div style="font-size:10px;letter-spacing:1px;text-transform:uppercase;color:rgba(37,211,102,0.8);margin-bottom:4px">Nachrichtenvorschau</div>';
-      h += esc(kiMsg);
-      h += '</div>';
-    }
   }
 
   h += '</div></div>';
@@ -13107,14 +13092,9 @@ function renderAdminKundeInformieren(auftrag) {
   }
 
   var k  = db.kunden.find(function(x){ return x.id === auftrag.kundeId; });
-  var fz = db.fahrzeuge.find(function(x){ return x.id === auftrag.fahrzeugId; });
   var ki = ahKundeBenachrichtigt(auftrag)?auftrag.kundeInformiert:null;
   var tel    = k ? (k.mobile || k.telefon || '') : '';
-  var waNum  = tel.replace(/\s/g,'').replace(/^\+41/,'41').replace(/^0041/,'41').replace(/^0([0-9])/,'41$1');
   var name   = k?.firma||[k?.vorname,k?.nachname].filter(Boolean).join(' ');
-  var fzText = fz ? (fz.marke + ' ' + fz.modell + (fz.kennzeichen ? ' · ' + fz.kennzeichen : '')) : '';
-  var msg    = 'Guten Tag ' + name + ', Ihr ' + fzText + ' ist fertig und kann abgeholt werden. Freundliche Grüsse, ' + (GARAGE.name || 'Garage');
-  var waUrl  = 'https://wa.me/' + waNum + '?text=' + encodeURIComponent(msg);
   var telUrl = 'tel:' + tel.replace(/\s/g,'');
   var h = '';
 
@@ -13137,11 +13117,10 @@ function renderAdminKundeInformieren(auftrag) {
       h += '</div>';
     }
     h += '<div style="display:flex;flex-direction:column;gap:8px">';
-    if (waNum && waNum.length > 5) {
-      h += '<a href="' + esc(waUrl) + '" target="_blank" rel="noopener" '
-        + 'style="display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:8px;background:#25D366;color:#fff;text-decoration:none;font-size:13px;font-weight:700">'
-        + '<svg viewBox="0 0 24 24" fill="currentColor" style="width:16px;height:16px;flex-shrink:0"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>'
-        + 'WhatsApp senden</a>';
+    if (ahSales.allowed()) {
+      h += '<button class="btn btn-secondary" onclick="ahMessage.open(' + auftrag.id + ')">Nachricht prüfen</button>';
+    } else {
+      h += '<div class="text-muted">Kundendienst kontaktieren</div>';
     }
     if (tel) {
       h += '<a href="' + esc(telUrl) + '" '
@@ -13154,12 +13133,6 @@ function renderAdminKundeInformieren(auftrag) {
       + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px"><polyline points="20 6 9 17 4 12"/></svg>'
       + 'Bereits informiert</button>';
     h += '</div>';
-    if (waNum && waNum.length > 5) {
-      h += '<div style="margin-top:8px;padding:8px 10px;background:rgba(37,211,102,0.06);border:1px solid rgba(37,211,102,0.2);border-radius:6px;font-size:11px;color:var(--text-muted);line-height:1.5">';
-      h += '<div style="font-size:10px;letter-spacing:1px;text-transform:uppercase;color:rgba(37,211,102,0.8);margin-bottom:3px">Nachrichtenvorschau</div>';
-      h += esc(msg);
-      h += '</div>';
-    }
   }
   content.innerHTML = h;
   wrap.style.display = 'block';
@@ -14121,7 +14094,6 @@ const ahSales = (() => {
         }
         if(repair && dt>=start && dt<=day) {j.count++; j.cost+=amount;}
       } else if(['geplant','offen','in_arbeit','offerte'].includes(a.status)) {
-        if(a.status==='in_arbeit'||(a.status!=='offerte'&&(!dt||dt>=isoDate(-7)))) j.booked=true;
         const mfk=date(a.mfkDatum);
         if(mfk && (!j.mfk||mfk<j.mfk)) j.mfk=mfk;
         if(repair && (!dt||dt>=isoDate(-90))) j.next=Math.max(j.next,amount);
@@ -14129,24 +14101,11 @@ const ahSales = (() => {
     }
     return result;
   }
-  // Wiedervorlage nur für eigene, aktive Fahrzeuge mit freigegebenem Kontaktweg.
+  // Erinnerungen ausschliesslich aus der gemeinsamen, aktuellen Kalenderprüfung übernehmen.
   function recallReason(r,day){
-    const {key,p,f,ok,last}=r;
-    if(!key.startsWith('a:')||!f.id||!r.car||(!ok.wa&&!ok.mail)||f.booked||date(p.recallAfter)>day)return null;
-    if(last?.at&&date(last.at)>=isoDate(-30))return null;
-    if(f.recentContact||f.last&&f.last>isoDate(-30))return null;
-    const dates=[['Service',f.serviceDate,f.lastService],['MFK',f.mfk,f.lastMfk]]
-      .filter(([,d,done])=>d&&d>=isoDate(-180)&&d<=isoDate(30)&&(!done||done<d))
-      .sort((x,y)=>x[1].localeCompare(y[1]));
-    if(dates.length){
-      const [topic,when]=dates[0];
-      return {kind:topic,when,reason:topic+' · '+displayDate(when),priority:when<=day?0:1};
-    }
-    // Überalterte Rechenvorschläge dürfen den allgemeinen Wiederkontakt nicht sperren.
-    const oldSuggestion=f.derivedService&&f.serviceDate<isoDate(-180);
-    if(f.last&&f.last<=isoDate(-365)&&f.last>=isoDate(-1095)&&(!f.serviceDate||oldSuggestion))
-      return {kind:'Besuch',when:f.last,reason:'Letzter Besuch · '+displayDate(f.last),priority:2};
-    return null;
+    if(!r.key.startsWith('a:')||!r.f.id||typeof ahContact==='undefined'||typeof ahContact.recallFor!=='function')return null;
+    const recall=ahContact.recallFor(r.key,r.f.id);
+    return recall&&['Service','MFK'].includes(recall.kind)?recall:null;
   }
   function recallText(r,du){
     const car=r.car||'Fahrzeug',you=du?'deinen':'Ihren';
@@ -14187,7 +14146,6 @@ const ahSales = (() => {
     const out=[];
     for(const [key,{k,cars}] of source) {
       const p=store[key]?.data||{}, dest=contact(k);
-      const pauseRecall=cars.some(f=>f.booked||f.recentContact||f.last&&f.last>isoDate(-30));
       const name=k.firma||compact([k.vorname,k.nachname])||'Kunde '+key.slice(2);
       const ok={};
       for(const ch of channels) ok[ch]=!!(dest[ch]&&p[ch]?.state==='ok'&&p[ch].dest===dest[ch]&&!suppressed[ch].has(dest[ch]));
@@ -14203,7 +14161,7 @@ const ahSales = (() => {
         const last=p.log?.[0];
         const search=norm([name,car,k.ort,k.plz,f.kennzeichen,p.model,key.slice(2)].join(' '));
         const row={key,k,f,vkey,car,name,km,ez,p,dest,ok,signals,rank,last,search};
-        row.recall=pauseRecall?null:recallReason(row,day);
+        row.recall=recallReason(row,day);
         out.push(row);
       }
     }
@@ -14606,48 +14564,71 @@ const ahSales = (() => {
     } else draft();
   }
   async function launch() {
-    const c=campaign, r=c.recipients[c.i], dest=r.dest[c.ch], button=$('[data-vs="launch"]');
-    if(button.disabled||c.busy||!r.ok[c.ch]||!dest) return;
-    const expected=c.message, title=c.title;
-    c.busy=true; button.disabled=true;
+    const c=campaign,r=c?.recipients[c.i],button=$('[data-vs="launch"]');
+    if(!c||!r||!canSell()||button.disabled||c.busy||c.opened||!r.ok[c.ch]||!r.dest[c.ch])return;
+    // Importierte Nummern sind kein Nachweis für die Zuordnung zu einem CRM-Halter.
+    if(!Number.isSafeInteger(r.k.id)||r.key!=='a:'+r.k.id||
+      !db.kunden.some(k=>k.id===r.k.id&&!k.geloescht&&k.status!=='inaktiv')||
+      r.f.id&&!db.fahrzeuge.some(f=>f.id===r.f.id&&f.kundeId===r.k.id&&!f.geloescht&&f.status!=='inaktiv'))
+      return warn('Kunde oder Fahrzeug ist nicht eindeutig dem CRM zugeordnet. Importierte Daten zuerst bewusst zuordnen.');
+    let reviewed=$('#vs-contact-reviewed');
+    if(!reviewed){
+      const label=document.createElement('label');
+      label.className='vs-check';
+      label.innerHTML='<input id="vs-contact-reviewed" type="checkbox"> Empfänger, Kanal und diesen persönlichen Text geprüft. Kontakt freigeben.';
+      button.before(label);reviewed=$('#vs-contact-reviewed');
+      const changed=()=>{reviewed.checked=false;c.ticket=null;c.opened=false;$('[data-vs="sent"]').hidden=true;};
+      $('.vs-compose').addEventListener('input',changed);
+      $('#vs-personal textarea').addEventListener('input',changed);
+      button.textContent='Freigeben und '+labels[c.ch]+' öffnen';
+    }
+    if(!reviewed.checked)return warn('Bitte Empfänger, Kanal und den persönlichen Text vor der Freigabe prüfen.');
+    const channel=c.ch,dest=r.dest[channel],expected=c.message,title=c.title,epoch=AH_SYNC.epoch,actor=AH_SYNC.actor;
+    const same=()=>canSell()&&epoch===AH_SYNC.epoch&&actor===AH_SYNC.actor&&campaign===c&&$('dialog')?.open&&
+      c.recipients[c.i]===r&&channel===c.ch&&expected===c.message&&title===c.title&&reviewed.checked;
+    c.busy=true;button.disabled=true;c.opened=false;c.ticket=null;$('[data-vs="sent"]').hidden=true;
     let popup;
-    try {
-      if(c.ch==='wa') popup=window.open('about:blank','_blank');
-      if(popup) popup.opener=null;
-      if(c.ch==='wa'&&!popup) return warn('Bitte Pop-ups für Autohelfer erlauben und nochmals öffnen.');
-      // Nochmals serverseitige Abmeldungen und den aktuellen Empfänger prüfen.
+    try{
+      if(channel==='wa'){popup=window.open('about:blank','_blank');if(!popup)throw Error('popup');popup.opener=null;}
       await ahSyncRefresh();
       const latest=await ahSyncRpc('ah_sales_read');
-      if(!canSell()||campaign!==c||!$('dialog')?.open||c.recipients[c.i]!==r||expected!==c.message||title!==c.title||
-          AH_SYNC.error||AH_SYNC.conflict||AH_SYNC.outbox.length) throw Error('stale');
+      if(!same()||AH_SYNC.error||AH_SYNC.conflict||AH_SYNC.outbox.length)throw Error('stale');
       const fresh=buildRows(latest).find(o=>o.key===r.key&&o.vkey===r.vkey);
       if(c.recall&&(!fresh?.recall||!ahSyncEqual(fresh.recall,r.recall)))throw Error('stale');
-      if(!fresh?.ok[c.ch]||fresh.dest[c.ch]!==dest||fresh.name!==r.name||fresh.car!==r.car||
-          fresh.k.vorname!==r.k.vorname||fresh.k.firma!==r.k.firma||
-          latest[r.key]?.rev!==data[r.key]?.rev||c.seen.has(dest)) throw Error('stale');
-      const body=encodeURIComponent(expected);
-      if(c.ch==='wa') popup.location.replace('https://wa.me/'+dest+'?text='+body);
-      else window.location.href='mailto:'+dest+'?subject='+encodeURIComponent(title)+'&body='+body;
-      c.opened=true;
-      $('[data-vs="sent"]').hidden=false;
-      $('.vs-error').textContent='';
-    } catch {
+      if(!fresh?.ok[channel]||fresh.dest[channel]!==dest||fresh.name!==r.name||fresh.car!==r.car||
+        fresh.k.vorname!==r.k.vorname||fresh.k.firma!==r.k.firma||
+        latest[r.key]?.rev!==data[r.key]?.rev||c.seen.has(dest))throw Error('stale');
+      const invite=c.template==='recall'&&['Service','MFK'].includes(fresh.recall?.kind);
+      const ticket=await ahContact.handoff({purpose:invite?'appointment_invite':'marketing',customer:r.k.id,
+        vehicle:r.f.id||null,topic:invite?fresh.recall.kind.toLowerCase():'campaign',
+        ...(invite?{dueId:fresh.recall.dueId,due:fresh.recall.when}:{}),channel,text:expected,
+        subject:title,language:['fr','it'].includes(r.p.messageLang)?r.p.messageLang:'de',profileKey:r.key},{reviewed:true});
+      if(!same()||ticket?.channel!==channel||!ticket.dest||typeof ticket.text!=='string'||!ticket.text||
+        channel==='wa'&&popup.closed||!db.kunden.some(k=>k.id===r.k.id&&!k.geloescht&&k.status!=='inaktiv')||
+        r.f.id&&!db.fahrzeuge.some(f=>f.id===r.f.id&&f.kundeId===r.k.id&&!f.geloescht&&f.status!=='inaktiv'))throw Error('stale');
+      if(ticket.channel==='wa')popup.location.replace('https://wa.me/'+ticket.dest+'?text='+encodeURIComponent(ticket.text));
+      else window.location.href='mailto:'+ticket.dest+'?subject='+encodeURIComponent(ticket.subject||'')+'&body='+encodeURIComponent(ticket.text);
+      popup=null;c.ticket=ticket;c.opened=true;$('[data-vs="sent"]').hidden=false;$('.vs-error').textContent='';
+    }catch(err){
       popup?.close();
-      if(campaign===c) warn('Empfänger oder Freigabe nicht bestätigt. Bitte neu laden und Verbindung sowie Profil prüfen.');
-    } finally {c.busy=false;if(campaign===c&&c.message===expected&&c.title===title) button.disabled=false;}
+      if(campaign===c)warn(err.message==='popup'?'Bitte Pop-ups für Autohelfer erlauben und nochmals öffnen.':
+        err.message==='stale'?'Empfänger, Text oder Freigabe geändert. Entwurf bleibt erhalten. Bitte neu prüfen.':err.message||'Kontakt nicht freigegeben. Bitte erneut prüfen.');
+    }finally{c.busy=false;if(same())button.disabled=c.opened;}
   }
   async function sent() {
-    const c=campaign,r=c.recipients[c.i];
-    if(!c.opened||c.busy) return;
+    const c=campaign,r=c?.recipients[c.i],ticket=c?.ticket;
+    if(!c||!r||!c.opened||!ticket||c.busy||!canSell())return;
     c.busy=true;
-    const log=[{ch:c.ch,at:new Date().toISOString(),topic:templates[c.template][0]},...(r.p.log||[])].slice(0,30);
-    try {
-      const rev=data[r.key]?.rev||0;
-      await save(r.key,rev,{...r.p,log});
-      if(campaign!==c) return;
-      c.seen.add(r.dest[c.ch]);selection.delete(r.key);advance();
-    } catch(err) {if(campaign===c) warn(problem(err));}
-    finally {c.busy=false;}
+    const epoch=AH_SYNC.epoch,actor=AH_SYNC.actor;
+    try{
+      // Nur die bewusste Versandbestätigung zählt als Kontakt. Das zentrale Ticket ist wiederholbar.
+      await ahContact.confirm(ticket);
+      const latest=await ahSyncRpc('ah_sales_read');
+      if(campaign!==c||c.recipients[c.i]!==r||epoch!==AH_SYNC.epoch||actor!==AH_SYNC.actor||!canSell())return;
+      data=latest;rows=buildRows(data);
+      c.seen.add(ticket.dest);selection.delete(r.key);c.opened=false;c.ticket=null;advance();
+    }catch(err){if(campaign===c)warn(err.message||problem(err));}
+    finally{c.busy=false;}
   }
   // FILAKS PLUS: frei zuordenbare CSV-Spalten. Keine Schreibzugriffe auf die Werkstatt.
   const columns={
@@ -15989,119 +15970,7 @@ function renderServiceKachel() {
 }
 
 function openServiceErinnerungenModal() {
-  const alle = getServiceErinnerungen();
-  let overlay = el('modal-service-erinn');
-  if (!overlay) {
-    overlay = document.createElement('div');
-    overlay.className = 'modal-overlay';
-    overlay.id = 'modal-service-erinn';
-    document.body.appendChild(overlay);
-    overlay.addEventListener('click', e => { if(e.target===overlay) overlay.classList.remove('open'); });
-  }
-
-  const rows = alle.length ? alle.map(({ fz, k, typ, datum, tage, faellig }) => {
-    const kundeName = k ? (k.kundenArt==='firma'&&k.firma ? k.firma : k.vorname+' '+k.nachname) : '–';
-    const fzLabel   = fz.marke + (fz.modell?' '+fz.modell:'') + ' · ' + fz.kennzeichen;
-    const datumDE   = formatDateDE(datum);
-    let diffLabel, diffColor;
-    if (faellig && tage < -30) { diffLabel = `${Math.abs(tage)} Tage überfällig`; diffColor = 'var(--danger)'; }
-    else if (faellig)           { diffLabel = tage === 0 ? 'Heute fällig' : `${Math.abs(tage)} Tage überfällig`; diffColor = 'var(--danger)'; }
-    else if (tage <= 7)         { diffLabel = `in ${tage} Tagen`; diffColor = 'var(--accent)'; }
-    else                        { diffLabel = `in ${tage} Tagen`; diffColor = 'var(--text-muted)'; }
-
-    const typBadge = typ === 'MFK'
-      ? `<span style="font-size:10px;padding:2px 7px;border-radius:8px;background:rgba(39,174,96,.12);color:var(--green);border:1px solid rgba(39,174,96,.3)">MFK</span>`
-      : `<span style="font-size:10px;padding:2px 7px;border-radius:8px;background:rgba(41,128,185,.12);color:var(--blue);border:1px solid rgba(41,128,185,.3)">Service</span>`;
-
-    const nfStatus = seNachfassenStatus(fz.id, typ);
-    let nfBadge = '';
-    let nfBtn   = '';
-    if (nfStatus) {
-      if (nfStatus.status === 'nachfassen') {
-        nfBadge = '<span style="background:rgba(231,76,60,.12);color:#e74c3c;padding:2px 7px;border-radius:8px;font-size:10px;font-weight:700;margin-left:4px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px;flex-shrink:0;display:inline-block;vertical-align:middle"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Nachfassen (' + nfStatus.tage + 'd)</span>';
-        nfBtn   = '<button class="btn btn-secondary btn-se-nachfassen" data-fzid="' + fz.id + '" data-typ="' + typ + '" style="font-size:10px;padding:4px 8px;white-space:nowrap;border-color:#e74c3c;color:#e74c3c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px;flex-shrink:0;display:inline-block;vertical-align:middle"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Nachfassen</button>';
-      } else if (nfStatus.status === 'warten') {
-        nfBadge = '<span style="background:rgba(230,126,34,.12);color:#e67e22;padding:2px 7px;border-radius:8px;font-size:10px;font-weight:700;margin-left:4px">Kontaktiert ' + formatDateDE(nfStatus.datum) + '</span>';
-      } else if (nfStatus.status === 'beantwortet') {
-        nfBadge = '<span style="background:rgba(39,174,96,.12);color:#27ae60;padding:2px 7px;border-radius:8px;font-size:10px;font-weight:700;margin-left:4px">✓ Antwort erhalten</span>';
-      }
-    }
-
-    return `<div class="se-row" data-fzid="${fz.id}" data-kid="${k?.id||''}" data-typ="${typ}"
-      style="display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);cursor:pointer;transition:background .1s"
-      onmouseover="this.style.background='rgba(232,160,32,0.04)'" onmouseout="this.style.background=''">
-      <div style="flex:1;min-width:0">
-        <div style="display:flex;align-items:center;gap:6px;margin-bottom:2px;flex-wrap:wrap">
-          ${typBadge}
-          <span style="font-weight:700;font-size:13px">${esc(kundeName)}</span>
-          ${nfBadge}
-        </div>
-        <div style="font-size:11px;color:var(--text-muted);font-family:'IBM Plex Mono',monospace">${esc(fzLabel)}</div>
-        <div style="font-size:11px;color:var(--text-muted);margin-top:1px">${datumDE}</div>
-      </div>
-      <div style="text-align:right;flex-shrink:0">
-        <div style="font-size:12px;font-weight:700;color:${diffColor};margin-bottom:6px">${diffLabel}</div>
-        <div style="display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end">
-        <button class="btn btn-primary btn-se-auftrag" data-kid="${k?.id||''}" data-fzid="${fz.id}"
-          style="font-size:10px;padding:4px 10px;white-space:nowrap">+ Auftrag</button>
-        ${k && (k.mobile||k.telefon) ? `<a href="https://wa.me/${(k.mobile||k.telefon).replace(/[^0-9]/g,'')}" target="_blank" class="se-wa-link btn btn-secondary" data-fzid="${fz.id}" data-typ="${typ}" style="font-size:10px;padding:4px 8px;white-space:nowrap;background:#25D366;color:#fff;border-color:#25D366">WA</a>` : ''}
-        ${k && k.email ? `<a href="mailto:${k.email}?subject=${encodeURIComponent(typ+' fällig')}" class="btn btn-secondary" data-fzid="${fz.id}" data-typ="${typ}" style="font-size:10px;padding:4px 8px;white-space:nowrap" onclick="setTimeout(()=>seKontaktErfassen(${fz.id},'${typ}','Mail'),500)">✉</a>` : ''}
-        ${nfStatus && nfStatus.status !== 'beantwortet' ? `<button class="btn btn-secondary btn-se-antwort" data-fzid="${fz.id}" data-typ="${typ}" style="font-size:10px;padding:4px 8px;white-space:nowrap;color:#27ae60;border-color:#27ae60">✓ Antwort</button>` : ''}
-        ${nfBtn}
-        </div>
-      </div>
-    </div>`;
-  }).join('') : `<div style="padding:24px;text-align:center;color:var(--text-muted);font-size:13px">
-    Keine fälligen Services in den nächsten 30 Tagen.<br>
-    <span style="font-size:11px;color:var(--text-subtle)">Servicedaten am Fahrzeug unter «Service-Infos» erfassen.</span>
-  </div>`;
-
-  overlay.innerHTML = `
-    <div class="modal modal-wide">
-      <div class="modal-header" style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px">
-        <div>
-          <h2><svg class="icon-svg" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg> Service-Erinnerungen</h2>
-          <div style="font-size:12px;color:var(--text-muted)">Fällig &amp; nächste 30 Tage</div>
-        </div>
-        <button class="btn btn-secondary" onclick="this.closest('.modal-overlay').classList.remove('open')" style="font-size:11px;flex-shrink:0">&#10005;</button>
-      </div>
-      <div class="modal-body">${rows}</div>
-      <div class="modal-actions">
-        <button class="btn btn-secondary" onclick="document.getElementById('modal-service-erinn').classList.remove('open')">Schliessen</button>
-      </div>
-    </div>`;
-  overlay.classList.add('open');
-
-  overlay.querySelectorAll('.btn-se-auftrag').forEach(b => {
-    b.addEventListener('click', e => {
-      e.stopPropagation();
-      overlay.classList.remove('open');
-      openAuftragFuerKunde(parseInt(b.dataset.kid)||null, parseInt(b.dataset.fzid)||null);
-    });
-  });
-
-  overlay.querySelectorAll('.btn-se-antwort').forEach(b => {
-    b.addEventListener('click', e => {
-      e.stopPropagation();
-      seKontaktAntwort(parseInt(b.dataset.fzid), b.dataset.typ);
-    });
-  });
-
-  overlay.querySelectorAll('.btn-se-nachfassen').forEach(b => {
-    b.addEventListener('click', e => {
-      e.stopPropagation();
-      seKontaktErfassen(parseInt(b.dataset.fzid), b.dataset.typ, 'WA');
-    });
-  });
-
-  // Zeile anklicken → Fahrzeugdetail Tab "Kontakte"
-  overlay.querySelectorAll('.se-row').forEach(row => {
-    row.addEventListener('click', e => {
-      if (e.target.closest('button,a')) return;
-      overlay.classList.remove('open');
-      showFahrzeugDetail(parseInt(row.dataset.fzid), 'kontakte');
-    });
-  });
+  return ahContact.open({importLegacy:true});
 }
 // ============================================================
 // SECTION: KUNDEN
@@ -20113,7 +19982,8 @@ const ahMessage=(()=>{
     if(!ahSales.allowed())return;
     const src=source(id,bill);
     if(!src){showToast('Kunde oder Beleg nicht verfügbar. Bitte Zuordnung prüfen.','warning');return;}
-    close();const token=generation,d=root(),alive=()=>token===generation&&ahSales.allowed()&&d.open;
+    close();const token=generation,epoch=AH_SYNC.epoch,actor=AH_SYNC.actor,d=root(),
+      alive=()=>token===generation&&epoch===AH_SYNC.epoch&&actor===AH_SYNC.actor&&ahSales.allowed()&&d.open;
     d.onclose=()=>{if(!d.open)close();};
     d.innerHTML=`<header><h2>Nachricht · ${esc(src.ref)}</h2><button type="button" class="btn btn-secondary" id="ahx-close">Schliessen</button></header>
       <p><strong>${esc(src.name)}</strong> · ${esc(src.car)}</p><div id="ahx-body"></div><p id="ahx-status" role="status">Kontaktdaten werden geprüft …</p>`;
@@ -20214,10 +20084,11 @@ const ahMessage=(()=>{
     check.onchange=()=>{go.disabled=!check.checked||!ch.value||!body.value.trim()||ch.value==='mail'&&!subject.value.trim();if(!check.checked){done.hidden=true;handed=null;}};
     write();
     go.onclick=async()=>{
-      if(go.disabled||!check.checked||!alive())return;
+      if(go.disabled||!check.checked||!alive()||!bill&&handed)return;
       let popup;
-      const channel=ch.value,dest=src.dest[channel],text=body.value.trim(),title=subject.value.trim(),topic=modes[mode.value];
-      if(mode.value==='appointment'&&!src.a?.datum){status.textContent='Bitte zuerst das Datum eintragen.';return;}
+      const channel=ch.value,dest=src.dest[channel],text=body.value.trim(),title=subject.value.trim(),selectedMode=mode.value,lang=language.value,topic=modes[selectedMode];
+      if(selectedMode==='appointment'&&!src.a?.datum){status.textContent='Bitte zuerst das Datum eintragen.';return;}
+      if(!bill&&!db.fahrzeuge.some(f=>f.id===src.a?.fahrzeugId&&f.kundeId===src.k.id&&!f.geloescht&&f.status!=='inaktiv')){status.textContent='Bitte zuerst das Fahrzeug eindeutig diesem Kunden zuordnen.';return;}
       go.disabled=true;done.hidden=true;handed=null;
       try{
         if(channel==='wa'){popup=window.open('about:blank','_blank');if(!popup)throw Error('popup');popup.opener=null;}
@@ -20228,15 +20099,24 @@ const ahMessage=(()=>{
           const r=booking?result:result[0];
           if(r?.id!==requestId||(booking?!r.valid:r.state!=='open'))throw Error('stale');
         }
-        if(!alive()||AH_SYNC.error||AH_SYNC.conflict||AH_SYNC.outbox.length||!check.checked||ch.value!==channel||body.value.trim()!==text||subject.value.trim()!==title||
+        if(!alive()||AH_SYNC.error||AH_SYNC.conflict||AH_SYNC.outbox.length||!check.checked||ch.value!==channel||mode.value!==selectedMode||language.value!==lang||body.value.trim()!==text||subject.value.trim()!==title||
           source(id,bill)?.sig!==src.sig||(topic===modes.ready&&!ahAbholbereit(source(id,bill)?.a))||
           address(src,fresh,channel)!==dest||fresh[src.key]?.rev!==store[src.key]?.rev)throw Error('stale');
-        if(channel==='wa')popup.location.replace('https://wa.me/'+dest+'?text='+encodeURIComponent(text));
-        else window.location.href='mailto:'+dest+'?subject='+encodeURIComponent(title)+'&body='+encodeURIComponent(text);
-        handed={ch:channel,topic,job:id};done.hidden=false;
+        // Rechnungen behalten den gesonderten Finanzweg. Auftragskontakte brauchen ein frisches Admin-Ticket.
+        const ticket=bill?null:await ahContact.handoff({purpose:'job_message',customer:src.k.id,vehicle:src.a.fahrzeugId,
+          topic:selectedMode,job:id,channel,text,subject:title,language:lang,profileKey:src.key},{reviewed:true});
+        if(!alive()||!check.checked||ch.value!==channel||mode.value!==selectedMode||language.value!==lang||
+          body.value.trim()!==text||subject.value.trim()!==title||source(id,bill)?.sig!==src.sig||
+          ticket&&(ticket.channel!==channel||!ticket.dest||typeof ticket.text!=='string'||!ticket.text))throw Error('stale');
+        const envelope=ticket||{channel,dest,text,subject:title};
+        if(envelope.channel==='wa'){
+          if(popup.closed)throw Error('stale');
+          popup.location.replace('https://wa.me/'+envelope.dest+'?text='+encodeURIComponent(envelope.text));
+        }else window.location.href='mailto:'+envelope.dest+'?subject='+encodeURIComponent(envelope.subject||'')+'&body='+encodeURIComponent(envelope.text);
+        popup=null;handed={ch:envelope.channel,topic,job:id,...(ticket?{ticket}:{})};done.hidden=false;
         status.textContent='Entwurf geöffnet. Nur bestätigen, wenn du selbst gesendet hast.';
-      }catch(err){popup?.close();if(alive())status.textContent=err.message==='popup'?'Bitte Pop-ups für WhatsApp erlauben.':'Daten oder Freigabe verändert. Bitte neu öffnen und prüfen.';}
-      finally{if(alive())go.disabled=!check.checked||!ch.value;}
+      }catch(err){popup?.close();if(alive())status.textContent=err.message==='popup'?'Bitte Pop-ups für WhatsApp erlauben.':err.message==='stale'?'Daten oder Freigabe verändert. Der Text bleibt zur Prüfung erhalten.':err.message||'Kontakt nicht freigegeben. Bitte erneut prüfen.';}
+      finally{if(alive())go.disabled=!check.checked||!ch.value||!bill&&!!handed;}
     };
     done.onclick=async()=>{
       if(!handed||!alive()||done.disabled)return;
@@ -20246,7 +20126,8 @@ const ahMessage=(()=>{
         if(bill){
           if(source(id,bill)?.sig!==src.sig||!await rechnungVersand(bill,entry.ch==='wa'?'whatsapp':'email'))throw Error();
         }else{
-          await ahSyncRpc('ah_sales_save',{p_key:src.key,p_rev:store[src.key]?.rev||0,p_data:{...profile,log:[entry,...log].slice(0,30)}});
+          if(!entry.ticket)throw Error('Kontaktfreigabe fehlt.');
+          await ahContact.confirm(entry.ticket);
           if(entry.topic===modes.ready&&alive()){
             const current=source(id,null);
             const proof={kanal:entry.ch==='wa'?'whatsapp':'email',datum:entry.at,bestaetigt:true};
@@ -20256,7 +20137,8 @@ const ahMessage=(()=>{
           }
         }
         if(alive()){close();showToast('Versand vermerkt.','success');}
-      }catch{if(alive())status.textContent='Eintrag nicht bestätigt. Verlauf prüfen und bei Bedarf neu öffnen.';}
+      }catch(err){if(alive())status.textContent=err.message||'Eintrag nicht bestätigt. Verlauf prüfen und Bestätigung erneut versuchen.';}
+      finally{if(alive())done.disabled=false;}
     };
   }
   return {close,open};
@@ -26074,186 +25956,7 @@ function renderFzdKontakte(fzId) {
 
 
 function seOpenKontaktkarte(fzId, typ) {
-  const fz     = db.fahrzeuge.find(x => x.id === fzId);
-  if (!fz) return;
-  const k      = db.kunden.find(x => x.id === fz.kundeId);
-  const detail = loadFzDetail(fzId);
-  const tel    = k ? (k.mobile || k.telefon || '') : '';
-  const waNum  = tel.replace(/[^0-9]/g, '');
-  const kundeName = k ? (k.firma || k.vorname + ' ' + k.nachname) : '—';
-  const logs   = (detail.kontaktLog || []).map((entry,index)=>({entry,index})).filter(x=>x.entry.typ===typ).slice(-5).reverse();
-  const serviceH = (detail.serviceHistorie || []).slice(-3).reverse();
-
-  // Fälligkeitsdatum
-  const fzDatum = typ === 'MFK' ? detail.naechsteMfk : detail.naechsterService;
-  const tage    = fzDatum ? ahCalendarDays(fzDatum) : null;
-  const isUeber = tage !== null && tage < 0;
-  const tageTxt = tage === null ? '' : isUeber
-    ? Math.abs(tage) + ' Tage überfällig'
-    : 'fällig in ' + tage + ' Tagen (' + formatDateDE(fzDatum) + ')';
-  const tageColor = isUeber ? '#e74c3c' : tage <= 14 ? '#e67e22' : '#27ae60';
-
-  // Letzte Aufträge für dieses Fahrzeug
-  const letzteAuftraege = db.auftraege
-    .filter(a => a.fahrzeugId === fzId)
-    .sort((a,b) => (b.datum||'').localeCompare(a.datum||''))
-    .slice(0, 3);
-
-  let h = '';
-
-  // ── Header ──
-  h += '<div style="padding:20px 20px 0">';
-  h += '<div style="display:flex;align-items:flex-start;gap:14px;margin-bottom:16px">';
-  h += '<div style="flex:1;min-width:0">';
-  h += '<div style="font-size:16px;font-weight:900;color:var(--text)">' + esc(kundeName) + '</div>';
-  if (tel) h += '<div style="font-size:13px;color:var(--text-muted);margin-top:2px">' + esc(tel) + '</div>';
-  h += '<div style="display:flex;align-items:center;gap:6px;margin-top:6px">';
-  h += '<span style="font-family:monospace;font-size:13px;font-weight:700;background:var(--surface2);padding:2px 8px;border-radius:4px">' + esc(kz(fz.kennzeichen)) + '</span>';
-  h += '<span style="font-size:12px;color:var(--text-muted)">' + esc(fz.marke + ' ' + (fz.modell||'')) + '</span>';
-  if (fz.km) h += '<span style="font-size:11px;color:var(--text-subtle)">' + Number(fz.km).toLocaleString('de-CH') + ' km</span>';
-  h += '</div>';
-  h += '<div style="margin-top:6px;font-size:12px;font-weight:700;color:' + tageColor + '">';
-  h += typ + ' ' + tageTxt;
-  h += '</div>';
-  h += '</div>';
-
-  // Quick-Actions
-  h += '<div style="display:flex;flex-direction:column;gap:6px;flex-shrink:0">';
-  if (tel) {
-    h += '<a href="tel:' + esc(tel) + '" class="se-tel-link" data-fzid="' + fzId + '" data-typ="' + typ + '" style="display:block;text-align:center;padding:8px 12px;background:#27ae60;color:#fff;border-radius:8px;font-size:12px;font-weight:700;text-decoration:none">Anrufen</a>';
-    const waMsg = encodeURIComponent('Guten Tag ' + kundeName + ', Ihr ' + typ + ' für das Fahrzeug ' + kz(fz.kennzeichen) + ' ist ' + tageTxt + '. Gerne vereinbaren wir einen Termin. ' + GARAGE.name + ' ' + GARAGE.telefon);
-    h += '<a href="https://wa.me/' + waNum + '?text=' + waMsg + '" target="_blank" class="se-wa-link" data-fzid="' + fzId + '" data-typ="' + typ + '" style="display:block;text-align:center;padding:8px 12px;background:#25D366;color:#fff;border-radius:8px;font-size:12px;font-weight:700;text-decoration:none">WhatsApp</a>';
-  }
-  h += '<button onclick="seKontaktkarteMitTermin(' + fzId + ',' + (k?k.id:'null') + ')" style="padding:8px 12px;background:var(--accent);color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">+ Termin</button>';
-  h += '</div></div></div>';
-
-  h += '<div style="overflow-y:auto;max-height:calc(80vh - 200px);padding:0 20px 20px">';
-
-  // ── Notiz erfassen ──
-  h += '<div style="margin-bottom:16px">';
-  h += '<div style="font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;font-weight:700">Notiz / Telefonnotiz</div>';
-  h += '<textarea id="se-notiz-input" placeholder="z.B. Kunde meldet sich Donnerstag, Interesse an Winterreifen, Budget max CHF 400..." ';
-  h += 'style="width:100%;min-height:80px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:13px;font-family:inherit;color:var(--text);resize:none;outline:none;box-sizing:border-box"></textarea>';
-  h += '<div style="display:flex;gap:8px;margin-top:6px">';
-  h += '<button id="se-notiz-save" data-fzid="' + fzId + '" data-typ="' + typ + '" style="flex:1;padding:8px;background:var(--accent);color:#fff;border:none;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">Notiz speichern</button>';
-  h += '<button onclick="seKontaktkarteMitTermin(' + fzId + ',' + (k?k.id:'null') + ')" style="padding:8px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;font-size:12px;cursor:pointer;font-family:inherit;color:var(--text)">→ Direkt Termin erstellen</button>';
-  h += '</div></div>';
-
-  // ── Kontakt-Verlauf ──
-  if (logs.length) {
-    h += '<div style="margin-bottom:16px">';
-    h += '<div style="font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px;font-weight:700">Kontakt-Verlauf</div>';
-    logs.forEach(({entry:l,index}) => {
-      const icon = l.kanal === 'WA' ? 'WA' : l.kanal === 'Tel' ? 'Tel' : 'Mail';
-      const statusBadge = l.antwort
-        ? '<span style="background:rgba(39,174,96,.1);color:#27ae60;padding:1px 6px;border-radius:8px;font-size:10px;font-weight:700">✓ beantwortet</span>'
-        : '<span style="background:rgba(230,126,34,.1);color:#e67e22;padding:1px 6px;border-radius:8px;font-size:10px;font-weight:700">keine Antwort</span>';
-      h += '<div style="display:flex;align-items:flex-start;gap:8px;padding:7px 10px;background:var(--surface2);border-radius:6px;margin-bottom:4px">';
-      h += '<span style="font-size:14px;flex-shrink:0">' + icon + '</span>';
-      h += '<div style="flex:1;min-width:0">';
-      h += '<div style="font-size:11px;color:var(--text-muted)">' + formatDateDE(l.datum) + ' via ' + l.kanal + '</div>';
-      if (l.notiz) h += '<div style="font-size:12px;color:var(--text);margin-top:2px">' + esc(l.notiz) + '</div>';
-      h += '</div>';
-      h += statusBadge;
-      if (!l.antwort) {
-        h += '<button class="se-mark-antwort" data-log-index="' + index + '" data-fzid="' + fzId + '" data-typ="' + typ + '" style="padding:3px 8px;background:none;border:1px solid #27ae60;border-radius:4px;color:#27ae60;font-size:10px;cursor:pointer;font-family:inherit;white-space:nowrap">✓ Antwort</button>';
-      }
-      h += '</div>';
-    });
-    h += '</div>';
-  }
-
-  // ── Service-Historie ──
-  if (serviceH.length) {
-    h += '<div style="margin-bottom:16px">';
-    h += '<div style="font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px;font-weight:700"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px;flex-shrink:0;display:inline-block;vertical-align:middle"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg> Service-Historie</div>';
-    serviceH.forEach(s => {
-      h += '<div style="display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--surface2);border-radius:6px;margin-bottom:4px;font-size:12px">';
-      h += '<span style="color:var(--text-muted);white-space:nowrap">' + formatDateDE(s.datum) + '</span>';
-      h += '<span style="flex:1;color:var(--text)">' + esc(s.beschreibung||'Service') + '</span>';
-      if (s.km) h += '<span style="font-family:monospace;color:var(--text-muted);font-size:11px">' + Number(s.km).toLocaleString('de-CH') + ' km</span>';
-      h += '</div>';
-    });
-    h += '</div>';
-  }
-
-  // ── Letzte Aufträge ──
-  if (letzteAuftraege.length) {
-    h += '<div>';
-    h += '<div style="font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px;font-weight:700">Letzte Aufträge</div>';
-    letzteAuftraege.forEach(a => {
-      const [cls, lbl] = A_STATUS[a.status] || ['badge-gray', a.status];
-      h += '<div style="display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--surface2);border-radius:6px;margin-bottom:4px;font-size:12px">';
-      h += '<span style="color:var(--text-muted);white-space:nowrap">' + formatDateDE(a.datum||'') + '</span>';
-      h += '<span style="flex:1;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(a.beschreibung) + '</span>';
-      h += '<span class="badge ' + cls + '" style="font-size:9px">' + lbl + '</span>';
-      h += '</div>';
-    });
-    h += '</div>';
-  }
-
-  h += '</div>'; // scroll area
-
-  // Render in Modal
-  let overlay = el('modal-service-erinn');
-  if (!overlay) return;
-
-  // Zurück-Button oben
-  const modalEl = overlay.querySelector('.modal');
-  if (modalEl) {
-    // Header anpassen
-    const header = modalEl.querySelector('.modal-header');
-    if (header) {
-      header.innerHTML = '<div style="display:flex;align-items:center;gap:10px;width:100%">' +
-        '<button onclick="openServiceErinnerungenModal()" style="background:none;border:none;font-size:22px;color:var(--text-muted);cursor:pointer;padding:0;line-height:1">←</button>' +
-        '<h2 style="margin:0;flex:1">' + esc(kundeName) + ' · ' + esc(kz(fz.kennzeichen)) + '</h2>' +
-        '<button onclick="closeServiceErinnModal()" class="btn-close-x">×</button>' +
-        '</div>';
-    }
-    const body = modalEl.querySelector('.modal-body');
-    if (body) body.innerHTML = h;
-    const footer = modalEl.querySelector('.modal-actions');
-    if (footer) footer.innerHTML = '';
-  }
-
-  // Event listeners
-  // Notiz speichern
-  const saveBtn = document.getElementById('se-notiz-save');
-  if (saveBtn) {
-    saveBtn.addEventListener('click', () => {
-      const notizEl = document.getElementById('se-notiz-input');
-      const notiz = notizEl ? notizEl.value.trim() : '';
-      if (!notiz) { if (notizEl) notizEl.style.borderColor = 'var(--danger)'; return; }
-      const d2 = loadFzDetail(fzId);
-      if (!d2.kontaktLog) d2.kontaktLog = [];
-      d2.kontaktLog.push({
-        datum:   isoDate(0),
-        kanal:   'Notiz',
-        typ:     typ,
-        notiz:   notiz,
-        antwort: true, // Notiz = bereits dokumentiert, kein Nachfassen nötig
-      });
-      saveFzDetail(fzId, d2);
-      showToast('Notiz gespeichert', 'green');
-      seOpenKontaktkarte(fzId, typ); // re-render
-    });
-  }
-
-  // Tel + WA: Kontakt nach Klick loggen
-  overlay.querySelectorAll('.se-tel-link').forEach(a => {
-    a.addEventListener('click', () => setTimeout(() => seKontaktErfassen(parseInt(a.dataset.fzid), a.dataset.typ, 'Tel'), 1000));
-  });
-  overlay.querySelectorAll('.se-wa-link').forEach(a => {
-    a.addEventListener('click', () => setTimeout(() => seKontaktErfassen(parseInt(a.dataset.fzid), a.dataset.typ, 'WA'), 1000));
-  });
-
-  // Antwort-Buttons
-  overlay.querySelectorAll('.se-mark-antwort').forEach(b => {
-    b.addEventListener('click', () => {
-      const i=Number(b.dataset.logIndex);
-      seKontaktAntwort(fzId,typ,i,detail.kontaktLog[i]);
-    });
-  });
+  return ahContact.open({vehicle:Number(fzId),topic:typ==='MFK'?'mfk':'service',importLegacy:true});
 }
 
 // Termin direkt aus Kontaktkarte erstellen
@@ -41150,30 +40853,31 @@ async function openReifenVerkaufsliste(){
   async function run(action,row,button){
     if(busy||!active())return;
     busy=true;
-    let popup=null;
+    const actor=AH_SYNC.actor;
+    let popup=null,contactConfirmed=false;
     try{
       if(action==='retry'){
-        cases=await read();
-        $('.rv-tools').hidden=false;
-        draw();return;
+        cases=await read();$('.rv-tools').hidden=false;draw();return;
       }
       const c=cases[Number(row.dataset.index)];
       if(!c?.safe||!rlTodayReady())throw Error('stale');
-      if(action==='wa'){
-        if(!c.block)compose(row,c,button);
-        return;
-      }
-      const message=row.querySelector('textarea')?.value.trim();
-      const state=row.querySelector('.rv-status')?.value;
+      if(action==='wa'){if(!c.block)compose(row,c,button);return;}
+      const message=row.querySelector('textarea')?.value.trim(),state=row.querySelector('.rv-status')?.value;
       if(action==='handoff'){
-        if(c.block||!message||!row.querySelector('input').checked||message.length>1800)return;
+        if(c.block||!message||!row.querySelector('input').checked||message.length>1800||row.ahContactTicket&&!row.querySelector('[data-action=confirm]').hidden)return;
+        row.ahContactTicket=null;row.querySelector('[data-action=confirm]').hidden=true;
         popup=window.open('about:blank','_blank');
         if(!popup){info.textContent='Bitte Pop-ups für WhatsApp erlauben.';return;}
         popup.opener=null;
       }
-      const fresh=await read();
-      const next=fresh.find(x=>x.key===c.key);
-      if(!active()||!row.isConnected||!next?.safe||next.identity!==c.identity||next.rev!==c.rev)throw Error('stale');
+      const confirm=action==='confirm';
+      if(confirm){
+        if(button.hidden||!row.ahContactTicket)throw Error('Kontaktfreigabe fehlt. Bitte den Entwurf erneut prüfen.');
+        // Eine tatsächlich gesendete Nachricht gehört zum freigegebenen Ticket, nicht zu einem neu berechneten Text.
+        await ahContact.confirm(row.ahContactTicket);contactConfirmed=true;
+      }
+      const fresh=await read(),next=fresh.find(x=>x.key===c.key);
+      if(!active()||actor!==AH_SYNC.actor||!row.isConnected||!next?.safe||next.identity!==c.identity||!confirm&&next.rev!==c.rev)throw Error('stale');
       if(action==='phone'){
         const number=phoneFor(next);
         if(current(next)&&/^\+?\d{7,15}$/.test(number))window.location.href='tel:'+number;
@@ -41189,26 +40893,37 @@ async function openReifenVerkaufsliste(){
       if(action==='handoff'){
         if(next.block||c.dest!==next.dest||!row.querySelector('input').checked||
           row.querySelector('textarea').value.trim()!==message||popup.closed)throw Error('stale');
-        popup.location.replace('https://wa.me/'+next.dest+'?text='+encodeURIComponent(message));
-        popup=null;
-        row.querySelector('[data-action=confirm]').hidden=false;
-        info.textContent='Nach dem Versand bitte den Kontakt bestätigen.';
-        return;
+        if(!Number.isSafeInteger(next.r.id)||next.r.id<=0)throw Error('Den Reifenbefund zuerst einem gemeinsamen Radsatz zuordnen.');
+        const ticket=await ahContact.handoff({purpose:'marketing',customer:next.k.id,vehicle:next.f.id,
+          topic:'tire_damage',setId:next.r.id,channel:'wa',text:message,subject:'Reifenofferte',
+          language:['fr','it'].includes(next.profile.messageLang)?next.profile.messageLang:'de',profileKey:'a:'+next.k.id},{reviewed:true});
+        const currentCase=rvCurrent().find(x=>x.key===c.key);
+        if(!active()||actor!==AH_SYNC.actor||!row.isConnected||!row.querySelector('input').checked||row.querySelector('textarea').value.trim()!==message||
+          !ticket||ticket.channel!=='wa'||!ticket.dest||typeof ticket.text!=='string'||!ticket.text||popup.closed||
+          !currentCase?.safe||rvIdentity(currentCase)!==c.identity)throw Error('stale');
+        popup.location.replace('https://wa.me/'+ticket.dest+'?text='+encodeURIComponent(ticket.text));
+        popup=null;row.ahContactTicket=ticket;row.querySelector('[data-action=confirm]').hidden=false;
+        info.textContent='Nach dem tatsächlichen Versand bitte den Kontakt bestätigen.';return;
       }
-      if(action!=='status'&&action!=='confirm')return;
-      const confirm=action==='confirm';
-      if(confirm&&(button.hidden||next.block||!current(next)))throw Error('stale');
+      if(action!=='status'&&!confirm)return;
+      if(confirm&&!current(next)){cases=fresh;draw('Kontakt bestätigt. Den inzwischen geänderten Satzstatus bitte prüfen.');return;}
       if(!Object.hasOwn(states,state)||row.querySelector('.rv-status').value!==state)return;
       const at=new Date().toISOString(),p=next.profile;
       const value={state:confirm?(next.state==='sent'?'sent':'contacted'):state,at};
+      // Das zentrale confirm hat den Kontakt bereits protokolliert. Nur den aktuellen Satzstatus ergänzen.
       const doc={...p,tireContacts:{...p.tireContacts,[c.key]:value}};
-      if(confirm)doc.log=[{at,ch:'wa',topic:'Reifenservice · '+c.label+' · '+source(c)},...(p.log||[])].slice(0,30);
       const saved=await ahSyncRpc('ah_sales_save',{p_key:'a:'+next.k.id,p_rev:next.rev,p_data:doc});
       if(!active()||!saved?.rev)throw Error('stale');
-      cases=await read();
-      draw(confirm?'WhatsApp-Kontakt erfasst.':'Kontaktstatus gespeichert.');
-    }catch{popup?.close();fail();}
-    finally{busy=false;}
+      cases=await read();draw(confirm?'WhatsApp-Kontakt bestätigt.':'Kontaktstatus gespeichert.');
+    }catch(err){
+      popup?.close();
+      if(active()&&row?.isConnected){
+        if(action==='handoff'){row.ahContactTicket=null;row.querySelector('[data-action=confirm]').hidden=true;row.querySelector('input').checked=false;}
+        info.classList.add('rv-critical');
+        info.textContent=(contactConfirmed?'Kontakt bestätigt. Satzstatus noch nicht bestätigt. ':'')+
+          (err.message==='stale'?'Daten geändert. Text und Auswahl bleiben erhalten. Bitte erneut prüfen.':err.message||'Kontakt nicht bestätigt. Bitte erneut prüfen.');
+      }else fail();
+    }finally{busy=false;}
   }
   d.onclick=e=>{
     const b=e.target.closest('[data-action]');
