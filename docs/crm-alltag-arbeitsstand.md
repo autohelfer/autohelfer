@@ -8,8 +8,8 @@ Die vollständigen sieben Aufträge aus der Übergabe werden nacheinander bearbe
 | --- | --- |
 | 1 · Bedienung | Umgesetzt und Etappenprüfung bestanden: zwei Direktfilter, einmaliger Handlungsbedarf je Auftrag, rechte Details ab 1000 px, mobile Details von unten, Zuständigkeit in der Morgenprüfung, nächster Termin im Kopf. |
 | 2 · Sprache | Umgesetzt und Etappenprüfung bestanden: gemeinsamer Sprach-/Textentwurf, lokaler Parser, offene Preise, bewusste Fahrzeugwahl, wiederholbare Übernahme und sichere Werkstattdiktate. Gemeinsame Zusagespeicherung folgt in Auftrag 5. |
-| 3 · Erinnerungen | In Bearbeitung: gemeinsame Fälligkeiten, Zweckfreigaben, Kalenderprüfung und getrennte Freigabe/Übergabe/Kontakt. Lokale SQL-Grundlage wird isoliert vorbereitet. |
-| 4 · Reifen | Lesend geprüft: Bestand/Wechsel/Erstkontrolle bestehen; direkte Satzwahl und kompakter Schnelltermin fehlen. Noch nicht umgesetzt. |
+| 3 · Erinnerungen | Umgesetzt: gemeinsame geprüfte Fälligkeiten, getrennte Zwecke, exakte Admin-Freigabe, einmalige Übergabe und tatsächliche Versandbestätigung. Etappenprüfung bestanden: 87 Testprogramme, 10 SQL-Zusatzfälle, 40 Kontakt-Fachfälle und fünf betroffene Browserprogramme. |
+| 4 · Reifen | In Bearbeitung: direkte, dauerhaft gebundene Satzwahl, erklärbare Einstellungszeiten und kompakter Schnelltermin auf vorhandener Lager-/Wechsellogik. |
 | 5 · Eigenbestand | Lesend geprüft: private Besitzperioden/Zusagen fehlen; nicht in das allgemeine Werkstattdokument aufnehmen. Noch nicht umgesetzt. |
 | 6 · Kampagnen | Lesend geprüft: Kanal-/STOP-Prüfung besteht; gespeicherte Gruppen und konkrete gemeinsame Freigaben fehlen. Noch nicht umgesetzt. |
 | 7 · Abnahme | Identische synthetische Baseline mit fünf Breiten und zwei Farbschemata erfasst. Gesamtabnahme noch offen. |
@@ -22,7 +22,7 @@ Vergleich nach Etappe 1: auf 390 px beginnt die Auftragsliste bei 297 statt 395 
 
 Syntaxprüfungen nach den Änderungen bestanden. Kurzprüfung am Etappenstand: 81 Testdateien und 10/10 zusätzliche SQL-Fälle bestanden. Acht Browserprogramme bestanden: Auftragsliste, Auftragseditor, Darstellung, Morgenprüfung, Schnellplanung, Reifenplanung, Materialbedarf und Auftragsdetails. Neue Regression für einmaliges Zählen und erwartete Lieferung bestanden. Die beim Schliessen verlorene Auswahl und der beim Breitenwechsel verdeckte Unterdialog sind korrigiert; die wiederholte Browserprüfung samt neuer Regression besteht.
 
-Der Editorbrowser scheiterte einmal bei der voreingestellten leeren Kundenvorlage. Unabhängige vollständige Läufe am Ausgangsstand und am geänderten Stand bestanden; Der erneute vollständige Etappenlauf bestand ebenfalls. Ursache des einmaligen Abbruchs bleibt offen; der Fall wird im abschliessenden Gesamtlauf nochmals geprüft.
+Der Editorbrowser scheiterte einmal bei der voreingestellten leeren Kundenvorlage. Unabhängige vollständige Läufe am Ausgangsstand und am geänderten Stand bestanden; Der erneute vollständige Etappenlauf bestand ebenfalls. Die spätere unabhängige Diagnose und die korrigierten Prüfziele sind im Abschnitt zur Sprache festgehalten; der Gesamtlauf bleibt zusätzlich vorgesehen.
 
 Tests verwenden PGlite und einen lokalen Testserver mit gesperrten externen Browserressourcen. Die Sandbox benötigt für diese lokalen Browserläufe eine spezifische Freigabe für Loopback. Die Testabhängigkeit wurde gemäss Lockfile installiert. Keine produktive Migration nötig für Auftrag 1.
 
@@ -51,3 +51,18 @@ Vorschlag, konkreter Entwurf, unveränderliche Admin-Freigabe, atomarer Übergab
 Die bisherige Wiedervorlage verwendet einen kundenweiten `pauseRecall` aus beliebigen Fahrzeugterminen. Diese Ableitung muss durch den zentral geprüften Anlass je Fahrzeug ersetzt werden. Direkte Service-/MFK-Einstiege, Reifenbefund und gespeicherte Auftragsnachrichten werden an die gemeinsame Prüfung angeschlossen. Der Rechnungsversand behält seinen eigenen, vorhandenen Finanzweg. Auch alte Abholbereit-Schaltflächen im Werkstattbild dürfen die Admin-Prüfung nicht umgehen.
 
 Für die Kampagnenetappe zusätzlich prüfen: Verkaufsradar (`r3` WhatsApp/Versandbestätigung) und Geburtstagsnachrichten. Allgemeine Adressbuchlinks und Lieferantenkontakte sind keine fälligen Erinnerungsvorschläge. Ein Linkklick darf nirgends als tatsächlicher Kontakt protokolliert werden. Ungeklärte FILAKS-Zuordnungen nicht anhand von Namen oder Telefonnummern erraten.
+
+
+## Erinnerungen · integrierte Prüfung
+
+Die neue lokale Migration `20261225090000_crm_contact_review.sql` verändert keine bestehenden Werkstatt- oder Verkaufsdaten. Gerätelokale Fälligkeiten werden bewusst übernommen, fehlende Werte bleiben unbekannt. Bereits erledigte Arbeiten werden einem ausdrücklich geprüften Fälligkeitszyklus zugeordnet. Kalenderabgleich, aktuelle Halter-/Fahrzeug-/Radsatzzuordnung, Zweckberechtigung, STOP und Kontaktabstand werden vor Freigabe und unmittelbar vor Übergabe serverseitig geprüft.
+
+Vierzig Datenbank-Fachfälle bestehen. Die unabhängige Gegenprüfung fand und korrigierte formatierte Alt-Abmeldungen, einen vorzeitig erledigten Service, eine fehlende Satzbindung und die dauerhafte Sperre neuer Auftragsrückfragen. Auch `0041 (0)79`, Schrägstriche und typografische Trenner werden beim Vergleich alter Abmeldungen kanonisiert. Keine Preise, Messungen oder Wartungsintervalle werden daraus abgeleitet.
+
+Die integrierten Browserprüfungen für Kontakt/Rechnung, Verkauf, Reifenverkauf und Wiederkontakt bestehen. Der neue breite Kontaktbrowser besteht mit zwei isolierten Browserkontexten, fünf Breiten und hell/dunkel. Er prüft unter anderem Buchung nach Admin-Freigabe, Storno/Verschiebung, konkrete manuelle Terminbestätigung, STOP, Nummernwechsel, simulierten Kalenderausfall, zwei Admins, Doppeltipp und verspätete Antworten nach Scopewechseln. Ein Popup, ein offener Entwurf und eine Freigabe zählen nicht als Kontakt.
+
+Die ursprünglichen Revisionen bleiben bei Nachrichten, Fälligkeiten, Zweckberechtigungen und Einstellungen erhalten. Ein zweites Speichern nach einem Konflikt überschreibt keine fremde Arbeit. Ein nachgelagerter frischer Abgleich verhindert, dass eine ältere Antwort den Speichervorgang überholt. Geöffnete Details und ungespeicherte Zurückstellungsgründe bleiben erhalten. Drei gezielte Node-Testmodule prüfen Adapter, Übergabekontext und verzögerte Abgleiche.
+
+Ein privater Systemlauf kann mit einer bereits vorhandenen geeigneten `pg_cron`-Installation ungeprüfte Vorschläge erzeugen. Ohne tatsächlich aktiven Job meldet die Anwendung `on_open`. Der Systemlauf ohne Cron wurde lokal geprüft; echte Cron-Ausführung, echte Geräte und echte Kontaktwege bleiben ungeprüft. Kein Versanddienst wurde ergänzt. Alle Änderungen sind lokal und unveröffentlicht.
+
+Etappenabschluss 3: letzte Kurzprüfung vollständig grün (87 Testprogramme und 10 SQL-Zusatzfälle), Syntax und Diff-Prüfung bestanden. Die fünf Browserprogramme sind Kontakt, Verkauf, Reifenverkauf, Wiederkontakt und Kontaktprüfung. Der Ausgangsbranch `main` wurde erneut gelesen und steht unverändert auf `1b517cc3907d2e2e6d01424e8074429a90a76fd9`. Keine Veröffentlichung.

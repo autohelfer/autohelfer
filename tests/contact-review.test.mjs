@@ -599,7 +599,7 @@ test('Prüfbasis enthält konkrete Identität und Planung, jedoch keine übrigen
 });
 
 test('Alt-Abmeldungen mit optionaler nationaler Null nach Schweizer Vorwahl bleiben gesperrt',async()=>{
-  for(const value of ['0041 (0)79 000 00 00','+41 (0)79 000 00 00','41 (0)79 000 00 00']){
+  for(const value of ['0041 (0)79 000 00 00','+41 (0)79 000 00 00','41 (0)79 000 00 00','+41/79/0000000','+41 (0)79 000‑00‑00']){
     const {rows}=await w.db.query("select ah_contacts.canonical_destination($1,'wa') as dest",[value]);
     assert.equal(rows[0].dest,'41790000000');
   }

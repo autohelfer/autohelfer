@@ -90,7 +90,8 @@ declare result text;s text;
 begin
   result:=ah_contacts.destination(jsonb_build_object(case when ch='mail' then 'email' else 'mobile' end,v),ch);
   -- Alte WhatsApp-Profile speichern E.164 teilweise ohne das Pluszeichen.
-  s:=regexp_replace(btrim(coalesce(v,'')),'[[:space:].()-]','','g');
+  s:=regexp_replace(btrim(coalesce(v,'')),'[^0-9+]','','g');
+  if result='' and ch='wa' then result:=ah_contacts.destination(jsonb_build_object('mobile',s),ch);end if;
   if result='' and ch='wa' and s~'^(0041|[+]41|41)07[5-9][0-9]{7}$' then result:='41'||right(s,9);end if;
   if result='' and ch='wa' and s~'^[1-9][0-9]{7,14}$' then
     result:=ah_contacts.destination(jsonb_build_object('mobile','+'||s),ch);end if;

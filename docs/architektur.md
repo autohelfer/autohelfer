@@ -22,6 +22,8 @@ flowchart TD
 | Datei | Zweck | Abgrenzung |
 | --- | --- | --- |
 | [index.html](../index.html) | Login, Navigation, Kundendienst, Werkstatt, Verkauf, Administration, Intelligence | Enthält HTML, CSS und JavaScript. Kein Bundler und kein erzeugter Frontend-Ordner. |
+| [lib/voice-draft.js](../lib/voice-draft.js) und [voice-draft-ui.js](../lib/voice-draft-ui.js) | Lokaler Sprach-/Textparser und bearbeitbare Kontextentwürfe | Keine Buchung allein durch Sprache; keine Audioablage. |
+| [lib/contact-review-ui.js](../lib/contact-review-ui.js) | Gemeinsame Erinnerungsprüfung und manuelle Kontaktübergabe | Server-RPC `ah_contact_manage`; Freigabe, Claim und tatsächlicher Kontakt getrennt. |
 | [termin.html](../termin.html) | Zeitvorschläge anzeigen und Auswahl bestätigen | Nutzt `ah_book_customer`. Datum, Sprache und aktuelle Verfügbarkeit prüfen. |
 | [freigabe.html](../freigabe.html) | Kundenvorschau, Auswahl, Entscheid und je nach Vorgang Unterschrift | Nutzt `ah_approval_customer`. Stand der Positionen und gültige Antwort beachten. |
 | [pilot.html](../pilot.html) | Informationen und Einstieg mit Einladung | Die Aktivierung läuft in der Hauptanwendung. |
