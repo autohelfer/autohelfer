@@ -48416,7 +48416,7 @@ async function ahSyncTime(action,id,extra={}) {
     showToast(AH_SYNC.conflict?'Bitte zuerst den Änderungskonflikt prüfen.':'Die gemeinsame Zeiterfassung ist noch nicht bereit.','warning');return false;
   }
   const epoch=AH_SYNC.epoch;
-  const timeContext=()=>JSON.stringify([AH_SYNC.epoch,AH_SYNC.garage,AH_SYNC.actor,
+  const timeContext=()=>JSON.stringify([AH_SYNC.epoch,AH_SYNC.garage,AH_SYNC.actor,typeof CURRENT_USER==='undefined'?null:CURRENT_USER?.id,
     typeof CURRENT_PROFILE==='undefined'?null:[CURRENT_PROFILE?.id,CURRENT_PROFILE?.rolle,CURRENT_PROFILE?.aktiv,CURRENT_PROFILE?.garage_id],
     typeof ahStorage==='undefined'?null:ahStorage.live,typeof document==='undefined'?null:document.documentElement?.dataset?.m51]);
   const context=timeContext();

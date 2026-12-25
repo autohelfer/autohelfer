@@ -8,7 +8,7 @@ function deferred(){let resolve,reject;const promise=new Promise((a,b)=>{resolve
 function app(options={}){
  const calls=[],applied=[],warnings=[];
  const env={AH_SYNC:{phase:'ready',epoch:1,garage:'test-a',actor:'actor-a',timeBusy:false,error:''},
-  CURRENT_PROFILE:{id:'actor-a',garage_id:'test-a',rolle:'admin',aktiv:true},ahStorage:{live:false},
+  CURRENT_USER:{id:'actor-a'},CURRENT_PROFILE:{id:'actor-a',garage_id:'test-a',rolle:'admin',aktiv:true},ahStorage:{live:false},
   document:{documentElement:{dataset:{m51:'test'}}},showToast:x=>warnings.push(x),ahSyncRenderStatus(){},
   ahSyncUuid:()=> '11111111-1111-4111-8111-111111111111',ahSyncMessage:()=> 'Lokaler Testfehler',
   ahSyncFlush:()=>options.flush||Promise.resolve(),ahSyncApply:x=>applied.push(x),
@@ -40,7 +40,7 @@ test('Manuelle Zeit nutzt den bestehenden RPC; Doppeltipp schreibt nur einmal',a
 });
 test('Kontextwechsel während Flush startet keinen Zeit-RPC im neuen Bereich',async()=>{
  for(const change of [s=>s.AH_SYNC.epoch++,s=>s.AH_SYNC.garage='test-b',s=>s.AH_SYNC.actor='actor-b',
-  s=>s.CURRENT_PROFILE.rolle='mechaniker',s=>s.CURRENT_PROFILE.aktiv=false,s=>s.CURRENT_PROFILE.id='actor-b',
+  s=>s.CURRENT_USER.id='actor-b',s=>s.CURRENT_PROFILE.rolle='mechaniker',s=>s.CURRENT_PROFILE.aktiv=false,s=>s.CURRENT_PROFILE.id='actor-b',
   s=>s.CURRENT_PROFILE.garage_id='test-b',s=>s.ahStorage.live=true,s=>s.document.documentElement.dataset.m51='live']){
   const flush=deferred(),s=app({flush:flush.promise});const result=s.env.ahSyncTime('add_time',7,{p_minutes:90});
   change(s.env);flush.resolve();assert.equal(await result,false);assert.equal(s.calls.length,0);assert.equal(s.applied.length,0);
