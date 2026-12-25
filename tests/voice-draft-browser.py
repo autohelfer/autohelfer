@@ -14,7 +14,7 @@ from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 
-root = Path(__file__).resolve().parents[1]
+root = Path(os.environ.get('AH_TEST_REPO_ROOT') or Path(__file__).resolve().parents[1]).resolve()
 server = subprocess.Popen(['node', 'tests/support/workshop-server.mjs'], cwd=root,
                           env={**os.environ, 'AH_TEST_MODES': '1'}, stdout=subprocess.PIPE,
                           stderr=subprocess.PIPE, text=True)
@@ -293,6 +293,82 @@ try:
         assert admin.evaluate('db.auftraege.length') == count
         admin.evaluate('stClose()')
         results.append('Zwei blaue Golf bewusst zugeordnet, Dienstag/14 Uhr/Auswuchten im Schnelltermin, keine Sprachbuchung')
+
+        # Die im Schnelltermin bewusst gewählte Satz-ID gehört zum selben
+        # Entwurf. Eine erneute Spracheingabe darf sie nicht auf Auto zurücksetzen.
+        admin.evaluate("""async()=>{
+          const row={kundeId:1,fahrzeugId:2,status:'eingelagert',saison:'winter',umfang:'komplett',
+            datumEin:'2026-12-01',pruefDatum:'2026-12-25',zustand:'ok',ptVL:6,ptVR:6,ptHL:6,ptHR:6};
+          if(!await ahShared.put('tires',{rows:[
+            {...row,id:201,einlagerungsNr:'2201',regal:'V1'},
+            {...row,id:202,einlagerungsNr:'2202',regal:'V2'}
+          ],max:50,next:2203}))throw Error('Lokaler Reifenbestand nicht gespeichert');
+          stOpenFor(1,2,'2026-12-29');
+        }""")
+        admin.wait_for_function(ready)
+        admin.locator('#st-work').fill('Radwechsel')
+        source = admin.locator('#st-tire-source')
+        assert source.locator('option[value="stock:201"]').count() == 1
+        assert source.locator('option[value="stock:202"]').count() == 1
+        source.select_option('stock:202')
+        admin.locator('#st-tire-balance').uncheck()
+        admin.locator('#st-duration').select_option('1.50')
+        admin.evaluate('window.voiceStDraft=_st')
+        before_voice_jobs = admin.evaluate('db.auftraege')
+        before_voice_stock = admin.evaluate('loadReifenlager()')
+        assert admin.evaluate('_st.durationEdited&&_st.tireChoice.setId===202')
+        admin.evaluate(mock)
+        open_voice()
+        admin.locator('#avd-mic').click()
+        admin.evaluate('text=>voiceResult(text)', appointment_text)
+        review()
+        admin.locator('#avd-car').select_option('2')
+        expect(admin.locator('#avd-balance')).to_be_checked()
+        accept()
+        expect(dialog).to_be_hidden()
+        expect(source).to_have_value('stock:202')
+        expect(admin.locator('#st-duration')).to_have_value('1.50')
+        expect(admin.locator('#st-tire-balance')).to_be_checked()
+        assert admin.evaluate("""_st===voiceStDraft&&_st.durationEdited&&_st.tireChoice.source==='stock'&&
+          _st.tireChoice.setId===202&&_st.tireChoice.balance===true&&_st.tirePlan.set[0]===202&&
+          !_st.tirePlan.conflict&&!_st.tirePlan.review&&
+          _st.tirePlan.minutes===_st.tirePlan.times.wheel+_st.tirePlan.times.stock+_st.tirePlan.times.balance""")
+        breakdown = admin.locator('#st-tire-breakdown').text_content()
+        assert breakdown.count('Auswuchten') == 1, (breakdown, admin.evaluate('_st.tirePlan.steps'))
+
+        # Auch ein bewusst gesprochenes «ohne» ändert nur die passende Option;
+        # die manuelle Dauer und der konkrete Satz bleiben erhalten.
+        open_voice('Nächsten Dienstag um 15 Uhr Radwechsel beim blauen Golf, ohne Auswuchten.')
+        review()
+        admin.locator('#avd-car').select_option('2')
+        expect(admin.locator('#avd-balance')).not_to_be_checked()
+        accept()
+        expect(source).to_have_value('stock:202')
+        expect(admin.locator('#st-tire-balance')).not_to_be_checked()
+        expect(admin.locator('#st-duration')).to_have_value('1.50')
+        admin.locator('#st-work').fill('Radwechsel')
+        admin.locator('#st-ankunft').fill('15:10')
+        admin.locator('#st-ankunft').dispatch_event('change')
+        expect(admin.locator('#st-work')).to_have_value('Radwechsel')
+        expect(admin.locator('#st-ankunft')).to_have_value('15:10')
+        assert admin.evaluate("_st===voiceStDraft&&_st.durationEdited&&_st.tireChoice.setId===202")
+        assert admin.evaluate('db.auftraege') == before_voice_jobs
+        assert admin.evaluate('loadReifenlager()') == before_voice_stock
+        if directory := os.environ.get('TEST_ARTIFACT_DIR'):
+            admin.screenshot(path=str(Path(directory) / 'voice-tire-same-draft.png'), animations='disabled')
+
+        # Eine bewusste andere Fahrzeugwahl übernimmt niemals den alten Satz.
+        open_voice(appointment_text)
+        review()
+        admin.locator('#avd-car').select_option('1')
+        accept()
+        expect(admin.locator('#st-fz')).to_have_value('1')
+        assert admin.evaluate("_st.tireChoice?.setId==null&&_st.tirePlan?.set==null")
+        assert source.input_value() != 'stock:202'
+        assert admin.evaluate('db.auftraege') == before_voice_jobs
+        assert admin.evaluate('loadReifenlager()') == before_voice_stock
+        admin.evaluate('stClose()')
+        results.append('Bewusster Satz aus zwei Treffern und manuelle Dauer bleiben im selben Sprach-/Tastaturentwurf; Auswuchten ändert einmal, Fahrzeugwechsel löst die Satzwahl, keine Buchung')
 
         # Navigation nutzt den vorhandenen Rechnungsfilter und benötigt Rechte.
         open_voice(invoice_text)
