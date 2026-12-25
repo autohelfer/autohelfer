@@ -15951,22 +15951,11 @@ function fzKiReset() {
 
 
 function renderServiceKachel() {
-  const alle    = getServiceErinnerungen();
-  const faellig = alle.filter(x => x.faellig);
-  const bald    = alle.filter(x => !x.faellig);
-  const karte   = el('stat-card-service');
-  const valEl   = el('stat-service-faellig');
-  const subEl   = el('stat-service-sub');
-  if (!valEl) return;
-  valEl.textContent = faellig.length;
-  valEl.style.color = faellig.length > 0 ? 'var(--danger)' : 'var(--green)';
-  if (karte) karte.classList.toggle('hat-faellig', faellig.length > 0);
-  if (subEl) {
-    if (faellig.length > 0)   subEl.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px;flex-shrink:0;display:inline-block;vertical-align:middle"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> ${faellig.length} überfällig`;
-    else if (bald.length > 0) subEl.textContent = `${bald.length} in 30 Tagen`;
-    else                       subEl.textContent = 'Alles OK ✓';
-    subEl.style.color = faellig.length > 0 ? 'var(--danger)' : 'var(--text-muted)';
-  }
+  const value=el('stat-service-faellig'),sub=el('stat-service-sub'),card=el('stat-card-service');if(!value)return;
+  const state=typeof ahContact!=='undefined'?ahContact.summary():null;
+  value.textContent=state?String(state.due):'–';value.style.color='var(--text)';
+  if(card){card.classList.remove('hat-faellig');card.querySelector('.stat-label').textContent='Erinnerungen';}
+  if(sub)sub.textContent=state?state.suppressed+' passende Termine · '+state.review+' prüfen':'Gemeinsame Prüfung ausstehend';
 }
 
 function openServiceErinnerungenModal() {
