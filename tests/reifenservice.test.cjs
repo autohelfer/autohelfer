@@ -121,3 +121,43 @@ test('Bereitstellung und Reifenbeurteilung bleiben getrennt. Ersatzbedarf sperrt
   const blocked={...mark(),zustand:'nok',handlungsbedarf:'Reifen ersetzen'};
   counts(plan([blocked]),1,0,1);
 });
+
+test('Offertzuordnung verwendet denselben konkreten Satz über stabile und bekannte Legacy-Schlüssel',()=>{
+  for(const key of [JSON.stringify(['radsatz',10,20,1]),JSON.stringify(['lager',10,20,1,'alte Nummer','sommer','2025-01-01']),
+    JSON.stringify(['montiert',10,20,1,'1001','2026-11-01'])])assert.equal(env.rlOfferSetMatch(key,row),true,key);
+  for(const key of ['[','',JSON.stringify(['auto',10,20,1]),JSON.stringify(['radsatz',10,20,2]),
+    JSON.stringify(['radsatz',11,20,1]),JSON.stringify(['radsatz',10,21,1]),JSON.stringify(['lager',10,20,1]),
+    JSON.stringify(['radsatz','10',20,1])])assert.equal(env.rlOfferSetMatch(key,row),false,key);
+});
+
+test('Offerte und vorhandener Befund bleiben gemeinsam sichtbar, ein Auftrag zählt einmal',()=>{
+  const damaged={...row,ersatzbedarf:true,handlungsbedarf:'Ersatz für beide Achsen dokumentiert'};
+  const quote={...order,id:501,status:'offerte',beschreibung:'Reifenofferte',reifenOfferte:JSON.stringify(['radsatz',10,20,1])};
+  const result=plan([damaged],[order,quote]);counts(result,1,0,1);
+  const item=result.items[0];assert.equal(item.quotes.length,1);assert.equal(item.quotes[0].quote.id,501);
+  assert.equal(item.grade.label,damaged.handlungsbedarf);assert.equal(item.quoteHint,'Offerte prüfen');
+  Object.assign(env,{db:{kunden:customers,fahrzeuge:cars},esc:String,kz:String,stRlIcon:()=>''});
+  const content=env.rlTaskHTML(item,()=>'<div>Satzdetails</div>',true);
+  assert.match(content,/Ersatz für beide Achsen dokumentiert/);assert.match(content,/Offerte prüfen/);
+  assert.match(content,/data-rl-offer="501"/);assert.equal((content.match(/class="rl-task"/g)||[]).length,1);
+});
+
+test('Unzugeordnete, fremde, geschlossene und interne Offerten werden nicht als Satzofferte vorgeschlagen',()=>{
+  const quote={...order,id:501,status:'offerte',reifenOfferte:JSON.stringify(['radsatz',10,20,1])};
+  for(const change of [{reifenOfferte:null},{reifenOfferte:JSON.stringify(['radsatz',10,20,2])},
+    {kundeId:11},{fahrzeugId:21},{status:'storniert'},{status:'geplant'},{geloescht:true},
+    {auftragstyp:'intern'},{typ:'intern'},{schnellinfo:'Ungeklärter Gast'}])
+    assert.equal(env.rlSetOffers(row,[{...quote,...change}]).length,0,JSON.stringify(change));
+  const unrelated=plan([row],[order,{...quote,fahrzeugId:21}]);counts(unrelated,1,0,0);
+  assert.equal(unrelated.items[0].quoteHint,'');
+});
+
+test('Mehrere offene Satzofferten verlangen eine bewusste Wahl und erzeugen keine zusätzliche Auftragszeile',()=>{
+  const quotes=[501,502].map(id=>({...order,id,status:'offerte',reifenOfferte:JSON.stringify(['radsatz',10,20,1])}));
+  const result=plan([row],[order,...quotes]);counts(result,1,0,1);
+  const item=result.items[0];assert.equal(item.quotes.length,2);assert.match(item.quoteHint,/Mehrere Offerten.*prüfen/);
+  assert.equal(item.offer,undefined,'Keine still gewählte erste Offerte');
+  Object.assign(env,{db:{kunden:customers,fahrzeuge:cars},esc:String,kz:String,stRlIcon:()=>''});
+  const content=env.rlTaskHTML(item,()=>'',true);
+  assert.match(content,/Mehrere offene Offerten/);assert.match(content,/data-rl-offer="501"/);assert.match(content,/data-rl-offer="502"/);
+});

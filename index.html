@@ -43240,6 +43240,19 @@ function rlArrival(value){
   const match=/^([01]?\d|2[0-3])[:.]([0-5]\d)$/.exec(String(value||'').trim());
   return match?match[1].padStart(2,'0')+'.'+match[2]:'';
 }
+// Offerten über die Satz-ID zuordnen; ältere Lager-/Montiert-Schlüssel behalten ihre Identität.
+function rlOfferSetMatch(key,r){
+  if(typeof key!=='string'||!r||![r.id,r.kundeId,r.fahrzeugId].every(v=>Number.isSafeInteger(v)&&v>0))return false;
+  try{
+    const p=JSON.parse(key),length={radsatz:4,lager:7,montiert:6};
+    return Array.isArray(p)&&Object.hasOwn(length,p[0])&&p.length===length[p[0]]&&p[1]===r.kundeId&&p[2]===r.fahrzeugId&&p[3]===r.id;
+  }catch{return false;}
+}
+function rlSetOffers(r,orders){
+  if(!r||!Array.isArray(orders))return [];
+  return orders.filter(a=>a&&!a.geloescht&&!a.schnellinfo&&a.status==='offerte'&&a.auftragstyp!=='intern'&&a.typ!=='intern'&&
+    a.kundeId===r.kundeId&&a.fahrzeugId===r.fahrzeugId&&rlOfferSetMatch(a.reifenOfferte,r));
+}
 // Die Einheit der Arbeitsliste ist der Termin. Kandidaten bleiben darunter zur Prüfung sichtbar.
 function rlWorkPlan(rows,orders,vehicles,customers,day){
   const {matches,issues}=rlTodayMatches(rows,orders,vehicles,customers,day);
@@ -43266,7 +43279,9 @@ function rlWorkPlan(rows,orders,vehicles,customers,day){
     item.grade=r&&!item.reason?rlBewertung(r):null;
     item.key=item.grade&&item.grade.state!=='action'?rlPrepKey(order,r):'';
     item.ready=!!item.key&&r.bereitstellung===item.key;
-    item.action=!!item.reason||item.grade?.state!=='ok';
+    item.quotes=sets.flatMap(set=>rlSetOffers(set,orders).map(quote=>({set,quote})));
+    item.quoteHint=item.quotes.length===1?'Offerte prüfen':item.quotes.length>1?'Mehrere Offerten · Zuordnung prüfen':'';
+    item.action=!!item.reason||item.grade?.state!=='ok'||!!item.quotes.length;
     item.time=rlArrival(order.ankunft);
   }
   items.sort((a,b)=>(a.time||'99').localeCompare(b.time||'99')||a.order.id-b.order.id);
@@ -43363,13 +43378,14 @@ function rlTaskHTML(item,stockRow,open){
         <b class="rl-time">${esc(item.time||'Zeit offen')}</b>
         <span class="rl-vehicle"><strong>${esc(car)}</strong><span class="rl-sub">${esc(summary)}</span></span>
         <span class="rl-pick">${slot?'<strong>'+esc(slot)+'</strong>':''}<span class="rl-sub">${esc(desc)}</span>
-          ${item.action?`<span class="rl-grade" data-state="${state}">${esc(item.reason?reason:state==='check'?'Reifen prüfen':reason)}</span>`:''}</span>
+          ${item.action?`<span class="rl-grade" data-state="${state}">${esc(item.reason?reason:state==='check'?'Reifen prüfen':reason)}</span>`:''}${item.quoteHint?`<span class="rl-grade" data-state="check">${esc(item.quoteHint)}</span>`:''}</span>
         <span class="rl-chevron">${stRlIcon('expand')}</span>
     </button>
     <div id="rl-info-${esc(a.id)}" class="rl-task-detail" ${open?'':'hidden'}>
         <div class="rl-task-heading"><div><strong>Auftrag ${esc(a.id)}</strong> · ${esc(a.beschreibung||'Radwechsel')}
           ${detail?'<p>'+esc(detail)+'</p>':''}</div>
           <button class="btn btn-secondary" type="button" data-rl-order="${esc(a.id)}">Auftrag öffnen</button></div>
+        ${item.quotes?.length?`<div class="rl-task-heading"><div>${item.quotes.length>1?'<p>Mehrere offene Offerten. Die passende Fassung und Freigabe bewusst prüfen.</p>':''}${item.quotes.map(({set,quote})=>Number.isSafeInteger(quote.id)&&quote.id>0?`<button class="btn btn-secondary" type="button" data-rl-offer="${quote.id}">Offerte ${item.quotes.length>1?esc(String(quote.id))+' ':''}prüfen${item.sets.length>1?' · Satz '+esc(set.einlagerungsNr||String(set.id)):''}</button>`:'<p>Offertzuordnung unvollständig. Kundendienst prüft den Beleg.</p>').join('')}</div></div>`:''}
         ${item.sets.map(s=>stockRow(s,!!r)).join('')}
       </div>
     ${item.key?`<button type="button" class="rl-mark" data-rl-mark="${esc(a.id)}" aria-pressed="${item.ready}" aria-label="${esc(car+' '+plate+' · '+(item.ready?'Bereitstellung zurücknehmen':'Als bereitgestellt markieren'))}">${item.ready?stRlIcon('ok'):'<span class="rl-circle" aria-hidden="true"></span>'}${status}</button>`:''}
@@ -43635,6 +43651,7 @@ function renderReifenlager() {
       const button=cards[i].querySelector('[data-rl-mark]');
       if(button)button.onclick=()=>rlTogglePrep(button,item,day,version);
       cards[i].querySelector('[data-rl-order]').onclick=()=>calOpenJob(item.order.id);
+      for(const offer of cards[i].querySelectorAll('[data-rl-offer]'))offer.onclick=()=>openModal('auftrag',Number(offer.dataset.rlOffer));
     });
     el('rl-progress')?.addEventListener('change',event=>{
       panel.dataset.rlFilter=event.target.value;
