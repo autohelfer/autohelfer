@@ -72,7 +72,8 @@ try:
     stock = [wheel(101, 1, 1001), wheel(102, 1, 1002, ptVR='', dotVL=''),
         wheel(103, 2, 1003, saison='sommer', umfang='reifen'),
         wheel(201, 3, 1004), wheel(202, 6, 1005),
-        wheel(105, 5, 1006, zustand='nok', handlungsbedarf='Ersatz hinten dokumentiert',
+        wheel(105, 5, 1006, zustand='nok', ersatzbedarf=True, ersatzAchse='all',
+            handlungsbedarf='Ersatz für beide Achsen dokumentiert',
             breiteH='245', querH='40', radH='R18', groesseSyncHinten=False),
         wheel(108, 8, 1008)]
     rpc('ah_shared', {'p_area': 'tires', 'p_rev': 0,
