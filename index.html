@@ -9632,6 +9632,28 @@ main.main>.topbar {padding-inline:var(--ui-inset)}
 #modal-auftrag .ae-customer .ae-info[open] summary {cursor:pointer}
 body:has(#modal-auftrag.open) #aa-bubble {visibility:hidden}
 </style>
+<style id="ah-crm-alltag">
+/* Auftragsliste und ihr Detailbereich: alle Regeln bleiben in diesen Ansichten. */
+#page-dashboard #at-today {flex-wrap:wrap}
+#page-dashboard #at-today .at-upnext {display:flex;justify-content:space-between;align-items:center;gap:12px;flex-basis:100%;width:100%;padding:12px 0 4px;border:0;border-bottom:1px solid var(--border);background:none;color:var(--text);font:400 16px/1.4 var(--at-font);text-align:left;cursor:pointer}
+#page-dashboard #at-today .at-upnext span {min-width:0}
+#page-dashboard #at-today .at-upnext :is(strong,small) {display:block;overflow-wrap:anywhere}
+#page-dashboard #at-today .at-upnext small {font-size:14px;color:var(--text-muted)}
+#page-dashboard #at-today .at-upnext svg {flex:none}
+body:has(#ah-sheet[open]) #aa-bubble {visibility:hidden}
+#page-auftraege .ao-filters {grid-template-columns:repeat(2,minmax(0,1fr))}
+#page-auftraege #ao-reset:not([hidden]) {display:block;margin:0 14px 10px;border:0;background:none;color:var(--accent-ink);font:600 15px var(--at-font);min-height:44px;cursor:pointer}
+#page-dashboard #ahd-prep .bm-job>small {display:block;padding:0 12px 6px;color:var(--text-muted);font:400 14px var(--at-font)}
+#page-auftraege .ao-needs {color:var(--accent-ink)}
+#page-auftraege [data-ao-selected] {background:var(--accent-dim);box-shadow:inset 3px 0 var(--accent)}
+@media(min-width:1000px){
+  #page-auftraege[data-ao-detail] .ao-panel {margin-right:calc(min(42vw,520px) + 18px)}
+  #ah-sheet[data-ao-side] {position:fixed;inset:76px 14px 16px auto;margin:0;width:min(42vw,520px);height:calc(100dvh - 92px);max-height:calc(100dvh - 92px);z-index:85;box-shadow:0 6px 30px #14223520}
+}
+@media(max-width:700px){
+  #ah-sheet {height:auto;max-height:94dvh;margin:auto auto 0;border-radius:18px 18px 0 0;border:1px solid var(--border)}
+}
+</style>
 </head>
 <body>
 
@@ -10045,18 +10067,18 @@ body:has(#modal-auftrag.open) #aa-bubble {visibility:hidden}
             <input type="search" placeholder="Auftrag, Auto, Teil" aria-label="Aufträge suchen" id="search-auftraege" />
             <select id="ao-more" aria-label="Weitere Ansichten">
               <option value="" disabled selected>Mehr</option>
-              <option value="review">Prüfen</option><option value="all">Alle</option><option value="geloescht">Gelöscht</option>
+              <option value="aktiv">Laufend</option><option value="now">Jetzt bestellen</option>
+              <option value="late">Überfällig</option><option value="waiting">Lieferung offen</option>
+              <option value="ready">Material bereit</option><option value="review">Prüfen</option>
+              <option value="closed">Abgeschlossen</option><option value="geloescht">Gelöscht</option>
             </select>
           </div>
           <div class="ao-filters" role="group" aria-label="Aufträge filtern">
-            <button type="button" data-ao-view="aktiv" id="btn-auftr-aktiv">Laufend <span></span></button>
-            <button type="button" data-ao-view="now">Jetzt bestellen <span></span></button>
-            <button type="button" data-ao-view="late">Überfällig <span></span></button>
-            <button type="button" data-ao-view="waiting">Lieferung offen <span></span></button>
-            <button type="button" data-ao-view="ready">Bereit <span></span></button>
-            <button type="button" data-ao-view="closed">Abgeschlossen <span></span></button>
+            <button type="button" data-ao-view="all" id="btn-auftr-aktiv">Alle <span></span></button>
+            <button type="button" data-ao-view="attention">Handlungsbedarf <span></span></button>
           </div>
         </div>
+        <button type="button" id="ao-reset" hidden>Filter zurücksetzen</button>
         <div class="ao-grid ao-labels" aria-hidden="true"><div class="ao-main"><span>Zeit</span><span>Kunde · Fahrzeug</span><span>Arbeit · Status</span></div><span>Material</span></div>
         <div id="auftraege-tbody"></div>
       </div>
@@ -14789,6 +14811,7 @@ function setMobileTableLabels() {
 
 function showPage(key){
   if (key==='verkauf' && !ahSales.allowed()) return;
+  if(key!=='auftraege'&&el('ah-sheet')?.open)ahSheet.close();
   ahDrawer.close(false);
   if(el('ri-actions')?.open)el('ri-actions').close();
   if (key!=='verkauf') ahSales.leave();
@@ -19186,13 +19209,15 @@ function saveAuftrag(event){
 
 
 // ── Aufträge-Ansicht: 'aktiv' oder 'geloescht' ──────────────────────────────
-let _auftrView = 'aktiv';
+let _auftrView = 'all';
 function setAuftraegeView(v){
+  if(!['all','attention','aktiv','now','late','waiting','ready','review','closed','geloescht'].includes(v))return;
   _auftrView=v;
   renderAuftraege();
 }
 el('page-auftraege').querySelectorAll('[data-ao-view]').forEach(b=>b.onclick=()=>setAuftraegeView(b.dataset.aoView));
 el('ao-more').onchange=e=>setAuftraegeView(e.target.value);
+el('ao-reset').onclick=()=>{el('search-auftraege').value='';setAuftraegeView('all');el('search-auftraege').focus();};
 
 // Soft Delete: Auftrag nur als gelöscht markieren, nie wirklich entfernen
 function deleteAuftrag(id){
@@ -20704,6 +20729,7 @@ const bmBoard=(()=>{
     const focused=tile.contains(document.activeElement)?document.activeElement:null;
     const row=({job,issues})=>`<div class="bm-job" data-job="${Number(job.id)}">
       ${btn('job',[rlArrival(job.ankunft),vehicle(job),auftragNr(job)].filter(Boolean).join(' · '))}
+      <small>Zuständig: ${esc(job.mechanikerName||job.internMech||'Kundendienst · Zuteilung offen')}</small>
       <div>${issues.map(i=>btn(i.kind,i.text+' ›',i.urgent?'class="bm-risk"':'class="bm-warn"')).join('')}</div></div>`;
     tile.dataset.state=!ready?'wait':count?'warn':'ok';
     tile.innerHTML=`<details ${tile.querySelector('details')?.open?'open':''}>
@@ -22764,18 +22790,45 @@ const ahBuy=(()=>{
 
 
 const ahSheet=(()=>{
-  let selected=null,timer=null;
+  let selected=null,timer=null,returnFocus=null,remembered=null,rememberedEpoch=null;
+  const chosen=()=>rememberedEpoch===AH_SYNC.epoch?remembered:null;
+  const page=()=>el('page-auftraege');
+  function selection(){
+    page().querySelectorAll('[data-job]').forEach(row=>row.toggleAttribute('data-ao-selected',Number(row.dataset.job)===chosen()));
+  }
+  function layout(){
+    const d=root();if(selected===null||!d)return;
+    const side=page().classList.contains('active')&&matchMedia('(min-width:1000px)').matches;
+    // Ein offener Unterdialog und seine Eingaben bleiben beim Drehen vorne.
+    if(d.open&&d.hasAttribute('data-ao-side')!==side){
+      if([...document.querySelectorAll('dialog:modal')].some(child=>child!==d))return;
+      d.close();
+    }
+    d.toggleAttribute('data-ao-side',side);page().toggleAttribute('data-ao-detail',side);
+    if(!d.open){if(side)d.show();else d.showModal();}
+  }
+  window.addEventListener('resize',()=>{if(selected!==null)layout();});
+  document.addEventListener('close',e=>{if(e.target!==root()&&selected!==null)queueMicrotask(layout);},true);
+  window.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&root()?.open&&root().hasAttribute('data-ao-side')&&!document.querySelector('dialog:modal,.modal-overlay.open')){
+      e.preventDefault();e.stopPropagation();close();
+    }
+  },true);
   const root=()=>el('ah-sheet');
   function close(){
     ahBuy.close();ahParts.close();ahBooking.close();ahMessage.close();ahCost.close();ahApproval.close();selected=null;clearInterval(timer);timer=null;
     const d=root();if(!d)return;
+    const focus=returnFocus;returnFocus=null;
     if(d.open)d.close();
+    d.removeAttribute('data-ao-side');page().removeAttribute('data-ao-detail');selection();
     d.replaceChildren();d.onclick=null;
+    if(focus?.isConnected)focus.focus({preventScroll:true});
   }
   function open(id){
     if(CURRENT_PROFILE?.rolle!=='admin'){mechOpenDrawer(id);return;}
     if(AH_SYNC.phase!=='ready')return;
-    selected=Number(id);render();void ahApproval.refresh(selected);void ahCost.refresh();
+    if(!root().contains(document.activeElement))returnFocus=document.activeElement;
+    selected=Number(id);remembered=selected;rememberedEpoch=AH_SYNC.epoch;selection();render();void ahApproval.refresh(selected);void ahCost.refresh();
   }
   function render(){
     if(selected===null)return;
@@ -22833,8 +22886,13 @@ const ahSheet=(()=>{
       btn('auteon-import','AUTEON-Import')+btn('parts','Teileimport und Bestellliste'):'';
     const tools=costs||parts?`<details class="ahs-extra"${expanded?' open':''}><summary>${costs&&parts?'Kosten und Teile':costs?'Kosten und Kalkulation':'Teile und Bestellung'}</summary>
       <div class="ahs-tools">${costs}${parts}</div></details>`:'';
-    const next=r?btn('receipt','Rechnung öffnen',true):ahCanInvoice(a)?btn('bill','Rechnung erstellen',true):
-      a.status==='fertig'&&!guest&&!ahPendingQuestions(a).length&&!ahStillChecking(a)?btn('approve','Auftrag freigeben',true):a.status==='offerte'?btn('convert','In Auftrag umwandeln',true):'';
+    const nextMaterial=!r&&ahMP.allowed(a)?ahMP.summary(a):null;
+    const nextKey=r?'receipt':ahCanInvoice(a)?'bill':
+      a.status==='fertig'&&!guest&&!ahPendingQuestions(a).length&&!ahStillChecking(a)?'approve':
+      a.status==='offerte'?'convert':nextMaterial&&(nextMaterial.waiting||nextMaterial.now||nextMaterial.review)?'materialplan':
+      !a.fahrzeugannahme&&['offen','geplant'].includes(a.status)&&ahIntake.allowed(a)?'intake':'';
+    const next=nextKey?btn(nextKey,({receipt:'Rechnung öffnen',bill:'Rechnung vorbereiten',approve:'Auftrag freigeben',
+      convert:'In Auftrag umwandeln',materialplan:nextMaterial?.waiting?'Lieferung prüfen':'Material prüfen',intake:'Annahme starten'})[nextKey],true):'';
     const edit=btn('edit',guest?'Kunde & Fahrzeug zuordnen':a.status==='offerte'?'Offerte bearbeiten':'Auftrag bearbeiten',!next);
     const title=internal?'Interner Auftrag':a.status==='offerte'?'Offerte':'Auftrag';
     const dial=String(phone).replace(/[^+0-9]/g,'');
@@ -22864,7 +22922,7 @@ const ahSheet=(()=>{
           ${client||actions||parts?'<div class="ahs-contact">'+client+(materialInfo?btn('materialplan','Material · '+materialInfo.label):ahPartLinks.panel(a))+(actions?'<div class="ahs-tools">'+actions+'</div>':'')+'</div>':''}
           <div class="ahs-work">
             ${line('mechaniker',shop)}
-            <div class="ahs-controls">${ahServiceAktionen(a)}${contact&&f&&f.kundeId===a.kundeId&&!guest?btn('intelligence','Fahrzeugzwilling',false,'ki'):''}${ahIntake.allowed(a)?btn('intake',ahIntake.label(a),false,'camera'):''}${btn('work','Werkstatt öffnen',false,'mechaniker')}${next?edit:''}</div>
+            <div class="ahs-controls">${ahServiceAktionen(a)}${contact&&f&&f.kundeId===a.kundeId&&!guest?btn('intelligence','Fahrzeugzwilling',false,'ki'):''}${nextKey!=='intake'&&ahIntake.allowed(a)?btn('intake',ahIntake.label(a),false,'camera'):''}${btn('work','Werkstatt öffnen',false,'mechaniker')}${next?edit:''}</div>
           </div>
         </section>
         ${ahWorkshopFeedback(a)}
@@ -22879,7 +22937,7 @@ const ahSheet=(()=>{
         ${tools}
       </div>
       <footer>${btn('close','Schliessen')}${next||edit}</footer>`;
-    if(!d.open)d.showModal();
+    layout();
     d.querySelector('.ahs-body').scrollTop=prev;
     if(focus){
       const target=focus.dataset.sheet?d.querySelector('[data-sheet="'+focus.dataset.sheet+'"]'):
@@ -22921,8 +22979,23 @@ const ahSheet=(()=>{
       if(action==='convert')offertZuAuftrag(a.id);
     };
   }
-  return {open,render,close};
+  return {open,render,close,selected:chosen};
 })();
+
+// Ein Auftrag zählt einmal, auch wenn mehrere Schritte offen sind.
+function aoNeeds(a,m,closed,missingCar,today){
+  if(a.geloescht||closed)return [];
+  const reasons=[];
+  if(a.schnellinfo||missingCar)reasons.push('Kunde und Fahrzeug prüfen');
+  if(!String(a.beschreibung||'').trim())reasons.push('Arbeit ergänzen');
+  if(m&&(m.now||m.late||m.review))reasons.push(m.label||'Material prüfen');
+  if(ahPendingQuestions(a).length)reasons.push('Rückfrage beantworten');
+  if(a.status==='fertig')reasons.push('Auftrag abnehmen');
+  if(a.datum&&a.datum<=today&&mechIstArbeitsauftrag(a)&&
+      (!(Number(a.geplantH)>0)||!(a.mechanikerName||a.internMech)))reasons.push('Zuteilung und Dauer prüfen');
+  if(werkstattZeitHinweis(a))reasons.push('Zeiterfassung prüfen');
+  return reasons;
+}
 
 function renderAuftraege(){
   const today=isoDate(0),view=_auftrView,tbody=el('auftraege-tbody');
@@ -22931,7 +23004,7 @@ function renderAuftraege(){
   const customers=new Map(db.kunden.map(k=>[k.id,k])),cars=new Map(db.fahrzeuge.map(f=>[f.id,f]));
   const billed=new Set(db.rechnungen.filter(r=>!r.geloescht&&r.status!=='storniert').map(r=>r.auftragId));
   const index={billed,customers,cars,approvals:ahApproval.pendingView()};
-  const counts={aktiv:0,now:0,late:0,waiting:0,ready:0,closed:0,review:0,all:0,geloescht:0};
+  const counts={aktiv:0,now:0,late:0,waiting:0,ready:0,closed:0,review:0,all:0,attention:0,geloescht:0};
   const groups=new Map();
   for(const a of db.auftraege){
     const k=customers.get(a.kundeId),f=cars.get(a.fahrzeugId);
@@ -22949,19 +23022,22 @@ function renderAuftraege(){
       const fields=[auftragNr(a),a.schnellinfo,a.beschreibung,name,car,k?.nachname,k?.vorname,f?.kennzeichen,f?.typ,
         a.mechanikerName,a.internMech,a.datum,formatDateDE(a.datum),status,stand.key,m?.label,m?.detail,m?.search,...parts]
         .filter(Boolean).join(' ').toLocaleLowerCase('de-CH');
-      const compact=parts.filter(Boolean).map(v=>kz(String(v))).join(' ').toLocaleLowerCase('de-CH');
-      if(!q.every(term=>fields.includes(term)||(/\d/.test(term)&&compact.includes(term))))continue;
+      const compact=[f?.kennzeichen,...parts].filter(Boolean).map(v=>kz(String(v))).join(' ').toLocaleLowerCase('de-CH');
+      if(!q.every(term=>fields.includes(term)||(/\d/.test(term)&&compact.includes(kz(term).toLocaleLowerCase('de-CH')))))continue;
     }
     const tags=a.geloescht?['geloescht']:['all',closed?'closed':'aktiv'];
     if(m){
       if(m.now||m.late)tags.push('now');
       for(const key of ['late','waiting','ready','review'])if(m[key])tags.push(key);
     }
+    const missingCar=!f&&!internal;
+    const needs=aoNeeds(a,m,closed,missingCar,today);
+    if(needs.length)tags.push('attention');
     tags.forEach(key=>counts[key]++);
     if(!tags.includes(view))continue;
     const day=bmDate(a.datum);
     if(!groups.has(day))groups.set(day,[]);
-    groups.get(day).push({a,name,car,status,m,canPlan,missingCar:!f&&!internal});
+    groups.get(day).push({a,name,car,status,m,canPlan,missingCar,needs});
   }
   for(const b of el('page-auftraege').querySelectorAll('[data-ao-view]')){
     const key=b.dataset.aoView;
@@ -22970,14 +23046,15 @@ function renderAuftraege(){
   }
   const more=el('ao-more');
   for(const opt of more.options)if(opt.value){
-    const title={review:'Prüfen',all:'Alle',geloescht:'Gelöscht'}[opt.value];
+    const title={aktiv:'Laufend',now:'Jetzt bestellen',late:'Überfällig',waiting:'Lieferung offen',ready:'Material bereit',review:'Prüfen',closed:'Abgeschlossen',geloescht:'Gelöscht'}[opt.value];
     opt.textContent=title+' '+counts[opt.value];
   }
-  more.value=['review','all','geloescht'].includes(view)?view:'';
+  more.value=['all','attention'].includes(view)?'':view;
+  el('ao-reset').hidden=view==='all'&&!q.length;
   more.classList.toggle('ao-selected',!!more.value);
   const expanded=new Set(Array.from(tbody.querySelectorAll('.ao-toggle[aria-expanded=true]'),b=>b.dataset.id));
   const focus=tbody.contains(document.activeElement)?document.activeElement:null;
-  const row=({a,name,car,status,m,canPlan,missingCar})=>{
+  const row=({a,name,car,status,m,canPlan,missingCar,needs})=>{
     const id=Number(a.id),nr=esc(auftragNr(a)),show=expanded.has(String(id));
     const job=ahJobLines(a);
     const meta=[a.mechanikerName||a.internMech,a.geplantH?a.geplantH+' h geplant':'',job.rows.length?
@@ -22992,8 +23069,8 @@ function renderAuftraege(){
       action('btn-ea','Bearbeiten')+action('btn-da','Löschen');
     const body=`<span class="ao-when"><b>${esc(a.ankunft||'–')}</b><small>${nr}</small></span>
       <span class="ao-who"><b>${esc(name)}</b><small>${esc(car)}</small></span>
-      <span class="ao-work"><span class="ao-task">${esc(a.beschreibung||'Arbeit offen')}</span><small>${esc(status)}${buyCount?'<span class="ao-buy"> · '+buyCount+' zur Bestellung</span>':''}</small></span>`;
-    return `<article class="ao-row" ${a.geloescht?'':'data-job="'+id+'"'}>
+      <span class="ao-work"><span class="ao-task">${esc(a.beschreibung||'Arbeit offen')}</span><small>${esc(status)}${buyCount?'<span class="ao-buy"> · '+buyCount+' zur Bestellung</span>':''}</small>${needs.length?'<small class="ao-needs">'+esc(needs.join(' · '))+'</small>':''}</span>`;
+    return `<article class="ao-row" ${a.geloescht?'':'data-job="'+id+'"'}${ahSheet.selected()===id?' data-ao-selected':''}>
       <div class="ao-grid">
         ${a.geloescht?`<div class="ao-main">${body}</div>`:`<button type="button" class="ao-main btn-open-drawer" data-id="${id}" title="Auftrag öffnen">${body}</button>`}
         ${canPlan?`<button type="button" class="ao-part" data-id="${id}" data-tone="${esc(m?.tone||'neutral')}" aria-label="Material · ${nr} · ${esc(m?.label||'Planen')} ${esc(m?.detail||'')}">${esc(m?.label||'Material planen')}${m?.detail?'<small>'+esc(m.detail)+'</small>':''}</button>`:'<span></span>'}
@@ -26740,7 +26817,7 @@ const ahToday=(()=>{
     work:'M8 5H5q-1 0-1 2v12q0 2 2 2h12q2 0 2-2V7q0-2-2-2h-2M9 3h6v4H9ZM8 12h8m-8 4h5',
     more:'M4 12h.5M12 12h.5M20 12h.5'
   }
-  const icon=(name,size=21,w=2)=>`<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"><path d="${paths[name]}"/></svg>`;
+  const icon=(name,size=21,w=1.75)=>`<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"><path d="${paths[name]}"/></svg>`;
   const brand=()=>`<span class="at-brand"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M1 20 10 4a2.3 2.3 0 0 1 4 0l9 16h-5.2L12 9.1 6.2 20Z"/><path d="m9.2 20 2.8-5.3 2.8 5.3Z"/></svg></span>Autohelfer</span>`;
   function applyTheme(value){
     const dark=value==='dark',root=document.documentElement;
@@ -26771,7 +26848,7 @@ const ahToday=(()=>{
   const nav=el('mobile-bottombar');
   for(const [key,label,pic] of [['dashboard','Heute','home'],['calendar','Kalender','cal'],['auftraege','Aufträge','work'],['btn-mehr','Mehr','more']]){
     const b=el(key.startsWith('btn-')?key:'at-nav-'+key);
-    b.innerHTML=`<span class="mob-icon">${icon(pic,22,pic==='more'?4:2)}</span><span class="mob-label">${label}</span>`;
+    b.innerHTML=`<span class="mob-icon">${icon(pic,22,1.75)}</span><span class="mob-label">${label}</span>`;
   }
   const admin=()=>typeof ahSyncUsesCloud==='function'&&ahSales.allowed();
   const formatTime=t=>/^([01]\d|2[0-3]):[0-5]\d$/.test(t||'')?t.replace(':','.'):'';
@@ -26787,7 +26864,7 @@ const ahToday=(()=>{
   const upcoming=(a,b)=>(a.datum||'').localeCompare(b.datum||'')||clock(a).localeCompare(clock(b))||a.id-b.id;
   function ring(n,total,caption){
     if(!total)return '';
-    return `<div class="at-progress" role="status"><span class="at-ring" style="--fill:${100*n/total}%"><i>${icon(n?'check':'clock',19,2.6)}</i></span>
+    return `<div class="at-progress" role="status"><span class="at-ring" style="--fill:${100*n/total}%"><i>${icon(n?'check':'clock',19,1.75)}</i></span>
       <span><b>${n} von ${total}</b>${esc(caption)}</span></div>`;
   }
   function dayLabel(day){
@@ -26925,15 +27002,22 @@ const ahToday=(()=>{
     host.hidden=false;el('at-search').hidden=false;
     const day=isoDate(0),date=new Date(day+'T12:00:00'),label=['So','Mo','Di','Mi','Do','Fr','Sa'][date.getDay()]+', '+date.toLocaleDateString('de-CH',{day:'numeric',month:'long'});
     const today=db.auftraege.filter(a=>valid(a)&&a.datum&&a.datum<=day&&keyDate(a)>=day)
-      .sort((a,b)=>(slot(a,day)||'99').localeCompare(slot(b,day)||'99')||a.id-b.id);
+      .sort((a,b)=>Number(!!a.abgeholtAm)-Number(!!b.abgeholtAm)||(slot(a,day)||'99').localeCompare(slot(b,day)||'99')||a.id-b.id);
     const ready=today.filter(a=>keyDate(a)===day&&(formatTime(a.abholung)||a.abholDatum||a.wartekunde)&&complete(a)).length;
     const pending=AH_SYNC.storageError||AH_SYNC.outbox.length||AH_SYNC.conflict||AH_SYNC.error;
     const birthday=maGeburtstagHeute(day);
     paint('ahd-greeting',birthday);
     rlServiceTile();bmBoard.render();
     ahQ.refresh();
+    const now=new Intl.DateTimeFormat('de-CH',{timeZone:'Europe/Zurich',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date()).replace(':','.');
+    const appointments=today.filter(a=>mechIstArbeitsauftrag(a)&&!a.eingetroffenAm&&!a.abgeholtAm)
+      .sort((a,b)=>(formatTime(a.ankunft)||'99').localeCompare(formatTime(b.ankunft)||'99')||a.id-b.id);
+    const next=appointments.find(a=>formatTime(a.ankunft)&&formatTime(a.ankunft)>=now)||appointments[0];
+    const nextTime=next&&formatTime(next.ankunft);
+    const nextLabel=nextTime&&nextTime<now?'Ankunft offen':'Nächster Termin';
+    const nextLine=next?`<button type="button" class="at-upnext" data-at-job="${Number(next.id)}"><span><small>${nextLabel}${nextTime?' · '+esc(nextTime.replace('.',':')):''}</small><strong>${esc(title(vehicle(next)))}</strong><small>${esc(next.beschreibung||'Arbeit ergänzen')}</small></span>${icon('next',20)}</button>`:'';
     paint('at-today',`<div class="at-day"><h1>Heute</h1><p>${esc(label)}</p></div>
-      <div class="at-tools"><button type="button" data-at-new><span aria-hidden="true">+</span> Termin</button><button type="button" data-at-call>${icon('call',19)} Notiz</button></div>`);
+      <div class="at-tools"><button type="button" data-at-new><span aria-hidden="true">+</span> Termin</button><button type="button" data-at-call>${icon('call',19)} Notiz</button></div>${nextLine}`);
     workload(day);
     const n=today.length,byId=vehicles();
     const headline=(pic,text)=>`<h2>${icon(pic,20)}${text}</h2>`;
@@ -26945,8 +27029,10 @@ const ahToday=(()=>{
       ${n>3?`<button type="button" class="ahd-go" data-ahd-all aria-expanded="${expanded}">${expanded?'Weniger anzeigen':'Alle '+countText}${icon('next',18)}</button>`:''}</div>`);
     const warnings=db.auftraege.filter(a=>mechIstArbeitsauftrag(a)&&werkstattZeitHinweis(a)).length;
     const unassigned=today.filter(a=>mechIstArbeitsauftrag(a)&&!a.mechanikerName&&!a.internMech&&!a.zeitPause?.mechanikerName&&!mechHatLaufendeSession(a)).length;
-    paint('ahd-work',headline('work','Werkstatt')+link('work',count(unassigned,'Auftrag','Aufträge')+' ohne Zuteilung')+
-      (warnings?`<button type="button" class="ahd-warn" data-at-shop>${icon('clock',19)}${count(warnings,'Stempelung','Stempelungen')} prüfen${icon('next',18)}</button>`:''));
+    paint('ahd-work',headline('work','Werkstatt')+(unassigned||warnings?
+      (unassigned?link('work',count(unassigned,'Auftrag','Aufträge')+' ohne Zuteilung'):'')+
+      (warnings?`<button type="button" class="ahd-warn" data-at-shop>${icon('clock',19)}${count(warnings,'Stempelung','Stempelungen')} prüfen${icon('next',18)}</button>`:''):
+      '<details><summary>Alle Arbeiten zugeteilt</summary>'+link('work','Werkstatt öffnen')+'</details>'));
     paint('ahd-week',headline('cal','Wochenplanung')+'<div class="ahd-days">'+calGetWeekDates(0).slice(0,5).map((d,i)=>{
       const key=calIsoDate(d);
       return `<button type="button" data-at-day="${key}" aria-label="${dayLabel(key)}"${day===key?' aria-current="date"':''}>${['Mo','Di','Mi','Do','Fr'][i]}<b>${d.getDate()}</b></button>`;

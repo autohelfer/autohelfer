@@ -48,3 +48,7 @@ Dies sind Prüf- und Entscheidungspunkte. Sie lösen keine Arbeiten oder Veröff
 ## Pflege bei der nächsten Änderung
 
 Halte bei einer fachlichen Änderung Datum und Ausgangscommit, die geänderte Bedienung, die betroffenen Datenbereiche und die tatsächlichen Prüfergebnisse fest. Verschiebe erledigte Punkte aus den offenen Abschnitten. Verweise nach der Veröffentlichung auf den passenden Commit und den Auslieferungsnachweis. Geschäftszahlen, private Gesprächsverläufe, Originalbelege und Kundendaten bleiben ausserhalb dieses Dokuments.
+
+## Laufende CRM-Überarbeitung · noch nicht veröffentlicht
+
+Die sieben Aufträge vom 25. Dezember 2026 werden auf einem separaten Entwicklungsbranch umgesetzt. Der [Arbeitsstand mit tatsächlichen Prüfungen](crm-alltag-arbeitsstand.md) trennt fertige Änderungen, laufende Prüfungen und noch offene Etappen. Daraus folgt keine Freigabe für die produktive Anwendung.

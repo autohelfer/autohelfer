@@ -122,6 +122,20 @@ try:
         expect(page.locator('#ah-sheet')).to_have_attribute('data-ao-side','')
         expect(page.locator('[data-job="1"]')).to_have_attribute('data-ao-selected','')
         assert not page.evaluate("el('ah-sheet').matches(':modal')")
+        # Beim Drehen bleibt eine begonnene Annahme vor dem Auftragsdetail.
+        page.evaluate('ahIntake.open(1)')
+        intake=page.locator('#fa-dialog')
+        expect(intake).to_be_visible()
+        intake.locator('[name=wishes]').fill('Reifen und Bremse prüfen')
+        page.set_viewport_size({'width':390,'height':844})
+        expect(intake.locator('[name=wishes]')).to_have_value('Reifen und Bremse prüfen')
+        assert page.evaluate("el('fa-dialog').contains(document.activeElement)")
+        assert page.evaluate("document.elementFromPoint(innerWidth/2,innerHeight/2).closest('dialog')?.id") == 'fa-dialog'
+        assert not page.evaluate("el('ah-sheet').matches(':modal')")
+        page.evaluate('ahIntake.close()')
+        page.wait_for_function("el('ah-sheet').matches(':modal')")
+        page.set_viewport_size({'width':1440,'height':420})
+        page.wait_for_function("el('ah-sheet').hasAttribute('data-ao-side') && !el('ah-sheet').matches(':modal')")
         # Die Suche bleibt neben den Details bedienbar. Ein Neuzeichnen darf die
         # gewählte Zeile und die Listenposition nicht verlieren.
         search.fill('Service')

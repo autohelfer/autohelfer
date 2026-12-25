@@ -70,7 +70,9 @@ Eine manuell gewählte Dauer bleibt erhalten. «Zur berechneten Dauer» übernim
 
 ## Auftrag und Fahrzeugannahme
 
-Unter **Aufträge** suchst Du nach Auftrag, Auto oder Teil. «Laufend» zeigt den laufenden Bestand. Die Filter «Jetzt bestellen», «Überfällig», «Lieferung offen» und «Bereit» betreffen den Materialablauf. «Jetzt bestellen» umfasst auch überfällige Fälle. Prüfe den Arbeitsstatus separat.
+Unter **Aufträge** suchst Du nach Kunde, Fahrzeug, Kontrollschild, Arbeit oder Teil. Direkt sichtbar sind «Alle» und «Handlungsbedarf». Ein Auftrag mit mehreren offenen Punkten zählt einmal. Eine rechtzeitig erwartete Lieferung allein gilt noch nicht als Handlungsbedarf. Unter «Mehr» bleiben «Laufend», «Jetzt bestellen», «Überfällig», «Lieferung offen», «Material bereit», «Prüfen», «Abgeschlossen» und «Gelöscht» erreichbar. «Filter zurücksetzen» leert Suche und Zusatzfilter. Prüfe den Arbeitsstatus separat.
+
+Auf breiten Ansichten bleiben Liste und Auftragsdetails nebeneinander bedienbar. Auf dem iPhone öffnen die Details von unten. Beim Schliessen bleiben Suche, Listenposition und Auswahl erhalten. Ein geöffneter Annahme-, Material- oder Freigabedialog bleibt beim Drehen vorne; seine Eingaben bleiben erhalten.
 
 | Bereich der Auftragsmaske | Inhalt |
 | --- | --- |
