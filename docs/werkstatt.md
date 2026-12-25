@@ -102,6 +102,8 @@ Bei der Schlüsselübergabe kannst Du **Fahrzeug da** beziehungsweise **Fahrzeug
 3. Erfasse bei einer Unklarheit über **Rückfrage** den Sachverhalt. Der Kundendienst bearbeitet offene Rückfragen. Prüfe die Antwort und die Freigabe vor Zusatzarbeiten.
 4. Arbeite die Checkliste ab und dokumentiere den Einbauentscheid bei den betroffenen Teilen. **Fertig** führt je nach Auftrag zum Reifenwechsel oder zur Abnahme. Kontrolliere den Abschluss und die gestoppte Uhr.
 
+Unter **Zeiten und Fahrzeug → Zeit nachtragen** lassen sich tatsächlich geleistete Minuten bewusst ergänzen. Kontrolliere vorher die laufende Uhr und vorhandene Buchungen. Der Nachtrag verändert die geplante Dauer nicht. Bei Auftrags-, Fahrzeug- oder Zugriffswechsel wird der alte Dialog geschlossen; ein verspäteter Klick trägt nichts im anderen Vorgang ein.
+
 ## Radsätze und Reifenverkauf
 
 ### Vor dem Termin

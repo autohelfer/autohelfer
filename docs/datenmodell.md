@@ -107,3 +107,9 @@ Die neue Fahrzeugakte verwendet `ah_vehicle_history` mit eigenem Revisionsstand 
 ## Gespeicherte Kampagnenregeln
 
 `ah_campaign_manage` speichert Zielgruppendefinitionen mit eigener Revision und berechnet Treffer mit aktuellen Werkstatt-, Kontakt- und berechtigten Fahrzeugdaten neu. Alle/ODER/Ausschlüsse werden serverseitig geprüft; Bedingungen am Fahrzeug müssen am selben Fahrzeug passen. Unbekannte Werte bleiben unbekannt. Die Vorbereitung bündelt passende Fahrzeuge je Person und bindet ungeprüfte Kontaktvorschläge an die konkrete Regelrevision, Auswahl und Textgrundlage. Freigabe und Übergabe bleiben ausschliesslich im zentralen Kontaktweg. Lokale Migration: `20261225150000_crm_campaigns.sql`; Bedienung und laufende Abnahme: [Kundenkampagnen](crm-kampagnen.md).
+
+## Öffentliche Kundenlinks
+
+`20261225170000_crm_public_internal_guard.sql` prüft vor Erstellung und jedem öffentlichen Lesen/Schreiben beide internen Auftragskennzeichen sowie die aktuelle eindeutige Kunden-, Fahrzeug- und Halterbindung. Bereits festgestellte interne oder Halteränderungen entwerten ausstehende Links auch bei A→B→A. Gültige normale Altlinks behalten ihre bisherige 14-teilige Planbasis; historische interne Dokumente werden nicht überschrieben. Der [Gegenprüfbericht](crm-unabhaengige-pruefung.md) beschreibt die lokalen Upgrade- und Berechtigungsfälle.
+
+Private Archivdaten werden nur in der aktiven identischen Admin-Sitzung angeboten. Ein bekannter Rollen-, Benutzer-, Garagen- oder Betriebsartwechsel entwertet auch bereits erzeugte lokale Download-URLs. Eine späte ZIP-Antwort wird vor der Anzeige erneut geprüft.
