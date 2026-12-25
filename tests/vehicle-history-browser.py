@@ -257,7 +257,7 @@ try:
         # Bestehender interner Auftrag, bewusst am Fahrzeug zugeordnet.
         dialog.locator('#avh-close').click()
         expect(dialog).not_to_be_visible()
-        a.evaluate("day=>openModal('auftrag',null,false,day)", at(0))
+        a.evaluate("openModal('auftrag')")
         editor = a.locator('#modal-auftrag')
         editor.locator('#btn-typ-intern').click()
         editor.locator('[data-ae-view=plan]').click()
@@ -280,8 +280,23 @@ try:
         assert a.evaluate('id=>!ahCanInvoice(db.auftraege.find(a=>a.id===id))', internal['id'])
         bill_before = rpc('ah_invoice_state')
 
+        private_calls = a.evaluate('testHistoryCalls.length')
         a.evaluate('id=>ahVehicleBilling.openInternal(id)', internal['id'])
         billing = a.locator('#avb-dialog')
+        expect(billing.locator('#avb-fix-date')).to_be_visible()
+        expect(billing).to_contain_text('Arbeitsdatum fehlt')
+        assert a.evaluate('testHistoryCalls.length') == private_calls
+        assert state()['documents'] == []
+        billing.locator('#avb-fix-date').click()
+        expect(editor).to_be_visible()
+        expect(editor.locator('#a-datum-btn')).to_be_focused()
+        editor.locator('#a-datum-btn').click()
+        a.locator('#cal-grid .cal-day[data-date="' + at(0) + '"] .cw-open').click()
+        expect(editor.locator('#a-datum')).to_have_value(at(0))
+        editor.locator('#btn-save-auftrag').click()
+        expect(editor).not_to_be_visible()
+        settle()
+        a.evaluate('id=>ahVehicleBilling.openInternal(id)', internal['id'])
         form = billing.locator('#avb-cost-form')
         expect(form).to_be_visible()
         expect(form.locator('[name=period]')).to_have_value(period['id'])
