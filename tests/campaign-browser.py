@@ -177,6 +177,41 @@ try:
         assert len(campaign()['groups']) == 3
         checks.append('Drei bewusste Beispielgruppen speichern nur Regeln; Treffer werden neu berechnet und mehrere passende Fahrzeuge je Person gebündelt')
 
+        a.locator('#acu-new').click()
+        a.locator('#acu-name').fill('Alle synthetischen Kontakte')
+        all_group, all_result = run_group()
+        assert all_result['stats']['persons'] == 12 and all_result['stats']['vehicles'] == 13, all_result
+        assert all_result['stats']['eligibleContacts'] == 8 and all_result['stats']['excludedContacts'] == 4, all_result
+        excluded = {row['customer']: row for row in all_result['excluded']}
+        assert set(excluded) == {4, 6, 8, 10}, excluded
+        assert any(word in excluded[10]['reason'].lower() for word in ('kontakt', 'abstand'))
+        manifest['allCounts'] = all_result['stats']
+        for width, height in ((320, 640), (390, 844), (768, 1024), (1024, 768), (1440, 950), (390, 430)):
+            a.set_viewport_size({'width': width, 'height': height})
+            for theme in ('light', 'dark'):
+                a.evaluate('theme=>document.documentElement.dataset.theme=theme', theme)
+                if height == 430:
+                    a.locator('#acu-name').focus()
+                    a.keyboard.press('Tab')
+                    assert a.evaluate("!!document.activeElement?.closest('#acu-root')")
+                    a.locator('#acu-run').scroll_into_view_if_needed()
+                    a.locator('#acu-run').click(trial=True)
+                metrics = a.locator('#acu-root').evaluate("""r=>({
+                  buttons:[...r.querySelectorAll('button')].filter(e=>e.offsetWidth&&e.offsetHeight).length,
+                  fields:[...r.querySelectorAll('input:not([type=hidden]),select,textarea')].filter(e=>e.offsetWidth&&e.offsetHeight).length,
+                  selected:r.querySelectorAll('[data-acu-select]:checked').length,
+                  visiblePersons:r.querySelectorAll('[data-acu-person]').length,
+                  overflow:document.documentElement.scrollWidth>innerWidth+1,
+                  offenders:[r,...r.querySelectorAll('article,button,label,summary,input,select,textarea')]
+                    .filter(e=>{const b=e.getBoundingClientRect();return b.width&&b.height&&(b.left< -1||b.right>innerWidth+1)})
+                    .map(e=>e.id||e.className||e.tagName)})""")
+                assert not metrics['overflow'] and not metrics['offenders'], (width, height, theme, metrics)
+                assert metrics['selected'] == 0 and metrics['visiblePersons'] == 12
+                manifest['views'].append({'width': width, 'height': height, 'theme': theme, **metrics})
+                a.screenshot(path=str(artifacts / f'verkauf-{width}-{height}-{theme}.png'), animations='disabled')
+        a.set_viewport_size({'width': 1440, 'height': 950})
+        checks.append('Identische zwölf Personen und dreizehn Fahrzeuge zeigen vier begründete Kontaktausschlüsse; fünf Breiten, hell/dunkel und reduzierte Tastaturhöhe bleiben ohne Überlauf bedienbar')
+
         assert not errors and not external, (errors, external)
         manifest['checks'] = checks
         (artifacts / 'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n')
