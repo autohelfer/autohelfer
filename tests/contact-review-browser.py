@@ -368,8 +368,13 @@ try:
         # Zurückstellen und Verwerfen sind bewusste, getrennte Aktionen.
         open_review()
         deferred, rejected = one(13), one(14)
+        row(deferred).locator('details > summary').click()
+        row(deferred).locator('[data-acr-reason-input]').fill('Im isolierten Test bis morgen zurückgestellt')
+        row(deferred).locator('[data-acr-until]').fill(at(1))
         row(deferred).locator('[data-acr-action=defer]').click()
         wait_status(deferred, 'deferred')
+        row(rejected).locator('details > summary').click()
+        row(rejected).locator('[data-acr-reason-input]').fill('Im isolierten Test bewusst verworfen')
         row(rejected).locator('[data-acr-action=reject]').click()
         wait_status(rejected, 'rejected')
         assert not log_entries(deferred) and not log_entries(rejected)
