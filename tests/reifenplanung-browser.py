@@ -41,7 +41,7 @@ try:
         page.on('pageerror', lambda err: errors.append(str(err)))
         page.goto(base)
         page.get_by_role('button', name='Daten dieses Geräts übernehmen', exact=True).click()
-        ready = "AH_SYNC.phase==='ready' && !!AH_SYNC.channel && ahShared.ready"
+        ready = "AH_SYNC.phase==='ready' && !!AH_SYNC.channel && ahShared.ready && ahSettings.tireTimes().valid"
         page.wait_for_function(ready)
         assert page.evaluate("""()=>{
           const r={kundeId:1,status:'eingelagert',saison:'winter',umfang:'komplett',datumEin:isoDate(-10),
@@ -96,8 +96,8 @@ try:
             page.evaluate('stClose()')
             page.evaluate("stOpenFor(1,2,'2027-06-08')")
             work.fill('Radwechsel')
-            page.locator('#st-season-confirm').click()
-            assert 'Winterreifen montieren' in work.input_value()
+            source.select_option('stock:3')
+            assert work.input_value() == 'Radwechsel'
             assert page.evaluate('_st.tirePlan.set[0]===3')
             page.evaluate('stClose()')
             page.evaluate("stOpenFor(1,1,isoDate(1))")
@@ -141,7 +141,7 @@ try:
             page.locator('#st-tire-auto').click()
             work.fill('Winterreifen montieren')
             check_minutes(75)
-            assert 'Interner Testhinweis' not in plan.text_content()
+            assert 'Interner Testhinweis' not in work.input_value()
             page.locator('[data-st-fz="3"]').click()
             work.fill('Radwechsel')
             check_minutes(30)
@@ -257,6 +257,9 @@ try:
             page.evaluate('stOpen(isoDate(3))')
             page.locator('#st-suche').fill('Walter Beispiel 079 000 00 00 BMW X5 Radwechsel wartet')
             assert '30 Min' in page.locator('#st-quick-info').inner_text()
+            page.locator('#st-save').click()
+            assert overlay.is_visible() and not page.evaluate('db.auftraege.some(a=>a.schnellinfo)')
+            source.select_option('brought')
             save_and_reload(expected_count + 1)
             guest = page.evaluate("db.auftraege.find(a=>a.schnellinfo)")
             assert guest['geplantH']==0.5 and guest['wartekunde'] and not guest['fahrzeugId']

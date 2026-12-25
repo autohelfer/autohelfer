@@ -21,6 +21,7 @@ function app(form={}){
       dauer:'4.00',beschreibung:'Service',mechanikerName:person,...form},
     db:{kunden:[{id:1,nachname:'Muster'}],fahrzeuge:[{id:2,kundeId:1}],auftraege:[]},
     AH_SYNC:{phase:'ready',epoch:1,outbox:[]},
+    ahSettings:{tireTimes:()=>({wheel:30,tyre:45,stock:15,balance:15,source:'legacy',valid:true})},
     nextId:()=>42,showPage:noop,calJumpToDate:noop,formatDateDE:d=>d,stRender:noop,showToast:noop,
     fields:{},
     el:id=>c.fields[id]??=({removeAttribute:noop,classList:{contains:k=>k==='open'&&open.has(id)}}),
@@ -58,6 +59,8 @@ test('Ampel erhält Datum, Dauer, Ankunft, Abholung und Wartekundenstatus aus Ga
   c.stTeamRefresh();
   assert.deepEqual(plan,{datum:day,geplantH:0.5,wartekunde:true,ankunft:'08:30',abholDatum:day,abholung:'',name:person});
   assert.equal(c.el('st-save-move').hidden,false);
+  c.ahSettings.tireTimes=()=>({wheel:20,tyre:40,stock:10,balance:10,source:'settings',valid:true});
+  c.stTeamRefresh();assert.equal(plan.geplantH,0.333333);assert.equal(Math.ceil(plan.geplantH*60),20);
   Object.assign(c._st,{step:1,datum:'2026-12-18',abholDatum:'2026-12-21',wartekunde:false});
   c.el('st-duration').value='2.5';
   c.el('st-abholung').value='1645';

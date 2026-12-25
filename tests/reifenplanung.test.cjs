@@ -208,3 +208,46 @@ test('Explizite Herkunft im Schnelltermin unterscheidet lose Reifen und Komplett
     assert.ok(hotel.items.length&&hotel.items[0].reason);
   }
 });
+
+test('Geltende Minuten bleiben bei 20, 40 und 50 Minuten bis zum Kalender exakt',()=>{
+  const times={wheel:20,tyre:40,stock:10,balance:10,source:'settings',valid:true};
+  for(const [work,choice,minutes] of [['Radwechsel',{source:'brought'},20],
+    ['Lose Reifen aufziehen',{source:'brought',balance:false},40],['Lose Reifen aufziehen',{source:'brought'},50]]){
+    const p=env.stTireCalc(env.stTireIntent(work),choice,{},times);
+    assert.equal(p.minutes,minutes);assert.equal(Math.ceil(Number(p.hours)*60),minutes);
+    assert.equal(Number(p.hours),Math.floor(minutes/60*1e6)/1e6);
+    assert.match(p.steps.join(' '),/Geltende Garagenzeiten/);
+  }
+  assert.equal(env.stTireCalc(env.stTireIntent('Reifenwechsel mit Auswuchten'),{}, {row:loose},times).minutes,60);
+  for(const change of [{valid:false},{wheel:0},{balance:-1},{tyre:241},{stock:1.5},{wheel:'20'}]){
+    const invalid=env.stTireCalc(env.stTireIntent('Radwechsel'),{}, {},{...times,...change});
+    assert.equal(invalid.hours,'');assert.equal(invalid.minutes,null);assert.match(invalid.hint,/ungültig/);
+  }
+});
+
+test('Zwei passende Sätze verlangen eine ID-Wahl, auch bei derselben Saison und Kombiarbeit',()=>{
+  const rows=[winter,{...winter,id:3,einlagerungsNr:'1003',regal:'C2'}];
+  assert.equal(stock(rows).row,undefined);assert.equal(stock(rows).candidates.length,2);
+  const picked=env.stTireStock(rows,[],cars,customers,11,21,day,'Service und Radwechsel',{source:'stock',setId:3});
+  assert.equal(picked.row.id,3);assert.equal(picked.review,undefined);
+  const p={version:1,source:'stock',setId:3,season:'winter',kind:'komplett',balance:true};
+  const a={...appointment,beschreibung:'Service und Radwechsel',reifenPlan:p,notizen:'Freie Notiz'};
+  const first=env.rlWorkPlan(rows,[a],cars,customers,day).items[0];
+  assert.deepEqual(Array.from(first.sets,r=>r.id),[3]);assert.equal(first.reason,'');
+  const moved=rows.map(r=>r.id===3?{...r,regal:'D4'}:r);
+  const after=env.rlWorkPlan(moved,[a],cars,customers,day).items[0];
+  assert.equal(after.sets[0].id,3);assert.notEqual(after.key,first.key);
+  assert.ok(env.stTireStock(rows,[],cars,customers,11,21,day,'Radwechsel',{setId:99}).review);
+  assert.ok(env.rlWorkPlan(rows,[{...a,reifenPlan:{...p,setId:99}}],cars,customers,day).items[0].reason);
+  assert.equal(env.rlWorkPlan(rows,[{...a,reifenPlan:{...p,source:'brought',setId:null,season:null}}],cars,customers,day).items.length,0);
+});
+
+test('Aktueller Halter und VIN gelten auch für bewusst mitgebrachte Räder',()=>{
+  assert.equal(env.stTireOwner(cars,customers,11,21),true);
+  for(const vehicles of [[{...cars[0],kundeId:12}],[{...cars[0],besitzHistory:[{kundeId:12,von:'2026-01-01'}]}],
+    [{...cars[0],vin:'TEST123'},{id:22,kundeId:12,vin:'test123'}]]){
+    assert.equal(env.stTireOwner(vehicles,customers,11,21),false);
+    assert.ok(!env.stTireStock([winter],[],vehicles,customers,11,21,day,'Radwechsel',{setId:1}).row);
+  }
+  assert.ok(!stock([{...winter,vin:'FREMD'}]).row);
+});

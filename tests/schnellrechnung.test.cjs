@@ -4,7 +4,7 @@ const vm = require('node:vm');
 const html = require('node:fs').readFileSync(require.resolve('../index.html'),'utf8');
 const app = {posZwischensumme:(qty,price,rebate)=>qty*price*(1-rebate/100)};
 const functions = ['rlMountParts','tmMounting','stTireIntent','stTireCalc','stDefaults','stInches',
-  'stService','ahJobLines','qiService','qiRate','ahCanInvoice','ahInvoiceKey'];
+  'stService','rlTirePlan','ahJobLines','qiService','qiRate','ahCanInvoice','ahInvoiceKey'];
 const source = functions.map(name=>{
   const i=html.indexOf('function '+name+'(');
   assert.ok(i>=0,name);
@@ -100,6 +100,15 @@ test('Nur der ursprünglich zugeordnete und tatsächlich montierte Satz ist abre
   for(const change of [{mounted:'none'},{setId:5},{at:null},{setId:null},{issuedUmfang:'komplett'}]){
     assert.equal(app.qiService({...a,reifenwechsel:{...a.reifenwechsel,...change}}),null);
   }
+});
+
+test('Typisierte Planung verwendet tatsächlichen Satz und Arbeit statt einer veränderbaren Notiz',()=>{
+  const a=job('Reifenwechsel',18,{},{row:{id:4,umfang:'reifen'}});
+  a.reifenPlan={version:1,source:'stock',setId:4,season:'winter',kind:'reifen',balance:true};
+  a.notizen='Interne Notiz nachgeführt';assert.equal(app.qiService(a).key,'t18');
+  for(const p of [{...a.reifenPlan,setId:5},{...a.reifenPlan,balance:false},{...a.reifenPlan,season:'sommer'},null])
+    assert.equal(app.qiService({...a,reifenPlan:p}),null);
+  assert.equal(app.qiService({...a,reifenwechsel:{...a.reifenwechsel,setId:5}}),null);
 });
 test('Kein zweiter Vorschlag bei vorhandenen Positionen, falschem Auftrag oder unvollständigem Abschluss',()=>{
   const a=job();
