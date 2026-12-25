@@ -27,7 +27,7 @@ function sales(options={}){
     error:{textContent:''},dialog:{open:true}};
   const env={campaign,data:{'a:1':{rev:1,data:{}}},rows:[],selection:new Set(['a:1']),
     db:{kunden:[k],fahrzeuge:[f]},AH_SYNC:{epoch:1,actor:'admin',outbox:[]},
-    canSell:()=>options.allowed!==false,$:s=>s.includes('launch')?nodes.button:s.includes('sent')?nodes.sent:
+    rebuild:()=>{env.rows=[r];events.push(['rebuild']);},canSell:()=>options.allowed!==false,$:s=>s.includes('launch')?nodes.button:s.includes('sent')?nodes.sent:
       s==='#vs-contact-reviewed'?nodes.review:s==='dialog'?nodes.dialog:nodes.error,
     labels:{wa:'WhatsApp',mail:'E-Mail'},window:app.window,
     ahSyncRefresh:async()=>events.push(['refresh']),
@@ -76,7 +76,7 @@ test('Verkauf verwendet nur Ticketwerte und bestätigt keinen Kontakt beim Öffn
   const s=sales();await s.env.launch();assert.equal(s.events[0][1],'about:blank');
   const claim=s.events.find(x=>x[0]==='claim');
   assert.equal(claim[1].purpose,'marketing');assert.equal(claim[1].customer,1);assert.equal(claim[1].vehicle,7);
-  assert.equal(claim[2].reviewed,true);
+  assert.equal(claim[2].reviewed,true);assert.equal(claim[2].expectedDest,s.r.dest.wa);
   assert.equal(s.events.at(-1)[1],'https://wa.me/41790000001?text='+encodeURIComponent(ticket().text));
   assert.ok(!s.events.some(x=>x[0]==='confirm'));
   const length=s.events.length;await s.env.launch();assert.equal(s.events.length,length);
@@ -129,7 +129,7 @@ test('Auftragsnachricht braucht ein job_message-Ticket und eine tatsächliche Ve
   const s=jobMessage();await s.go.onclick();
   const input=s.events.find(x=>x[0]==='claim')[1];
   assert.equal(input.purpose,'job_message');assert.equal(input.topic,'appointment');assert.equal(input.job,9);
-  assert.equal(input.customer,1);assert.equal(input.vehicle,7);
+  assert.equal(input.customer,1);assert.equal(input.vehicle,7);assert.equal(s.events.find(x=>x[0]==='claim')[2].expectedDest,'41790000999');
   assert.ok(!s.events.some(x=>x[0]==='confirm'));assert.equal(s.done.hidden,false);
   assert.match(s.events.find(x=>x[0]==='navigate')[1],/41790000001/);
   await s.done.onclick();assert.equal(s.events.filter(x=>x[0]==='confirm').length,1);

@@ -16,7 +16,11 @@ Für eine Einladung werden sämtliche passenden Zukunftstermine und laufenden Au
 
 Erledigte Arbeiten erzeugen keine erfundenen Wartungsintervalle. Die geprüfte Fälligkeit aktualisieren. Ein unterdrückter Einladungsvorschlag wird niemals automatisch zur Terminerinnerung umgewandelt. Separate Terminhinweise sind zunächst ausgeschaltet und brauchen einen weiterhin gültigen, konkret bestätigten Termin, eine passende Kontaktberechtigung und eine eigene Admin-Freigabe. Verschiebung, Storno und geänderte Inhalte entwerten betroffene Freigaben.
 
+Manuell mit dem Kunden bestätigte Termine unter **Mehr → Manuell bestätigter Termin** anhand von Datum, Uhrzeit, Arbeit, Fahrzeug und Mechaniker bewusst festhalten. Der Server bindet diese Bestätigung an genau diese Planung. Eine alte Zeitangabe allein genügt nicht. Änderungen verlangen eine neue tatsächliche Bestätigung. Die bestehende digitale Kundenbuchung bleibt erhalten.
+
 Bisherige manuelle Service- und MFK-Angaben können gerätelokal vorliegen. Unter **Mehr** Datum, aktuelles Fahrzeug, Halter und Quelle bewusst prüfen. Erst dann in den gemeinsamen Bestand übernehmen. Fehlend bedeutet **Unbekannt**; **Bewusst keine Fälligkeit** ist ein eigener Stand. Abgeleitete Vorschlagsdaten sind keine Herstellerangaben. Zurückstellungen mit Datum und Begründung gesondert erfassen.
+
+Ungespeicherte Nachrichten und Angaben bleiben beim Abgleich sichtbar. Bei einer Änderung auf einem anderen Gerät bleibt die ursprüngliche Revision geschützt. Beide Fassungen abgleichen; eigene Angaben bei Bedarf kopieren und die neuere Fassung bewusst übernehmen. Ein zweites Speichern nach einem Konflikt überschreibt die fremde Fassung nicht.
 
 ## Kontaktberechtigung
 

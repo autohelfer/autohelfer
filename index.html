@@ -14302,7 +14302,7 @@ const ahSales = (() => {
       <div class="vs-felp" hidden></div>
       <div class="vs-metrics"></div>
       <button type="button" data-vs="segment" data-id="recall" class="vs-recall">
-        <span><b>Wiederkontakt</b><small>Service oder MFK in den nächsten 30 Tagen, überfällige Termine bis 180 Tage oder letzter Besuch vor 1–3 Jahren. Nur freigegebene Kontakte ohne aktuelle Buchung.</small></span>
+        <span><b>Wiederkontakt</b><small>Gemeinsam geprüfte Service- und MFK-Fälligkeiten. Passende Termine werden je Fahrzeug und Anlass berücksichtigt.</small></span>
         <strong></strong></button>
       <form class="vs-filter" autocomplete="off">
         <div class="vs-line"><label class="vs-search">${icon('search')}<input type="search" name="query" aria-label="Kunden suchen" placeholder="Name, Auto oder Ort …"></label>
@@ -14602,7 +14602,7 @@ const ahSales = (() => {
       const ticket=await ahContact.handoff({purpose:invite?'appointment_invite':'marketing',customer:r.k.id,
         vehicle:r.f.id||null,topic:invite?fresh.recall.kind.toLowerCase():'campaign',
         ...(invite?{dueId:fresh.recall.dueId,due:fresh.recall.when}:{}),channel,text:expected,
-        subject:title,language:['fr','it'].includes(r.p.messageLang)?r.p.messageLang:'de',profileKey:r.key},{reviewed:true});
+        subject:title,language:['fr','it'].includes(r.p.messageLang)?r.p.messageLang:'de',profileKey:r.key},{reviewed:true,expectedDest:dest});
       if(!same()||ticket?.channel!==channel||!ticket.dest||typeof ticket.text!=='string'||!ticket.text||
         channel==='wa'&&popup.closed||!db.kunden.some(k=>k.id===r.k.id&&!k.geloescht&&k.status!=='inaktiv')||
         r.f.id&&!db.fahrzeuge.some(f=>f.id===r.f.id&&f.kundeId===r.k.id&&!f.geloescht&&f.status!=='inaktiv'))throw Error('stale');
@@ -14625,7 +14625,7 @@ const ahSales = (() => {
       await ahContact.confirm(ticket);
       const latest=await ahSyncRpc('ah_sales_read');
       if(campaign!==c||c.recipients[c.i]!==r||epoch!==AH_SYNC.epoch||actor!==AH_SYNC.actor||!canSell())return;
-      data=latest;rows=buildRows(data);
+      data=latest;rebuild();
       c.seen.add(ticket.dest);selection.delete(r.key);c.opened=false;c.ticket=null;advance();
     }catch(err){if(campaign===c)warn(err.message||problem(err));}
     finally{c.busy=false;}
@@ -20104,7 +20104,7 @@ const ahMessage=(()=>{
           address(src,fresh,channel)!==dest||fresh[src.key]?.rev!==store[src.key]?.rev)throw Error('stale');
         // Rechnungen behalten den gesonderten Finanzweg. Auftragskontakte brauchen ein frisches Admin-Ticket.
         const ticket=bill?null:await ahContact.handoff({purpose:'job_message',customer:src.k.id,vehicle:src.a.fahrzeugId,
-          topic:selectedMode,job:id,channel,text,subject:title,language:lang,profileKey:src.key},{reviewed:true});
+          topic:selectedMode,job:id,channel,text,subject:title,language:lang,profileKey:src.key},{reviewed:true,expectedDest:dest});
         if(!alive()||!check.checked||ch.value!==channel||mode.value!==selectedMode||language.value!==lang||
           body.value.trim()!==text||subject.value.trim()!==title||source(id,bill)?.sig!==src.sig||
           ticket&&(ticket.channel!==channel||!ticket.dest||typeof ticket.text!=='string'||!ticket.text))throw Error('stale');
@@ -40896,7 +40896,7 @@ async function openReifenVerkaufsliste(){
         if(!Number.isSafeInteger(next.r.id)||next.r.id<=0)throw Error('Den Reifenbefund zuerst einem gemeinsamen Radsatz zuordnen.');
         const ticket=await ahContact.handoff({purpose:'marketing',customer:next.k.id,vehicle:next.f.id,
           topic:'tire_damage',setId:next.r.id,channel:'wa',text:message,subject:'Reifenofferte',
-          language:['fr','it'].includes(next.profile.messageLang)?next.profile.messageLang:'de',profileKey:'a:'+next.k.id},{reviewed:true});
+          language:['fr','it'].includes(next.profile.messageLang)?next.profile.messageLang:'de',profileKey:'a:'+next.k.id},{reviewed:true,expectedDest:next.dest,expectedSet:next.r});
         const currentCase=rvCurrent().find(x=>x.key===c.key);
         if(!active()||actor!==AH_SYNC.actor||!row.isConnected||!row.querySelector('input').checked||row.querySelector('textarea').value.trim()!==message||
           !ticket||ticket.channel!=='wa'||!ticket.dest||typeof ticket.text!=='string'||!ticket.text||popup.closed||
