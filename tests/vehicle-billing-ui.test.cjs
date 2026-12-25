@@ -6,14 +6,14 @@ const source=fs.readFileSync(path.join(root,'lib/vehicle-billing-ui.js'),'utf8')
 const deferred=()=>{let resolve,reject;const promise=new Promise((yes,no)=>{resolve=yes;reject=no;});return {promise,resolve,reject};};
 function setup({cost=null,previous=null,benefit=false}={}){
  const nodes=new Map(),calls=[],timers=[],closed=[];let serial=0;
- const data={id:1,auftragstyp:benefit?'kunde':'intern',typ:benefit?'kunde':'intern',internFahrzeugId:benefit?null:7,fahrzeugId:benefit?7:null,kundeId:benefit?3:null,beschreibung:'Synthetische Arbeit',status:'erledigt',updatedAt:'2026-12-25T08:00:00Z'};
+ const data={id:1,auftragstyp:benefit?'kunde':'intern',typ:benefit?'kunde':'intern',internFahrzeugId:benefit?null:7,fahrzeugId:benefit?7:null,kundeId:benefit?3:null,beschreibung:'Synthetische Arbeit',datum:'2026-12-25',status:'erledigt',updatedAt:'2026-12-25T08:00:00Z'};
  function form(html,kind){const f={elements:{},inert:false,submit:{disabled:false,textContent:''},reportValidity(){return !!this.elements.period?.value&&this.elements.reviewed.checked;},querySelector:s=>s==='button'||s==='[type=submit]'?f.submit:null,querySelectorAll:()=>[]};
   if(kind==='cost'){for(const name of ['rate','hours','material','external'])f.elements[name]={value:new RegExp('name="'+name+'"[^>]*value="([^"]*)"').exec(html)?.[1]||''};f.elements.period={value:''};f.elements.reviewed={checked:false};nodes.set('avb-cost-form',f);}
   else{f.elements.promise={value:''};f.elements.scope={checked:false};f.elements.whole={checked:false};nodes.set('avb-benefit-form',f);nodes.set('avb-whole',f.submit);}return f;
  }
  class Node{
   constructor(){this.open=false;this.hidden=false;this.nodes=new Map();}
-  set innerHTML(html){this.html=html;if(html.includes('class="avb-body"')){this.nodes.set('.avb-body',new Node());this.nodes.set('[role=status]',new Node());this.nodes.set('[data-avb-close]',{});}if(html.includes('id="avb-cost-form"'))this.form=form(html,'cost');if(html.includes('id="avb-benefit-form"'))this.form=form(html,'benefit');if(html.includes('id="avb-print"'))nodes.set('avb-print',{});}
+  set innerHTML(html){this.html=html;if(html.includes('class="avb-body"')){this.nodes.set('.avb-body',new Node());this.nodes.set('[role=status]',new Node());this.nodes.set('[data-avb-close]',{});}if(html.includes('id="avb-cost-form"'))this.form=form(html,'cost');if(html.includes('id="avb-benefit-form"'))this.form=form(html,'benefit');if(html.includes('id="avb-print"'))nodes.set('avb-print',{});if(html.includes('id="avb-fix-date"'))nodes.set('avb-fix-date',{});}
   get innerHTML(){return this.html||'';}setAttribute(){}querySelector(s){return this.nodes.get(s)||null;}replaceChildren(){this.html='';this.nodes.clear();}showModal(){this.open=true;}close(){this.open=false;this.onclose?.();}
  }
  const doc={documentElement:{dataset:{}},createElement:()=>new Node(),body:{append:n=>nodes.set(n.id,n)}};
@@ -61,4 +61,12 @@ test('Späte Gratisantwort nach Scopewechsel öffnet keinen privaten Beleg und s
  const s=setup({benefit:true});await s.benefit(1);const form=s.nodes.get('avb-benefit-form');form.elements.promise.value='promise';form.elements.scope.checked=true;form.elements.whole.checked=true;
  const late=deferred();s.env.ahSyncRpc=()=>late.promise;const pending=s.nodes.get('avb-whole').onclick();s.env.AH_SYNC.epoch++;s.poll(250);late.resolve({ok:true,document:'late',state:{...s.state(),documents:[{id:'late',job:1,kind:'free',snapshot:{scope:'Vertraulicher Text'}}]}});await pending;
  assert.equal(s.nodes.get('avb-dialog').innerHTML,'');assert.equal(s.nodes.get('avb-dialog').open,false);assert.equal(s.closed.length,0);
+});
+
+test('Ein fehlendes Arbeitsdatum wird vor der Beleganfrage zur direkten Korrektur angeboten',async()=>{
+ const s=setup();delete s.data.datum;let opened;
+ s.env.ahSheet={close(){}};s.env.openModal=(type,id)=>{opened=[type,id];};s.env.aeShowPane=()=>{};
+ await s.api.openInternal(1);assert.match(s.nodes.get('avb-dialog').querySelector('.avb-body').innerHTML,/Arbeitsdatum fehlt/);
+ assert.equal(s.calls.length,0,'Kein Kosten- oder Beleg-RPC bei fehlendem Datum');
+ assert.ok(s.nodes.get('avb-fix-date'));s.nodes.get('avb-fix-date').onclick();assert.deepEqual(opened,['auftrag',1]);
 });
