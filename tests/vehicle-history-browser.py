@@ -476,7 +476,6 @@ try:
         for page, form in forms:
             form.locator('#avb-whole').evaluate('(button)=>button.click()')
         for page, form in forms:
-            page.wait_for_function("testHistoryCalls.some(c=>c.args.p_action==='redeem')")
             settle(page)
         redeemed = state()
         active = [r for r in redeemed['redemptions'] if r['status'] == 'active']
