@@ -781,10 +781,13 @@ try:
         # Absichtlich angehaltene echte RPC-Antworten kommen nach Rollen-,
         # Benutzer-, Garagen-, Epoch- und Betriebsmoduswechseln zurück. Sie dürfen
         # keinen privaten DOM und keinen gespeicherten Sitzungsentwurf beleben.
-        delay_read = """()=>{const original=ahSyncRpc;testDelayHeld=false;testDelayRelease=null;
+        delay_read = """()=>{const original=ahSyncRpc;testDelayHeld=false;testDelayRelease=null;testDelayError=null;
           ahSyncRpc=function(name,args){if(name==='ah_vehicle_history'&&args.p_action==='read'&&!testDelayHeld){
-            testDelayHeld=true;ahSyncRpc=original;const actual=original(name,args);
-            return new Promise(resolve=>{testDelayRelease=async()=>resolve(await actual);});}
+            testDelayHeld=true;ahSyncRpc=original;
+            const actual=Promise.resolve(original(name,args)).then(value=>({value}),error=>({error}));
+            return new Promise((resolve,reject)=>{testDelayRelease=async()=>{
+              const result=await actual;testDelayError=result.error?.message||null;
+              if(result.error)reject(result.error);else resolve(result.value);};});}
             return original(name,args);};testDelayedOpen=ahVehicleHistory.open(1);}"""
         changes = {
             'rolle': "CURRENT_PROFILE.rolle='mechaniker'",
@@ -807,6 +810,7 @@ try:
             probe.evaluate(change)
             expect(probe.locator('#avh-dialog')).not_to_be_visible()
             probe.evaluate('async()=>{await testDelayRelease();await testDelayedOpen;}')
+            assert probe.evaluate('testDelayError') in (None, 'AH_SESSION_CHANGED'), label
             assert not probe.locator('#avh-dialog').inner_text()
             no_private(probe.locator('body').inner_text(), 'verspätete Antwort nach ' + label)
             assert not contains_private_storage(probe)
@@ -817,6 +821,7 @@ try:
         probe.locator('#avh-close').click()
         open_history(2, probe)
         probe.evaluate('async()=>{await testDelayRelease();await testDelayedOpen;}')
+        assert probe.evaluate('testDelayError') is None
         no_private(probe.locator('#avh-dialog').inner_text(), 'verspätete Antwort nach Fahrzeugwechsel')
         assert internal_doc['number'] not in probe.locator('#avh-dialog').inner_text()
         probe.context.close()

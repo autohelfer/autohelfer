@@ -8,7 +8,7 @@ function setup(){
  const doc={hidden:false,activeElement:null,documentElement:{dataset:{}},getElementById:id=>nodes.get(id)||null};
  class Node{
   constructor(id=''){this.id=id;this.open=false;this.hidden=false;this.value='';this.checked=false;this.children=[];this.dataset={};this.classList={contains:()=>true};this.scrollTop=0;}
-  set innerHTML(v){this.html=v;if(this.id==='avh-dialog'){for(const id of nodes.keys())if(id.startsWith('avh-')&&id!=='avh-dialog')nodes.delete(id);for(const m of v.matchAll(/\bid="([^"]+)"/g))nodes.set(m[1],new Node(m[1]));for(const m of v.matchAll(/<input[^>]*id="([^"]+)"[^>]*value="([^"]*)"/g))nodes.get(m[1]).value=m[2];for(const m of v.matchAll(/<textarea[^>]*id="([^"]+)"[^>]*>([\s\S]*?)<\/textarea>/g))nodes.get(m[1]).value=m[2];}}
+  set innerHTML(v){this.html=v;if(this.id==='avh-dialog'){for(const id of nodes.keys())if(id.startsWith('avh-')&&id!=='avh-dialog')nodes.delete(id);for(const m of v.matchAll(/\bid="([^"]+)"/g))nodes.set(m[1],new Node(m[1]));for(const m of v.matchAll(/<[^>]*\bid="([^"]+)"[^>]*>/g))nodes.get(m[1]).hidden=/\bhidden(?:[\s=>]|$)/.test(m[0]);for(const m of v.matchAll(/<input[^>]*id="([^"]+)"[^>]*value="([^"]*)"/g))nodes.get(m[1]).value=m[2];for(const m of v.matchAll(/<textarea[^>]*id="([^"]+)"[^>]*>([\s\S]*?)<\/textarea>/g))nodes.get(m[1]).value=m[2];}}
   get innerHTML(){return this.html||'';}get textContent(){return (this.text||'')+this.children.map(n=>n.textContent).join('');}set textContent(v){this.text=v;}
   append(...children){this.children.push(...children);for(const n of children)if(n.id)nodes.set(n.id,n);}
   replaceChildren(){this.children=[];this.innerHTML='';this.text='';}setAttribute(){}removeAttribute(){}scrollIntoView(){}
@@ -36,6 +36,18 @@ test('Verspäteter Hinweis wird nach Reset oder Fahrzeugwechsel nicht angezeigt'
 test('Privater Vollzustand wird beim Schliessen entfernt und nach Scopewechsel niemals nachgetragen',async()=>{
  const s=setup();await s.api.open(7);assert.equal(s.nodes.get('avh-dialog').open,true);s.nodes.get('avh-close').onclick();assert.equal(s.nodes.get('avh-dialog').innerHTML,'');
  const late=deferred();s.env.ahSyncRpc=()=>late.promise;const pending=s.api.open(7);s.env.AH_SYNC.epoch++;s.poll(250);late.resolve({...s.state(2),notes:[{text:'SECRET',actor:'a',at:'2026-12-25'}]});await pending;assert.equal(s.nodes.get('avh-dialog').innerHTML,'');assert.equal(s.nodes.get('avh-dialog').open,false);
+});
+test('Offene Schliessentscheidung bleibt nach spätem Haltersignal sichtbar und der Entwurf bis zum bewussten Verwerfen erhalten',async()=>{
+ const s=setup();await s.api.open(7);const a=s.t.active();s.t.startForm(a,'note',null,{});
+ s.nodes.get('avh-note').value='Eigener Entwurf vor Haltersignal';s.nodes.get('avh-form').oninput({target:s.nodes.get('avh-note')});
+ s.nodes.get('avh-close').onclick();assert.equal(s.nodes.get('avh-unsaved').hidden,false);
+ s.env.db.fahrzeuge[0].besitzHistory=[{kundeId:3,von:'2026-12-25',bis:null}];s.poll(250);
+ assert.equal(s.nodes.get('avh-unsaved').hidden,false,'Ein Halterrefresh darf die bewusste Schliessentscheidung nicht ausblenden');
+ assert.equal(s.nodes.get('avh-note').value,'Eigener Entwurf vor Haltersignal');assert.equal(a.conflict,true);
+ assert.equal(s.calls.filter(c=>!['read','hint'].includes(c.args.p_action)).length,0);
+ s.nodes.get('avh-discard').onclick();assert.equal(a.draft,null);assert.equal(s.nodes.get('avh-unsaved').hidden,true);
+ s.nodes.get('avh-close').onclick();assert.equal(s.nodes.get('avh-dialog').open,false);
+ await s.api.open(7);assert.equal(s.t.active().draft,null,'Nur das bewusste Verwerfen entfernt den gemerkten Entwurf');
 });
 test('Alte oder fremde Sprachentwürfe verursachen keinen privaten Lese- oder Schreibzugriff',async()=>{
  const s=setup(),base={fid:7,kid:3,text:'Nächster Service gratis',garage:'g',actor:'a',epoch:1};
