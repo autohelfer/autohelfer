@@ -146,3 +146,10 @@ test('Die eigene Herkunftsangabe mit Mittelpunkt ist keine zusätzliche Werkstat
   a.beschreibung='Reifenwechsel · Service';a.quickService.text=a.beschreibung;
   assert.equal(app.stTireIntent(a.beschreibung).mixed,true);assert.equal(app.qiService(a),null);
 });
+
+test('Interne Altaufträge mit typ intern bleiben von der Kundenrechnung ausgeschlossen',()=>{
+  app.db={rechnungen:[]};const a={id:18,status:'erledigt',typ:'intern'};
+  assert.equal(app.ahCanInvoice(a),false);
+  assert.equal(app.ahCanInvoice({...a,typ:'kunde',auftragstyp:'intern'}),false);
+  assert.equal(app.ahCanInvoice({...a,typ:'kunde'}),true);
+});

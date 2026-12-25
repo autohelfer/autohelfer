@@ -10744,6 +10744,11 @@ body:has(#ah-sheet[open],#schnelltermin-overlay.open,#avd-dialog[open]) #aa-bubb
         <input class="form-input" id="a-intern-objekt" placeholder="z.B. Scherenlift reinigen, Vorplatz kehren..."
           maxlength="120" autocomplete="off" />
       </div>
+      <div class="form-group show-for-intern hide-for-mech">
+        <label for="a-intern-fahrzeug">Eigenes Fahrzeug · optional</label>
+        <select class="form-select" id="a-intern-fahrzeug"><option value="">Allgemeine interne Arbeit</option></select>
+        <small>Fahrzeug bewusst zuordnen. Einkauf und Kalkulation bleiben in geschützten Details.</small>
+      </div>
       <div hidden class="ac-hidden">
         <label for="a-intern-mech">Zugewiesen an</label>
         <select class="form-select" id="a-intern-mech">
@@ -18511,14 +18516,24 @@ function setAuftragstyp(typ) {
   if(el('modal-auftrag').classList.contains('open'))acPlan.render();
 }
 
+function internVehicleOptions(selected=null){
+  const field=el('a-intern-fahrzeug');if(!field)return;
+  const id=Number(selected)||null,rows=db.fahrzeuge.filter(f=>!f.geloescht&&f.status!=='inaktiv');
+  field.innerHTML='<option value="">Allgemeine interne Arbeit</option>'+rows.map(f=>
+    '<option value="'+Number(f.id)+'">'+esc([f.kennzeichen,f.marke,f.modell,'ID '+f.id].filter(Boolean).join(' · '))+'</option>').join('')+
+    (id&&!rows.some(f=>f.id===id)?'<option value="'+id+'">Zuordnung prüfen · Fahrzeug ID '+id+'</option>':'');
+  field.value=id?String(id):'';
+}
 function loadInternFields(a) {
-  setAuftragstyp(a.auftragstyp || 'kunde');
+  setAuftragstyp(a.auftragstyp==='intern'||a.typ==='intern'?'intern':'kunde');
+  internVehicleOptions(a.internFahrzeugId);
   setVal('a-intern-objekt', a.internObjekt || '');
   setVal('a-intern-mech', a.auftragstyp==='intern' ? (a.mechanikerName||a.internMech||'') : '');
 }
 
 function resetInternFields() {
   setAuftragstyp('kunde');
+  internVehicleOptions();
   setVal('a-intern-objekt', '');
   setVal('a-intern-mech', '');
 }
@@ -18866,6 +18881,10 @@ function aeCanSave(current){
    const source=el('modal-auftrag').rvSource;
    if(!current&&source&&!rvCheckOffer(source,client,vehicle))return false;
    if((source||current?.reifenOfferte&&val('a-status')==='offerte')&&!rvCheckPrices())return false;
+   const internVehicle=Number(val('a-intern-fahrzeug'))||null;
+   if(internal&&internVehicle&&!db.fahrzeuge.some(f=>f.id===internVehicle&&!f.geloescht&&f.status!=='inaktiv')){
+     aeShowPane('plan');el('a-intern-fahrzeug').focus();showToast('Interne Fahrzeugzuordnung prüfen.','warning');return false;
+   }
    if(!internal){
      const guest=current?.schnellinfo&&!client&&!vehicle&&!val('a-kunde-search');
      const invalidVehicle=vehicle&&!db.fahrzeuge.some(f=>f.id===vehicle&&f.kundeId===client&&!f.geloescht&&f.status!=='inaktiv');
@@ -18954,7 +18973,7 @@ function aeDraft(source=aeSnapshot?.job){
   const _internObjekt = val('a-intern-objekt');
   const _internMech   = val('a-intern-mech');
   const _beschrFinal  = _auftragstyp === 'intern' ? (_internObjekt || 'Interner Auftrag') : _beschreibungAuto;
-  const fields={auftragstyp:_auftragstyp,internObjekt:_internObjekt,internMech:_internMech,kundeId:_auftragstyp==='intern'?null:parseInt(val('a-kunde'))||null,fahrzeugId:_auftragstyp==='intern'?null:parseInt(val('a-fahrzeug'))||null,beschreibung:_beschrFinal,notizen:val('a-notizen'),maengel:[..._aMaengel],datum:val('a-datum'),status:val('a-status'),positionen,kosten,material:_matArr,diverses:_divArr,geplantH:parseFloat(val('a-geplant'))||0,ankunft:val('a-ankunft'),abholung:val('a-abholung'),mfkDatum:val('a-mfkdatum'),mfkZeit:val('a-mfkzeit'),ersatzwagen:_erWagen?_erWagen.checked:false,reifenhotel:_reHotel?_reHotel.checked:false,wartekunde:_warteK?_warteK.checked:false};
+  const fields={auftragstyp:_auftragstyp,typ:_auftragstyp==='intern'?'intern':'kunde',internFahrzeugId:_auftragstyp==='intern'?Number(val('a-intern-fahrzeug'))||null:null,internObjekt:_internObjekt,internMech:_internMech,kundeId:_auftragstyp==='intern'?null:parseInt(val('a-kunde'))||null,fahrzeugId:_auftragstyp==='intern'?null:parseInt(val('a-fahrzeug'))||null,beschreibung:_beschrFinal,notizen:val('a-notizen'),maengel:[..._aMaengel],datum:val('a-datum'),status:val('a-status'),positionen,kosten,material:_matArr,diverses:_divArr,geplantH:parseFloat(val('a-geplant'))||0,ankunft:val('a-ankunft'),abholung:val('a-abholung'),mfkDatum:val('a-mfkdatum'),mfkZeit:val('a-mfkzeit'),ersatzwagen:_erWagen?_erWagen.checked:false,reifenhotel:_reHotel?_reHotel.checked:false,wartekunde:_warteK?_warteK.checked:false};
   return fields;
 }
 function aeMerge(current,fields){
@@ -18975,7 +18994,7 @@ function aeMerge(current,fields){
    }
    const remote=k=>!same(base.job[k],current[k]);
    const local=k=>Object.hasOwn(fields,k)&&!same(base.form[k],fields[k])&&!same(current[k],fields[k]);
-   if(['auftragstyp','kundeId','fahrzeugId','schnellinfo'].some(remote))return warn('Zuordnung');
+   if(['auftragstyp','typ','internFahrzeugId','kundeId','fahrzeugId','schnellinfo'].some(remote))return warn('Zuordnung');
    if((remote('teileLogistik')&&(local('material')||local('positionen')||local('teileLogistik')))||
       (local('teileLogistik')&&(remote('material')||remote('positionen'))))return warn('Bestellliste');
    if(remote('status')&&['freigegeben','fakturiert','erledigt','storniert'].includes(current.status))return warn('Status');
@@ -23236,7 +23255,7 @@ function ahInvoiceKey(a,withDecision=true){
         db.fahrzeuge.find(f=>f.id===a.fahrzeugId)?.kundeId]:null]));
 }
 function ahCanInvoice(a){
-  return !!a && !a.schnellinfo && !a.geloescht && (!a.teileEinbau||!ahFitMissing(a)) && a.auftragstyp!=='intern' && ['erledigt','freigegeben'].includes(a.status)
+  return !!a && !a.schnellinfo && !a.geloescht && (!a.teileEinbau||!ahFitMissing(a)) && a.auftragstyp!=='intern' && a.typ!=='intern' && ['erledigt','freigegeben'].includes(a.status)
     && (!a.werkstattFragen?.length||!ahPendingQuestions(a).length) && (!a.checkliste?.length||!ahStillChecking(a))
     && !db.rechnungen.some(r=>r.auftragId===a.id && r.status!=='storniert');
 }
@@ -48198,7 +48217,7 @@ function ahSyncDisconnect(clearData=false) {
   GARAGE=loadGarage();FIRMA=loadFirma();
   AH_SYNC.legacyApp=null;AH_SYNC.importData=null;
   db=ahSyncCopy(EMPTY_DB);
-  ahSub.reset();ahFleet.reset();ahPilot.reset();ahBank.reset();ahCalls.reset();ahDesk.reset();ahVoiceDraft.reset();ahContact.reset();
+  ahSub.reset();ahFleet.reset();ahPilot.reset();ahBank.reset();ahCalls.reset();ahDesk.reset();ahVoiceDraft.reset();ahContact.reset();globalThis.ahVehicleHistory?.reset();globalThis.ahVehicleBilling?.reset();
   ahSales.reset();
   AH_SYNC.epoch++;
   if (AH_SYNC.channel && typeof _sb!=='undefined') void _sb.removeChannel(AH_SYNC.channel);
