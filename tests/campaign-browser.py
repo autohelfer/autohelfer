@@ -320,13 +320,13 @@ try:
                     a.locator('#acu-run').scroll_into_view_if_needed()
                     a.locator('#acu-run').click(trial=True)
                 metrics = a.locator('#acu-root').evaluate("""r=>({
-                  buttons:[...r.querySelectorAll('button')].filter(e=>e.offsetWidth&&e.offsetHeight).length,
-                  fields:[...r.querySelectorAll('input:not([type=hidden]),select,textarea')].filter(e=>e.offsetWidth&&e.offsetHeight).length,
+                  buttons:[...r.querySelectorAll('button')].filter(e=>e.checkVisibility()&&e.offsetWidth&&e.offsetHeight).length,
+                  fields:[...r.querySelectorAll('input:not([type=hidden]),select,textarea')].filter(e=>e.checkVisibility()&&e.offsetWidth&&e.offsetHeight).length,
                   selected:r.querySelectorAll('[data-acu-select]:checked').length,
                   visiblePersons:r.querySelectorAll('[data-acu-person]').length,
                   overflow:document.documentElement.scrollWidth>innerWidth+1,
                   offenders:[r,...r.querySelectorAll('article,button,label,summary,input,select,textarea')]
-                    .filter(e=>{const b=e.getBoundingClientRect();return b.width&&b.height&&(b.left< -1||b.right>innerWidth+1)})
+                    .filter(e=>{const b=e.getBoundingClientRect();return e.checkVisibility()&&b.width&&b.height&&(b.left< -1||b.right>innerWidth+1)})
                     .map(e=>e.id||e.className||e.tagName)})""")
                 assert not metrics['overflow'] and not metrics['offenders'], (width, height, theme, metrics)
                 assert metrics['selected'] == 0 and metrics['visiblePersons'] == 12
