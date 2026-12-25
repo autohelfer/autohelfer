@@ -75,3 +75,12 @@ test('Bucket-Wechsel ignoriert reentrante Werteereignisse der alten Darstellung 
  await s.t.run();const saved=s.calls.find(c=>c.args.p_action==='save').args.p_data.rules;
  assert.deepEqual(JSON.parse(JSON.stringify(saved)),{all:[{field:'customer.city',op:'eq',value:'Basel'}],any:[{field:'vehicle.brand',op:'eq',value:'VW'},{field:'vehicle.km',op:'gte',value:180000}],exclude:[{field:'vehicle.model',op:'eq',value:'Golf'}]});
 });
+
+test('Gespeicherte Gruppen starten mit kompakten Details; neue Regeln öffnen nur die bewusste Bearbeitung',async()=>{
+ const s=setup();await s.api.mount();let html=s.nodes.get('acu-root').innerHTML;
+ assert.match(html,/<details id="acu-definition" >/);assert.match(html,/<details id="acu-filter-details" >/);assert.match(html,/Gewählte Bedingungen \(1\)/);
+ s.nodes.get('acu-add-field').value='vehicle.model';s.nodes.get('acu-add').onclick();assert.equal(s.nodes.get('acu-filter-details').open,true);
+ s.nodes.get('acu-example').value='1';s.nodes.get('acu-use-example').onclick();s.nodes.get('acu-guard-discard').onclick();
+ assert.equal(s.t.draft().data.rules.all[2].field,'vehicle.topicContacted');assert.equal(s.t.draft().data.rules.all[2].value,false);
+ html=s.nodes.get('acu-root').innerHTML;assert.match(html,/<details id="acu-definition" open>/);assert.match(html,/<details id="acu-filter-details" open>/);
+});
