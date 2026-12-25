@@ -20,7 +20,7 @@ function fixture(){
   const dialog={open:true,close(){this.open=false;},replaceChildren(){},querySelectorAll:()=>[]};
   const today={hidden:false,replaceChildren(){}};
   const env={session:'garage-a:admin',scope:'garage-a:admin',seq:1,state:null,pending:null,resync:false,
-    last:0,error:'',busy:false,selected:new Map(),dirty:new Map(),editors:new Map(),editorBases:new Map(),
+    last:0,error:'',busy:false,selected:new Map(),dirty:new Map(),editors:new Map(),editorBases:new Map(),extras:new Map(),
     server:snapshot(1),can:()=>true,key:()=>env.session,d:()=>dialog,
     el:id=>id==='page-verkauf'?{classList:{contains:()=>false}}:id==='acr-today'?today:null,
     today:()=>{if(env.state)shown.push(env.state.settings.rev);},
