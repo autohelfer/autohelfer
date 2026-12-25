@@ -357,6 +357,12 @@ begin
     when 'ah_contact_manage' then$r$);
 end $dispatcher$;
 -- Änderungen an privaten Filterquellen entwerten offene Freigaben ebenfalls.
+create function ah_contacts.campaign_review(q ah_contacts.proposals) returns jsonb language sql stable security definer set search_path='' as $$
+ select jsonb_build_object('group',case when m.group_key is not null then jsonb_build_object('key',m.group_key,'rev',m.group_rev,'currentRev',(select rev from public.ah_sales s where s.garage_id=m.garage and s.key=m.group_key)) end,
+ 'vehicles',coalesce((select jsonb_agg(v order by v->>'vehicle',v->>'setId') from
+  (select distinct jsonb_strip_nulls(jsonb_build_object('vehicle',c->'vehicle','setId',c->'setId')) as v from jsonb_array_elements(m.cases) c where c->>'vehicle' is not null) cases),'[]'::jsonb))
+ from ah_contacts.campaign_targets m where m.proposal=q.id and m.garage=q.garage
+$$;
 do $existing_paths$
 declare def text;needle text;
 begin
@@ -377,6 +383,10 @@ begin
     end if;
     if q.status in ('claimed','confirmed','rejected')$r$);
  execute def;
+ def:=pg_get_functiondef('ah_contacts.proposal_view(ah_contacts.proposals)'::regprocedure);
+ needle:=$n$'set',e->'basis'->'set'),$n$;
+ if strpos(def,needle)=0 then raise exception 'AH_CAMPAIGN_REVIEW_FIELDS';end if;
+ execute replace(def,needle,$r$'set',e->'basis'->'set')||case when q.payload ? 'campaign' then jsonb_build_object('campaign',ah_contacts.campaign_review(q)) else '{}'::jsonb end,$r$);
 end $existing_paths$;
 create trigger ah_campaign_vehicle_changed after insert or update on ah_vehicles.heads for each row execute function ah_contacts.source_changed();
 create trigger ah_campaign_bill_changed after insert or update or delete on ah_billing.bills for each row execute function ah_contacts.source_changed();

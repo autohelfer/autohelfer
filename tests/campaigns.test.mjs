@@ -38,6 +38,8 @@ test('AND/OR/Ausschluss gilt am gleichen Fahrzeug; pro Person bleibt die ganze F
  g=await save(group({rules:{all:[],any:[rule('vehicle.brand','eq','VW'),rule('vehicle.brand','eq','Audi')],exclude:[]}}));let e=await evaluate(g);
  assert.equal(e.stats.persons,1);assert.equal(e.stats.vehicles,2);assert.equal(e.stats.eligibleContacts,1);assert.deepEqual(e.rows[0].vehicleIds,[1,2]);assert.equal(e.rows[0].language,'fr');
  const d=await draft(g,e.rows);assert.equal(d.proposals.length,1);assert.equal(d.proposals[0].status,'draft');assert.equal(d.proposals[0].handoff,undefined);
+ const review=d.proposals[0].reviewBasis.campaign;assert.deepEqual(review.vehicles,[{vehicle:1},{vehicle:2}]);assert.deepEqual(review.group,{key:g.key,rev:g.rev,currentRev:g.rev});
+ assert.doesNotMatch(JSON.stringify(review),/facts|ownerBasis|purchase|saleCHF|note|Notiz|revenue/);
 });
 test('Unbekannte Werte werden auch durch ne und Ausschlüsse nicht zu einem sicheren Treffer',async()=>{
  const g=await save(group({rules:{all:[rule('vehicle.brand','eq','Audi'),rule('vehicle.ageYears','ne',1)],any:[],exclude:[]}}));const e=await evaluate(g);assert.equal(e.stats.persons,0);assert.ok(e.stats.unknownFacts>0);assert.ok(e.excluded.length>0);
