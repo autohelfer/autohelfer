@@ -104,7 +104,8 @@ try:
         {'day': at(0), 'customers': seed['kunden'], 'vehicles': seed['fahrzeuge'],
          'stock': stock, 'jobs': jobs}, ensure_ascii=False, indent=2))
 
-    with sync_playwright() as pw:
+    pw = sync_playwright().start()
+    try:
         browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium'),
             headless=True, args=['--no-sandbox', '--disable-background-networking'])
 
@@ -218,6 +219,7 @@ try:
         assert math.ceil(float(duration.input_value())*60) == 90
         a.locator('#st-tire-auto').click()
         minutes(45)
+        a.locator('#st-team [data-person="Pascal Runser"]').click()
         saved = save_quick(1)
         assert saved['reifenPlan'] == dict(version=1, source='stock', setId=101,
             season='winter', kind='komplett', balance=False), saved
@@ -418,6 +420,7 @@ try:
         expect(mark).to_have_attribute('aria-pressed', 'true')
         a.evaluate('id=>ahSheet.open(id)', saved['id'])
         a.locator('#ah-sheet [data-sheet=arrival]').click()
+        mechanic.wait_for_function('id=>!!db.auftraege.find(a=>a.id===id)?.eingetroffenAm', arg=saved['id'])
         mechanic.evaluate('id=>mfsOpen(id)', saved['id'])
         mechanic.locator('.mfs-btn-start').click()
         mechanic.locator('.mfs-complete-btn').click()
@@ -596,15 +599,17 @@ try:
         browser.close()
         print('OK · ' + '\nOK · '.join(checks))
         print('Lokaler Datenbank- und Browserfall; keine echten Geräte oder externen Aktionen')
-except Exception:
-    for name in ('a', 'b', 'mechanic'):
-        page = locals().get(name)
-        if page is not None:
-            try:
-                page.screenshot(path=str(artifacts / ('fehler-' + name + '.png')), animations='disabled')
-            except Exception:
-                pass
-    raise
+    except Exception:
+        for name in ('a', 'b', 'mechanic'):
+            page = locals().get(name)
+            if page is not None:
+                try:
+                    page.screenshot(path=str(artifacts / ('fehler-' + name + '.png')), animations='disabled')
+                except Exception:
+                    pass
+        raise
+    finally:
+        pw.stop()
 finally:
     for context in contexts:
         try:
