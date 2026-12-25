@@ -207,7 +207,7 @@ try:
         minutes(45)
         balance.check()
         minutes(60)
-        a.locator('#st-time-more').locator('summary').click()
+        a.locator('#st-time-more > summary').click()
         breakdown = a.locator('#st-tire-breakdown').inner_text()
         assert '30' in breakdown and breakdown.count('15') == 2, breakdown
         duration.select_option('1.50')
@@ -263,7 +263,7 @@ try:
             source.select_option('brought')
             balance.set_checked(balanced)
             minutes(total)
-            a.locator('#st-time-more').locator('summary').click()
+            a.locator('#st-time-more > summary').click()
             expected_base = '20' if text == 'Radwechsel' else '40'
             expect(a.locator('#st-tire-breakdown')).to_contain_text(expected_base)
             if balanced:
@@ -283,17 +283,20 @@ try:
               delete window.testSaveReached;delete window.testContinueSave;
               const refresh=ahSyncRefresh,save=stSave;
               ahSyncRefresh=async()=>{
+                ahSyncRefresh=refresh;
                 window.testSaveReached=true;
                 await new Promise(resolve=>window.testContinueSave=resolve);
-                ahSyncRefresh=refresh;return refresh();
+                return refresh();
               };
-              stSave=function(...args){stSave=save;return window.testSave=save(...args);};
+              stSave=function(...args){stSave=save;window.testSaveSettled=false;
+                return window.testSave=Promise.resolve(save(...args)).finally(()=>window.testSaveSettled=true);};
             }""")
             a.locator('#st-save').click()
             a.wait_for_function('window.testSaveReached===true')
 
         def release_save():
             a.evaluate('testContinueSave()')
+            a.wait_for_function('window.testSaveSettled===true')
             a.evaluate('testSave')
             a.wait_for_function('!_st.saving')
 
@@ -330,7 +333,7 @@ try:
         # Simulation der Bildschirmbreite und verfügbaren Höhe, keine echte
         # iPhone-Tastatur und keine gemessene Eingabezeit eines Mitarbeiters.
         open_quick(7)
-        a.locator('#st-time-more').locator('summary').click()
+        a.locator('#st-time-more > summary').click()
         for width, height in ((320, 640), (390, 844), (768, 1024), (1024, 768), (1440, 950), (390, 430)):
             a.set_viewport_size({'width': width, 'height': height})
             for theme in ('light', 'dark'):
@@ -376,6 +379,7 @@ try:
         candidate = sales_case(5, 105)
         candidate.locator('[data-action=offer]').click()
         editor = a.locator('#modal-auftrag')
+        expect(editor).to_be_visible()
         rows = editor.locator('#amat-tbody [data-amat-id]')
         descriptions = rows.locator('.apos-desc').evaluate_all('rows=>rows.map(e=>e.value)')
         assert any('205/55 R16' in text for text in descriptions), descriptions
@@ -487,6 +491,7 @@ try:
         candidate = sales_case(4)
         candidate.locator('[data-action=offer]').click()
         editor = a.locator('#modal-auftrag')
+        expect(editor).to_be_visible()
         rows = editor.locator('#amat-tbody [data-amat-id]')
         expect(rows.nth(0).locator('.apos-desc')).to_have_value(re.compile('245/40 R18'))
         expect(rows.nth(0).locator('.apos-menge')).to_have_value('2')
@@ -591,6 +596,15 @@ try:
         browser.close()
         print('OK · ' + '\nOK · '.join(checks))
         print('Lokaler Datenbank- und Browserfall; keine echten Geräte oder externen Aktionen')
+except Exception:
+    for name in ('a', 'b', 'mechanic'):
+        page = locals().get(name)
+        if page is not None:
+            try:
+                page.screenshot(path=str(artifacts / ('fehler-' + name + '.png')), animations='disabled')
+            except Exception:
+                pass
+    raise
 finally:
     for context in contexts:
         try:
