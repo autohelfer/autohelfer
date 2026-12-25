@@ -10,7 +10,7 @@ Die vollständigen sieben Aufträge aus der Übergabe werden nacheinander bearbe
 | 2 · Sprache | Umgesetzt und Etappenprüfung bestanden: gemeinsamer Sprach-/Textentwurf, lokaler Parser, offene Preise, bewusste Fahrzeugwahl, wiederholbare Übernahme und sichere Werkstattdiktate. Gemeinsame Zusagespeicherung folgt in Auftrag 5. |
 | 3 · Erinnerungen | Umgesetzt: gemeinsame geprüfte Fälligkeiten, getrennte Zwecke, exakte Admin-Freigabe, einmalige Übergabe und tatsächliche Versandbestätigung. Etappenprüfung bestanden: 87 Testprogramme, 10 SQL-Zusatzfälle, 40 Kontakt-Fachfälle und fünf betroffene Browserprogramme. |
 | 4 · Reifen | Umgesetzt und Etappenprüfung bestanden: bewusste stabile Satzwahl, Einstellungszeiten, unveränderte manuelle Dauer, Vorbereitung und Wechsel, dokumentierte Verkaufschance, Teilfreigabe und tatsächlicher Einbau. |
-| 5 · Eigenbestand | Lesend geprüft: private Besitzperioden/Zusagen fehlen; nicht in das allgemeine Werkstattdokument aufnehmen. Noch nicht umgesetzt. |
+| 5 · Eigenbestand | In Bearbeitung: geschützte Fahrzeugakte, stabile interne Auftragszuordnung und private Beleg-/Gratisleistungsmasken integriert. Neue SQL- und Browserabnahme noch offen. |
 | 6 · Kampagnen | Lesend geprüft: Kanal-/STOP-Prüfung besteht; gespeicherte Gruppen und konkrete gemeinsame Freigaben fehlen. Noch nicht umgesetzt. |
 | 7 · Abnahme | Identische synthetische Baseline mit fünf Breiten und zwei Farbschemata erfasst. Gesamtabnahme noch offen. |
 
@@ -81,3 +81,12 @@ Die unabhängige Prüfung fand eine zu breite positive Alttextauslegung in der O
 Etappenprüfung: 91 Testprogramme und 10 SQL-Zusatzfälle grün. Die Datenbankprüfung umfasst 25 Reifenplan-Fachfälle und weiterhin 40 Kontaktfälle. Browserprogramme für Planung, Schnellplanung, Wechsel, erste Montagekontrolle, Lager, Maschine, Reifenverkauf, Schnellrechnung, Teilfreigabe, Buchung, Sprachentwurf und gemeinsame Kontaktprüfung bestehen. Der zusätzliche strenge Reifenbrowser prüft zwei Geräte, Konflikte, 20/40/50 Minuten, tatsächliche Satzbewegung, Mischbereifung, Offertenwiederverwendung und nur eingebautes Material im Rechnungsentwurf. Fünf Breiten mit hell/dunkel und verkleinerter Tastaturfläche sind simuliert. Keine echten Geräte, kein echter Versand, keine Bestellung.
 
 44 Nachheransichten mit derselben Fixture-Prüfsumme wie die Baseline liegen unter `test-results/crm-alltag/after-step4/`. Der strenge Reifenablauf liegt unter `test-results/crm-alltag/tire-step4/`. Es sind Browserbeobachtungen, keine gemessenen Mitarbeiterzeiten. `main` steht weiterhin auf dem anfänglichen Commit. Alles bleibt lokal und unveröffentlicht.
+
+
+## Eigenbestand · Zwischenstand
+
+Vor dem ersten Edit wurden erneut 44 Ansichten mit identischen synthetischen Daten aufgenommen (`before-step5`, gleiche Fixture-Prüfsumme). Neue Module führen die private Fahrzeugakte und Belege getrennt vom allgemeinen Werkstattbestand. Interne Aufträge erhalten nur `internFahrzeugId`; der Schutz gegen Kundenrechnungen berücksichtigt auch alte `typ:intern`-Aufträge. Eine vollständige Gratisleistung erhält einen eigenen Leistungsnachweis statt einer Kundenforderung. Bei gemischten Rechnungen gilt die geprüfte Einlösung nur für die bewusst gewählten Positionen.
+
+Erste Kurzprüfung vor der SQL-Integration: 92 Testprogramme und zehn SQL-Zusatzfälle bestanden; der bisherige Auftragseditor besteht auf fünf Breiten. Sechs fokussierte Tests für die private Fahrzeugakte und sechs Belegtests bestehen. Das sind noch keine vollständige Etappen- oder Datenbankabnahme.
+
+Die unabhängige Gegenprüfung fand eine getrennte Kosten-/Belegtransaktion und noch bearbeitbare Formulare während des Speicherns. Der Belegweg übergibt die Kosten nun in einer einzigen Serveraktion; laufende Formulare sind gesperrt und werden bei einem Fehler wieder freigegeben. Die gezielte unabhängige Regression folgt. Neue Migration, Rollen-/Modustrennung, konkurrierende Einlösung und durchgängiger Browserablauf bleiben bis zu ihren tatsächlichen Prüfergebnissen offen.
