@@ -9,7 +9,7 @@ Die vollständigen sieben Aufträge aus der Übergabe werden nacheinander bearbe
 | 1 · Bedienung | Umgesetzt und Etappenprüfung bestanden: zwei Direktfilter, einmaliger Handlungsbedarf je Auftrag, rechte Details ab 1000 px, mobile Details von unten, Zuständigkeit in der Morgenprüfung, nächster Termin im Kopf. |
 | 2 · Sprache | Umgesetzt und Etappenprüfung bestanden: gemeinsamer Sprach-/Textentwurf, lokaler Parser, offene Preise, bewusste Fahrzeugwahl, wiederholbare Übernahme und sichere Werkstattdiktate. Gemeinsame Zusagespeicherung folgt in Auftrag 5. |
 | 3 · Erinnerungen | Umgesetzt: gemeinsame geprüfte Fälligkeiten, getrennte Zwecke, exakte Admin-Freigabe, einmalige Übergabe und tatsächliche Versandbestätigung. Etappenprüfung bestanden: 87 Testprogramme, 10 SQL-Zusatzfälle, 40 Kontakt-Fachfälle und fünf betroffene Browserprogramme. |
-| 4 · Reifen | In Bearbeitung: direkte, dauerhaft gebundene Satzwahl, erklärbare Einstellungszeiten und kompakter Schnelltermin auf vorhandener Lager-/Wechsellogik. |
+| 4 · Reifen | Umgesetzt und Etappenprüfung bestanden: bewusste stabile Satzwahl, Einstellungszeiten, unveränderte manuelle Dauer, Vorbereitung und Wechsel, dokumentierte Verkaufschance, Teilfreigabe und tatsächlicher Einbau. |
 | 5 · Eigenbestand | Lesend geprüft: private Besitzperioden/Zusagen fehlen; nicht in das allgemeine Werkstattdokument aufnehmen. Noch nicht umgesetzt. |
 | 6 · Kampagnen | Lesend geprüft: Kanal-/STOP-Prüfung besteht; gespeicherte Gruppen und konkrete gemeinsame Freigaben fehlen. Noch nicht umgesetzt. |
 | 7 · Abnahme | Identische synthetische Baseline mit fünf Breiten und zwei Farbschemata erfasst. Gesamtabnahme noch offen. |
@@ -66,3 +66,18 @@ Die ursprünglichen Revisionen bleiben bei Nachrichten, Fälligkeiten, Zweckbere
 Ein privater Systemlauf kann mit einer bereits vorhandenen geeigneten `pg_cron`-Installation ungeprüfte Vorschläge erzeugen. Ohne tatsächlich aktiven Job meldet die Anwendung `on_open`. Der Systemlauf ohne Cron wurde lokal geprüft; echte Cron-Ausführung, echte Geräte und echte Kontaktwege bleiben ungeprüft. Kein Versanddienst wurde ergänzt. Alle Änderungen sind lokal und unveröffentlicht.
 
 Etappenabschluss 3: letzte Kurzprüfung vollständig grün (87 Testprogramme und 10 SQL-Zusatzfälle), Syntax und Diff-Prüfung bestanden. Die fünf Browserprogramme sind Kontakt, Verkauf, Reifenverkauf, Wiederkontakt und Kontaktprüfung. Der Ausgangsbranch `main` wurde erneut gelesen und steht unverändert auf `1b517cc3907d2e2e6d01424e8074429a90a76fd9`. Keine Veröffentlichung.
+
+
+## Reifen · integrierte Prüfung
+
+Die lokale Migration `20261225110000_crm_tire_plan.sql` ergänzt den expliziten `reifenPlan`. Ein unveränderter Altauftrag bleibt unverändert; ein vorhandener ungültiger Plan wird nicht über Freitext ersetzt. Eine Buchung bewegt keine Räder. Eindeutige aktuelle Sätze werden vorgeschlagen, mehrere bewusst gewählt. Die Einlagerungsnummer bleibt beim Wechsel erhalten, der Lagerort ist separat. Fehlende alte Hinterachsangaben, DOT und Messwerte bleiben unbekannt.
+
+Die Dauer stammt aus den gültigen Einstellungen und erklärt die enthaltenen Arbeiten. Auswuchten zählt einmal. Manuelle Dauer und Satzwahl bleiben bei Sprachkorrekturen im selben Entwurf erhalten. Der Schnelltermin zeigt zuerst Arbeit, Radsatz, Auswuchten und Termin; seltene Angaben stehen unter «Reifenoptionen».
+
+Ein datierter positiver Befund mit geprüfter Achse und Dimensionen bereitet die passende Verkaufschance vor. Unsichere Alttexte, ausdrücklich verneinter oder unbekannter Bedarf bleiben zur Kontrolle zurückgehalten. Satz-ID und alte exakte Referenzen erhalten Offerte und Kundenentscheid bei Lageränderungen. Ein Werkstattauftrag bedeutet keine Lieferantenbestellung. Ein gebuchter Wechsel unterdrückt die Einladung; dokumentierter Schaden bleibt intern sichtbar.
+
+Die unabhängige Prüfung fand eine zu breite positive Alttextauslegung in der Oberfläche. Der Server sperrte korrekt; die Oberfläche verwendet nun ebenfalls eindeutige Befunde. Ein weiterer Regressionstest schützt den Tarifvorschlag vor dem eigenen Herkunftshinweis «Reifen mitgebracht».
+
+Etappenprüfung: 91 Testprogramme und 10 SQL-Zusatzfälle grün. Die Datenbankprüfung umfasst 25 Reifenplan-Fachfälle und weiterhin 40 Kontaktfälle. Browserprogramme für Planung, Schnellplanung, Wechsel, erste Montagekontrolle, Lager, Maschine, Reifenverkauf, Schnellrechnung, Teilfreigabe, Buchung, Sprachentwurf und gemeinsame Kontaktprüfung bestehen. Der zusätzliche strenge Reifenbrowser prüft zwei Geräte, Konflikte, 20/40/50 Minuten, tatsächliche Satzbewegung, Mischbereifung, Offertenwiederverwendung und nur eingebautes Material im Rechnungsentwurf. Fünf Breiten mit hell/dunkel und verkleinerter Tastaturfläche sind simuliert. Keine echten Geräte, kein echter Versand, keine Bestellung.
+
+44 Nachheransichten mit derselben Fixture-Prüfsumme wie die Baseline liegen unter `test-results/crm-alltag/after-step4/`. Der strenge Reifenablauf liegt unter `test-results/crm-alltag/tire-step4/`. Es sind Browserbeobachtungen, keine gemessenen Mitarbeiterzeiten. `main` steht weiterhin auf dem anfänglichen Commit. Alles bleibt lokal und unveröffentlicht.
