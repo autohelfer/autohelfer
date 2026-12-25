@@ -11,7 +11,7 @@ Die vollständigen sieben Aufträge aus der Übergabe werden nacheinander bearbe
 | 3 · Erinnerungen | Umgesetzt: gemeinsame geprüfte Fälligkeiten, getrennte Zwecke, exakte Admin-Freigabe, einmalige Übergabe und tatsächliche Versandbestätigung. Etappenprüfung bestanden: 87 Testprogramme, 10 SQL-Zusatzfälle, 40 Kontakt-Fachfälle und fünf betroffene Browserprogramme. |
 | 4 · Reifen | Umgesetzt und Etappenprüfung bestanden: bewusste stabile Satzwahl, Einstellungszeiten, unveränderte manuelle Dauer, Vorbereitung und Wechsel, dokumentierte Verkaufschance, Teilfreigabe und tatsächlicher Einbau. |
 | 5 · Eigenbestand | Umgesetzt und Etappenprüfung bestanden: private Besitzperioden/Garantie/Zusagen, interne Kostenbelege, einmalige Einlösung, Storno und bestehende bestätigte Verkaufsdaten mit bewusster Zuordnung. |
-| 6 · Kampagnen | Lesend geprüft: Kanal-/STOP-Prüfung besteht; gespeicherte Gruppen und konkrete gemeinsame Freigaben fehlen. Noch nicht umgesetzt. |
+| 6 · Kampagnen | Umgesetzt, integrierte Abnahme läuft: gespeicherte Regeln, frische Treffer, Fahrzeugbündel, persönliche Texte und gemeinsame Admin-Freigabe. Filter- und Freigabeansicht werden nach unabhängigen Befunden nachgeprüft. |
 | 7 · Abnahme | Identische synthetische Baseline mit fünf Breiten und zwei Farbschemata erfasst. Gesamtabnahme noch offen. |
 
 ## Lokale Nachweise
@@ -28,7 +28,7 @@ Tests verwenden PGlite und einen lokalen Testserver mit gesperrten externen Brow
 
 ## Noch zu prüfen
 
-Alle sieben Etappen einschliesslich Gesamtlauf `python3 tools/check.py full`, unabhängiger Versand-/Rollen-/Rechnungs-/Migrationsprüfung und `git diff --check`. Echte Geräte, echte Bildschirmtastatur, Schweizer Dialekt und Praxistest mit neuem Mitarbeiter sind nicht durchgeführt. Keine Zeiten oder Fehlbedienungsquoten erfinden. Zehn Sekunden für den Reifen-Schnelltermin bleiben ein Prüfziel.
+Der Abschluss von Etappe 6 und die Gesamtabnahme in Etappe 7 einschliesslich `python3 tools/check.py full`, abschliessender unabhängiger Gegenprüfung und `git diff --check` stehen noch aus. Echte Geräte, echte Bildschirmtastatur, Schweizer Dialekt und Praxistest mit neuem Mitarbeiter sind nicht durchgeführt. Keine Zeiten oder Fehlbedienungsquoten erfinden. Zehn Sekunden für den Reifen-Schnelltermin bleiben ein Prüfziel.
 
 ## Sprache · Zwischenprüfung
 
