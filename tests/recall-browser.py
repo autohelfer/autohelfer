@@ -34,6 +34,11 @@ try:
                 p.screenshot(path=str(Path(os.environ['TEST_ARTIFACT_DIR'])/(name+'.png')))
         def act(name): return p.locator('#page-verkauf [data-vs="'+name+'"]')
         def field(name): return p.locator('#page-verkauf dialog [name="'+name+'"]')
+        def legacy():
+            panel=p.locator('#vs-legacy')
+            panel.wait_for()
+            if not panel.evaluate('e=>e.open'):
+                panel.locator(':scope > summary').click()
         try:
             p.goto(base)
             p.get_by_role('button',name='Daten dieses Geräts übernehmen').click()
@@ -72,6 +77,7 @@ try:
               await ahContact.sync(true);
             }""",fixture['data'])
             p.locator('.nav-item[data-page=verkauf]').click()
+            legacy()
             p.locator('.vs-recall').click()
             assert p.locator('.vs-row').count()==3,p.locator('.vs-list').inner_text()
             reasons=p.locator('.vs-reason').all_inner_texts()

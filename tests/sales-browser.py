@@ -34,6 +34,11 @@ try:
                 p.screenshot(path=str(Path(os.environ['TEST_ARTIFACT_DIR'])/(name+'.png')))
         def act(name): return p.locator('#page-verkauf [data-vs="'+name+'"]')
         def field(name): return p.locator('#page-verkauf dialog [name="'+name+'"]')
+        def legacy():
+            panel=p.locator('#vs-legacy')
+            panel.wait_for()
+            if not panel.evaluate('e=>e.open'):
+                panel.locator(':scope > summary').click()
         try:
             p.goto(base)
             p.get_by_role('button',name='Daten dieses Geräts übernehmen').click()
@@ -53,6 +58,7 @@ try:
               saveDb();await ahSyncFlush();
             }""",fixture['data'])
             p.locator('.nav-item[data-page=verkauf]').click()
+            legacy()
             p.locator('.vs-row').first.wait_for()
             assert p.locator('.vs-row').count()==1
             assert 'Grosse Reparatur' in p.locator('.vs-row').inner_text()
@@ -85,6 +91,7 @@ try:
             p.reload()
             p.wait_for_function("AH_SYNC.phase==='ready' && !!AH_SYNC.channel")
             p.locator('.nav-item[data-page=verkauf]').click()
+            legacy()
             p.locator('.vs-row').first.wait_for()
             assert 'Toyota Yaris' in p.locator('.vs-row').inner_text()
             assert p.evaluate("async()=>Object.values(await ahSyncRpc('ah_sales_read')).some(r=>r.data.messageLang==='it')")
@@ -164,6 +171,7 @@ try:
             p.evaluate("showPage('kunden')")
             p.locator('#btn-mehr').click()
             p.locator('.mehr-item[data-page=verkauf]').click()
+            legacy()
             p.locator('#vs-all').check()
             assert act('mail').is_disabled()
             act('import').click()

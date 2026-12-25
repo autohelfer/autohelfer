@@ -14070,6 +14070,7 @@ const ahSales = (() => {
     campaign=null; editing=null; importing=null; segment='all'; page=0;
   }
   function reset() {
+    globalThis.ahCampaign?.reset();
     offer=null;leave();
     document.querySelectorAll('[data-page="verkauf"]').forEach(b=>b.style.display='none');
     if(root.classList.contains('active')) showPage('dashboard');
@@ -14312,7 +14313,7 @@ const ahSales = (() => {
   window.addEventListener('hashchange',fromLink);
 
   function layout() {
-    root.innerHTML=`<div class="vs-head">
+    root.innerHTML=`<section id="acu-root" aria-label="Kundenkampagnen"></section><details id="vs-legacy" ${offer?'open':''}><summary>Mehr · Kundenprofile, Import und bisherige Auswahl</summary><div class="vs-head">
       <h1>Verkaufschancen</h1><div class="vs-pair">${btn('reload',icon('refresh'),'vs-icon','aria-label="Neu laden" title="Neu laden"')}
       ${btn('offer','FELP!','vs-gold')}${btn('import',icon('upload')+' FILAKS<span> importieren</span>')}</div></div>
       <div class="vs-felp" hidden></div>
@@ -14347,8 +14348,8 @@ const ahSales = (() => {
       <div class="vs-actions"><label class="vs-check"><input type="checkbox" id="vs-all" aria-label="Alle Treffer auswählen"><strong aria-live="polite" id="vs-count"></strong></label>
       <div class="vs-pair">${btn('wa',icon('wa')+' WhatsApp <b></b>','vs-main')}${btn('mail',icon('mail')+' E-Mail <b></b>')}</div></div>
       <div class="vs-list"></div><div class="vs-pages"></div>
-      <dialog aria-labelledby="vs-title"></dialog>`;
-    const form=$('form');
+      <dialog aria-labelledby="vs-title"></dialog></details>`;
+    const form=$('form.vs-filter');
     form.onsubmit=e=>e.preventDefault();
     form.oninput=()=>{page=0;selection.clear();filter();};
     $('#vs-all').onchange=e=>{selection=new Set(e.target.checked?visible.map(r=>r.key):[]); list();};
@@ -14367,6 +14368,7 @@ const ahSales = (() => {
     $('.vs-metrics').innerHTML=groups.map(([id,name,ic,match])=>
       btn('segment',`<span>${icon(ic)}${name}</span><strong>${fmt(distinct(rows.filter(match)).length)}</strong>`,'vs-metric',`data-id="${id}" aria-pressed="${id===segment}"`)).join('');
     filter();
+    void globalThis.ahCampaign?.mount();
   }
   function filter() {
     const q=Object.fromEntries(new FormData($('form.vs-filter')));
@@ -14780,6 +14782,7 @@ const ahSales = (() => {
       if(seq!==token||!canSell()) return;
       data=snapshot;layout();rebuild();loaded=true;
       if(target){
+        const legacy=$('#vs-legacy');if(legacy)legacy.open=true;
         const r=rows.find(x=>x.key===target.key&&x.vkey===target.vkey);
         if(r)profile(r);
       }
@@ -47776,6 +47779,8 @@ renderMitarbeiter();
 <script src="lib/voice-draft-ui.js"></script>
 <link rel="stylesheet" href="lib/vehicle-billing.css">
 <script src="lib/vehicle-billing-ui.js"></script>
+<link rel="stylesheet" href="lib/campaign-ui.css">
+<script src="lib/campaign-ui.js"></script>
 <link rel="stylesheet" href="lib/vehicle-history.css">
 <script src="lib/vehicle-history-ui.js"></script>
 <link rel="stylesheet" href="lib/marketing-review.css">
