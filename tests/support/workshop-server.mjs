@@ -78,7 +78,7 @@ const server=http.createServer(async(request,response)=>{
     if(url.pathname==='/pilot.html') {response.writeHead(200,{'content-type':'text/html'});response.end(await readFile(new URL('../../pilot.html',import.meta.url)));return;}
     if(url.pathname==='/termin.html') {response.writeHead(200,{'content-type':'text/html'});response.end(await readFile(new URL('../../termin.html',import.meta.url)));return;}
     if(url.pathname==='/freigabe.html') {response.writeHead(200,{'content-type':'text/html'});response.end(await readFile(new URL('../../freigabe.html',import.meta.url)));return;}
-    if(url.pathname==='/'||url.pathname==='/index.html') {response.writeHead(200,{'content-type':'text/html'});response.end(await readFile(new URL('../../index.html',import.meta.url)));return;}
+    if(url.pathname==='/'||url.pathname==='/index.html') {response.writeHead(200,{'content-type':'text/html'});response.end(await readFile(process.env.AH_TEST_INDEX_PATH||new URL('../../index.html',import.meta.url)));return;}
     response.writeHead(404);response.end();
   } catch(error) {response.writeHead(500);response.end(JSON.stringify({error:String(error)}));}
 });

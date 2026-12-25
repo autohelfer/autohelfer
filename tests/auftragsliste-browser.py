@@ -57,19 +57,33 @@ try:
         ids = lambda: rows.evaluate_all("rows=>rows.map(e=>+e.dataset.job)")
         def filter_view(key):
             b = page.locator('[data-ao-view="'+key+'"]')
-            b.click()
-            expect(b).to_have_attribute('aria-pressed','true')
-        assert ids() == [2,3,6,1,10,5,4], ids()
+            if key in ('all','attention'):
+                b.click()
+                expect(b).to_have_attribute('aria-pressed','true')
+            else:
+                page.locator('#ao-more').select_option(key)
+                expect(page.locator('#ao-more')).to_have_value(key)
+        expect(page.locator('#page-auftraege [data-ao-view]')).to_have_count(2)
+        assert ids() == [2,7,8,3,6,1,10,5,4], ids()
         search = page.locator('#search-auftraege')
-        expect(page.locator('[data-ao-view="aktiv"] span')).to_have_text('7')
+        expect(page.locator('[data-ao-view="all"] span')).to_have_text('9')
         search.fill('F026407233')
         assert ids() == [3], ids()
-        expect(page.locator('[data-ao-view="aktiv"] span')).to_have_text('1')
+        expect(page.locator('[data-ao-view="all"] span')).to_have_text('1')
         search.fill('Lorch Filter')
         assert ids() == [3]
         search.fill('Ölfilter')
         assert ids() == [1], ids()
-        search.fill('')
+        filter_view('attention')
+        # Derselbe Auftrag hat Bestellbedarf und eine überfällige Frist.
+        # Er bleibt genau ein Handlungsfall, auch bei mehreren Warnungen.
+        assert ids() == [1], ids()
+        expect(page.locator('[data-ao-view="attention"] span')).to_have_text('1')
+        page.locator('#ao-reset').click()
+        expect(search).to_have_value('')
+        expect(page.locator('[data-ao-view="all"]')).to_have_attribute('aria-pressed','true')
+        expect(page.locator('#ao-reset')).to_be_hidden()
+        assert len(ids()) == 9
         for width in (320,390,820,1440):
             page.set_viewport_size({'width':width,'height':900})
             for theme in ('light','dark'):
@@ -97,19 +111,43 @@ try:
         extra.select_option('geloescht')
         expect(page.locator('.btn-ra[data-id="9"]')).to_have_count(1)
         expect(page.locator('#auftraege-tbody .btn-da')).to_have_count(0)
-        extra.select_option('all')
+        filter_view('all')
         assert len(ids())==9
         filter_view('aktiv')
         page.locator('.ao-toggle[data-id="6"]').click()
         expect(page.locator('.btn-offert-zu-auftrag[data-id="6"]')).to_be_visible()
+        page.set_viewport_size({'width':1440,'height':420})
         page.locator('.btn-open-drawer[data-id="1"]').click()
         expect(page.locator('#ah-sheet')).to_be_visible()
+        expect(page.locator('#ah-sheet')).to_have_attribute('data-ao-side','')
+        expect(page.locator('[data-job="1"]')).to_have_attribute('data-ao-selected','')
+        assert not page.evaluate("el('ah-sheet').matches(':modal')")
+        # Die Suche bleibt neben den Details bedienbar. Ein Neuzeichnen darf die
+        # gewählte Zeile und die Listenposition nicht verlieren.
+        search.fill('Service')
+        page.evaluate("document.querySelector('.main > .content').scrollTop=120")
+        scroll = page.evaluate("document.querySelector('.main > .content').scrollTop")
+        assert scroll > 0, 'Die Scrollgegenprobe benötigt eine tatsächlich gescrollte Liste'
+        selected = page.locator('[data-job="1"]').get_attribute('data-ao-selected')
+        page.evaluate('renderAuftraege()')
+        expect(search).to_have_value('Service')
+        assert page.evaluate("document.querySelector('.main > .content').scrollTop") == scroll
+        assert page.locator('[data-job="1"]').get_attribute('data-ao-selected') == selected
+        page.keyboard.press('Escape')
+        expect(page.locator('#ah-sheet')).to_be_hidden()
+        expect(search).to_have_value('Service')
+        assert page.evaluate("document.querySelector('.main > .content').scrollTop") == scroll
+        expect(page.locator('[data-job="1"]')).to_have_attribute('data-ao-selected','')
+        page.set_viewport_size({'width':390,'height':844})
+        page.locator('.btn-open-drawer[data-id="1"]').click()
+        expect(page.locator('#ah-sheet')).to_be_visible()
+        assert page.evaluate("el('ah-sheet').matches(':modal')")
         page.keyboard.press('Escape')
         expect(page.locator('#ah-sheet')).to_be_hidden()
         page.locator('.ao-part[data-id="1"]').press('Enter')
         expect(page.locator('#ah-mp[open]')).to_have_count(1)
         assert not errors,errors
-        print('OK · Auftragsliste, Suche, Termingruppen, Materialfilter, Aktionen, 4 Breiten und 2 Farbschemata')
+        print('OK · Auftragsliste, Alle/Handlungsbedarf, Filter zurücksetzen, Suche, Details und Auswahl/Scrollposition, 4 Breiten und 2 Farbschemata')
         browser.close()
 finally:
     server.terminate()
