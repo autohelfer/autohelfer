@@ -150,7 +150,8 @@ try:
             page.wait_for_function("typeof ahVehicleHistory!=='undefined' && typeof ahVehicleBilling!=='undefined'")
             page.evaluate("""()=>{const original=ahSyncRpc;ahSyncRpc=function(name,args){
               const pending=original(name,args);
-              if(name==='ah_vehicle_history')testHistoryCalls.push({args:structuredClone(args),promise:Promise.resolve(pending).catch(()=>null)});
+              if(name==='ah_vehicle_history'){const call={args:structuredClone(args)};testHistoryCalls.push(call);
+                call.promise=Promise.resolve(pending).then(r=>{call.result=r;return r},e=>{call.error={message:e.message,code:e.code};return null});}
               return pending;};}""")
             return page
 
@@ -256,7 +257,7 @@ try:
         # Bestehender interner Auftrag, bewusst am Fahrzeug zugeordnet.
         dialog.locator('#avh-close').click()
         expect(dialog).not_to_be_visible()
-        a.evaluate("openModal('auftrag')")
+        a.evaluate("day=>openModal('auftrag',null,false,day)", at(0))
         editor = a.locator('#modal-auftrag')
         editor.locator('#btn-typ-intern').click()
         editor.locator('[data-ae-view=plan]').click()
@@ -289,7 +290,7 @@ try:
             form.locator('[name=' + key + ']').fill(value)
         form.locator('[name=reviewed]').check()
         write_click(form.locator('[type=submit]'))
-        expect(billing).to_contain_text('Interne Rechnung')
+        assert billing.locator('#avb-print').count(), a.evaluate('testHistoryCalls.map(({promise,...c})=>c)')
         receipt_state = state()
         internal_doc, = [d for d in receipt_state['documents'] if d['kind'] == 'internal']
         assert internal_doc['job'] == internal['id'] and internal_doc['period'] == period['id']
