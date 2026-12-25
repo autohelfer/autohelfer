@@ -1,0 +1,23 @@
+#avb-dialog {width:min(660px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:0;border:1px solid var(--border);border-radius:18px;background:var(--surface);color:var(--text)}
+#avb-dialog::backdrop {background:rgba(12,23,38,.36)}
+#avb-dialog header {display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px;border-bottom:1px solid var(--border)}
+#avb-dialog h2 {font-size:20px;margin:0}
+#avb-dialog .avb-body {padding:16px;overflow:auto;overscroll-behavior:contain;max-height:calc(100dvh - 175px)}
+#avb-dialog form {display:grid;gap:14px}
+#avb-dialog label {display:grid;gap:6px;font-weight:600}
+#avb-dialog input:not([type=checkbox]),#avb-dialog select {width:100%;box-sizing:border-box;min-height:44px;padding:10px;font:inherit;color:var(--text);background:var(--surface2);border:1px solid var(--border);border-radius:9px}
+#avb-dialog button {font:inherit;min-height:44px;white-space:normal;cursor:pointer}
+#avb-dialog .avb-check {display:flex;align-items:flex-start;gap:10px;font-weight:400;line-height:1.4}
+#avb-dialog input[type=checkbox] {width:22px;height:22px;flex-shrink:0;accent-color:#e8a020}
+#avb-dialog small {color:var(--text-muted);line-height:1.4}
+#avb-dialog footer {padding:0 16px 12px}
+#avb-dialog [role=status] {margin:0;white-space:pre-wrap;color:var(--accent-ink)}
+#avb-dialog .avb-document dl {display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#avb-dialog .avb-document dd {margin:0;text-align:right}
+#avb-dialog .avb-document {overflow-wrap:anywhere}
+@media(max-width:700px){#avb-dialog {width:100%;max-width:none;max-height:94dvh;margin:auto 0 0;border-radius:18px 18px 0 0}#avb-dialog .avb-body {max-height:calc(94dvh - 140px)}}
+
+#modal-rechnung #avb-invoice,#ah-sheet [data-avb-hint-job],#mfs-body [data-avb-hint-job] {padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--accent-dim);color:var(--text);line-height:1.4;margin:8px 0;overflow-wrap:anywhere}
+#avb-dialog fieldset {border:1px solid var(--border);border-radius:10px;padding:12px;display:grid;gap:10px;min-width:0}
+#avb-dialog details {padding:12px;border-top:1px solid var(--border)}
+#avb-dialog summary {min-height:44px;cursor:pointer}

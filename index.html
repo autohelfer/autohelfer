@@ -12314,6 +12314,8 @@ function mfsRender(auftragId) {
 
   h+='</details>';
   body.innerHTML = h;
+  const benefitHint=document.createElement('aside');benefitHint.hidden=true;benefitHint.dataset.avbHintJob=String(auftragId);body.prepend(benefitHint);
+  void globalThis.ahVehicleBilling?.mountJobHint(auftragId,benefitHint);
   mfsDocsInitDrop();
   const notes=body.querySelector('[data-mf-section="notes"]');
   if(notes.open)mfsSigInit();
@@ -22812,7 +22814,7 @@ const ahSheet=(()=>{
     if(selected===null)return;
     const a=db.auftraege.find(x=>x.id===selected&&!x.geloescht);
     if(!a||CURRENT_PROFILE?.rolle!=='admin'||AH_SYNC.phase!=='ready'){close();return;}
-    const d=root(), k=db.kunden.find(x=>x.id===a.kundeId), f=db.fahrzeuge.find(x=>x.id===a.fahrzeugId);
+    const d=root(), k=db.kunden.find(x=>x.id===a.kundeId), f=db.fahrzeuge.find(x=>x.id===(a.fahrzeugId||a.internFahrzeugId));
     const r=db.rechnungen.find(x=>x.auftragId===a.id&&!x.geloescht&&x.status!=='storniert');
     const guest=a.schnellinfo?stKurzinfo(a.schnellinfo):null;
     const internal=a.auftragstyp==='intern'||a.typ==='intern';
@@ -22860,16 +22862,16 @@ const ahSheet=(()=>{
     const contact=a.kundeId&&!internal&&a.status!=='storniert';
     const actions=(contact?btn('message','WhatsApp / E-Mail')+ahBooking.sheet(a):'')+ahApproval.sheet(a);
     const materialInfo=a.materialPlan&&!r?ahMP.summary(a):null;
-    const costs=ahCost.sheet(a),parts=ahParts.allowed(a)&&ahSales.allowed()?
+    const costs=internal&&a.internFahrzeugId?btn('internalbill','Interne Rechnung'):ahCost.sheet(a),parts=ahParts.allowed(a)&&ahSales.allowed()?
       btn('auteon-import','AUTEON-Import')+btn('parts','Teileimport und Bestellliste'):'';
     const tools=costs||parts?`<details class="ahs-extra"${expanded?' open':''}><summary>${costs&&parts?'Kosten und Teile':costs?'Kosten und Kalkulation':'Teile und Bestellung'}</summary>
       <div class="ahs-tools">${costs}${parts}</div></details>`:'';
     const nextMaterial=!r&&ahMP.allowed(a)?ahMP.summary(a):null;
-    const nextKey=r?'receipt':ahCanInvoice(a)?'bill':
+    const nextKey=r?'receipt':internal&&a.internFahrzeugId&&['erledigt','freigegeben'].includes(a.status)?'internalbill':ahCanInvoice(a)?'bill':
       a.status==='fertig'&&!guest&&!ahPendingQuestions(a).length&&!ahStillChecking(a)?'approve':
       a.status==='offerte'?'convert':nextMaterial&&(nextMaterial.waiting||nextMaterial.now||nextMaterial.review)?'materialplan':
       !a.fahrzeugannahme&&['offen','geplant'].includes(a.status)&&ahIntake.allowed(a)?'intake':'';
-    const next=nextKey?btn(nextKey,({receipt:'Rechnung öffnen',bill:'Rechnung vorbereiten',approve:'Auftrag freigeben',
+    const next=nextKey?btn(nextKey,({internalbill:'Interne Rechnung vorbereiten',receipt:'Rechnung öffnen',bill:'Rechnung vorbereiten',approve:'Auftrag freigeben',
       convert:'In Auftrag umwandeln',materialplan:nextMaterial?.waiting?'Lieferung prüfen':'Material prüfen',intake:'Annahme starten'})[nextKey],true):'';
     const edit=btn('edit',guest?'Kunde & Fahrzeug zuordnen':a.status==='offerte'?'Offerte bearbeiten':'Auftrag bearbeiten',!next);
     const title=internal?'Interner Auftrag':a.status==='offerte'?'Offerte':'Auftrag';
@@ -22890,6 +22892,7 @@ const ahSheet=(()=>{
     d.innerHTML=`<header><h2 id="ahs-title" tabindex="-1" autofocus>${title} <span>${esc(auftragNr(a))}</span></h2>
         <span class="badge ${state[0]}">${guest&&state[1]==='Termin'?'Schnelltermin':esc(state[1])}</span></header>
       <div class="ahs-body" data-order="${Number(a.id)}">
+        <aside data-avb-hint-job="${Number(a.id)}" hidden></aside>
         <section class="ahs-order">
           ${guest&&!parsed?'<div class="ahs-label">Terminnotiz</div>':''}
           <h3>${esc(work)}</h3>
@@ -22916,6 +22919,7 @@ const ahSheet=(()=>{
       </div>
       <footer>${btn('close','Schliessen')}${next||edit}</footer>`;
     layout();
+    void globalThis.ahVehicleBilling?.mountJobHint(a.id,d.querySelector('[data-avb-hint-job]'));
     d.querySelector('.ahs-body').scrollTop=prev;
     if(focus){
       const target=focus.dataset.sheet?d.querySelector('[data-sheet="'+focus.dataset.sheet+'"]'):
@@ -22939,6 +22943,7 @@ const ahSheet=(()=>{
       }
       if(action==='book'){void ahBooking.open(a.id);return;}
       if(action==='message'){void ahMessage.open(a.id);return;}
+      if(action==='internalbill'){void globalThis.ahVehicleBilling?.openInternal(a.id);return;}
       if(action==='cost'){ahCost.open(a.id);return;}
       if(action==='buy'){ahBuy.open(a.id);return;}
       if(action==='approval'){ahApproval.open(a.id);return;}
@@ -23165,6 +23170,7 @@ function qiRate(key,prices){
 }
 let qiActive=null;
 function qiClear(){
+  globalThis.ahVehicleBilling?.resetInvoice();
   const box=el('qi-proposal');
   box.replaceChildren();box.hidden=true;box.onclick=null;
   if(qiActive){
@@ -23235,6 +23241,7 @@ function qiImport(a,refresh=true){
     }
   }
   ahCheckDraft();
+  void globalThis.ahVehicleBilling?.mountInvoice(a);
   if(!refresh)return;
   // Bei der ersten Auswahl kann die Kundenantwort erst nach dem Import eintreffen.
   // Nur den unveränderten Entwurf neu aufbauen, sonst greift die Sperre der Rechnungskontrolle.
@@ -23250,12 +23257,12 @@ let ahInvoiceSource=null;
 function ahInvoiceKey(a,withDecision=true){
   return JSON.stringify(ahSyncStable([a.id,a.kundeId,a.fahrzeugId,a.beschreibung,a.positionen,a.material,a.diverses,a.mechMaterial,
     a.teileEinbau,withDecision?ahJobLines(a,true).states:null,a.kmEingang,a.kmAusgang,
-    a.quickService,a.reifenwechsel,a.reifenPlan,a.quickService&&!ahJobLines(a).rows.length?
+    a.quickService,a.reifenwechsel,a.reifenPlan,a.gratisErledigt,a.quickService&&!ahJobLines(a).rows.length?
       [a.notizen,ahSettings.prices(),db.kunden.find(k=>k.id===a.kundeId)?.rabatt,
         db.fahrzeuge.find(f=>f.id===a.fahrzeugId)?.kundeId]:null]));
 }
 function ahCanInvoice(a){
-  return !!a && !a.schnellinfo && !a.geloescht && (!a.teileEinbau||!ahFitMissing(a)) && a.auftragstyp!=='intern' && a.typ!=='intern' && ['erledigt','freigegeben'].includes(a.status)
+  return !!a && !a.schnellinfo && !a.geloescht && !a.gratisErledigt && (!a.teileEinbau||!ahFitMissing(a)) && a.auftragstyp!=='intern' && a.typ!=='intern' && ['erledigt','freigegeben'].includes(a.status)
     && (!a.werkstattFragen?.length||!ahPendingQuestions(a).length) && (!a.checkliste?.length||!ahStillChecking(a))
     && !db.rechnungen.some(r=>r.auftragId===a.id && r.status!=='storniert');
 }
@@ -23276,6 +23283,7 @@ function ahBillSnapshot(a){
 // Hinweise greifen nie selbst in den Preis oder die verrechnete Zeit ein.
 function ahAuditInvoice(a,lines,snapshot){
   const stop=[],review=[],info=[];
+  const benefitProblem=globalThis.ahVehicleBilling?.invoiceProblem(a);if(benefitProblem)stop.push(benefitProblem);
   if(!ahCanInvoice(a)||ahInvoiceSource!==ahInvoiceKey(a))stop.push('Auftrag geändert oder nicht mehr zur Verrechnung freigegeben. Bitte neu auswählen.');
   if(mechHatLaufendeSession(a))stop.push('Die Zeiterfassung läuft noch.');
   if(db.rechnungen.some(r=>r.auftragId===a.id&&r.status!=='storniert'&&!r.geloescht))stop.push('Zu diesem Auftrag besteht bereits eine Rechnung.');
@@ -23491,10 +23499,12 @@ const ahBills=(()=>{
         draft.qrr=buildQRR(rechnungNr(draft).replace(/\D/g,''));
         if(!buildQRBillHTML(draft,draft.snapshot.kunde).includes('data:image/png'))throw Error('AH_BILL_QR');
       }
+      const vehicleRedemption=action==='issue'?globalThis.ahVehicleBilling?.invoicePayload(a,rows[0].positionen):null;
       const book=action==='camt'?await ahSyncRpc('ah_camt_reconcile',{p_entries:rows,p_since:revision})
-        :await ahSyncRpc('ah_invoice_commit',{p_request_id:ahSyncUuid(),p_payload:{action,rows,since:revision,orderVersion:a?.updatedAt}});
+        :await ahSyncRpc('ah_invoice_commit',{p_request_id:ahSyncUuid(),p_payload:{action,rows,since:revision,orderVersion:a?.updatedAt,...(vehicleRedemption?{vehicleRedemption}:{})}});
       if(epoch!==AH_SYNC.epoch)return false;
       apply(book);
+      if(action==='issue')globalThis.ahVehicleBilling?.resetInvoice();
       await ahSyncRefresh();
       if(epoch!==AH_SYNC.epoch)return false;
       showToast(action==='issue'?rechnungNr(rows[0])+' gespeichert.':'Rechnungen aktualisiert.','success');
@@ -23502,7 +23512,8 @@ const ahBills=(()=>{
     } catch(error){
       if(epoch!==AH_SYNC.epoch)return false;
       const msg=error.message||'';
-      problem=/AH_BANK_/.test(msg)?'Bankbuchung bereits erfasst oder Beleg abweichend. Bitte Stand prüfen.':
+      problem=/AH_VEHICLE_|AH_PROMISE_|AH_REDEEM_/.test(msg)?'Zugesagte Leistung geändert oder bereits eingelöst. Fahrzeugverlauf und Rechnungsentwurf neu prüfen.':
+        /AH_BANK_/.test(msg)?'Bankbuchung bereits erfasst oder Beleg abweichend. Bitte Stand prüfen.':
         /AH_BILL_CONFLICT|AH_BILL_DUPLICATE|AH_CONFLICT/.test(msg)?'Rechnung bereits vorhanden oder geändert. Bitte aktuellen Stand prüfen.':
         /AH_BILL_SETTINGS/.test(msg)?'Firmen- oder Auftragsdaten geändert oder nicht erreichbar. Bitte Angaben prüfen und erneut versuchen.':
         /AH_BILL_ORDER/.test(msg)?'Bitte Auftrag und Kunde neu prüfen.':
@@ -47772,6 +47783,8 @@ renderMitarbeiter();
 <dialog id="avd-dialog" aria-labelledby="avd-title"></dialog>
 <script src="lib/voice-draft.js"></script>
 <script src="lib/voice-draft-ui.js"></script>
+<link rel="stylesheet" href="lib/vehicle-billing.css">
+<script src="lib/vehicle-billing-ui.js"></script>
 
 <!-- Gemeinsamer Werkstattbestand: keine administrativen Zugangsdaten im Browser. -->
 <script id="ah-workshop-sync">
