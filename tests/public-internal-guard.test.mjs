@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {randomUUID,randomBytes} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {workshopDatabase,seedWorkshop,users,garages} from './support/workshop-db.mjs';
-const migration='20261225170000_crm_public_internal_guard.sql';
+const migration='20261225221832_crm_public_internal_guard.sql';
 async function setup(options={}){
  const w=await workshopDatabase(options),seed=seedWorkshop();seed.kunden.push({...seed.kunden[0],id:2,vorname:'Neue',nachname:'Halterin'});seed._c.k=2;
  for(const a of seed.auftraege)a.status='storniert';Object.assign(seed.auftraege[0],{status:'geplant',beschreibung:'Synthetischer Service',positionen:[{beschreibung:'Service',preis:100,menge:1,rabatt:0}]});

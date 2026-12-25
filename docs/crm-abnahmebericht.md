@@ -1,6 +1,6 @@
 # CRM im Garagenalltag · Abnahmebericht
 
-**Lokal umgesetzt und automatisiert geprüft, noch nicht veröffentlicht. Echte Praxisabnahme offen.** Entwicklungszweig: `codex/crm-garagenalltag-20261225`, Produkt- und Teststand `6bcb05f`, Ausgangspunkt `1b517cc3907d2e2e6d01424e8074429a90a76fd9`. Fremde Arbeit wurde erhalten; `main` steht nach erneutem Lesen unverändert auf diesem Ausgangspunkt. Kein Push, Merge, Deployment oder produktiver Datenbankzugriff.
+**Abnahme vor der Veröffentlichung. Die Praxisabnahme bleibt offen.** Entwicklungszweig: `codex/crm-garagenalltag-20261225`, Produkt- und Teststand `6bcb05f`, Ausgangspunkt `1b517cc3907d2e2e6d01424e8074429a90a76fd9`. Bis zum Abschluss der lokalen Prüfung blieb `main` unverändert. Der anschliessende Versionsabgleich ist im [Projektstand](projektstand.md) dokumentiert.
 
 Im Alltag stehen Termin, konkrete Arbeit und nächster Schritt früher im Blick. Seltene Angaben bleiben unter Details. Sprache und Tastatur führen in denselben korrigierbaren Entwurf. Reifenplanung, Offerte, Kundenentscheid, Bestellung, Einbau und Rechnung bleiben getrennt. Interne Aufbereitung erzeugt keine Kundenforderung. Erinnerungen und Kampagnen brauchen eine konkret geprüfte Admin-Auswahl; ein offener App-Entwurf zählt noch nicht als Kontakt.
 
@@ -46,21 +46,21 @@ Der erste Gesamtlauf stoppte bei einer während des Halterabgleichs ausgeblendet
 
 Die unabhängigen Gegenproben fanden und korrigierten unter anderem späte Filterereignisse, unvollständige Fahrzeuganzeige, Rundungsverlust, unerreichbare manuelle Zeiterfassung sowie öffentliche Altlinks zu internen oder inzwischen anders gehaltenen Fahrzeugen. Auch späte Zeit- und Archivantworten nach Zugriffsverlust werden verworfen. Gültige normale Kundenlinks behalten ihre 14-teilige Planbasis. Der [separate Gegenprüfbericht](crm-unabhaengige-pruefung.md) beschreibt Umfang, Befunde, Mitautorschaft und Grenzen.
 
-## Dateien und lokale Migrationen
+## Dateien und Migrationen
 
 Die aktiven Einstiege bleiben in `index.html`. Neue abgegrenzte Module unter `lib/` führen Sprachentwurf, Kontaktprüfung, Kampagnen, private Fahrzeughistorie und interne Belege. Regressionen und lokale Browserfälle liegen unter `tests/`; Handbücher und tatsächliche Etappenresultate stehen im [Arbeitsstand](crm-alltag-arbeitsstand.md), [Kontaktablauf](crm-kontaktpruefung.md), [Kampagnenhandbuch](crm-kampagnen.md) und in der [Fahrzeugakte](crm-fahrzeugakte.md).
 
 Die neuen JavaScript-Dateien sind `voice-draft.js`, `voice-draft-ui.js`, `contact-review-ui.js`, `campaign-ui.js`, `marketing-review-ui.js`, `vehicle-history-ui.js` und `vehicle-billing-ui.js`; die Dialogstile sind separat begrenzt. `tools/check.py` prüft auch diese lokalen Module. Die Testabhängigkeiten bleiben unverändert.
 
-Fünf Migrationen sind ausschliesslich lokal vorbereitet und mit vorhandenen synthetischen Daten geprüft:
+Die fünf mit synthetischen Daten geprüften Migrationen tragen nach dem Einspielen folgende Versionsnummern.
 
-- `20261225090000_crm_contact_review.sql`
-- `20261225110000_crm_tire_plan.sql`
-- `20261225130000_crm_vehicle_history.sql`
-- `20261225150000_crm_campaigns.sql`
-- `20261225170000_crm_public_internal_guard.sql`
+- `20261225221801_crm_contact_review.sql`
+- `20261225221811_crm_tire_plan.sql`
+- `20261225221818_crm_vehicle_history.sql`
+- `20261225221825_crm_campaigns.sql`
+- `20261225221832_crm_public_internal_guard.sql`
 
-Es gab keine produktive Migration. Altwerte werden nicht still ergänzt. Private Kosten, Notizen und Zusagen bleiben von Kundenforderungen, öffentlichen Links und normalen Kundendokumenten getrennt. Keine neuen externen Sprach-, Versand-, Garantie- oder Herstellerdienste wurden eingerichtet.
+Altwerte werden nicht still ergänzt. Private Kosten, Notizen und Zusagen bleiben von Kundenforderungen, öffentlichen Links und normalen Kundendokumenten getrennt. Keine neuen externen Sprach-, Versand-, Garantie- oder Herstellerdienste wurden eingerichtet.
 
 ## Offene Praxisabnahme und Grenzen
 
@@ -68,6 +68,6 @@ Echte iPhone-/iPad-Geräte, Bildschirmtastatur, Mikrofon, Schweizer Dialekt und 
 
 Fahrzeugdiagnosen, Reifenmesswerte, Preise und geleistete Minuten in den Tests sind ausdrücklich synthetisch. Es wurde kein echtes Fahrzeug untersucht oder vermessen.
 
-PGlite und zwei Browserkontexte prüfen CAS, Wiederholungen, Verbindungsfehler und wechselnde Clients; sie ersetzen keine echte verteilte PostgreSQL-Lastprüfung. Der Tageslauf verwendet vorhandenes geeignetes Cron oder meldet ehrlich `on_open`; eine echte Cron-Ausführung wurde nicht geprüft. Tatsächliche Versandwege und Fremdsysteme wurden ausschliesslich simuliert. Vor produktiver Abnahme sind diese offenen Prüfungen und die separat autorisierte Migration nötig. Eine Veröffentlichung oder produktive Freigabe wird mit diesem Bericht nicht erteilt.
+PGlite und zwei Browserkontexte prüfen CAS, Wiederholungen, Verbindungsfehler und wechselnde Clients; sie ersetzen keine echte verteilte PostgreSQL-Lastprüfung. Der Tageslauf verwendet vorhandenes geeignetes Cron oder meldet ehrlich `on_open`; eine echte Cron-Ausführung wurde nicht geprüft. Tatsächliche Versandwege und Fremdsysteme wurden ausschliesslich simuliert. Die gesondert freigegebene Veröffentlichung ersetzt die ausstehenden Praxisprüfungen nicht.
 
 Die synthetischen Bildschirmbilder, Prüfmanifeste, PDFs und Logs liegen lokal unter `test-results/`, die Vergleichsaufnahmen gebündelt unter `test-results/crm-alltag/`. Sie sind ignoriert und werden nicht ins öffentliche Repository aufgenommen.

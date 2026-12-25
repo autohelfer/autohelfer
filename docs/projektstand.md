@@ -1,6 +1,8 @@
 # Projektstand und nächste Schritte
 
-**Entwicklungsstand vom 25. Dezember 2026 · lokal, unveröffentlicht:** Die sieben CRM-Aufträge sind im Code und in der automatisierten Abnahme bearbeitet. `python3 tools/check.py full` besteht mit 888 Fachtests, zehn SQL-Zusatzfällen und 64 Browserprogrammen. Fünf Migrationen sind lokal vorbereitet. Echte Geräte und Mitarbeiter-Praxis bleiben offen. Details und Vergleich: [Abnahmebericht](crm-abnahmebericht.md); [Aufgabenblatt](crm-praxistest.md). `main` wurde nicht verändert.
+**Freigegebener CRM-Stand vom 25. Dezember 2026** · [Geprüfte Version](https://github.com/autohelfer/autohelfer/commit/fc9fa708be5cc8bdb2c231f6801f24964d57f301)
+
+Die sieben CRM-Aufträge sind im Code und in der automatisierten Abnahme bearbeitet. `python3 tools/check.py full` besteht mit 888 Fachtests, zehn SQL-Zusatzfällen und 64 Browserprogrammen. Die fünf Migrationen sind eingespielt. Ihre Dateinamen entsprechen den Versionen im Migrationsjournal. Die SQL-Inhalte sind unverändert. Echte Geräte und Mitarbeiter-Praxis bleiben offen. Details und Vergleich: [Abnahmebericht](crm-abnahmebericht.md); [Aufgabenblatt](crm-praxistest.md).
 
 **Fachlicher Ausgangsstand vom 24. Dezember 2026** · [Quellstand 0e1e7829](https://github.com/autohelfer/autohelfer/commit/0e1e7829e78b6d8cb4431b92420fde4a4ba3441c) · [erfolgreicher GitHub-Pages-Lauf](https://github.com/autohelfer/autohelfer/actions/runs/51507737223)
 

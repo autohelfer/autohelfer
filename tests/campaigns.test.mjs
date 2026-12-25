@@ -191,7 +191,7 @@ test('Private Helfer und Alt-Archivwrapper haben keine direkten Ausführungsrech
  const g=await save(),e=await evaluate(g);await draft(g,e.rows);const archive=await w.rpc('ah_garage_archive');assert.equal(archive.campaignTargets.length,1);assert.ok(archive.vehicleHistory);assert.ok(archive.billing);assert.ok(archive.sales);
 });
 test('Upgrade verändert weder bestehende Gruppenprofile noch alte Kontaktvorschläge',async()=>{
- const file='20261225150000_crm_campaigns.sql',old=await workshopDatabase({stopBefore:file});try{
+ const file='20261225221825_crm_campaigns.sql',old=await workshopDatabase({stopBefore:file});try{
   const seed=seedWorkshop();seed.kunden[0].email='upgrade@example.test';await old.rpc('ah_workshop_import',{p_data:seed,p_request_id:randomUUID()});
   const profile={messageLang:'de',mail:{state:'ok',dest:'upgrade@example.test',source:'Lokaler Nachweis',at:today}};await old.rpc('ah_sales_save',{p_key:'a:1',p_rev:0,p_data:profile});
   const q=(await old.rpc('ah_contact_manage',{p_action:'draft',p_rev:0,p_request:randomUUID(),p_data:{purpose:'marketing',customer:1,vehicle:1,topic:'campaign',channel:'mail',text:'Lokaler Bestandsentwurf',subject:'Bestand',language:'de'}})).proposal;

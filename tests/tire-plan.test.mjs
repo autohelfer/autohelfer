@@ -281,7 +281,7 @@ test('Upgrade erhält alte Dokumente, Einstellungen und bereits erstellte Kunden
     const helper=await readFile(new URL('./support/workshop-db.mjs',import.meta.url),'utf8');
     await prior.exec(helper.match(/await db\.exec\(\x60([\s\S]*?)\x60\);/)[1]);
     await prior.query("insert into public.profile(id,garage_id,rolle,vorname,nachname) values($1,$2,'admin','Upgrade','Test')",[users.admin,garages.own]);
-    const folder=new URL('../supabase/migrations/',import.meta.url),file='20261225110000_crm_tire_plan.sql';
+    const folder=new URL('../supabase/migrations/',import.meta.url),file='20261225221811_crm_tire_plan.sql';
     for(const f of (await readdir(folder)).filter(f=>f.endsWith('.sql')&&f<file).sort())await prior.exec(await readFile(new URL(f,folder),'utf8'));
     const run=(sql,args=[])=>prior.transaction(async tx=>{
       await tx.query("select set_config('request.jwt.claim.sub',$1,true)",[users.admin]);await tx.exec('set local role authenticated');

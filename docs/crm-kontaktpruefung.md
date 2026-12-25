@@ -30,8 +30,8 @@ Verkaufsdaten mit bisherigem dokumentiertem Nachweis können ausschliesslich fü
 
 ## Lokaler Betrieb und Abnahme
 
-Die neue lokale Migration `20261225090000_crm_contact_review.sql` hält Fälligkeiten, Zweckberechtigungen, Vorschläge, unveränderliche Ereignisse und Anfragebelege in einem geschützten Bereich. Bestehende Werkstatt- und Verkaufsdaten werden weder umgedeutet noch automatisch importiert. Der Betriebsart-Dispatcher bindet die Zugriffe an Garage, Benutzer, Rolle und Test-/Echtbetrieb. Die Migration enthält keinen Versanddienst.
+Die neue lokale Migration `20261225221801_crm_contact_review.sql` hält Fälligkeiten, Zweckberechtigungen, Vorschläge, unveränderliche Ereignisse und Anfragebelege in einem geschützten Bereich. Bestehende Werkstatt- und Verkaufsdaten werden weder umgedeutet noch automatisch importiert. Der Betriebsart-Dispatcher bindet die Zugriffe an Garage, Benutzer, Rolle und Test-/Echtbetrieb. Die Migration enthält keinen Versanddienst.
 
-Der Tageslauf ist wiederholbar und wird beim Öffnen sowie bei Änderungen erneut geprüft. Ein unbeaufsichtigter Datenbank-Zeitplan ist eine gesondert auszuweisende Betriebsfähigkeit; ein nicht eingerichteter Zeitplan darf nicht als aktiv erscheinen. Vor einer späteren Installation den angezeigten Scheduler-Stand und die lokale Upgrade-Prüfung beachten. In dieser Bearbeitung wird nichts produktiv installiert oder versandt.
+Der Tageslauf ist wiederholbar und wird beim Öffnen sowie bei Änderungen erneut geprüft. Ein unbeaufsichtigter Datenbank-Zeitplan ist eine gesondert auszuweisende Betriebsfähigkeit; ein nicht eingerichteter Zeitplan darf nicht als aktiv erscheinen. Beim Versionsabgleich am 25. Dezember 2026 meldete die Datenbank `on_open`. Ohne eingerichteten Zeitplan startet kein unbeaufsichtigter Tageslauf. Es erfolgt kein automatischer Versand.
 
 Automatisierte Fach- und Datenbankprüfung: `node --test tests/contact-review.test.mjs`. Gerätesimulation und zwei isolierte Browserkontexte: `python3 tests/contact-review-browser.py`. Echte Geräte und echte Kontaktwege sind damit nicht geprüft.

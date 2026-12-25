@@ -332,7 +332,7 @@ test('Upgrade erhält synthetische Bestandsdaten und deutet fehlende Altwerte ni
     const bootstrap=helper.match(/await db\.exec\(\x60([\s\S]*?)\x60\);/)[1];
     await prior.exec(bootstrap);
     await prior.query("insert into public.profile(id,garage_id,rolle,vorname,nachname) values($1,$2,'admin','Test','Leitung')",[users.admin,garages.own]);
-    const folder=new URL('../supabase/migrations/',import.meta.url),file='20261225090000_crm_contact_review.sql';
+    const folder=new URL('../supabase/migrations/',import.meta.url),file='20261225221801_crm_contact_review.sql';
     for(const name of (await readdir(folder)).filter(n=>n.endsWith('.sql')&&n<file).sort())
       await prior.exec(await readFile(new URL(name,folder),'utf8'));
     const admin=fn=>prior.transaction(async tx=>{

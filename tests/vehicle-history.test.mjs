@@ -272,7 +272,7 @@ test('Alter Auftrag von Käufer A zeigt keine aktuelle Zusage für Käufer B',as
   await assert.rejects(w.rpc('ah_vehicle_history',{p_action:'hint',p_vehicle:1,p_data:{job:1}},users.pascal),/AH_OWN_ORDER_REQUIRED/);
 });
 test('Upgrade erhält vorhandene Werkstatt-, Verkaufs-, Kosten- und Kundenrechnungsdaten unverändert',async()=>{
-  const file='20261225130000_crm_vehicle_history.sql',old=await workshopDatabase({stopBefore:file});
+  const file='20261225221818_crm_vehicle_history.sql',old=await workshopDatabase({stopBefore:file});
   try{
     const data=seedWorkshop();data.fahrzeuge[0].vonUnsVerkauft=true;data.auftraege[0].status='freigegeben';
     await old.rpc('ah_workshop_import',{p_data:data,p_request_id:randomUUID()});

@@ -49,7 +49,7 @@ Nach der Vorbereitung bleiben persönliche Texte zu den gespeicherten Vorschläg
 
 ## Daten, Tests und Grenzen
 
-Die lokale Migration heisst `20261225150000_crm_campaigns.sql`. `ah_campaign_manage` verwaltet Gruppen mit eigener Revision, wertet sie serverseitig aus und erzeugt ungeprüfte Kontaktvorschläge. Die zentrale Kontaktprüfung hält Auswahl, Freigabe, einmalige Übergabe und Kontaktbestätigung getrennt fest. Garage, Benutzer, Rolle sowie Test- und Echtbetrieb werden serverseitig geprüft. Private Filterfakten bleiben von den erlaubten Textfeldern getrennt.
+Die lokale Migration heisst `20261225221825_crm_campaigns.sql`. `ah_campaign_manage` verwaltet Gruppen mit eigener Revision, wertet sie serverseitig aus und erzeugt ungeprüfte Kontaktvorschläge. Die zentrale Kontaktprüfung hält Auswahl, Freigabe, einmalige Übergabe und Kontaktbestätigung getrennt fest. Garage, Benutzer, Rolle sowie Test- und Echtbetrieb werden serverseitig geprüft. Private Filterfakten bleiben von den erlaubten Textfeldern getrennt.
 
 Der Oberflächenentwurf bleibt nur innerhalb derselben Sitzung und desselben Zugriffsbereichs erhalten. Garagen-, Benutzer-, Rollen- oder Betriebsartwechsel entfernen alte Ansichten; verspätete Antworten öffnen keine fremde Aufgabe. Es gibt keinen neuen Versanddienst und keine automatische Kampagne.
 
