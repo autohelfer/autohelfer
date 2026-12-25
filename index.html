@@ -40537,7 +40537,7 @@ function rvCandidates(rows,orders,vehicles,customers,details,day){
     const reasons=[];
     if(min!==null&&min<3)reasons.push(min.toFixed(1)+' mm · '+pos.filter((_,i)=>depths[i]===min).join('/'));
     const note=String((stock?r.handlungsbedarf:r.bemerkungen)||'').trim();
-    if(note||r.zustand==='nok')reasons.push(note||'Handlungsbedarf');
+    if(note||r.zustand==='nok'||r.ersatzbedarf===true)reasons.push(note||'Ersatzbedarf prüfen');
     const years=stock?pos.map(p=>String(r['dot'+p]||'').trim())
       .filter(dot=>/^(0[1-9]|[1-4]\d|5[0-3])\d\d$/.test(dot)).map(dot=>2000+Number(dot.slice(2))):[Number(r.baujahr)];
     const oldest=Math.min(...years.filter(y=>Number.isInteger(y)&&y>=1900&&y<=year-5));
@@ -40554,21 +40554,23 @@ function rvCandidates(rows,orders,vehicles,customers,details,day){
     const legacyKey=linked&&!r.einlagerungsNr?beforeStorage:JSON.stringify(linked?['montiert',r.kundeId,r.fahrzeugId,r.id,r.einlagerungsNr,r.datumAus]:stock?['lager',r.kundeId,r.fahrzeugId,r.id,r.einlagerungsNr,r.saison,r.datumEin]:
       ['auto',f.kundeId,f.id,r.saison,r.baujahr,r.hersteller,r.breite,r.quer,r.rad]);
     const key=stock?beforeStorage:legacyKey;
-    const size=s=>[r['breite'+s],r['quer'+s],r['rad'+s]].every(Boolean)?
-      r['breite'+s]+'/'+r['quer'+s]+' R'+String(r['rad'+s]).replace(/^R/i,''):'';
+    const size=s=>rvDimension(r,s)||'';
     const front=size(''),rear=size('H')||(r.groesseSyncHinten===true?front:'');
     const split=front!==rear||r.groesseSyncHinten===false;
     const spec=[r.lastindex,r.speedindex].filter(Boolean).join('');
     const line=(axis,dim,menge)=>({beschreibung:[label,axis,dim,dim&&spec,r.runflat?'Runflat':''].filter(Boolean).join(' '),menge,dimension:dim,achse:axis||'alle',preisUnbekannt:true});
     const inspection=stock?rlInspection(r,true):null;
     const measured=rlGueltigerTag(r.pruefDatum)&&r.pruefDatum<=day&&(!stock||!r.datumEin||rlGueltigerTag(r.datumEin)&&r.pruefDatum>=r.datumEin);
-    const documented=!!(stock&&measured&&(r.zustand==='nok'||['recommend','replace'].includes(inspection?.grade)||/ersatz|ersetzen|erneuern|defekt|riss|schaden/i.test(note)));
+    const negative=rvNegativeNeed(note),positive=/ersatz|ersetzen|erneuern/i.test(note)&&!negative&&r.zustand==='nok';
+    const documented=!!(stock&&measured&&!negative&&r.ersatzbedarf!==false&&(['recommend','replace'].includes(inspection?.grade)||r.ersatzbedarf===true||positive));
+    const axle=['recommend','replace'].includes(inspection?.grade)?inspection.axle:r.ersatzAchse;
+    const axleReady=['front','rear','all'].includes(axle);
     if(inspection?.note){const i=reasons.indexOf(inspection.note);if(i>0)reasons.unshift(...reasons.splice(i,1));}
-    const lines=inspection?.grade!=='ok'&&inspection?.axle==='rear'?[line('hinten',rear,2)]:
-      inspection?.grade!=='ok'&&inspection?.axle==='front'?[line('vorne',front,2)]:split?[line('vorne',front,2),line('hinten',rear,2)]:[line('',front,4)];
+    const lines=!axleReady?[line('Achse ungeklärt',front||rear,null)]:axle==='rear'?[line('hinten',rear,2)]:
+      axle==='front'?[line('vorne',front,2)]:split?[line('vorne',front,2),line('hinten',rear,2)]:[line('',front,4)];
     const name=k?.firma||[k?.vorname,k?.nachname].filter(Boolean).join(' ')||'Kunde prüfen';
     const car=[f?.marke,f?.modell,f?.kennzeichen].filter(Boolean).join(' ');
-    list.push({key,legacyKey,beforeStorage,r,f,k,stock:stock&&!linked,linked,safe,documented,dimensionsReady:lines.every(p=>!!p.dimension)&&(!split||!!(front&&rear)),wheels:rvWheelFacts(r,stock),min,depths,reasons,label,lines,name,car,appointment:null,uncertain:!safe,offer:null});
+    list.push({key,legacyKey,beforeStorage,r,f,k,stock:stock&&!linked,linked,safe,documented,axleReady,axle,dimensionsReady:lines.every(p=>!!p.dimension)&&(!split||!!(front&&rear)),wheels:rvWheelFacts(r,stock),min,depths,reasons,label,lines,name,car,appointment:null,uncertain:!safe,offer:null});
   }
   for(const r of stored)add(r,true,cars.get(r.fahrzeugId),clients.get(r.kundeId));
   for(const f of cars.values()){
@@ -40620,8 +40622,14 @@ function rvCandidates(rows,orders,vehicles,customers,details,day){
   const when=c=>c.appointment?c.appointment.datum+(rlArrival(c.appointment.ankunft)||'99'):c.vehicleDay?c.vehicleDay+'99':'z';
   return list.sort((a,b)=>when(a).localeCompare(when(b))||(a.min??99)-(b.min??99)||a.name.localeCompare(b.name,'de-CH'));
 }
+function rvNegativeNeed(note){return /(?:ersatz|ersetz|erneuer|schaden|riss|neue reifen)/i.test(note)&&/\b(?:kein\w*|nicht|ohne|abgelehnt|entf[aä]llt)\b/i.test(note);}
+function rvDimension(r,s=''){
+  if(['breite','quer','rad'].some(key=>!['string','number'].includes(typeof r[key+s])))return null;
+  const width=String(r['breite'+s]??'').trim(),ratio=String(r['quer'+s]??'').trim(),rim=String(r['rad'+s]??'').trim().toUpperCase().replace(/^R/,'');
+  return /^[1-9][0-9]{1,2}$/.test(width)&&/^[1-9][0-9]?(?:[.,][0-9])?$/.test(ratio)&&/^[1-9][0-9](?:[.,][0-9])?(?:C|CP)?$/.test(rim)?width+'/'+ratio+' R'+rim:null;
+}
 function rvWheelFacts(r,stock=true){
-  const inspection=stock?rlInspection(r,true):null,dimension=s=>[r['breite'+s],r['quer'+s],r['rad'+s]].every(Boolean)?r['breite'+s]+'/'+r['quer'+s]+' '+r['rad'+s]:null;
+  const inspection=stock?rlInspection(r,true):null,dimension=s=>rvDimension(r,s);
   return ['VL','VR','HL','HR'].map((position,index)=>{
     const rear=index>1,depth=rlProfilwert(r[(stock?'pt':'profil')+position]);
     const state=r['zustand'+position],ownDay=r['pruefDatum'+position];
@@ -40635,12 +40643,19 @@ function rvKeyMatches(key,c){
   if(key===c.key||key===c.legacyKey)return true;
   try{const parts=JSON.parse(key);return Array.isArray(parts)&&parts.length>=4&&Number.isSafeInteger(c.r.id)&&c.r.id>0&&['radsatz','lager','montiert'].includes(parts[0])&&parts[1]===c.k?.id&&parts[2]===c.f?.id&&parts[3]===c.r.id;}catch{return false;}
 }
-function rvConditionKey(c){return JSON.stringify([c.r.id,c.r.kundeId,c.r.fahrzeugId,c.r.zustand,c.r.handlungsbedarf,c.r.pruefDatum,c.r.hersteller,c.r.herstellerH,c.r.montagePruefung?.grade,c.r.montagePruefung?.axle,c.wheels?.map(w=>[w.position,w.condition,w.day,w.depth,w.dimension,w.dot]),c.lines.map(p=>[p.achse,p.dimension,p.menge])]);}
+function rvConditionKey(c){return JSON.stringify([c.r.id,c.r.kundeId,c.r.fahrzeugId,c.r.zustand,c.r.handlungsbedarf,c.r.ersatzbedarf,c.r.ersatzAchse,c.r.pruefDatum,c.r.hersteller,c.r.herstellerH,c.r.montagePruefung?.grade,c.r.montagePruefung?.axle,c.wheels?.map(w=>[w.position,w.condition,w.day,w.depth,w.dimension,w.dot]),c.lines.map(p=>[p.achse,p.dimension,p.menge])]);}
 function rvContactState(profile,c){
-  const entries=Object.entries(profile.tireContacts||{}).filter(([key])=>rvKeyMatches(key,c));
-  const exact=entries.find(([key])=>key===c.key),status=exact?.[1]||entries.sort((a,b)=>String(b[1]?.at||'').localeCompare(String(a[1]?.at||'')))[0]?.[1];
-  const conflict=!exact&&entries.length>1&&entries.some(([,x])=>x.state!==status?.state);
-  return {status,review:conflict||!!status&&(!status.basis||status.basis!==rvConditionKey(c))};
+  const entries=Object.entries(profile.tireContacts||{}).filter(([key])=>rvKeyMatches(key,c)).sort((a,b)=>String(b[1]?.at||'').localeCompare(String(a[1]?.at||'')));
+  const status=entries[0]?.[1],conflict=entries.some(([,x])=>x?.state!==status?.state),invalid=entries.some(([,x])=>!x||typeof x!=='object'||Array.isArray(x)||!Number.isFinite(Date.parse(x.at))||String(x.at).slice(0,10)>isoDate(0));
+  return {status,entries,review:conflict||invalid||!!status&&(!status.basis||status.basis!==rvConditionKey(c))};
+}
+function rvRecordDecision(profile,c,value){
+  const contacts=profile.tireContacts||{},old=contacts[c.key],history=[...(Array.isArray(old?.history)?old.history:[])],remaining={};
+  for(const [key,record] of Object.entries(contacts)){
+    if(!rvKeyMatches(key,c)){remaining[key]=record;continue;}
+    if(record?.state!==value.state||record?.basis!==value.basis||key!==c.key){if(Array.isArray(record?.history))for(const prior of record.history)if(!history.some(x=>JSON.stringify(x)===JSON.stringify(prior)))history.push(prior);const saved=record&&typeof record==='object'&&!Array.isArray(record)?{...record}:{raw:record};delete saved.history;const event={key,...saved};if(!history.some(x=>x.key===event.key&&x.state===event.state&&x.at===event.at))history.push(event);}
+  }
+  remaining[c.key]={...value,...(history.length?{history}:{})};return {...profile,tireContacts:remaining};
 }
 // Ende der Reifenauswahl
 function rvCurrent(withOrders=true){
@@ -40652,11 +40667,11 @@ function rvCurrent(withOrders=true){
 // Der Entwurf verwendet die bestehende Offerte. Beim Abbrechen wird nichts verbucht.
 function rvIdentity(c){
   return JSON.stringify([c.key,c.name,c.car,c.k?.vorname,c.k?.mobile,c.k?.telefon,c.safe,c.uncertain,
-    c.reasons,c.depths,c.lines,c.wheels,c.documented,c.dimensionsReady,c.r.einlagerungsNr,c.r.hersteller,c.r.herstellerH,c.r.pruefDatum,c.r.regal,c.r.regalManuell,
+    c.reasons,c.depths,c.lines,c.wheels,c.documented,c.axleReady,c.dimensionsReady,c.r.einlagerungsNr,c.r.hersteller,c.r.herstellerH,c.r.pruefDatum,c.r.regal,c.r.regalManuell,
     c.vehicleDay,c.appointment?.id,c.appointment?.datum,c.appointment?.ankunft,c.offer?.id,c.offer?.updatedAt,c.order?.id,c.order?.status,c.order?.updatedAt,c.order?.reifenwechsel]);
 }
 function rvOffer(c){
-  if(!c.offer&&(!c.documented||!c.dimensionsReady)){showToast('Datierten Ersatzbedarf und betroffene Dimensionen zuerst prüfen.','warning');return;}
+  if(!c.offer&&(!c.documented||!c.axleReady||!c.dimensionsReady)){showToast('Datierten Ersatzbedarf und betroffene Dimensionen zuerst prüfen.','warning');return;}
   openModal('auftrag',c.offer?.id??null);
   el('modal-auftrag').classList.add('rv-quote');
   if(!c.offer){
@@ -40681,7 +40696,7 @@ function rvOffer(c){
 }
 function rvCheckOffer(source,client,vehicle){
   const c=ahSales.allowed()&&rlTodayReady()&&source.epoch===AH_SYNC.epoch&&rvCurrent().find(x=>x.key===source.key);
-  if(!c?.safe||!c.documented||!c.dimensionsReady||c.offer||c.order||rvIdentity(c)!==source.identity||client!==c.k.id||vehicle!==c.f.id||
+  if(!c?.safe||!c.documented||!c.axleReady||!c.dimensionsReady||c.offer||c.order||rvIdentity(c)!==source.identity||client!==c.k.id||vehicle!==c.f.id||
      val('a-auftragstyp')==='intern'||val('a-status')!=='offerte'){
     showToast('Zuordnung, Offerte oder Daten geändert. Bitte den Satz im Reifenverkauf erneut öffnen.','warning');
     return false;
@@ -40704,7 +40719,7 @@ function rvMessage(c,profile){
   const du=profile.tone==='du'&&c.k.vorname&&!c.k.firma;
   const who=c.k.firma?'':' '+(du?c.k.vorname:c.name);
   const date=c.appointment?formatDateDE(c.appointment.datum):'';
-  const depth=c.min!==null&&c.min<3?c.min.toFixed(1)+' mm':'';
+  const depth=c.documented&&c.min!==null?c.min.toFixed(1)+' mm':'';
   const garage=CURRENT_GARAGE?.name||GARAGE.name||'';
   const car=c.car?' ('+c.car+')':'';
   const season=c.r.saison;
@@ -40712,7 +40727,7 @@ function rvMessage(c,profile){
   if(profile.messageLang==='it'){
     const tires=({winter:'pneumatici invernali',sommer:'pneumatici estivi',allwetter:'pneumatici quattro stagioni'})[season]||'pneumatici';
     return [(du?'Ciao':'Buongiorno')+who,
-      'Per i '+tires+car+(depth?' abbiamo rilevato un battistrada minimo di '+depth+'.':' consigliamo un controllo.'),
+      'Per i '+tires+car+(c.documented?' è stata documentata la necessità di sostituzione.':' consigliamo un controllo.')+(depth?' Il battistrada minimo documentato è di '+depth+'.':''),
       sent?'Ci sono domande sul nostro preventivo?':
       'Possiamo '+(c.offer?(du?'inviarti':'inviarle'):(du?'prepararti':'prepararle'))+' un preventivo per la sostituzione'+(date?' prima del cambio ruote del '+date:'')+'?',
       'Cordiali saluti\n'+garage,'Per non ricevere altre offerte basta rispondere STOP.'].join('\n\n');
@@ -40720,13 +40735,13 @@ function rvMessage(c,profile){
   if(profile.messageLang==='fr'){
     const tires=({winter:'pneus hiver',sommer:'pneus été',allwetter:'pneus toutes saisons'})[season]||'pneus';
     return [(du?'Salut':'Bonjour')+who,
-      'Pour les '+tires+car+', nous '+(depth?'avons mesuré une profondeur minimale de '+depth+'.':'conseillons un contrôle.'),
+      'Pour les '+tires+car+(c.documented?', un besoin de remplacement a été constaté.':', nous conseillons un contrôle.')+(depth?' La profondeur minimale documentée est de '+depth+'.':''),
       sent?(du?'As-tu':'Avez-vous')+' des questions sur notre offre ?':
       'Pouvons-nous '+(c.offer?(du?'t’envoyer':'vous envoyer'):(du?'te préparer':'vous préparer'))+' une offre de remplacement'+(date?' avant le changement de roues du '+date:'')+' ?',
       'Meilleures salutations\n'+garage,'Pour ne plus recevoir d’offres, répondre STOP.'].join('\n\n');
   }
   return [(du?'Hallo':c.k.firma?'Guten Tag':'Grüezi')+who,
-    'Bei den '+c.label+car+(depth?' beträgt die geringste gemessene Profiltiefe '+depth+'.':' empfehlen wir eine Kontrolle.'),
+    'Bei den '+c.label+car+(c.documented?' wurde Ersatzbedarf festgehalten.':' empfehlen wir eine Kontrolle.')+(depth?' Die geringste dokumentierte Profiltiefe beträgt '+depth+'.':''),
     sent?(du?'Hast du':'Haben Sie')+' noch Fragen zu unserer Reifenofferte?':
     'Dürfen wir '+(du?'dir':'Ihnen')+(date?' vor dem Radwechsel am '+date:'')+
       (c.offer?' die Offerte für neue Reifen schicken?':' eine Offerte für neue Reifen erstellen?'),
@@ -40758,7 +40773,7 @@ async function openReifenVerkaufsliste(){
   const states={open:'Offen',contacted:'Kontaktiert',sent:'Offerte gesendet',followup:'Nachfassen',ordered:'Bestellt',declined:'Kein Interesse'};
   const active=()=>d.open&&epoch===AH_SYNC.epoch&&ahSales.allowed();
   let cases=[],busy=false;
-  const current=c=>c.safe&&c.documented&&c.dimensionsReady&&!c.decisionReview&&!c.closedReview&&c.state!=='declined'&&c.state!=='ordered'&&!(c.profile.recallAfter>isoDate(0));
+  const current=c=>c.safe&&c.documented&&c.axleReady&&c.dimensionsReady&&!c.decisionReview&&!c.closedReview&&c.state!=='declined'&&c.state!=='ordered'&&!(c.profile.recallAfter>isoDate(0));
   const phoneFor=c=>String(c.k?.mobile||c.k?.telefon||'').replace(/[\s().-]/g,'');
   const when=c=>c.vehicleDay?'Fahrzeugtermin '+formatDateDE(c.vehicleDay)+' · Zuordnung prüfen':c.uncertain?'Zuordnung prüfen':c.appointment?
     [formatDateDE(c.appointment.datum),rlArrival(c.appointment.ankunft)].filter(Boolean).join(' · '):'';
@@ -40773,12 +40788,12 @@ async function openReifenVerkaufsliste(){
       const state=Object.hasOwn(states,status?.state)?status.state:'open';
       const closedReview=!!c.order&&['fertig','freigegeben','erledigt','fakturiert'].includes(c.order.status);
       const dest=c.safe?ahSales.contact(c.k).wa:'';
-      const block=!c.documented?'Datierten Ersatzbedarf zuerst im Reifenbefund bestätigen':!c.dimensionsReady?'Dimension der betroffenen Achsen prüfen':decision.review?'Kundenentscheid zum aktuellen Befund prüfen':closedReview?'Einbau und Abschluss des Ersatzes prüfen':!dest?'Keine gültige Mobilnummer':stops.has(dest)||profile.wa?.state==='stop'?'WhatsApp gesperrt (STOP)':
+      const block=!c.documented?'Datierten Ersatzbedarf zuerst im Reifenbefund bestätigen':!c.axleReady?'Betroffene Achse bewusst bestätigen':!c.dimensionsReady?'Dimension der betroffenen Achsen prüfen':decision.review?'Kundenentscheid zum aktuellen Befund prüfen':closedReview?'Einbau und Abschluss des Ersatzes prüfen':!dest?'Keine gültige Mobilnummer':stops.has(dest)||profile.wa?.state==='stop'?'WhatsApp gesperrt (STOP)':
         profile.wa?.state!=='ok'||profile.wa.dest!==dest?'WhatsApp-Freigabe für diese Nummer fehlt':
         profile.recallAfter>isoDate(0)?'Wiederkontakt ab '+formatDateDE(profile.recallAfter):
         ['declined','ordered'].includes(state)?'Verkauf abgeschlossen':'';
-      const step=!c.documented?'Befund prüfen':!c.dimensionsReady?'Reifengrösse prüfen':decision.review?'Kundenentscheid prüfen':closedReview?'Einbau und Abschluss prüfen':state==='declined'?'Vom Kunden abgelehnt':c.order?'Auftrag prüfen':state==='ordered'?'Bestellung prüfen':state==='sent'?'Antwort offen':c.offer?'Offerte prüfen':'Offerte vorbereiten';
-      return {...c,state,step,decisionReview:decision.review,closedReview,uncertain:c.uncertain||!c.documented||!c.dimensionsReady||decision.review||closedReview,at:status?.at,profile,rev,dest,block,identity:rvIdentity(c)};
+      const step=!c.documented||!c.axleReady?'Befund prüfen':!c.dimensionsReady?'Reifengrösse prüfen':decision.review?'Kundenentscheid prüfen':closedReview?'Einbau und Abschluss prüfen':state==='declined'?'Vom Kunden abgelehnt':c.order?'Auftrag prüfen':state==='ordered'?'Bestellung prüfen':state==='sent'?'Antwort offen':c.offer?'Offerte prüfen':'Offerte vorbereiten';
+      return {...c,state,step,decisionReview:decision.review,closedReview,uncertain:c.uncertain||!c.documented||!c.axleReady||!c.dimensionsReady||decision.review||closedReview,at:status?.at,profile,rev,dest,block,identity:rvIdentity(c)};
     });
   }
   function matches(c){
@@ -40818,8 +40833,8 @@ async function openReifenVerkaufsliste(){
           c.order?'<button class="btn btn-secondary" data-action="order">Auftrag öffnen</button>':`
           ${c.uncertain?'<div class="rv-critical">Radsatz für den Termin nicht eindeutig. Die Nachricht enthält keinen Termin.</div>':''}
           <div class="rv-actions">
-            ${!c.documented||!c.dimensionsReady?'<button class="btn btn-primary" data-action="inspect">Befund und Reifengrösse prüfen</button>':''}
-            ${c.offer||c.documented&&c.dimensionsReady?`<button class="btn ${c.documented&&c.dimensionsReady?'btn-primary':'btn-secondary'}" data-action="offer">${c.offer?'Offerte öffnen':'Offerte vorbereiten'}</button>`:''}
+            ${!c.documented||!c.axleReady||!c.dimensionsReady?'<button class="btn btn-primary" data-action="inspect">Befund und Reifengrösse prüfen</button>':''}
+            ${c.offer||c.documented&&c.axleReady&&c.dimensionsReady?`<button class="btn ${c.documented&&c.axleReady&&c.dimensionsReady?'btn-primary':'btn-secondary'}" data-action="offer">${c.offer?'Offerte öffnen':'Offerte vorbereiten'}</button>`:''}
             <button class="btn btn-secondary" data-action="wa" ${c.block?'disabled':''} aria-expanded="false">WhatsApp</button>
             ${current(c)&&/^\+?\d{7,15}$/.test(phone)?'<button class="btn btn-secondary" data-action="phone">Anrufen</button>':''}
             <button class="btn btn-secondary" data-action="contacts">Kontakte</button>
@@ -40933,7 +40948,7 @@ async function openReifenVerkaufsliste(){
       const at=new Date().toISOString(),p=next.profile;
       const value={state:confirm?(next.state==='sent'?'sent':'contacted'):state,at,basis:rvConditionKey(next)};
       // Das zentrale confirm hat den Kontakt bereits protokolliert. Nur den aktuellen Satzstatus ergänzen.
-      const doc={...p,tireContacts:{...p.tireContacts,[c.key]:value}};
+      const doc=rvRecordDecision(p,next,value);
       const saved=await ahSyncRpc('ah_sales_save',{p_key:'a:'+next.k.id,p_rev:next.rev,p_data:doc});
       if(!active()||!saved?.rev)throw Error('stale');
       cases=await read();draw(confirm?'WhatsApp-Kontakt bestätigt.':'Kontaktstatus gespeichert.');

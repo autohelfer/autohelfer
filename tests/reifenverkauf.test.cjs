@@ -20,7 +20,7 @@ vm.runInNewContext([
 
 const customers=[{id:10,vorname:'Lina',nachname:'Test'},{id:11,nachname:'Probe'}];
 const cars=[20,21].map(id=>({id,kundeId:10,marke:'Test',modell:'Auto',kennzeichen:'BL '+id}));
-const row={groesseSyncHinten:true,id:1,kundeId:10,fahrzeugId:20,status:'eingelagert',saison:'winter',umfang:'komplett',
+const row={ersatzAchse:'all',groesseSyncHinten:true,id:1,kundeId:10,fahrzeugId:20,status:'eingelagert',saison:'winter',umfang:'komplett',
   regal:'A-11',einlagerungsNr:'1001',ptVL:'2,5',ptVR:5,ptHL:5,ptHR:5,datumEin:'2026-10-20',zustand:'ok'};
 const good={...row,id:2,einlagerungsNr:'1002',saison:'sommer',ptVL:3};
 const job={id:101,kundeId:10,fahrzeugId:20,datum:day,status:'geplant',beschreibung:'Radwechsel',ankunft:'08:15'};
@@ -180,7 +180,7 @@ test('Persönliche Entwürfe verwenden nur geprüfte Daten und die Sprache des K
   env.GARAGE={name:'Testgarage'};
   env.CURRENT_GARAGE={name:'Testgarage Nord'};
   env.formatDateDE=()=> '18.12.2026';
-  const [c]=cases([{...row,handlungsbedarf:'interner Text'}],[job]);
+  const [c]=cases([{...row,zustand:'nok',ersatzbedarf:true,pruefDatum:day,handlungsbedarf:'interner Text'}],[job]);
   for(const [messageLang,greeting] of [['de','Hallo Lina'],['it','Ciao Lina'],['fr','Salut Lina']]){
     const text=env.rvMessage(c,{messageLang,tone:'du'});
     for(const part of [greeting,'18.12.2026','Testgarage Nord','2.5 mm','STOP'])assert.ok(text.includes(part),text);

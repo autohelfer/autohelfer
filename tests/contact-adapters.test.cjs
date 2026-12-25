@@ -164,7 +164,7 @@ function tires(options={}){
       confirm:async t=>{events.push(['confirm',t]);profile={...profile,log:[{topic:'zentral bestätigt'},...profile.log],note:'aktuell'};rev++;}},
     ahSyncRpc:async(name,args)=>{events.push([name,args]);assert.equal(name,'ah_sales_save');assert.equal(args.p_rev,rev);return {rev:rev+1};},
     fail:()=>events.push(['fail'])};
-  vm.runInNewContext(section('function rvConditionKey(','function rvContactState('),env);
+  vm.runInNewContext(section('function rvKeyMatches(','// Ende der Reifenauswahl'),env);
   vm.runInNewContext(section('  async function run(action,row,button){','  d.onclick=',html.indexOf('async function openReifenVerkaufsliste()')),env);
   return {env,events,row,check,text,confirm,info,...app};
 }

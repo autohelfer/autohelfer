@@ -58,12 +58,12 @@ try:
         admin.evaluate("db.auftraege.find(a=>a.id===1).datum=isoDate(5); saveDb()")
         admin.wait_for_function("!AH_SYNC.outbox.length")
         assert admin.evaluate("""()=>{
-          const r={kundeId:1,status:'eingelagert',saison:'winter',umfang:'komplett',datumEin:isoDate(-10),
+          const r={ersatzAchse:'all',groesseSyncHinten:true,kundeId:1,status:'eingelagert',saison:'winter',umfang:'komplett',datumEin:isoDate(-10),
             pruefDatum:isoDate(0),zustand:'ok',ptVL:5,ptVR:5,ptHL:5,ptHR:5,breite:'205',quer:'55',rad:'R16',
             bemerkung:'Interner Hinweis <b>geheim</b>'};
           return saveReifenlager([
             {...r,id:1,fahrzeugId:1,einlagerungsNr:'1001',ptVL:'1,5',zustand:'nok',handlungsbedarf:'Ersatzbedarf bei Kontrolle dokumentiert'},
-            {...r,id:2,fahrzeugId:1,einlagerungsNr:'1002',ptVR:2.5,saison:'sommer',zustand:'nok',handlungsbedarf:'Reifenschaden bei Kontrolle dokumentiert'},
+            {...r,id:2,fahrzeugId:1,einlagerungsNr:'1002',ptVR:2.5,saison:'sommer',ersatzbedarf:true,zustand:'nok',handlungsbedarf:'Reifenschaden bei Kontrolle dokumentiert'},
             {...r,id:3,fahrzeugId:2,einlagerungsNr:'1003',ptHL:0},
             {...r,id:4,fahrzeugId:2,einlagerungsNr:'1004',saison:'sommer'},
             {...r,id:5,fahrzeugId:3,einlagerungsNr:'1005',zustand:'nok',handlungsbedarf:'Ersatz notwendig'},
@@ -315,13 +315,15 @@ try:
             filters.select_option('contacted')
             assert cases.count()==1
 
-            # Ein umgewandelter Auftrag beendet genau diesen Verkaufsfall.
+            # Ein Werkstattauftrag ist keine Lieferantenbestellung und bleibt separat prüfbar.
             dialog.locator('[data-action=close]').click()
             admin.evaluate('id=>offertZuAuftrag(id)', quote['id'])
             open_sales(reload=True)
             filters.select_option('ordered')
-            assert cases.count() == 1
+            assert cases.count() == 0, 'Auftragsumwandlung darf keine Lieferantenbestellung behaupten'
+            filters.select_option('all')
             expand(1)
+            assert 'Auftrag prüfen' in target.inner_text()
             assert offer.is_hidden() and wa.is_hidden()
             target.locator('[data-action=order]').click()
             editor.wait_for()
