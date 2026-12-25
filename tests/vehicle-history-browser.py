@@ -647,6 +647,58 @@ try:
         no_private(current_hint, 'Werkstatthinweis des passenden aktuellen Halters')
         checks.append('Ein alter Auftrag eines früheren Halters zeigt keine Zusage des neuen Käufers; der passende aktuelle Auftrag erhält nur den freigegebenen Hinweis')
 
+        stock_key = 'a:radar.stock.vehicle-history-local'
+        garage_id = reacquired['garage']
+        stock_offer = {'kind': 'stock', 'garageId': garage_id, 'status': 'sold',
+            'marke': 'Testmarke', 'modell': 'Occasion 4', 'gear': 'manual', 'year': 2020,
+            'typ': 'Combi', 'km': 87500}
+        stock_offer['deal'] = {'garageId': garage_id,
+            'identity': json.dumps([stock_key, 'testmarke', 'occasion 4', 'manual', 2020, 'combi', 87500], separators=(',', ':')),
+            'boughtOn': at(-100), 'soldOn': at(-80), 'receipt': 'SYNTHETISCH-2026-4',
+            'verified': True, 'purchase': 1234567, 'sale': 1500001}
+        source = rpc('ah_sales_save', {'p_key': stock_key, 'p_rev': 0, 'p_data': stock_offer})
+        owner4 = state(4)['ownerRev']
+        current_holder4 = next(f for f in public_snapshot()['data']['fahrzeuge'] if f['id'] == 4)['kundeId']
+        open_history(4)
+        dialog.locator('#avh-stock-attach').click()
+        expect(dialog.locator('#avh-stock-source')).to_be_visible()
+        expect(dialog.locator('#avh-stock-source')).to_have_value('')
+        expect(dialog.locator('#avh-buyer')).to_have_value('')
+        expect(dialog.locator('#avh-reviewed')).not_to_be_checked()
+        dialog.locator('#avh-stock-source').select_option(stock_key)
+        dialog.locator('#avh-buyer').select_option(str(buyer_id))
+        changed_offer = copy.deepcopy(stock_offer)
+        changed_offer['internalNote'] = 'Bewusst nachträglich auf Gerät B geändert'
+        changed_source = rpc('ah_sales_save', {'p_key': stock_key, 'p_rev': source['rev'], 'p_data': changed_offer})
+        history_submit()
+        expect(dialog.locator('#avh-conflict')).to_be_visible()
+        assert state(4)['periods'] == []
+        dialog.locator('#avh-save').evaluate('(button)=>button.click()')
+        settle()
+        assert state(4)['periods'] == []
+        dialog.locator('#avh-close').click()
+        dialog.locator('#avh-discard').click()
+        dialog.locator('#avh-close').click()
+        open_history(4)
+        dialog.locator('#avh-stock-attach').click()
+        dialog.locator('#avh-stock-source').select_option(stock_key)
+        dialog.locator('#avh-buyer').select_option(str(buyer_id))
+        history_submit()
+        attached = state(4)
+        attached_period, = attached['periods']
+        assert attached_period['source'] == stock_key and attached_period['buyer'] == buyer_id
+        assert attached_period['purchaseCHF'] == 12345.67 and attached_period['saleCHF'] == 15000.01
+        assert attached_period['warranty']['type'] == 'unknown'
+        assert attached['ownerRev'] == owner4
+        assert next(f for f in public_snapshot()['data']['fahrzeuge'] if f['id'] == 4)['kundeId'] == current_holder4
+        assert rpc('ah_sales_read', {'p_key': stock_key})[stock_key] == changed_source
+        duplicate_source = raw_rpc('ah_vehicle_history', history_args('attach_stock', vehicle=4,
+            current=attached, data={'key': stock_key, 'stockRev': changed_source['rev'], 'buyer': buyer_id, 'reviewed': True}))
+        assert 'AH_VEHICLE_STOCK_ATTACHED' in duplicate_source.get('error', {}).get('message', ''), duplicate_source
+        assert len(state(4)['periods']) == 1
+        dialog.locator('#avh-close').click()
+        checks.append('Bestehender bestätigter Abschluss wird nach bewusster Fahrzeug-/Käuferwahl einmalig übernommen; veraltete Quellrevision sperrt, Centbeträge und heutiger Halter bleiben erhalten')
+
         # Der vorhandene Voll-Export ist eine bewusst geschützte Adminfunktion.
         # Private Perioden gehören dort in die gesonderten JSON-Vollstände; sie
         # dürfen keine Kundenbelege oder allgemeineren Export-PDFs verändern.
@@ -748,6 +800,12 @@ try:
             page = locals().get(name)
             if page is not None:
                 try:
+                    diagnostic = page.evaluate("""()=>({history:testHistoryCalls.map(({promise,...call})=>call),
+                      historyText:document.getElementById('avh-dialog')?.innerText,
+                      billingText:document.getElementById('avb-dialog')?.innerText,
+                      vehicles:db.fahrzeuge.map(f=>({id:f.id,kundeId:f.kundeId,besitzHistory:f.besitzHistory})),
+                      sync:{phase:AH_SYNC.phase,epoch:AH_SYNC.epoch,error:AH_SYNC.error,conflict:AH_SYNC.conflict}})""")
+                    (artifacts / ('fehler-' + name + '.json')).write_text(json.dumps(diagnostic, ensure_ascii=False, indent=2) + '\n')
                     page.screenshot(path=str(artifacts / ('fehler-' + name + '.png')), animations='disabled')
                 except Exception:
                     pass
