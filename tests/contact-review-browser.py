@@ -64,12 +64,12 @@ try:
     seed = copy.deepcopy(fixture['data'])
     seed['kunden'] = [dict(id=n, vorname='Prüfperson', nachname=f'Muster {n:02}', firma='',
         kundenArt='privat', status='aktiv', sprache='de', mobile=f'079 000 01 {n:02}',
-        telefon='', email=f'kunde{n:02}@example.test') for n in range(1, 13)]
+        telefon='', email=f'kunde{n:02}@example.test') for n in range(1, 19)]
     seed['fahrzeuge'] = [dict(id=n, kundeId=1 if n <= 4 else n-3,
         marke='Testmarke', modell=f'Prüfwagen {n:02}', kennzeichen=f'BL{880000+n}',
-        status='aktiv') for n in range(1, 16)]
+        status='aktiv') for n in range(1, 22)]
     seed['auftraege'] = []
-    seed['_c'].update(k=12, f=15, a=0)
+    seed['_c'].update(k=18, f=21, a=0)
     rpc('ah_workshop_import', {'p_data': seed, 'p_request_id': str(uuid4())})
     initial = state()
     assert initial.get('day'), 'Erinnerungsprüfung muss den Zürcher Servertag liefern'
@@ -86,16 +86,13 @@ try:
         return [job.get(key) for key in ('kundeId','fahrzeugId','beschreibung','datum','ankunft','abholung',
             'abholDatum','status','mechanikerName','geplantH','geloescht','auftragstyp','mfkDatum','ersatzwagen')]
 
-    def planned(number, vehicle, offset, work, confirmed=False):
+    def planned(number, vehicle, offset, work):
         customer = next(f['kundeId'] for f in seed['fahrzeuge'] if f['id'] == vehicle)
         job = dict(id=first_job+number, kundeId=customer, fahrzeugId=vehicle,
             datum=at(offset), abholDatum=at(offset), ankunft='14:00', abholung='16:00',
             status='geplant', beschreibung=work, mechanikerName='Pascal Runser', geplantH=1,
             positionen=[], material=[], diverses=[], zeiterfassung=[], checkliste=[],
             mechNotizen='', mechFotos=[], kosten=0)
-        if confirmed:
-            job['terminBestaetigtAm'] = at(-1) + 'T12:00:00Z'
-            job['terminBestaetigtPlan'] = confirmation_plan(job)
         return job
 
     jobs['seven'] = planned(0, 1, 7, 'Service')
@@ -103,10 +100,12 @@ try:
     jobs['far'] = planned(2, 3, 45, 'Grosser Service')
     jobs['other_topic'] = planned(3, 4, 7, 'Service')
     jobs['combined'] = planned(4, 5, 14, 'Service und MFK-Vorbereitung')
-    jobs['reminder'] = planned(5, 11, 1, 'Bestätigter Werkstatttermin', confirmed=True)
+    jobs['reminder'] = planned(5, 11, 1, 'Bestätigter Werkstatttermin')
     rpc('ah_workshop_patch', {'p_request_id': str(uuid4()), 'p_operations': [
         {'kind': 'auftraege', 'id': job['id'], 'before': None, 'after': job}
         for job in jobs.values()]})
+    contact('confirm_appointment', {'job': jobs['reminder']['id'],
+        'plan': confirmation_plan(jobs['reminder']), 'reviewed': True})
 
     consents = {}
     for customer in seed['kunden']:
@@ -119,12 +118,20 @@ try:
 
     dues = {}
     for vehicle in seed['fahrzeuge']:
+        if vehicle['id'] == 21:
+            continue
         topics = ('service', 'mfk') if vehicle['id'] == 5 else (
             ('mfk',) if vehicle['id'] == 4 else ('service',))
         for topic in topics:
             response = contact('due', dict(customer=vehicle['kundeId'], vehicle=vehicle['id'],
                 topic=topic, state='date', due=at(-1), source='manual', attested=True), rev=0)
             dues[(vehicle['id'], topic)] = response['due']
+    wheel_set = dict(id=2101, kundeId=18, fahrzeugId=21, einlagerungsNr='TEST-2101',
+        regal='TEST-A1', status='eingelagert', saison='winter', umfang='komplett',
+        zustand='ok', pruefDatum=at(-1))
+    rpc('ah_shared', {'p_area': 'tires', 'p_rev': 0, 'p_value': {'rows': [wheel_set]}})
+    dues[(21, 'wheels')] = contact('due', dict(customer=18, vehicle=21, topic='wheels',
+        setId=2101, state='date', due=at(-1), source='manual', attested=True), rev=0)['due']
     contact('daily')
 
     def proposals(vehicle=None, topic=None, purpose='appointment_invite', snapshot=None):
@@ -156,6 +163,7 @@ try:
             context.add_init_script('sessionStorage.setItem("test-user",' + json.dumps(fixture['users'][user]) + ');')
             context.add_init_script("""(() => {
               window.testContactApps=[];
+              window.testContactWrites=[];
               window.open=(url='')=>{
                 testContactApps.push(String(url));
                 const doc=document.implementation.createHTMLDocument('Simulierter App-Entwurf');
@@ -189,6 +197,15 @@ try:
             page.goto(base, wait_until='load')
             page.wait_for_function("AH_SYNC.phase==='ready' && !!AH_SYNC.channel && ahShared.ready && !AH_SYNC.pump")
             page.wait_for_function("typeof ahContact!=='undefined'")
+            page.evaluate("""()=>{
+              const original=ahSyncRpc;
+              ahSyncRpc=function(name,args){
+                const pending=original(name,args);
+                if(name==='ah_contact_manage'&&!['state','read','daily'].includes(args?.p_action))
+                  testContactWrites.push({action:args.p_action,promise:Promise.resolve(pending).catch(()=>null)});
+                return pending;
+              };
+            }""")
             return page
 
         a, b = open_page(), open_page()
@@ -210,6 +227,31 @@ try:
         def approve(proposal):
             result = contact('approve', {'reviewed': True}, proposal)
             return result.get('proposal') or next(p for p in state()['proposals'] if p['id'] == proposal['id'])
+
+        def device_write(action, data, record=None, rev=None, page=b):
+            args = {'p_action': action, 'p_data': data, 'p_request': str(uuid4())}
+            if record is not None:
+                args.update(p_id=record['id'], p_rev=record['rev'])
+            if rev is not None:
+                args['p_rev'] = rev
+            return page.evaluate("args=>ahSyncRpc('ah_contact_manage',args)", args)
+
+        def settle(page=a):
+            page.evaluate("async()=>{await Promise.all(testContactWrites.map(x=>x.promise));await ahContact.sync(true);}")
+
+        def click_write(selector, page=a):
+            count = page.evaluate('testContactWrites.length')
+            selector.click()
+            page.wait_for_function('count=>testContactWrites.length>count', arg=count)
+            settle(page)
+
+        def discard(page=a):
+            button = page.locator('#acr-discard')
+            if button.is_visible():
+                button.click()
+
+        def current_record(collection, predicate):
+            return next(item for item in state()[collection] if predicate(item))
 
         def claim(page, proposal):
             return page.evaluate("""async p=>{try{return {ticket:await ahContact.claimApproved(p)}}
@@ -320,8 +362,12 @@ try:
                  and p['status'] not in ('suppressed', 'rejected', 'confirmed')]
         assert len(fresh) == 1 and fresh[0]['status'] != 'approved', fresh
         # Eine manuelle Verschiebung ist noch keine bestätigte Terminvereinbarung.
-        change_job('reminder', terminBestaetigtAm=at(-1)+'T12:00:00Z',
-                   terminBestaetigtPlan=confirmation_plan(jobs['reminder']))
+        open_review()
+        a.locator('#acr-more').evaluate('(details)=>details.open=true')
+        a.locator('#acr-appointment').select_option(str(jobs['reminder']['id']))
+        a.locator('#acr-appointment-reviewed').check()
+        click_write(a.locator('#acr-appointment-save'))
+        contact('daily')
         fresh = [p for p in proposals(11, purpose='appointment_reminder')
                  if p.get('current') is not False and p.get('job') == jobs['reminder']['id']]
         assert len(fresh) == 1, fresh
@@ -364,6 +410,187 @@ try:
             winner.evaluate("""async ticket=>{try{return await ahContact.confirm(ticket)}catch(error){return {error:String(error.message||error)}}}""", ticket)
         assert len(log_entries(simultaneous)) == 1, 'Doppeltipp/zweiter Tab darf keinen zweiten Kontakt erzeugen'
         checks.append('Zwei Tabs erhalten nur einen Claim-Inhalt; wiederholte Versandbestätigung protokolliert einen Kontakt')
+
+        # Ein CAS-Konflikt darf beim zweiten Speichern nicht zur stillen
+        # Übernahme der neueren Revision führen. Beide Texte bleiben prüfbar.
+        open_review()
+        conflict = one(15)
+        own_text = 'Eigene Korrektur auf Gerät A, vor dem Konflikt erfasst.'
+        other_text = 'Auf Gerät B geprüfter und gemeinsam gespeicherter Text.'
+        row(conflict).locator('[data-acr-text]').fill(own_text)
+        newer = device_write('draft', dict(purpose=conflict['purpose'], customer=conflict['customer'],
+            vehicle=conflict['vehicle'], topic=conflict['topic'], dueId=conflict['dueId'],
+            due=conflict['due'], channel=conflict['channel'], text=other_text,
+            subject=conflict.get('subject', ''), language=conflict.get('language', 'de')), conflict)['proposal']
+        a.evaluate('()=>ahContact.sync(true)')
+        click_write(row(conflict).locator('[data-acr-action=save]'))
+        expect(a.locator('#acr-status')).to_contain_text('Auf einem anderen Gerät geändert')
+        expect(row(conflict).locator('[data-acr-text]')).to_have_value(own_text)
+        latest = one(15)
+        assert latest['rev'] == newer['rev'] and latest['text'] == other_text, latest
+        second_save = row(conflict).locator('[data-acr-action=save]')
+        if second_save.is_enabled():
+            click_write(second_save)
+        latest = one(15)
+        assert latest['rev'] == newer['rev'] and latest['text'] == other_text, latest
+        expect(row(conflict).locator('[data-acr-text]')).to_have_value(own_text)
+        assert other_text in row(conflict).inner_text(), 'Die neuere gemeinsame Fassung muss zum Abgleich sichtbar sein'
+        discard()
+        expect(row(conflict).locator('[data-acr-text]')).to_have_value(other_text)
+        checks.append('Zweites Speichern nach Textkonflikt überschreibt Gerät B nicht; eigene Korrektur bleibt bis zum bewussten Verwerfen erhalten')
+
+        # Die drei gemeinsamen Editoren müssen dieselbe ursprüngliche
+        # Revision behalten, auch nach dem Konflikt und erneuter Prüfung.
+        open_review()
+        a.locator('#acr-more').evaluate('(details)=>details.open=true')
+        a.locator('#acr-vehicle').select_option('16')
+        a.locator('#acr-topic').select_option('service')
+        own_due, other_due = at(-2), at(10)
+        a.locator('#acr-due-date').fill(own_due)
+        old_due = current_record('dues', lambda item: item['vehicle'] == 16 and item['topic'] == 'service')
+        newer_due = device_write('due', dict(customer=13, vehicle=16, topic='service', state='date',
+            due=other_due, source='manual', attested=True), old_due)['due']
+        a.evaluate('()=>ahContact.sync(true)')
+        for _ in range(2):
+            a.locator('#acr-due-reviewed').check()
+            click_write(a.locator('#acr-due-save'))
+            expect(a.locator('#acr-status')).to_contain_text('Auf einem anderen Gerät geändert')
+            expect(a.locator('#acr-due-date')).to_have_value(own_due)
+            latest = current_record('dues', lambda item: item['id'] == newer_due['id'])
+            assert latest['rev'] == newer_due['rev'] and latest['due'] == other_due, latest
+        discard()
+
+        a.locator('#acr-consent-customer').select_option('14')
+        a.locator('#acr-consent-purpose').select_option('appointment_invite')
+        a.locator('#acr-consent-channel').select_option('wa')
+        own_source = 'Noch nicht abgeglichener Nachweis auf Gerät A'
+        other_source = 'Auf Gerät B geprüfter neuer Nachweis'
+        a.locator('#acr-consent-source').fill(own_source)
+        old_consent = current_record('consents', lambda item: item['customer'] == 14
+            and item['purpose'] == 'appointment_invite' and item['channel'] == 'wa')
+        newer_consent = device_write('consent', dict(customer=14, purpose='appointment_invite',
+            channel='wa', state='ok', dest='41790000114', source=other_source,
+            attested=True), old_consent)['consent']
+        a.evaluate('()=>ahContact.sync(true)')
+        for _ in range(2):
+            a.locator('#acr-consent-reviewed').check()
+            click_write(a.locator('#acr-consent-save'))
+            expect(a.locator('#acr-status')).to_contain_text('Auf einem anderen Gerät geändert')
+            expect(a.locator('#acr-consent-source')).to_have_value(own_source)
+            latest = current_record('consents', lambda item: item['id'] == newer_consent['id'])
+            assert latest['rev'] == newer_consent['rev'] and latest['source'] == other_source, latest
+        discard()
+
+        old_settings = state()['settings']
+        a.locator('#acr-lead').fill('3')
+        newer_settings = device_write('settings', {'appointmentReminders': True, 'reminderLeadDays': 4},
+            rev=old_settings['rev'])['settings']
+        a.evaluate('()=>ahContact.sync(true)')
+        for _ in range(2):
+            click_write(a.locator('#acr-settings-save'))
+            expect(a.locator('#acr-status')).to_contain_text('Auf einem anderen Gerät geändert')
+            expect(a.locator('#acr-lead')).to_have_value('3')
+            latest = state()['settings']
+            assert latest['rev'] == newer_settings['rev'] and latest['reminderLeadDays'] == 4, latest
+        discard()
+        checks.append('Fälligkeit, Kontaktberechtigung und Einstellungen behalten bei wiederholtem Speichern ihre ursprüngliche Revision')
+
+        # Wenn der Browser kein Fenster öffnet, darf nicht einmal ein Claim
+        # beansprucht werden. Die unverbrauchte Freigabe bleibt prüfbar.
+        popup = approve(one(18))
+        open_review()
+        before_apps = a.evaluate('testContactApps.length')
+        before_claims = a.evaluate("testContactWrites.filter(x=>x.action==='claim').length")
+        a.evaluate('()=>{window.testOriginalOpen=window.open;window.open=()=>null;}')
+        try:
+            row(popup).locator('[data-acr-action=claim]').click()
+            expect(a.locator('#acr-status')).to_contain_text('Pop-ups')
+            settle()
+        finally:
+            a.evaluate('()=>{window.open=window.testOriginalOpen;delete window.testOriginalOpen;}')
+        unchanged = one(18)
+        assert unchanged['status'] == 'approved' and unchanged['rev'] == popup['rev'], unchanged
+        assert not unchanged.get('claim') and not log_entries(unchanged)
+        assert a.evaluate('testContactApps.length') == before_apps
+        assert a.evaluate("testContactWrites.filter(x=>x.action==='claim').length") == before_claims
+        checks.append('Ein blockiertes App-Fenster verbraucht weder Freigabe noch Claim und protokolliert keinen Kontakt')
+
+        # Die öffentliche Übergabe benötigt den bewusst geprüften Empfänger.
+        # Ein fremder, fehlender oder geänderter Wert darf keine Freigabe tragen.
+        destination = one(19)
+        for review in ({'reviewed': True}, {'reviewed': True, 'expectedDest': '41790009999'}):
+            before_apps = a.evaluate('testContactApps.length')
+            result = a.evaluate("""async ({input,review})=>{try{return {ticket:await ahContact.handoff(input,review)}}
+              catch(error){return {ticket:null,error:String(error.message||error)}}}""",
+                {'input': destination, 'review': review})
+            assert not result.get('ticket') and result.get('error'), result
+            latest = one(19)
+            assert latest['status'] not in ('approved', 'claimed', 'confirmed') and not latest.get('claim'), latest
+            assert not log_entries(latest) and a.evaluate('testContactApps.length') == before_apps
+        checks.append('handoff verlangt genau den geprüften kanonischen Empfänger; fehlender oder falscher Empfänger bleibt ohne Freigabe')
+
+        # Eine geprüfte Reifenansprache bindet den konkreten Satz vollständig.
+        # Die Service-/MFK-Kurzabfrage liefert dafür keinen falschen Ersatzfall.
+        wheels = one(21, 'wheels')
+        a.evaluate('()=>ahContact.sync(true)')
+        assert a.evaluate("()=>ahContact.recallFor('a:18',21)") is None
+        for expected_set in (None, {**wheel_set, 'regal': 'TEST-ANDERER-SATZSTAND'}):
+            review = {'reviewed': True, 'expectedDest': wheels['destination']}
+            if expected_set is not None:
+                review['expectedSet'] = expected_set
+            result = a.evaluate("""async ({input,review})=>{try{return {ticket:await ahContact.handoff(input,review)}}
+              catch(error){return {ticket:null,error:String(error.message||error)}}}""",
+                {'input': wheels, 'review': review})
+            assert not result.get('ticket') and result.get('error'), result
+            latest = one(21, 'wheels')
+            assert latest['status'] not in ('approved', 'claimed', 'confirmed') and not latest.get('claim'), latest
+        result = a.evaluate("""async ({input,review})=>({ticket:await ahContact.handoff(input,review)})""",
+            {'input': wheels, 'review': {'reviewed': True, 'expectedDest': wheels['destination'],
+                'expectedSet': wheel_set}})
+        ticket = result['ticket']
+        assert ticket['dest'] == wheels['destination'] and ticket['text'] == wheels['text'], ticket
+        assert one(21, 'wheels')['status'] == 'claimed' and not log_entries(wheels)
+        checks.append('Reifenübergabe verlangt den vollständig geprüften Satz; nur passende Rohdaten erhalten einmalig den kanonischen Entwurf')
+
+        # Die Antwort kommt absichtlich erst nach einem Kontextwechsel zurück.
+        # Die echte lokale RPC wird ausgeführt; nur ihre Auslieferung verzögert.
+        # Kein Kontext darf den alten Entwurf nachträglich freigeben oder claimen.
+        scope_changes = {
+            'Rolle': "CURRENT_PROFILE.rolle='mechaniker'",
+            'Garage': "AH_SYNC.garage='simulierter-garagenwechsel'",
+            'Benutzer': "CURRENT_USER={...CURRENT_USER,id:'simulierter-benutzerwechsel'}",
+            'Epoch': 'AH_SYNC.epoch++',
+            'Betriebsart': "ahStorage.garage='live-simulierter-testwechsel'",
+        }
+        for label, change in scope_changes.items():
+            late = open_page()
+            open_review(late)
+            target = one(20)
+            late.evaluate("""({input,review})=>{
+              const original=ahSyncRpc;
+              ahSyncRpc=function(name,args){
+                const response=original(name,args);
+                return name==='ah_contact_manage'&&args?.p_action==='draft'
+                  ?response.then(value=>new Promise(resolve=>{window.testContactDraftGate=()=>resolve(value)}))
+                  :response;
+              };
+              window.testLateHandoff=ahContact.handoff(input,review)
+                .then(ticket=>({ticket})).catch(error=>({ticket:null,error:String(error.message||error)}));
+            }""", {'input': target, 'review': {'reviewed': True, 'expectedDest': target['destination']}})
+            late.wait_for_function("typeof testContactDraftGate==='function'")
+            late.evaluate(change)
+            late.evaluate('testContactDraftGate()')
+            result = late.evaluate('testLateHandoff')
+            assert not result.get('ticket') and result.get('error'), (label, result)
+            actions = late.evaluate('testContactWrites.map(x=>x.action)')
+            assert 'draft' in actions and not {'approve', 'claim', 'confirm'}.intersection(actions), (label, actions)
+            latest = one(20)
+            assert latest['status'] not in ('approved', 'claimed', 'confirmed') and not latest.get('claim'), (label, latest)
+            assert not log_entries(latest) and late.evaluate('testContactApps.length') == 0, label
+            expect(late.locator('#acr-dialog')).not_to_be_visible()
+            expect(late.locator('#acr-dialog')).to_be_empty()
+            late.close()
+        checks.append('Verspätete Draft-Antworten nach Rollen-, Garagen-, Benutzer-, Epoch- oder Betriebsartwechsel bleiben ohne Freigabe, Übergabe und private Ansicht')
 
         # Zurückstellen und Verwerfen sind bewusste, getrennte Aktionen.
         open_review()
