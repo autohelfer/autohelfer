@@ -21,7 +21,7 @@ function app(job){
  const el=id=>{if(!nodes.has(id))nodes.set(id,new Field(id));return nodes.get(id);};
  const env={el,val:id=>el(id).value,Option,JSON,CURRENT_PROFILE:{rolle:'admin'},ahSyncUsesCloud:()=>true,
   mechHatLaufendeSession:()=>false,ahKundenauftrag:()=>true,mechIstArbeitsauftrag:()=>true,
-  aeIdentity(){},aeWorkers(){},aeShowPane(){},auftragNr:()=> 'A-TEST',acPlan:{init(){}},ahIntake:{bind(){}},
+  aeIdentity(){},aeWorkers(){},aeShowPane(){},ahFormDetails:{prepare(){}},auftragNr:()=> 'A-TEST',acPlan:{init(){}},ahIntake:{bind(){}},
   _apos:[],_amat:[],_adiv:[],_aMaengel:[],syncApos(){},syncAmat(){},bmDraft(){},showToast:text=>warnings.push(text),
   posZwischensumme:(qty,price)=>qty*price};
  vm.runInNewContext(source,env);
