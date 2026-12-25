@@ -51,3 +51,53 @@ test('CAS hält eigenen Entwurf, lädt neuen Stand bewusst und verwendet beim zw
  assert.equal(s.nodes.get('avh-note').value,'Eigener Text');assert.equal(active.conflict,true);await s.t.refresh(active);assert.equal(active.draft.baseRev,1);s.nodes.get('avh-rebase').onclick();await s.t.save(active);assert.equal(active.state.rev,3);
  s.t.startForm(active,'note',null,{});s.nodes.get('avh-note').value='Zweite Notiz';s.nodes.get('avh-form').oninput({target:s.nodes.get('avh-note')});await s.t.save(active);assert.equal(active.state.rev,4);assert.deepEqual(s.calls.filter(c=>c.args.p_action==='note').map(c=>c.args.p_rev),[1,2,3]);
 });
+
+function ownershipDraft(s,type='sell',buyer=4){
+ const a=s.t.active();s.env.db.kunden.push({id:buyer,nachname:'Neuer Halter'});
+ s.t.startForm(a,type,type==='sell'?'period':null,type==='sell'?{date:'2026-12-25',buyer,saleCHF:100,warranty:{type:'none'}}:{date:'2026-12-25',purchaseCHF:100});
+ if(type==='sell'){s.nodes.get('avh-buyer').value=String(buyer);s.nodes.get('avh-warranty-type').value='none';}
+ s.nodes.get('avh-reviewed').checked=true;return a;
+}
+function promiseDraft(s,buyer){
+ const a=s.t.active();s.t.startForm(a,'promise',null,{buyer,kind:'service',qty:1,text:'Nächster Service gratis'});
+ for(const [id,v] of Object.entries({'avh-buyer':String(buyer),'avh-promise-kind':'service','avh-promise-state':'active'}))s.nodes.get(id).value=v;
+ s.nodes.get('avh-reviewed').checked=true;return a;
+}
+test('Eigener bestätigter Verkauf und Ankauf warten auf frischen Workshopstand; der folgende Zusageentwurf wird nicht als Fremdänderung gesperrt',async()=>{
+ for(const type of ['sell','acquire']){
+  const s=setup(),gate=deferred(),started=deferred();let server=s.state(1),writes=0;
+  s.env.ahSyncRpc=async(name,args)=>{s.calls.push({name,args});if(args.p_action===type){writes++;server={...s.state(2),ownerRev:2};return {ok:true,state:server};}if(args.p_action==='promise'){writes++;server={...server,rev:3};return {ok:true,state:server};}return server;};
+  s.env.ahSyncRefresh=async()=>{started.resolve();await gate.promise;s.env.db.fahrzeuge[0].kundeId=type==='sell'?4:null;s.env.db.fahrzeuge[0].besitzHistory=[{kundeId:type==='sell'?4:null,von:'2026-12-25',bis:null}];};
+  await s.api.open(7);const a=ownershipDraft(s,type),saving=s.t.save(a);await started.promise;
+  assert.equal(a.busy,true);s.t.startForm(a,'promise',null,{buyer:4});assert.equal(a.draft.type,type,'Kein neuer Entwurf vor bestätigtem Workshopstand');
+  gate.resolve();await saving;s.poll(250);assert.equal(a.busy,false);assert.equal(a.ownerConflict,false);assert.equal(a.ownerPending,false);assert.equal(a.state.ownerRev,2);assert.equal(a.draft,null);assert.equal(writes,1);
+  if(type==='sell'){promiseDraft(s,4);s.poll(250);assert.equal(a.conflict,false);await s.t.save(a);assert.equal(writes,2);assert.equal(s.calls.filter(c=>c.args.p_action==='promise').length,1);}
+ }
+});
+
+test('Eine fremde Halteränderung einschliesslich A–B–A während des eigenen Abgleichs bleibt gesperrt und erzeugt keinen zweiten Verkauf',async()=>{
+ for(const buyer of [5,4]){
+  const s=setup(),gate=deferred(),started=deferred();let server=s.state(1),writes=0;
+  s.env.ahSyncRpc=async(name,args)=>{if(args.p_action==='sell'){writes++;server={...s.state(2),ownerRev:2};return {ok:true,state:server};}return server;};
+  s.env.ahSyncRefresh=async()=>{started.resolve();await gate.promise;s.env.db.fahrzeuge[0].kundeId=buyer;server={...s.state(4),ownerRev:4};};
+  await s.api.open(7);const a=ownershipDraft(s),saving=s.t.save(a);await started.promise;gate.resolve();await saving;
+  assert.equal(writes,1);assert.equal(a.state.ownerRev,2,'Eigene erfolgreiche Bestätigung bleibt als gespeichert erkennbar');assert.equal(a.draft,null);assert.equal(a.ownerPending,true);assert.equal(a.ownerConflict,true);assert.match(a.message,/Änderung gespeichert/);
+  s.t.startForm(a,'promise',null,{buyer});assert.equal(a.draft,null,'Keine neue Zusage vor bewusstem Halterabgleich');
+  s.env.ahSyncRefresh=async()=>{};await s.t.refresh(a);assert.equal(a.state.ownerRev,4);assert.equal(a.ownerPending,false);assert.equal(a.ownerConflict,false);assert.equal(writes,1);
+ }
+});
+
+test('Fehlender Workshopabgleich nach bestätigtem Verkauf hält neue Zusagen an und bietet keine erneute Anlage an',async()=>{
+ const s=setup();let server=s.state(1),writes=0;
+ s.env.ahSyncRpc=async(name,args)=>{if(args.p_action==='sell'){writes++;server={...s.state(2),ownerRev:2};return {ok:true,state:server};}return server;};
+ s.env.ahSyncRefresh=async()=>{s.env.AH_SYNC.error='Synthetisch offline';};
+ await s.api.open(7);const a=ownershipDraft(s);await s.t.save(a);assert.equal(writes,1);assert.equal(a.draft,null);assert.equal(a.ownerPending,true);assert.match(a.message,/nicht erneut anlegen/);s.t.startForm(a,'promise',null,{buyer:4});assert.equal(a.draft,null);
+});
+
+test('Verspäteter Workshopabgleich nach Rollen-/Epochenwechsel reaktiviert weder Dialog noch gespeicherten Verkaufsentwurf',async()=>{
+ for(const change of [s=>s.env.AH_SYNC.epoch++,s=>s.env.CURRENT_PROFILE.rolle='mechaniker']){
+  const s=setup(),gate=deferred(),started=deferred();let server=s.state(1),reads=0;
+  s.env.ahSyncRpc=async(name,args)=>{if(args.p_action==='sell'){server={...s.state(2),ownerRev:2};return {ok:true,state:server};}reads++;return server;};s.env.ahSyncRefresh=async()=>{started.resolve();await gate.promise;};
+  await s.api.open(7);const a=ownershipDraft(s),saving=s.t.save(a);await started.promise;change(s);s.poll(250);gate.resolve();await saving;assert.equal(s.t.active(),null);assert.equal(s.nodes.get('avh-dialog').innerHTML,'');assert.equal(s.nodes.get('avh-dialog').open,false);assert.equal(reads,1,'Nach Scopewechsel keine weitere private Leseanfrage');
+ }
+});
