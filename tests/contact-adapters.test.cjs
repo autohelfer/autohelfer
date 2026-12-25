@@ -22,12 +22,12 @@ function sales(options={}){
     ok:{wa:true,mail:true},dest:{wa:'41790000999',mail:'old@example.test'},...options.row};
   const campaign={recipients:[r],i:0,ch:options.channel||'wa',message:'Persönlicher Entwurf',title:'Mein Betreff',
     seen:new Set(),template:options.topic?'recall':'offer',recall:!!options.topic};
-  if(options.topic)r.recall={kind:options.topic,when:'2026-12-31',dueId:'due',proposalId:'proposal'};
+  if(options.topic)r.recall={kind:options.topic,when:'2026-12-31',dueId:'due',proposalId:'proposal',channel:options.channel||'wa'};
   const nodes={button:{disabled:false,before(){}},review:{checked:options.reviewed!==false},sent:{hidden:true},
     error:{textContent:''},dialog:{open:true}};
   const env={campaign,data:{'a:1':{rev:1,data:{}}},rows:[],selection:new Set(['a:1']),
     db:{kunden:[k],fahrzeuge:[f]},AH_SYNC:{epoch:1,actor:'admin',outbox:[]},
-    rebuild:()=>{env.rows=[r];events.push(['rebuild']);},canSell:()=>options.allowed!==false,$:s=>s.includes('launch')?nodes.button:s.includes('sent')?nodes.sent:
+    rebuild:()=>{env.rows=[r];events.push(['rebuild']);},permitted:(r,ch,recall)=>recall?r.recall?.channel===ch:!!r.ok[ch],canSell:()=>options.allowed!==false,$:s=>s.includes('launch')?nodes.button:s.includes('sent')?nodes.sent:
       s==='#vs-contact-reviewed'?nodes.review:s==='dialog'?nodes.dialog:nodes.error,
     labels:{wa:'WhatsApp',mail:'E-Mail'},window:app.window,
     ahSyncRefresh:async()=>events.push(['refresh']),

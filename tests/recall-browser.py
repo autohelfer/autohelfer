@@ -53,18 +53,29 @@ try:
                 if(i===1)saveFzDetail(f.id,{naechsterService:isoDate(14)});
                 if(i===2)saveFzDetail(f.id,{naechsteMfk:isoDate(-3)});
                 const prefs={tone:'du',mail:{state:'ok',dest:k.email,source:'Test',at:new Date().toISOString()}};
+                if(i===1)delete prefs.mail;
                 if(i===5)prefs.mail.state='stop';
                 if(i===7)prefs.log=[{ch:'mail',at:new Date().toISOString()}];
                 if(i===8)prefs.recallAfter=isoDate(12);
                 profiles.push({p_key:'a:'+k.id,p_rev:0,p_data:prefs});
               }
               saveDb();await ahSyncFlush();for(const args of profiles)await ahSyncRpc('ah_sales_save',args);
+              for(const i of [1,2,3]){
+                const f=db.fahrzeuge.find(f=>f.modell==='Golf '+i),k=db.kunden.find(k=>k.id===f.kundeId);
+                await ahSyncRpc('ah_contact_manage',{p_action:'consent',p_rev:0,p_request:crypto.randomUUID(),
+                  p_data:{customer:k.id,purpose:'appointment_invite',channel:'mail',state:'ok',dest:k.email,
+                    source:'Synthetisch geprüfte Terminkontaktberechtigung',attested:true}});
+                await ahSyncRpc('ah_contact_manage',{p_action:'due',p_rev:0,p_request:crypto.randomUUID(),
+                  p_data:{customer:k.id,vehicle:f.id,topic:i===2?'mfk':'service',state:'date',due:isoDate(i===1?14:i===2?-3:0),
+                    source:i<3?'legacy_reviewed':'manual',attested:true,...(i===1?{completedReviewed:true}:{})}});
+              }
+              await ahContact.sync(true);
             }""",fixture['data'])
             p.locator('.nav-item[data-page=verkauf]').click()
             p.locator('.vs-recall').click()
             assert p.locator('.vs-row').count()==3,p.locator('.vs-list').inner_text()
             reasons=p.locator('.vs-reason').all_inner_texts()
-            assert reasons[0].startswith('MFK') and reasons[1].startswith('Service') and reasons[2].startswith('Letzter Besuch'), reasons
+            assert reasons[0].startswith('MFK') and reasons[1].startswith('Service') and reasons[2].startswith('Service'), reasons
             p.set_viewport_size({'width':390,'height':844})
             assert p.locator('.vs-recall').evaluate("e=>e.scrollWidth<=e.clientWidth+1")
             snap('recall')
@@ -73,14 +84,15 @@ try:
             preview=p.locator('.vs-preview')
             assert 'MFK' in preview.inner_text() and 'Hallo Sandra' in preview.inner_text()
             assert chr(92)+'n' not in preview.inner_text()
+            assert 'Keine weiteren Angebote' not in preview.inner_text()
             act('skip').click()
-            assert 'Servicedatum' in preview.inner_text()
-            act('skip').click()
-            assert 'Wie läuft dein VW Golf 3' in preview.inner_text()
+            assert 'Golf 3' in preview.inner_text() and 'Servicedatum' in preview.inner_text()
+            act('launch').click()
+            p.locator('#vs-contact-reviewed').check()
             # Inzwischen wurde ein Termin gebucht. Der veraltete Entwurf darf nicht übergeben werden.
             p.evaluate("""async()=>{
               const a=db.auftraege.find(a=>a.fahrzeugId===db.fahrzeuge.find(f=>f.modell==='Golf 3').id);
-              a.status='geplant';a.datum=isoDate(7);saveDb();await ahSyncFlush();
+              a.status='geplant';a.datum=isoDate(7);a.beschreibung='Service';saveDb();await ahSyncFlush();await ahContact.sync(true);
             }""")
             act('launch').click()
             p.wait_for_function("document.querySelector('.vs-error').textContent.includes('prüfen')")
@@ -91,7 +103,7 @@ try:
             field('recallAfter').fill(p.evaluate("isoDate(45)"))
             p.locator('.vs-profile [type=submit]').click()
             p.locator('#page-verkauf dialog').wait_for(state='hidden')
-            assert p.locator('.vs-row').count()==1
+            p.wait_for_function("document.querySelectorAll('.vs-row').length===1")
             assert not errors,errors
             print('Wiederkontakt mit Einwilligung, Sperren, Terminen, Priorität, Texten und Wiedervorlage bestanden')
         finally:

@@ -14070,6 +14070,8 @@ const ahSales = (() => {
     const result=await ahSyncRpc('ah_sales_save',{p_key:key,p_rev:rev,p_data:doc});
     if(token!==seq||!canSell()) throw Error('AH_SESSION_CHANGED');
     data[key]=result;
+    await ahContact.sync(true);
+    if(token!==seq||!canSell())throw Error('AH_SESSION_CHANGED');
     rebuild();
   }
   // Aus abgeschlossenen Reparaturen und noch offenen Arbeiten getrennte Signale ableiten.
@@ -14368,9 +14370,10 @@ const ahSales = (() => {
     for(const k of selection) if(!ids.has(k)) selection.delete(k);
     list();
   }
+  const permitted=(r,ch,recall=false)=>recall?r.recall?.channel===ch:!!r.ok[ch];
   function selected(ch) {
     const seen=new Set();
-    return visible.filter(r=>selection.has(r.key)&&r.ok[ch]&&!seen.has(r.dest[ch])&&seen.add(r.dest[ch]));
+    return visible.filter(r=>selection.has(r.key)&&permitted(r,ch,segment==='recall')&&!seen.has(r.dest[ch])&&seen.add(r.dest[ch]));
   }
   function actions() {
     const all=$('#vs-all');
@@ -14402,7 +14405,7 @@ const ahSales = (() => {
         <span class="vs-name"><strong>${esc(r.name)}</strong><small>${esc([r.k.ort,r.key.startsWith('f:')?'FILAKS':'',r.last?'Kontakt '+displayDate(r.last.at):''].filter(Boolean).join(' · ')||'Profil öffnen')}</small></span>
         <span class="vs-car"><strong>${esc(r.car||'Ohne Fahrzeug')}</strong><small>${esc(carInfo(r))}</small></span>
         <span class="vs-tags">${segment==='recall'?'<span class="vs-tag vs-gold vs-reason">'+esc(r.recall.reason)+'</span>':r.fitLabel?'<span class="vs-tag">'+esc(r.fitLabel)+'</span>':''}${(segment==='recall'?[]:reasons).slice(0,offer?1:2).map(s=>`<span class="vs-tag ${s==='wish'?'vs-gold':''}">${esc(tag(s))}</span>`).join('')}${segment!=='recall'&&!offer&&reasons.length>2?' +'+(reasons.length-2):''}</span>
-        <span class="vs-channel">${channels.filter(ch=>r.ok[ch]).map(ch=>`<span title="${labels[ch]} freigegeben" aria-label="${labels[ch]} freigegeben">${icon(ch)}</span>`).join('')||'<small>Keine Freigabe</small>'}</span>
+        <span class="vs-channel">${channels.filter(ch=>permitted(r,ch,segment==='recall')).map(ch=>`<span title="${labels[ch]} freigegeben" aria-label="${labels[ch]} freigegeben">${icon(ch)}</span>`).join('')||'<small>Keine Freigabe</small>'}</span>
         ${icon('next')}</button></div>`;
     }).join('') || `<div class="vs-empty">${icon('search')}<h2>${offer?'Keine passenden Kaufwünsche':rows.length?'Keine passenden Kunden':'Noch keine Kunden'}</h2>${offer?btn('end-offer','Alle Kunden anzeigen'):rows.length?btn('clear','Filter zurücksetzen'):btn('import','CSV aus FILAKS PLUS laden')}</div>`;
     $('.vs-pages').innerHTML=visible.length>batch?btn('prev','Zurück','',page?'':'disabled')+` Seite ${page+1} von ${Math.ceil(visible.length/batch)} `+btn('next','Weiter','',(page+1)*batch<visible.length?'':'disabled'):'';
@@ -14546,7 +14549,7 @@ const ahSales = (() => {
     const sign=compact([CURRENT_PROFILE.vorname,CURRENT_PROFILE.nachname]);
     c.title=c.ch==='mail'?fill(c.subject).replace(/[\r\n]/g,' '):templates[c.template][0];
     c.rendered=c.personal===null?fill(c.body):c.personal.trim();
-    c.message=c.rendered+'\n\nFreundliche Grüsse\n'+[sign,GARAGE.name,GARAGE.email].filter(Boolean).join('\n')+'\n\nKeine weiteren Angebote? Antwort mit STOP genügt.';
+    c.message=c.rendered+'\n\nFreundliche Grüsse\n'+[sign,GARAGE.name,GARAGE.email].filter(Boolean).join('\n')+(c.template==='recall'?'':'\n\nKeine weiteren Angebote? Antwort mit STOP genügt.');
     const failed=!c.rendered||c.rendered===values.Anrede||!c.title||/[{}]/.test(c.message+c.title);
     $('.vs-preview').textContent=(c.ch==='mail'?c.title+'\n\n':'')+c.message;
     const needsOffer=c.body.includes('{Angebot}')||(c.ch==='mail'&&c.subject.includes('{Angebot}'));
@@ -14565,7 +14568,7 @@ const ahSales = (() => {
   }
   async function launch() {
     const c=campaign,r=c?.recipients[c.i],button=$('[data-vs="launch"]');
-    if(!c||!r||!canSell()||button.disabled||c.busy||c.opened||!r.ok[c.ch]||!r.dest[c.ch])return;
+    if(!c||!r||!canSell()||button.disabled||c.busy||c.opened||!permitted(r,c.ch,c.template==='recall')||!r.dest[c.ch])return;
     // Importierte Nummern sind kein Nachweis für die Zuordnung zu einem CRM-Halter.
     if(!Number.isSafeInteger(r.k.id)||r.key!=='a:'+r.k.id||
       !db.kunden.some(k=>k.id===r.k.id&&!k.geloescht&&k.status!=='inaktiv')||
@@ -14595,7 +14598,7 @@ const ahSales = (() => {
       if(!same()||AH_SYNC.error||AH_SYNC.conflict||AH_SYNC.outbox.length)throw Error('stale');
       const fresh=buildRows(latest).find(o=>o.key===r.key&&o.vkey===r.vkey);
       if(c.recall&&(!fresh?.recall||!ahSyncEqual(fresh.recall,r.recall)))throw Error('stale');
-      if(!fresh?.ok[channel]||fresh.dest[channel]!==dest||fresh.name!==r.name||fresh.car!==r.car||
+      if(!fresh||!permitted(fresh,channel,c.template==='recall')||fresh.dest[channel]!==dest||fresh.name!==r.name||fresh.car!==r.car||
         fresh.k.vorname!==r.k.vorname||fresh.k.firma!==r.k.firma||
         latest[r.key]?.rev!==data[r.key]?.rev||c.seen.has(dest))throw Error('stale');
       const invite=c.template==='recall'&&['Service','MFK'].includes(fresh.recall?.kind);

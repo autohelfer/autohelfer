@@ -6,12 +6,12 @@ const vm=require('node:vm');
 const source=readFileSync(join(__dirname,'../lib/contact-review-ui.js'),'utf8');
 function setup(options={}){
  const actions=[],k={id:1,vorname:'Mara',nachname:'Muster',email:'mara@example.test',mobile:'079 000 00 00'},f={id:2,kundeId:1,marke:'VW',modell:'Golf',kennzeichen:'BL12345'};
- const env={actions,session:'garage-a:admin:1',scope:'garage-a:admin:1',seq:1,error:'',AH_SYNC:{outbox:[],conflict:false},db:{kunden:[k],fahrzeuge:[f],auftraege:[]},
+ const env={actions,requests:[],state:{proposals:[]},session:'garage-a:admin:1',scope:'garage-a:admin:1',seq:1,error:'',AH_SYNC:{outbox:[],conflict:false},db:{kunden:[k],fahrzeuge:[f],auftraege:[]},
   customer:id=>id===1?k:null,vehicle:id=>id===2?f:null,can:()=>true,key:()=>env.session,
   current:token=>env.seq===token&&env.scope===env.session,reset:()=>{env.seq++;env.scope='';},
   clean:input=>JSON.parse(JSON.stringify(input)),ahSyncEqual:(a,b)=>JSON.stringify(a)===JSON.stringify(b),
   sync:async()=>{options.onSync?.(env);return options.unavailable?null:{day:'2026-12-25'};},
-  mutate:async(action,p,data)=>{actions.push(action);const proposal={id:'proposal',rev:1,destination:options.dest||'41790000000',reviewBasis:env.reviewBasis(input,{})};
+  mutate:async(action,p,data)=>{actions.push(action);env.requests.push({action,p,data});const proposal={id:'proposal',rev:1,destination:options.dest||'41790000000',reviewBasis:env.reviewBasis(input,{})};
     options.changeBasis?.(proposal.reviewBasis);if(action==='draft')options.onDraft?.(env);return {proposal};},
   claimApproved:async()=>{actions.push('claim');options.onClaim?.(env);return {id:'proposal',rev:3,text:'Geprüft',dest:'41790000000'};}};
  const from=source.indexOf('function bookingPlan('),to=source.indexOf('\nasync function confirm(',from);
@@ -48,4 +48,14 @@ test('Bekannte Popup-Sperre verbraucht keinen einmaligen Übergabeanspruch',asyn
  const env={busy:false,dirty:new Map(),window:{open:()=>null},note:t=>env.notice=t,claimApproved:()=>{throw Error('Claim darf nicht aufgerufen werden');},run:fn=>fn()};
  const from=source.indexOf('async function launch('),to=source.indexOf('\nfunction dueEditor(',from);
  vm.runInNewContext(source.slice(from,to),env);await env.launch({id:'proposal'});assert.match(env.notice,/nichts übergeben/);
+});
+
+test('Termineinladung verwendet den gemeinsamen Vorschlag und überschreibt keinen fremden Entwurf',async()=>{
+ const invitation={...input,purpose:'appointment_invite',dueId:'due-1',due:'2026-12-25'};
+ let s=setup();s.env.state.proposals=[{...invitation,id:'existing',rev:7,status:'proposal',current:true}];
+ await s.env.handoff(invitation,review);assert.equal(s.env.requests[0].p.id,'existing');assert.equal(s.env.requests[0].p.rev,7);
+ for(const status of ['draft','approved','invalidated','claimed','confirmed','deferred']){
+  s=setup();s.env.state.proposals=[{...invitation,id:'existing',rev:8,status,current:true,text:'Fremder persönlicher Entwurf'}];
+  await assert.rejects(s.env.handoff(invitation,review));assert.deepEqual(s.actions,[]);
+ }
 });

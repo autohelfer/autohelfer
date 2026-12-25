@@ -597,3 +597,15 @@ test('Prüfbasis enthält konkrete Identität und Planung, jedoch keine übrigen
   assert.equal(row.reviewBasis.customer[0],1);assert.equal(row.reviewBasis.vehicle[0].id,1);
   assert.ok(!JSON.stringify(row.reviewBasis).includes('TEST-NOTIZ'));
 });
+
+test('Alt-Abmeldungen mit optionaler nationaler Null nach Schweizer Vorwahl bleiben gesperrt',async()=>{
+  for(const value of ['0041 (0)79 000 00 00','+41 (0)79 000 00 00','41 (0)79 000 00 00']){
+    const {rows}=await w.db.query("select ah_contacts.canonical_destination($1,'wa') as dest",[value]);
+    assert.equal(rows[0].dest,'41790000000');
+  }
+  await job(1,{status:'geplant',datum:day(7)});await consent('job_message',{channel:'wa',dest:'41790000000'});
+  const row=await approve((await manual('job_message',{job:1,channel:'wa'})).proposal);
+  await w.rpc('ah_sales_save',{p_key:'f:legacy-trunk',p_rev:0,p_data:{wa:{state:'stop',dest:'0041 (0)79 000 00 00'}}});
+  const current=(await call('read')).proposals.find(p=>p.id===row.id);
+  assert.equal(current.status,'invalidated');assert.match(current.reason,/STOP/);assert.equal((await claim(current)).handoff,undefined);
+});
