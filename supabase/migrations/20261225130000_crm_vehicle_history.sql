@@ -65,12 +65,17 @@ create function ah_vehicles.owner_consistent(f jsonb) returns boolean language s
     when f->'besitzHistory'='[]'::jsonb then true else
       (select count(*)=1 and bool_and(x->'kundeId' is not distinct from f->'kundeId') from jsonb_array_elements(f->'besitzHistory') x where nullif(x->>'bis','') is null) end
 $$;
+create function ah_vehicles.identity_valid(g text,fid bigint) returns boolean language sql stable set search_path='' as $$
+  select count(*)=1 and coalesce(bool_and(f->>'geloescht' is distinct from 'true' and f->>'status' is distinct from 'inaktiv' and ah_vehicles.owner_consistent(f) and
+    (nullif(regexp_replace(upper(f->>'vin'),'[[:space:]]','','g'),'') is null or not exists(select from jsonb_array_elements(w.document->'fahrzeuge') x where x->'id'<>f->'id' and x->>'geloescht' is distinct from 'true' and regexp_replace(upper(x->>'vin'),'[[:space:]]','','g')=regexp_replace(upper(f->>'vin'),'[[:space:]]','','g')))),false)
+  from public.ah_workshops w,lateral jsonb_array_elements(w.document->'fahrzeuge') f where w.garage_id=g and f->>'id'=fid::text
+$$;
 create function ah_vehicles.eligible(p ah_vehicles.promises) returns boolean language sql stable set search_path='' as $$
   select coalesce(p.data->>'state'='active' and p.owner_rev=h.owner_rev and p.data->'buyer'=h.owner_basis->'customer' and
     coalesce(h.owner_basis->>'deleted','false')<>'true' and coalesce(h.owner_basis->>'inactive','false')<>'true' and
     (p.data->>'validFrom' is null or p.data->>'validFrom'<=(clock_timestamp() at time zone 'Europe/Zurich')::date::text) and
     (p.data->>'validUntil' is null or p.data->>'validUntil'>=(clock_timestamp() at time zone 'Europe/Zurich')::date::text) and
-    exists(select from public.ah_workshops w,lateral jsonb_array_elements(w.document->'fahrzeuge') f where w.garage_id=p.garage and f->>'id'=p.vehicle::text and ah_vehicles.owner_consistent(f)) and
+    ah_vehicles.identity_valid(p.garage,p.vehicle) and
     exists(select from public.ah_workshops w,lateral jsonb_array_elements(w.document->'kunden') k where w.garage_id=p.garage and k->'id'=p.data->'buyer' and k->>'geloescht' is distinct from 'true' and k->>'status' is distinct from 'inaktiv') and
     (p.data->>'period' is null or exists(select from ah_vehicles.periods t where t.id=(p.data->>'period')::uuid and t.garage=p.garage and t.vehicle=p.vehicle and t.state='sold' and t.data->'buyer'=p.data->'buyer')),false)
   from ah_vehicles.heads h where h.garage=p.garage and h.vehicle=p.vehicle
@@ -147,7 +152,7 @@ begin
     if (active and a->'gratisErledigt' is distinct from 'true'::jsonb) or (not active and a ? 'gratisErledigt') then raise exception 'AH_VEHICLE_PRIVATE_MARKER';end if;
     if exists(select from ah_vehicles.documents d where d.garage=new.garage_id and d.job=(a->>'id')::bigint and d.status='final') and
       jsonb_build_array(a->'kundeId',a->'fahrzeugId',a->'internFahrzeugId',a->'auftragstyp',a->'typ') is distinct from jsonb_build_array(b->'kundeId',b->'fahrzeugId',b->'internFahrzeugId',b->'auftragstyp',b->'typ') then raise exception 'AH_VEHICLE_DOCUMENT_SOURCE';end if;
-    if nullif(b->>'internFahrzeugId','') is not null and (coalesce(a->>'auftragstyp',a->>'typ','')<>'intern' or
+    if nullif(b->>'internFahrzeugId','') is not null and ((a->>'auftragstyp' is distinct from 'intern' and a->>'typ' is distinct from 'intern') or
       a->>'kundeId' is not null or a->>'fahrzeugId' is not null or a->'internFahrzeugId' is distinct from b->'internFahrzeugId') then raise exception 'AH_VEHICLE_INTERNAL_LINK';end if;
     if nullif(a->>'internFahrzeugId','') is not null then
       if coalesce(a->>'internFahrzeugId','')!~'^[1-9][0-9]{0,15}$' or
@@ -200,6 +205,7 @@ begin
   select * into h from ah_vehicles.heads where garage=g and vehicle=fid for update;
   if h.rev is distinct from expected then raise exception 'AH_VEHICLE_CONFLICT';end if;
   select * into p from ah_vehicles.promises where garage=g and vehicle=fid and id=pid for update;
+  if not ah_vehicles.identity_valid(g,fid) then raise exception 'AH_VEHICLE_IDENTITY';end if;
   qty:=(input->>'qty')::integer;
   if p.id is null or qty is null or qty<1 or p.data->>'kind'='service' and qty<>1 or not coalesce(ah_vehicles.eligible(p),false) or ah_vehicles.remaining(p)<qty or input->'reviewed' is distinct from 'true'::jsonb or input->'scopeConfirmed' is distinct from 'true'::jsonb then raise exception 'AH_VEHICLE_INELIGIBLE';end if;
   a:=ah_vehicles.job(g,(input->>'job')::bigint);
@@ -332,7 +338,7 @@ begin
     if data->>'soldOn' is not null then
       buyer:=(data->>'buyer')::bigint;
       if ah_contacts.date_value(data->>'soldOn') is null or data->>'soldOn'<data->>'boughtOn' or data->>'soldOn'>today::text or not exists(select from jsonb_array_elements(doc->'kunden') x where x->>'id'=buyer::text and x->>'geloescht' is distinct from 'true' and x->>'status' is distinct from 'inaktiv') then raise exception 'AH_VEHICLE_PERIOD';end if;
-    end if;
+    elsif data->>'buyer' is not null or data->>'saleCHF' is not null then raise exception 'AH_VEHICLE_PERIOD';end if;
     if not ah_vehicles.period_clear(g,p_vehicle,t.id,data) then raise exception 'AH_VEHICLE_PERIOD';end if;
     update ah_vehicles.periods set state=case when data->>'soldOn' is null then 'owned' else 'sold' end,data=data,changed=clock_timestamp() where id=t.id;
     if p_action='sell' then perform ah_vehicles.set_owner(g,p_vehicle,buyer,data->>'soldOn');end if;
@@ -343,12 +349,12 @@ begin
     if stock.key is null or stock.rev is distinct from (p_data->>'stockRev')::integer then raise exception 'AH_VEHICLE_STOCK_CONFLICT';end if;
     if exists(select from ah_vehicles.stock_sources s where s.garage=g and s.source=stock.key) then raise exception 'AH_VEHICLE_STOCK_ATTACHED';end if;
     v:=stock.data;data:=v->'deal';
-    if v->>'kind' is distinct from 'stock' or v->>'garageId' is distinct from g or v->>'geloescht'='true' or coalesce(v->>'status','') not in ('active','reserved','sold') or
-      coalesce(length(btrim(v->>'marke')),0)=0 or coalesce(length(btrim(v->>'modell')),0)=0 or data->>'garageId' is distinct from g or jsonb_typeof(data) is distinct from 'object' then raise exception 'AH_VEHICLE_STOCK_UNVERIFIED';end if;
+    if v->>'kind' is distinct from 'stock' or v->>'garageId' is distinct from g or v->>'garage_id' is not null and v->>'garage_id'<>g or v->>'geloescht'='true' or coalesce(v->>'status','') not in ('active','reserved','sold') or
+      coalesce(length(btrim(v->>'marke')),0)=0 or coalesce(length(btrim(v->>'modell')),0)=0 or data->>'garageId' is distinct from g or data->>'garage_id' is not null and data->>'garage_id'<>g or jsonb_typeof(data) is distinct from 'object' then raise exception 'AH_VEHICLE_STOCK_UNVERIFIED';end if;
     begin safe:=(data->>'identity')::jsonb;exception when others then raise exception 'AH_VEHICLE_STOCK_UNVERIFIED';end;
     if safe is distinct from jsonb_build_array(stock.key,case ah_vehicles.stock_norm(v->>'marke') when 'vw' then 'volkswagen' else ah_vehicles.stock_norm(v->>'marke') end,ah_vehicles.stock_norm(v->>'modell'),v->'gear',v->'year',ah_vehicles.stock_norm(v->>'typ'),v->'km') or
       ah_contacts.date_value(data->>'boughtOn') is null or data->>'boughtOn'>today::text or data->>'boughtOn'<'1886-01-01' then raise exception 'AH_VEHICLE_STOCK_UNVERIFIED';end if;
-    if (data->>'purchase' is not null or data->>'sale' is not null) and (coalesce(data->>'purchase','')!~'^[1-9][0-9]{0,8}$' or coalesce(data->>'sale','')!~'^[1-9][0-9]{0,8}$' or v->>'status'<>'sold') then raise exception 'AH_VEHICLE_STOCK_UNVERIFIED';end if;
+    if (data->>'purchase' is not null or data->>'sale' is not null) and (jsonb_typeof(data->'purchase') is distinct from 'number' or jsonb_typeof(data->'sale') is distinct from 'number' or coalesce(data->>'purchase','')!~'^[1-9][0-9]{0,8}$' or coalesce(data->>'sale','')!~'^[1-9][0-9]{0,8}$' or v->>'status'<>'sold') then raise exception 'AH_VEHICLE_STOCK_UNVERIFIED';end if;
     buyer:=null;
     if v->>'status'='sold' then
       buyer:=(p_data->>'buyer')::bigint;

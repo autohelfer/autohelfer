@@ -173,7 +173,7 @@ test('Bestehender bestätigter Abschluss wird bewusst stabil zugeordnet, Centbet
 test('Ungeprüfter Abschluss, geänderte Identität, fehlender Käufer und Inseratpreis ergeben keine privaten Zahlen',async()=>{
   const key='a:radar.stock.unverified',offer={kind:'stock',garageId:garages.own,status:'sold',marke:'VW',modell:'Golf',gear:'auto',year:2020,typ:'',km:30000,price:19000};
   const deal={garageId:garages.own,identity:JSON.stringify([key,'volkswagen','golf','auto',2020,'',30000]),boughtOn:day(-50),soldOn:day(-30),receipt:'TEST-2',verified:true};
-  for(const extra of [{deal:{...deal,verified:false}},{deal:{...deal,identity:'[]'}},{deal:{...deal,purchase:100,sale:200},garageId:garages.other}]){
+  for(const extra of [{deal:{...deal,verified:false}},{deal:{...deal,identity:'[]'}},{deal:{...deal,purchase:100,sale:200},garageId:garages.other},{deal,garage_id:garages.other},{deal:{...deal,purchase:'100',sale:200}}]){
     const old=(await w.rpc('ah_sales_read',{p_key:key}))[key];const r=await w.rpc('ah_sales_save',{p_key:key,p_rev:old?.rev||0,p_data:{...offer,...extra}});
     await assert.rejects(call('attach_stock',{key,stockRev:r.rev,buyer:1,reviewed:true}),/AH_VEHICLE_STOCK_UNVERIFIED/);
   }
@@ -193,9 +193,24 @@ test('Ungleiche Halterhistorie, doppelte VIN und inaktiver Anspruch werden zur P
   await patch('fahrzeuge',1,{besitzHistory:[{kundeId:2,von:day(-1),bis:null}]});assert.equal((await read()).promises[0].eligible,false);
   await assert.rejects(call('note',{text:'Keine unklare Zuordnung übernehmen'}),/AH_VEHICLE_IDENTITY/);
   await patch('fahrzeuge',1,{besitzHistory:[],vin:'SYNTHETICVIN000001'});await patch('fahrzeuge',2,{vin:'SYNTHETICVIN000001'});
+  assert.equal((await read()).promises[0].eligible,false);
   await assert.rejects(call('note',{text:'Dubletten manuell klären'}),/AH_VEHICLE_IDENTITY/);
   await patch('fahrzeuge',2,{vin:'SYNTHETICVIN000002'});await patch('kunden',1,{status:'inaktiv'});
   assert.equal((await read()).promises[0].eligible,false);await assert.rejects(redeem(p),/AH_VEHICLE_INELIGIBLE/);
+});
+test('Private Korrekturen und endgültige Belege behalten eine unveränderliche Auditspur',async()=>{
+  const p=await sold();await call('period_update',{purchaseCHF:12000,reason:'Belegwert nachgeprüft',reviewed:true},{p_id:p.period});
+  const events=(await w.db.query("select data from ah_vehicles.events where garage=$1 and action='period_update'",[garages.own])).rows;
+  assert.equal(events[0].data.before.purchaseCHF,12345.67);assert.equal(events[0].data.input.purchaseCHF,12000);
+  await assert.rejects(w.db.query("update ah_vehicles.events set action='anderer' where garage=$1",[garages.own]),/AH_VEHICLE_AUDIT_IMMUTABLE/);
+  const owned=await call('acquire',{date:day(-5),purchaseCHF:null,reviewed:true});
+  await assert.rejects(call('period_update',{saleCHF:500,buyer:1,reviewed:true},{p_id:owned.period}),/AH_VEHICLE_PERIOD/);
+});
+test('Gemischte Einlösung prüft Identität auch ohne vorgeschalteten manage-Aufruf',async()=>{
+  const pid=(await promise()).promise;await patch('fahrzeuge',1,{vin:'SYNTHETICVIN000001'});await patch('fahrzeuge',2,{vin:'SYNTHETICVIN000001'});
+  // Eine bewusst neu geprüfte Zusage kann das Fahrzeug nicht über die Rechnungs-API entdoppeln.
+  const h=await read();await assert.rejects(issue(await bill(),{vehicleRedemption:{vehicle:1,rev:h.rev,promise:pid,qty:1,positions:[0],reviewed:true,scopeConfirmed:true}}),/AH_VEHICLE_IDENTITY/);
+  assert.equal((await read()).redemptions.length,0);assert.equal((await w.rpc('ah_invoice_state')).rows.length,0);
 });
 test('Veraltete Kosten und falsche Periode erzeugen keinen Beleg; unbekannt bleibt speicherbar',async()=>{
   const period=(await acquire()).period;await patch('auftraege',2,{auftragstyp:'intern',typ:'intern',kundeId:null,fahrzeugId:null,internFahrzeugId:1,status:'erledigt'});
