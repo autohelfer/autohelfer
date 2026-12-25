@@ -52,6 +52,7 @@ test('Frischer Zusagehinweis stoppt die Ausstellung bis zur erneuten Prüfung',a
   assert.equal(await env.ahVehicleBilling.beforeIssue(a),false);assert.equal(checks,1);
   assert.equal(await env.ahVehicleBilling.beforeIssue(a),true);
   answer.rev=2;assert.equal(await env.ahVehicleBilling.beforeIssue(a),false);
+  answer.rev=3;answer.openServices=0;answer.openBenefits=1;assert.equal(await env.ahVehicleBilling.beforeIssue(a),false,'Auch private Kulanz ohne Servicezähler wird vor der Ausstellung geprüft');
   assert.ok(calls.every(([name,action])=>name==='ah_vehicle_history'&&action==='hint'));
   let release;env.ahSyncRpc=()=>new Promise(r=>{release=r;});
   const pending=env.ahVehicleBilling.beforeIssue(a);env.document.documentElement.dataset.m51='test';release({...answer});
