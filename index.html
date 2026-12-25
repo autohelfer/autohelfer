@@ -9676,6 +9676,15 @@ body:has(#ah-sheet[open],#schnelltermin-overlay.open,#avd-dialog[open]) #aa-bubb
 #modal-auftrag #ae-voice-draft,#schnelltermin-overlay #st-voice-draft {min-height:44px;background:none;border:0;color:var(--accent-ink);font:600 15px var(--at-font);padding:4px 8px;cursor:pointer}
 @media(max-width:700px){#avd-dialog{margin:auto auto 0;border-radius:18px 18px 0 0}}
 </style>
+<style id="crm-form-details">
+:is(#page-dashboard,#page-auftraege,#page-kunden,#page-kunden-detail,#page-fahrzeuge,#page-fahrzeug-detail,#page-reifenlager,#page-rechnungen,#page-verkauf,#schnelltermin-overlay,#modal-kunde,#modal-fahrzeug,#modal-auftrag,#modal-rechnung) {--accent:#e8a020}
+:is(#modal-kunde,#modal-fahrzeug,#modal-auftrag,#modal-rechnung) .crm-form-extra {margin:12px 0 16px;border-block:1px solid var(--border);color:var(--text)}
+:is(#modal-kunde,#modal-fahrzeug,#modal-auftrag,#modal-rechnung) .crm-form-extra>summary {cursor:pointer;min-height:44px;padding:10px 0;box-sizing:border-box;font-size:16px;font-weight:650;line-height:1.35;overflow-wrap:anywhere}
+:is(#modal-kunde,#modal-fahrzeug,#modal-auftrag,#modal-rechnung) .crm-form-extra>summary span {display:block;font-size:14px;font-weight:400;color:var(--text-muted);padding-top:3px}
+:is(#modal-kunde,#modal-fahrzeug,#modal-auftrag,#modal-rechnung) .crm-form-extra>summary:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+:is(#modal-kunde,#modal-fahrzeug,#modal-auftrag,#modal-rechnung) .crm-form-extra-body {padding-top:6px}
+:is(#modal-kunde,#modal-fahrzeug,#modal-auftrag,#modal-rechnung) .crm-form-extra :is(input,select,textarea) {font-size:16px}
+</style>
 </head>
 <body>
 
@@ -10530,10 +10539,6 @@ body:has(#ah-sheet[open],#schnelltermin-overlay.open,#avd-dialog[open]) #aa-bubb
         <div class="form-group"><label>Vorname *</label><input class="form-input" id="k-vorname" placeholder="Max" maxlength="80" oninput="kundeDubletteCheck()" /></div>
         <div class="form-group"><label>Nachname *</label><input class="form-input" id="k-nachname" placeholder="Mustermann" maxlength="80" oninput="kundeDubletteCheck()" /></div>
       </div>
-      <div class="form-group" style="max-width:200px">
-        <label>Geburtsdatum <span style="font-weight:400;color:var(--text-muted);text-transform:none;letter-spacing:0">(optional)</span></label>
-        <input class="form-input" id="k-geburtsdatum" type="date" />
-      </div>
     </div>
 
     <!-- Firmenkunde: Firmenname + Ansprechperson (1 Feld) -->
@@ -10581,12 +10586,18 @@ body:has(#ah-sheet[open],#schnelltermin-overlay.open,#avd-dialog[open]) #aa-bubb
       <label>E-Mail Kontakt</label>
       <input class="form-input" id="k-email" type="email" placeholder="info@beispiel.ch" maxlength="120" />
     </div>
+
+    <details id="k-extra-details" class="crm-form-extra">
+      <summary>Weitere Kundendaten<span id="k-extra-summary"></span></summary>
+      <div class="crm-form-extra-body">
+      <div id="k-birth-group" class="form-group" style="max-width:200px">
+        <label>Geburtsdatum <span style="font-weight:400;color:var(--text-muted);text-transform:none;letter-spacing:0">(optional)</span></label>
+        <input class="form-input" id="k-geburtsdatum" type="date" />
+      </div>
     <div class="form-group">
       <label>E-Mail Rechnungsversand <span style="font-weight:400;color:var(--text-muted);text-transform:none;letter-spacing:0">(falls abweichend)</span></label>
       <input class="form-input" id="k-email-rechnung" type="email" placeholder="buchhaltung@beispiel.ch" maxlength="120" />
     </div>
-
-    <div class="form-section-label">Konditionen</div>
     <div class="form-group" style="max-width:200px">
       <label>Standard-Rabatt <span style="font-weight:400;color:var(--text-muted);text-transform:none;letter-spacing:0">(% auf alle Positionen)</span></label>
       <div style="display:flex;align-items:center;gap:8px">
@@ -10594,6 +10605,8 @@ body:has(#ah-sheet[open],#schnelltermin-overlay.open,#avd-dialog[open]) #aa-bubb
         <span style="color:var(--text-muted);font-size:13px">%</span>
       </div>
     </div>
+      </div>
+    </details>
     <div class="form-group"><label>Bemerkungen</label><textarea class="form-textarea" id="k-bemerkungen" placeholder="Interne Notizen..."></textarea></div>
     </div>
     <div class="modal-actions">
@@ -10633,7 +10646,6 @@ body:has(#ah-sheet[open],#schnelltermin-overlay.open,#avd-dialog[open]) #aa-bubb
     <div class="form-section-label">Fahrzeugdaten</div>
     <div class="form-row">
       <div class="form-group"><label>Kontrollschild *</label><input class="form-input" id="f-kennzeichen" placeholder="BS123456" maxlength="20" /></div>
-      <div class="form-group"><label>Stammnummer</label><input class="form-input mono" id="f-stammnummer" placeholder="12345" maxlength="20" /></div>
     </div>
     <div class="form-row">
       <div class="form-group"><label>Marke *</label><input class="form-input" id="f-marke" placeholder="Mercedes-Benz" maxlength="60" /></div>
@@ -10649,7 +10661,6 @@ body:has(#ah-sheet[open],#schnelltermin-overlay.open,#avd-dialog[open]) #aa-bubb
       <input type="hidden" id="f-motor" />
     </div>
     <div class="form-group"><label>VIN / Fahrgestellnr.</label><input class="form-input mono" id="f-vin" placeholder="WDB2100611A123456" maxlength="17" /></div>
-    <div class="form-group"><label>Typengenehmigungsnr.</label><input class="form-input mono" id="f-typengenehmigung" placeholder="z.B. 1MJ2 65" maxlength="40" /></div>
     <input type="hidden" id="f-treibstoff" />
     <input type="hidden" id="f-getriebe" />
     <div class="form-section-label">Zuordnung</div>
@@ -10679,10 +10690,17 @@ body:has(#ah-sheet[open],#schnelltermin-overlay.open,#avd-dialog[open]) #aa-bubb
         </div>
       </div>
     </div>
+    <details id="f-extra-details" class="crm-form-extra">
+      <summary>Weitere Fahrzeugdaten<span id="f-extra-summary"></span></summary>
+      <div class="crm-form-extra-body">
+      <div class="form-group"><label>Stammnummer</label><input class="form-input mono" id="f-stammnummer" placeholder="12345" maxlength="20" /></div>
+    <div class="form-group"><label>Typengenehmigungsnr.</label><input class="form-input mono" id="f-typengenehmigung" placeholder="z.B. 1MJ2 65" maxlength="40" /></div>
     <div class="form-row">
       <div class="form-group"><label>Versicherung</label><input class="form-input" id="f-versicherung" placeholder="z.B. AXA, Zürich, Helvetia..." maxlength="60" /></div>
       <input type="hidden" id="f-policen-nr" />
     </div>
+      </div>
+    </details>
     <div class="form-group"><label>Werkstatthinweise</label><textarea class="form-textarea" id="f-bemerkungen" placeholder="Hinweise für die berechtigte Werkstatt..."></textarea></div>
     </div>
     <div class="modal-actions">
@@ -11397,6 +11415,7 @@ function validateFields(rules){
     if(nx&&nx.classList.contains('field-error'))nx.remove();
     if(!check(elem.value.trim())){
       ok=false; elem.classList.add('error');
+      ahRevealFormDetails(elem);
       const e=document.createElement('div');
       e.className='field-error'; e.textContent=msg;
       elem.insertAdjacentElement('afterend',e);
@@ -15362,6 +15381,43 @@ document.getElementById('btn-save-auftrag')?.addEventListener('click',saveAuftra
 el('ac-save').addEventListener('click',saveAuftrag);
 document.getElementById('btn-save-rechnung')?.addEventListener('click',saveRechnung);
 
+// Seltene Formangaben bleiben in denselben Feldern und Entwürfen.
+function ahRevealFormDetails(field){
+  for(let detail=field?.closest('details');detail;detail=detail.parentElement?.closest('details'))detail.open=true;
+}
+const ahFormDetails=(()=>{
+  const remembered=new Map(),current=new Map();let scope='';
+  const config={kunde:['k-extra-details','k-extra-summary'],fahrzeug:['f-extra-details','f-extra-summary']};
+  const read=id=>String(el(id)?.value??'').trim();
+  function sync(type){
+    const c=config[type],out=c&&el(c[1]);if(!out)return;
+    const values=[];
+    if(type==='kunde'){
+      if(read('k-art')!=='firma'&&read('k-geburtsdatum'))values.push('Geburtsdatum erfasst');
+      if(read('k-email-rechnung'))values.push(read('k-email-rechnung')===read('k-email')?'Rechnungs-E-Mail erfasst':'Rechnungs-E-Mail abweichend');
+      const discount=read('k-rabatt');if(discount&&Number(discount)!==0)values.push('Standardrabatt '+discount+' %');
+    }else{
+      for(const [id,label] of [['f-stammnummer','Stammnr.'],['f-typengenehmigung','Typengenehmigung'],['f-versicherung','Versicherung']])if(read(id))values.push(label+' '+read(id));
+    }
+    out.textContent=values.join(' · ')||'Keine zusätzlichen Angaben';
+    if([...el(c[0]).querySelectorAll('input')].some(n=>n.validity?.valid===false))el(c[0]).open=true;
+  }
+  function prepare(type,id){
+    const c=config[type],detail=c&&el(c[0]);if(!detail)return;
+    const area=[typeof AH_SYNC==='undefined'?'local':AH_SYNC.epoch,typeof AH_SYNC==='undefined'?'':AH_SYNC.garage,typeof AH_SYNC==='undefined'?'':AH_SYNC.actor,typeof ahStorage==='undefined'?'':ahStorage.live,document.documentElement.dataset.m51||''].join(':');
+    if(scope!==area){remembered.clear();current.clear();scope=area;}
+    const key=type+':'+(id??'new');current.set(type,key);detail.open=remembered.get(key)??false;sync(type);
+  }
+  function ocr(type){const c=config[type],detail=c&&el(c[0]);if(!detail)return;sync(type);if([...detail.querySelectorAll('input:not([type=hidden])')].some(n=>n.value.trim()))detail.open=true;}
+  for(const [type,c] of Object.entries(config)){
+    const modal=el('modal-'+type),detail=el(c[0]);
+    detail.addEventListener('toggle',()=>{const key=current.get(type);if(key)remembered.set(key,detail.open);});
+    modal.addEventListener('input',()=>sync(type));modal.addEventListener('change',()=>sync(type));
+    modal.addEventListener('invalid',e=>ahRevealFormDetails(e.target),true);
+  }
+  return {prepare,sync,ocr};
+})();
+
 // Jeweils einen Bereich anzeigen. Die Eingabefelder bleiben mitsamt Entwurf im DOM.
 function aeCloseExtras(){
   for(const button of document.querySelectorAll('#modal-auftrag .ae-extras button')){
@@ -15545,6 +15601,8 @@ function kundeArtWechseln(art) {
   const isPrivat = art !== 'firma';
   el('k-section-privat').style.display = isPrivat ? '' : 'none';
   el('k-section-firma').style.display  = isPrivat ? 'none' : '';
+  el('k-birth-group').hidden=!isPrivat;
+  ahFormDetails.sync('kunde');
   el('k-art-privat').className = 'btn ' + (isPrivat ? 'btn-primary' : 'btn-secondary');
   el('k-art-firma').className  = 'btn ' + (isPrivat ? 'btn-secondary' : 'btn-primary');
   // Firma: vorname/nachname als Ansprechperson verstehen
@@ -16038,6 +16096,7 @@ function prepKundeModal(editId){
   // Rechnungs-Email
   setVal('k-email-rechnung', k&&k.emailRechnung ? k.emailRechnung : '');
   customerBase=k?{record:ahSyncCopy(k),form:customerFields()}:null;
+  ahFormDetails.prepare('kunde',editId);
 }
 
 // ── Live-Dublettenpruefung im Kunden-Modal ──
@@ -17054,6 +17113,8 @@ function prepFahrzeugModal(editId, preselectedKundeId=null){
     }
   }
   vehicleEditBase=f?{record:ahSyncCopy(f),form:vehicleFormFields()}:null;
+  ahFormDetails.prepare('fahrzeug',editId);
+  if(!isEdit&&ofz)ahFormDetails.ocr('fahrzeug');
 }
 
 async function saveFahrzeug(){
@@ -35168,6 +35229,7 @@ function ocrSetStatusCtx(ctx, type, msg) {
   box.style.display = 'flex'; box.className = 'ocr-status ' + type;
   var spinner = el(prefix + '-spinner');
   if (spinner) spinner.style.display = (type === 'loading') ? 'block' : 'none';
+  if(type==='success')ahFormDetails.ocr(ctx);
   var txt = el(prefix + '-status-text');
   if (txt) txt.textContent = msg;
 }
