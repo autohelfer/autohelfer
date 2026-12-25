@@ -15663,10 +15663,6 @@ function openGeburtstagModal() {
     else if (diff <= 7)  { diffLabel = `in ${diff} Tagen`; diffColor = 'var(--text-muted)'; }
     else                 { diffLabel = `in ${diff} Tagen`; diffColor = 'var(--text-subtle)'; }
 
-    // WhatsApp-Nachricht vorformuliert
-    const waText = encodeURIComponent(`Herzlichen Glückwunsch zum ${alter}. Geburtstag, ${k.vorname||name}! 🎉 Das ganze Team${GARAGE.name?' von '+GARAGE.name:''} wünscht dir alles Gute! 🎂`);
-    const waHref = waNum ? `https://wa.me/${waNum}?text=${waText}` : '';
-
     return `<div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)">
       <div style="width:40px;height:40px;border-radius:50%;background:var(--surface3);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0">
         ${diff === 0 ? '*' : '—'}
@@ -15677,10 +15673,7 @@ function openGeburtstagModal() {
       </div>
       <div style="text-align:right;flex-shrink:0">
         <div style="font-size:12px;font-weight:700;color:${diffColor};margin-bottom:4px">${diffLabel}</div>
-        ${waHref ? `<a href="${waHref}" target="_blank" rel="noopener"
-          style="display:inline-flex;align-items:center;gap:4px;background:rgba(37,211,102,.12);color:#25d366;border:1px solid rgba(37,211,102,.3);border-radius:14px;padding:3px 10px;font-size:11px;font-weight:600;text-decoration:none">
-          <svg class="icon-svg" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg> WhatsApp
-        </a>` : ''}
+        ${waNum ? `<button type="button" class="btn btn-secondary" data-birthday-review="${k.id}">Nachricht prüfen</button>` : ''}
       </div>
     </div>`;
   }).join('') : `<div style="padding:24px 0;text-align:center;color:var(--text-muted);font-size:13px">Keine Geburtstage in den nächsten 30 Tagen.<br><span style="font-size:11px;color:var(--text-subtle)">Geburtsdaten bei Kunden erfassen.</span></div>`;
@@ -15699,6 +15692,7 @@ function openGeburtstagModal() {
         <button class="btn btn-secondary" onclick="document.getElementById('modal-geburtstage').classList.remove('open')">Schliessen</button>
       </div>
     </div>`;
+  overlay.querySelectorAll('[data-birthday-review]').forEach(b=>b.onclick=()=>{overlay.classList.remove('open');void globalThis.ahMarketingReview?.birthday(Number(b.dataset.birthdayReview));});
   overlay.classList.add('open');
 }
 
@@ -30185,7 +30179,7 @@ const r3Advice=(()=>{
         <textarea data-r3-draft rows="8" autocomplete="off" maxlength="1200">${esc(state.draft)}</textarea></label>
       <small>${stop(lang)}</small>
       <small>${offer?'Verfügbarkeit und Preis prüfen. ':''}Erst in WhatsApp selbst senden.</small>
-      <button type="button" data-ix="r3-wa" class="ix-link"${message(state.draft,lang)?'':' disabled'}>WhatsApp öffnen</button>`):
+      <button type="button" data-ix="r3-wa" class="ix-link"${message(state.draft,lang)?'':' disabled'}>Nachricht prüfen</button>`):
       (offer?box('offer','Persönliche Offerte · intern',`<p>Für ${esc(row.name)} kommt ${esc(offerText(offer))} infrage. Preis und Verfügbarkeit vor einer Zusage prüfen.</p>`):'')+
       '<small>WhatsApp ist gesperrt. Freigabe, Kontaktpause und Zuordnung prüfen.</small>';
     return `<section class="r3-advice"><h3>Gespräch vorbereiten</h3>
@@ -32829,32 +32823,22 @@ const ixHub=(()=>{
     async function whatsapp(a,r,o){
       const field=one('[data-r3-draft]'),text=field?.value,body=r3Advice.message(text,r.p.messageLang);
       if(!body||!permissions(a,r,o)||a.offerKey&&!o)return error('Freigabe und Entwurf prüfen.');
-      const popup=window.open('about:blank','_blank');
-      if(!popup)return error('Bitte Pop-ups für Autohelfer erlauben.');
-      const expected=s.revision,ticket=++a.token;
-      lock(a,true);
+      const expected=s.revision,ticket=++a.token;lock(a,true);
+      const valid=()=>live(a)&&a.token===ticket&&a.guard===assigned(r)&&field.isConnected&&field.value===text;
       try{
-        popup.opener=null;
-        await ahSyncRefresh();
-        if(!live(a)||a.token!==ticket)return popup.close();
-        const store=await ahSyncRpc('ah_sales_read');
-        if(!live(a)||a.token!==ticket)return popup.close();
+        await ahSyncRefresh();if(!valid())return;
+        const store=await ahSyncRpc('ah_sales_read');if(!valid())return;
         const fresh=snapshot(store),personNow=person(fresh,a.id,a.fid),offerNow=item(fresh,a.offerKey);
         if(expected!==revision()||day()!==a.today||!personNow||a.guard!==assigned(personNow)||
-          !ahSyncEqual(store[r.key],a.store[r.key])||o&&(!offerNow||offerNow.rev!==o.rev)||
-          !permissions(fresh,personNow,offerNow)||!field.isConnected||field.value!==text){
-          popup.close();return outdated(a,'Freigabe, Empfänger und Angebot erneut prüfen.');
-        }
-        if(popup.closed)return;
-        popup.location.replace('https://wa.me/'+personNow.dest.wa+'?text='+encodeURIComponent(body));
-        a.sent=a.guard;
-        const log=one('[data-r3-log]');
-        log.innerHTML=hint('Nur nach tatsächlichem Versand eintragen.')+act('sent','Versand als Kontakt erfassen');
-        log.scrollIntoView({block:'nearest'});
-      }catch{
-        popup.close();
-        if(live(a))error('Freigabe oder Verbindung prüfen. Der Entwurf konnte nicht geöffnet werden.');
-      }finally{if(live(a)&&a.token===ticket)lock(a,false);}
+          !ahSyncEqual(store[r.key],a.store[r.key])||o&&(!offerNow||offerNow.rev!==o.rev)||!permissions(fresh,personNow,offerNow))return outdated(a,'Empfänger, Angebot und Text erneut prüfen.');
+        const language=store[r.key]?.data?.messageLang||personNow.k?.sprache;
+        if(!['de','fr','it'].includes(language))return error('Kundensprache zuerst im Kontaktprofil prüfen.');
+        const input={customer:personNow.k.id,vehicle:personNow.f.id||null,channel:'wa',text:body,subject:o?'Fahrzeugangebot':'Persönliche Kontaktanfrage',language,
+          ...(o?{source:{kind:'offer',key:offerNow.key,rev:offerNow.rev}}:{topic:'campaign'})};
+        const opened=await ahMarketingReview.radar(input,valid);if(!valid())return;
+        const log=one('[data-r3-log]');if(log)log.innerHTML=hint(opened?'Empfänger und Text in der Kontaktprüfung ausdrücklich freigeben. Die App wird erst anschliessend geöffnet.':'Entwurf vorbereitet. Zuerst die offene Kontaktprüfung abschliessen.');
+      }catch{if(live(a))error('Kontaktvorschlag nicht bestätigt. Empfänger, Angebot, Berechtigung und Verbindung prüfen.');}
+      finally{if(live(a)&&a.token===ticket)lock(a,false);}
     }
     function click(key,b){
       if(key==='classic'){aaToggle();return showPage('verkauf');}
@@ -32886,10 +32870,7 @@ const ixHub=(()=>{
       if(key==='twin'&&r.f.id){s.customer=r.k.id;return pick(r.f.id,identity(r.f),'health');}
       if(key==='done'&&follow(r)){const data={...r.p};delete data.radarFollow;return save(a,r.key,data);}
       if(key==='wa')return whatsapp(a,r,o);
-      if(key==='sent'&&a.sent===a.guard&&confirm('WhatsApp an '+r.name+' tatsächlich gesendet?')){
-        const entry={ch:'wa',at:new Date().toISOString(),topic:'Verkaufsradar'};
-        return save(a,r.key,{...r.p,log:[entry,...(r.p.log||[])].slice(0,30)});
-      }
+      if(key==='sent')return error('Den tatsächlichen Versand in der gemeinsamen Kontaktprüfung bestätigen.');
     }
     function contextual(section){
       const v=vehicle();
@@ -47797,6 +47778,8 @@ renderMitarbeiter();
 <script src="lib/vehicle-billing-ui.js"></script>
 <link rel="stylesheet" href="lib/vehicle-history.css">
 <script src="lib/vehicle-history-ui.js"></script>
+<link rel="stylesheet" href="lib/marketing-review.css">
+<script src="lib/marketing-review-ui.js"></script>
 
 <!-- Gemeinsamer Werkstattbestand: keine administrativen Zugangsdaten im Browser. -->
 <script id="ah-workshop-sync">
@@ -48242,7 +48225,7 @@ function ahSyncDisconnect(clearData=false) {
   GARAGE=loadGarage();FIRMA=loadFirma();
   AH_SYNC.legacyApp=null;AH_SYNC.importData=null;
   db=ahSyncCopy(EMPTY_DB);
-  ahSub.reset();ahFleet.reset();ahPilot.reset();ahBank.reset();ahCalls.reset();ahDesk.reset();ahVoiceDraft.reset();ahContact.reset();globalThis.ahVehicleHistory?.reset();globalThis.ahVehicleBilling?.reset();
+  ahSub.reset();ahFleet.reset();ahPilot.reset();ahBank.reset();ahCalls.reset();ahDesk.reset();ahVoiceDraft.reset();ahContact.reset();globalThis.ahVehicleHistory?.reset();globalThis.ahVehicleBilling?.reset();globalThis.ahMarketingReview?.reset();
   ahSales.reset();
   AH_SYNC.epoch++;
   if (AH_SYNC.channel && typeof _sb!=='undefined') void _sb.removeChannel(AH_SYNC.channel);

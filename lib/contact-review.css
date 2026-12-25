@@ -4,7 +4,7 @@
 #acr-dialog[open] {display:flex;flex-direction:column}
 #acr-dialog::backdrop {background:#14223566}
 #acr-dialog>header,#acr-dialog>footer {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px;border-block:1px solid var(--border);flex:none}
-#acr-dialog h2 {font-size:20px;margin:0}
+#acr-dialog h2 {font-size:20px;margin:0;min-width:0;overflow-wrap:anywhere}
 #acr-body {overflow:auto;min-height:0;padding:16px;overscroll-behavior:contain}
 #acr-dialog :is(p,label,strong) {overflow-wrap:anywhere}
 #acr-dialog p {margin:8px 0;color:var(--text-muted)}
