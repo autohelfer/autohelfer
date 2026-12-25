@@ -11,8 +11,8 @@ Die vollständigen sieben Aufträge aus der Übergabe werden nacheinander bearbe
 | 3 · Erinnerungen | Umgesetzt: gemeinsame geprüfte Fälligkeiten, getrennte Zwecke, exakte Admin-Freigabe, einmalige Übergabe und tatsächliche Versandbestätigung. Etappenprüfung bestanden: 87 Testprogramme, 10 SQL-Zusatzfälle, 40 Kontakt-Fachfälle und fünf betroffene Browserprogramme. |
 | 4 · Reifen | Umgesetzt und Etappenprüfung bestanden: bewusste stabile Satzwahl, Einstellungszeiten, unveränderte manuelle Dauer, Vorbereitung und Wechsel, dokumentierte Verkaufschance, Teilfreigabe und tatsächlicher Einbau. |
 | 5 · Eigenbestand | Umgesetzt und Etappenprüfung bestanden: private Besitzperioden/Garantie/Zusagen, interne Kostenbelege, einmalige Einlösung, Storno und bestehende bestätigte Verkaufsdaten mit bewusster Zuordnung. |
-| 6 · Kampagnen | Umgesetzt, integrierte Abnahme läuft: gespeicherte Regeln, frische Treffer, Fahrzeugbündel, persönliche Texte und gemeinsame Admin-Freigabe. Filter- und Freigabeansicht werden nach unabhängigen Befunden nachgeprüft. |
-| 7 · Abnahme | Identische synthetische Baseline mit fünf Breiten und zwei Farbschemata erfasst. Gesamtabnahme noch offen. |
+| 6 · Kampagnen | Umgesetzt und Etappenprüfung bestanden: gespeicherte Regeln, frische Treffer, Fahrzeugbündel, persönliche Texte und gemeinsame Admin-Freigabe. Filterereignisse und vollständige Fahrzeuganzeige nach unabhängigen Befunden korrigiert. |
+| 7 · Abnahme | Schlussprüfung läuft. Zusätzliche Formularbaseline mit 48 Ansichten erfasst; Gesamtlauf und echte Praxisabnahme noch offen. |
 
 ## Lokale Nachweise
 
@@ -28,7 +28,7 @@ Tests verwenden PGlite und einen lokalen Testserver mit gesperrten externen Brow
 
 ## Noch zu prüfen
 
-Der Abschluss von Etappe 6 und die Gesamtabnahme in Etappe 7 einschliesslich `python3 tools/check.py full`, abschliessender unabhängiger Gegenprüfung und `git diff --check` stehen noch aus. Echte Geräte, echte Bildschirmtastatur, Schweizer Dialekt und Praxistest mit neuem Mitarbeiter sind nicht durchgeführt. Keine Zeiten oder Fehlbedienungsquoten erfinden. Zehn Sekunden für den Reifen-Schnelltermin bleiben ein Prüfziel.
+Die Gesamtabnahme in Etappe 7 einschliesslich `python3 tools/check.py full`, abschliessender unabhängiger Gegenprüfung und `git diff --check` steht noch aus. Echte Geräte, echte Bildschirmtastatur, Schweizer Dialekt und Praxistest mit neuem Mitarbeiter sind nicht durchgeführt. Keine Zeiten oder Fehlbedienungsquoten erfinden. Zehn Sekunden für den Reifen-Schnelltermin bleiben ein Prüfziel.
 
 ## Sprache · Zwischenprüfung
 
@@ -105,3 +105,15 @@ Zwei UI-Befunde wurden korrigiert: ein fehlendes Arbeitsdatum bietet jetzt den d
 Die letzte Kurzprüfung besteht mit 95 Testprogrammen und zehn SQL-Zusatzfällen. Zehn History-UI-, fünf atomare Beleg-UI- und zehn Beleg-/Kontextfälle sind gezielt geprüft. Die bisherigen Browser für Auftragseditor, Sprachentwurf, Schnellrechnung, Kundenrechnungen, Darstellung und Kontakt bestehen. Im Sprachfall ist das tatsächliche private bearbeitbare Zusageformular geprüft; Sprache allein speichert nichts.
 
 44 Nachheransichten und der Quellstand liegen unter `after-step5`; die Fixture-Prüfsumme stimmt mit der Ausgangsaufnahme überein. Lebenszyklus, PDF und unabhängige Review liegen unter `vehicle-step5/after`. Breiten und Tastaturfläche sind Simulationen. Echte Geräte, Dialekt und Mitarbeiterversuche bleiben offen. `main` steht unverändert auf dem anfänglichen Commit. Die Migration und alle Änderungen bleiben lokal und unveröffentlicht.
+
+## Kampagnen · Etappenabschluss
+
+Die lokale Migration `20261225150000_crm_campaigns.sql` ergänzt gespeicherte Regeln, keine gespeicherten Empfängerlisten. Bedingungen werden pro aktuellem Fahrzeug beziehungsweise Satz geprüft und passende Fahrzeuge pro Person gebündelt. Marketing und betriebliche Termineinladungen haben getrennte Zweckberechtigungen. Vor Auswahl, Admin-Freigabe und einmaliger App-Übergabe werden Regeln, Daten, Kalender und Kontaktberechtigung erneut geprüft.
+
+27 Datenbank-Fachfälle bestehen. Die vollständige unabhängige Browserprüfung besteht mit elf Prüfgruppen, zwölf Ansichten und einer Kunden-PDF. Sie speichert die drei Regelbeispiele und prüft UND/ODER/Ausschluss am selben Fahrzeug, unbekannte Kilometer, drei Sprachen, beide Kanäle, STOP, Nummernwechsel, parallele Übergabe, Regelkonflikte, Halterwechsel und Buchung am zweiten Fahrzeug nach Freigabe. Dieselbe Basis umfasst zwölf Personen und dreizehn Fahrzeuge; die allgemeine Auswahl hat acht erlaubte und vier begründet ausgeschlossene Kontakte. Fixture-SHA: `32d3825438211a1e6e2f396d0cea62fa72aefc6abe1d5f2471c95ea9ba47bc7d`. Beide Vergleichsmessungen verwenden `checkVisibility`: 23→5 sichtbare Schaltflächen, weiterhin 14 Felder; bei bewusst geöffneter Namensbearbeitung in reduzierter Höhe 19 Felder. Das sind Browserbeobachtungen, keine Mitarbeiterzeiten. Belege unter `campaign-step6/before` und `campaign-step6/after`.
+
+Der Geburtstagsbrowser besteht mit sieben Fallgruppen, einer simulierten Übergabe und keiner Versandbestätigung. Heute und in zehn Tagen, fehlende Sprache, personenbezogener Entwurf ohne zufälliges Fahrzeug, DOB-/Tagesänderung, STOP und verspätete Rollenwechsel sind geprüft. Radar, Verkauf, Wiederkontakt, Autohelfer und bestehende zentrale Kontaktprüfung bestehen ebenfalls. Kein tatsächlicher Versand.
+
+Die Gegenprüfung fand zwei Fehler: Ein spätes Formularereignis konnte nach Filterumordnung den falschen Wert verändern; die letzte Kontaktprüfung zeigte bei mehreren Fahrzeugen nur das erste. Beide sind korrigiert und mit Regressionen abgesichert. Die Freigabeansicht erhält nur geprüfte Fahrzeug-/Satz-IDs und Gruppenzuordnung, keine privaten Filterfakten oder Kalkulation. Gespeicherte Gruppen öffnen kompakt; Einzelkundenwege bleiben unter «Mehr».
+
+Die letzte Kurzprüfung einschliesslich der zusätzlich gefundenen Dauerregression besteht mit 100 Testdateien und zehn SQL-Zusatzfällen. 20/40/50 Minuten bleiben beim erneuten Öffnen und unveränderten Speichern exakt; manuelle und konkurrierende Änderungen sind geprüft. `main` steht nach erneutem Lesen unverändert auf dem Ausgangscommit. Alles bleibt lokal und unveröffentlicht.
