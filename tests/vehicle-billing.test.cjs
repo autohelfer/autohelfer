@@ -68,3 +68,12 @@ test('Die Werkstatt verwendet die interne Fahrzeug-ID und hält mehrdeutige Zuor
   assert.equal(app.ahWorkVehicle(internal,[car,{...car}]),null);
   assert.equal(app.ahWorkVehicle({...internal,auftragstyp:'kunde',typ:'intern'},[car]),car);
 });
+
+test('Gelöschte oder fremde Occasionen werden vor einer bewussten Zuordnung nicht angeboten',()=>{
+  const src=fs.readFileSync(require.resolve('../lib/vehicle-history-ui.js'),'utf8'),a=src.indexOf('function stockAvailable('),b=src.indexOf('async function stockForm(',a),env={};vm.runInNewContext(src.slice(a,b),env);
+  const r={rev:1,data:{kind:'stock',garageId:'g',status:'sold',deal:{verified:true}}};
+  assert.equal(env.stockAvailable('a:radar.stock.test',r,'g'),true);
+  for(const geloescht of [true,'true'])assert.equal(env.stockAvailable('a:radar.stock.test',{...r,data:{...r.data,geloescht}},'g'),false);
+  assert.equal(env.stockAvailable('a:radar.stock.test',r,'other'),false);
+  assert.equal(env.stockAvailable('a:radar.stock.test',{...r,data:{...r.data,deal:{verified:false}}},'g'),false);
+});
