@@ -101,6 +101,15 @@ try:
     initial = state()
     assert initial.get('day') and initial.get('serverNow') and initial.get('ownerRev') is not None, initial
     day = date.fromisoformat(initial['day'])
+    company = dict(name='Synthetische Testgarage', rechtsform='', strasse='Musterweg', nr='1',
+        plz='4000', ort='Testort', uid='CHE-000.000.000 MWST', telefon='+41 61 000 00 00',
+        email='info@example.test', iban='CH93 0076 2011 6238 5295 7', qr_iban='CH4431999123000889012',
+        bank='Testbank', website='www.example.test', mwst_satz=8.1, zahlungsfrist_tage=30,
+        mahnung1_frist_tage=14, mahnung1_gebuehr=0, mahnung2_frist_tage=14, mahnung2_gebuehr=20,
+        mahnung3_frist_tage=14, mahnung3_gebuehr=40)
+    setting_args = {'p_garage': initial['garage'], 'p_actor': fixture['users']['admin']}
+    settings = rpc('ah_garage_settings', {**setting_args, 'p_rev': -1})
+    rpc('ah_garage_settings', {**setting_args, 'p_rev': settings['rev'], 'p_change': {'f': company}})
 
     def at(offset):
         return (day + timedelta(days=offset)).isoformat()
@@ -547,7 +556,12 @@ try:
         assert a.evaluate("""()=>{const p=_positionen[0],old=p.beschreibung;p.beschreibung+=' geändert';
           const a=db.auftraege.find(a=>a.id===Number(val('r-auftrag')));
           const blocked=!!ahVehicleBilling.invoiceProblem(a);p.beschreibung=old;return blocked;}""")
-        a.evaluate("Object.assign(FIRMA,{name:'Synthetische Testgarage',strasse:'Musterweg 1',plz:'4000',ort:'Testort',qr_iban:'CH4431999123000889012'});")
+        expect(a.locator('#ah-checked')).not_to_be_checked()
+        a.locator('#ah-checked').check()
+        settings = rpc('ah_garage_settings', {**setting_args, 'p_rev': -1})
+        rpc('ah_garage_settings', {**setting_args, 'p_rev': settings['rev'],
+            'p_change': {'f': {**company, 'name': 'Synthetische Testgarage · geprüfter Stand'}}})
+        a.evaluate('async()=>{await ahSettings.refresh(true);ahCheckDraft();}')
         expect(a.locator('#ah-checked')).not_to_be_checked()
         a.locator('#ah-checked').check()
         a.locator('#btn-save-rechnung').click()
