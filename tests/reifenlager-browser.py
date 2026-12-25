@@ -4,7 +4,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-root=Path(__file__).resolve().parents[1]
+root=Path(os.environ.get('AH_TEST_REPO_ROOT',str(Path(__file__).resolve().parents[1])))
 server=subprocess.Popen(['node','tests/support/workshop-server.mjs'],cwd=root,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
 try:
     line=server.stdout.readline()
@@ -254,6 +254,11 @@ try:
         editor.locator('#btn-rl-save').click()
         editor.wait_for(state='hidden')
         admin.evaluate("stOpenFor(1,1,isoDate(1))")
+        # Montierte Sätze bleiben unter den bewusst geöffneten Reifenoptionen erreichbar.
+        admin.locator('#st-picks').get_by_role('button',name='Radwechsel',exact=True).click()
+        options=admin.locator('#st-time-more')
+        assert not options.evaluate('e=>e.open')
+        options.locator('summary').click()
         card=admin.locator('#st-rl-box .rl-mounted')
         card.wait_for()
         for token in ['Am Fahrzeug','1001','Goodyear','225/75 R16','Service am','Zustand gut']:

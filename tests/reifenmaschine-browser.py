@@ -3,7 +3,7 @@ import json, os, shutil, subprocess, urllib.request
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
-root = Path(__file__).resolve().parents[1]
+root = Path(os.environ.get('AH_TEST_REPO_ROOT', str(Path(__file__).resolve().parents[1])))
 server = subprocess.Popen(['node', 'tests/support/workshop-server.mjs'], cwd=root, stdout=subprocess.PIPE, text=True)
 try:
     base = 'http://127.0.0.1:' + str(json.loads(server.stdout.readline())['port'])
@@ -181,15 +181,25 @@ try:
             expect(st).to_be_hidden()
             time.fill('1415')
             warning(st, '14:00', '15:00')
+            # Ohne bekannten Bestand muss die Herkunft vor dem Buchen bewusst gewählt werden.
+            quick.locator('#st-save').click()
+            expect(quick).to_be_visible()
+            expect(quick.locator('#st-tire-source')).to_have_value('auto')
+            assert page.evaluate('db.auftraege.length') == 4
+            expect(quick.locator('#st-tire-hint')).to_contain_text('bewusst wählen')
+            quick.locator('#st-tire-source').select_option('brought')
+            warning(st, '14:00', '15:00')
             save_and_reload(quick.locator('#st-save'), quick, 5)
             saved = page.evaluate('db.auftraege.find(a=>a.schnellinfo)')
-            assert saved['ankunft'] == '14:15' and saved['beschreibung'] == 'Reifenwechsel'
+            assert saved['ankunft'] == '14:15' and saved['beschreibung'] == 'Reifenwechsel · Reifen mitgebracht'
+            assert saved['reifenPlan'] == dict(version=1,source='brought',setId=None,season=None,kind='reifen',balance=True)
 
             # Auch nach einem Neuzeichnen und bei manuell gewählter Dauer aktuell.
             page.evaluate('stOpenFor(1,3,isoDate(0))')
             picks = quick.locator('#st-picks')
             picks.get_by_role('button', name='Reifenwechsel', exact=True).click()
             expect(work).to_have_value('Reifenwechsel')
+            quick.locator('#st-time-more > summary').click()
             expect(quick.locator('#st-tire-breakdown')).to_contain_text('Reifenwechsel')
             expect(st).to_be_hidden()
             time.fill('815')
@@ -203,6 +213,7 @@ try:
             expect(work).to_have_value('Radwechsel')
             expect(st).to_be_hidden()
             work.fill('Reifenwechsel')
+            quick.locator('#st-tire-source').select_option('brought')
             warning(st)
             time.fill('900')
             expect(st).to_be_hidden()
@@ -221,7 +232,8 @@ try:
             save_and_reload(quick.locator('#st-save'), quick, 6)
             saved = page.evaluate('db.auftraege.find(a=>a.id>4&&!a.schnellinfo)')
             assert saved['ankunft'] == '07:30' and saved['geplantH'] == 0.75 and saved['wartekunde']
-            assert saved['beschreibung'] == 'Reifenwechsel' and saved['datum'] == today
+            assert saved['beschreibung'] == 'Reifenwechsel · Reifen mitgebracht' and saved['datum'] == today
+            assert saved['reifenPlan'] == dict(version=1,source='brought',setId=None,season=None,kind='reifen',balance=True)
             assert not errors, errors
             print('OK · Reifenmontiermaschine, Auftrag, Werkstattplan, Gast, Schnelltermin, Zeitgrenzen, Radwechsel, Speichern, 6 Breiten, 2 Themes')
         except Exception:
