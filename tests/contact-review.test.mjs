@@ -462,3 +462,138 @@ test('Bestehender Kundenbuchungsweg bestätigt ausschliesslich seine gespeichert
   state=await call('daily');
   assert.equal(state.proposals.find(p=>p.due===when+' 11:00').status,'review');
 });
+test('STOP normalisiert alte Adressen auch aus einem fremden Legacy-Profil',async()=>{
+  await job(1,{status:'geplant',datum:day(7)});
+  for(const [channel,dest,oldDest] of [
+    ['mail','mara@example.test','  MARA@EXAMPLE.TEST  '],
+    ['wa','41790000000','+41 (79) 000 00 00']
+  ]){
+    await consent('job_message',{channel,dest});
+    const row=await approve((await manual('job_message',{job:1,channel})).proposal);
+    await w.rpc('ah_sales_save',{p_key:'f:legacy-'+channel,p_rev:0,p_data:{[channel]:{state:'stop',dest:oldDest}}});
+    const current=(await call('read')).proposals.find(p=>p.id===row.id);
+    assert.equal(current.status,'invalidated');assert.match(current.reason,/STOP/);
+    assert.equal((await claim(current)).handoff,undefined);
+  }
+});
+test('Alte internationale WhatsApp-Sperre bleibt auch ohne Pluszeichen wirksam',async()=>{
+  await change('kunden',1,{mobile:'+44 7700 900123'});
+  await consent('job_message',{channel:'wa',dest:'447700900123'});
+  await job(1,{status:'geplant',datum:day(7)});
+  const row=await approve((await manual('job_message',{job:1,channel:'wa'})).proposal);
+  await w.rpc('ah_sales_save',{p_key:'f:legacy',p_rev:0,p_data:{wa:{state:'stop',dest:'44 7700 900123'}}});
+  const current=(await call('read')).proposals.find(p=>p.id===row.id);
+  assert.equal(current.status,'invalidated');assert.match(current.reason,/STOP/);
+  assert.equal((await claim(current)).handoff,undefined);
+});
+test('Vorzeitig erledigte Arbeit hält den Datumszyklus unabhängig vom Arbeitsdatum an',async()=>{
+  await consent();let d=(await due()).due;
+  for(const offset of [-1,-400]){
+    await job(1,{status:'erledigt',datum:day(offset),beschreibung:'Service'});
+    const row=(await call('daily')).proposals[0];
+    assert.equal(row.status,'review');assert.match(row.reason,/Fälligkeit aktualisieren/);
+  }
+  d=(await due(1,'service',{}, {p_id:d.id,p_rev:d.rev})).due;
+  assert.equal((await call('daily')).proposals[0].status,'review','Identisches Datum quittiert keine Erledigung');
+  d=(await due(1,'service',{due:day(20)}, {p_id:d.id,p_rev:d.rev})).due;
+  const next=(await call('daily')).proposals.find(p=>p.due===day(20));
+  assert.equal(next.status,'proposal','Bewusst aktualisierte Fälligkeit beginnt den nächsten geprüften Zyklus');
+  await job(2,{fahrzeugId:1,status:'erledigt',datum:day(-1),beschreibung:'Service'});
+  assert.equal((await call('daily')).proposals.find(p=>p.id===next.id).status,'review','Ein weiterer Erledigungsvermerk ist erneut zu prüfen');
+});
+test('Schon vorhandene Erledigungen werden bei Altübernahme nur ausdrücklich berücksichtigt',async()=>{
+  await consent();await job(1,{status:'erledigt',datum:day(-1),beschreibung:'Service'});
+  const d=(await due()).due;
+  assert.equal((await call('daily')).proposals[0].status,'review');
+  await due(1,'service',{completedReviewed:true},{p_id:d.id,p_rev:d.rev});
+  assert.equal((await call('daily')).proposals[0].status,'proposal');
+});
+test('Wechseleinladung bindet den konkreten Satz der Fälligkeit und prüft aktuellen Bestand',async()=>{
+  await consent();
+  const rows=[1,2].map(id=>({id,kundeId:1,fahrzeugId:1,status:'eingelagert',saison:'winter',einlagerungsNr:'100'+id}));
+  await w.rpc('ah_shared',{p_area:'tires',p_rev:0,p_value:{rows}});
+  await due(1,'wheels',{setId:1});
+  const original=(await call('daily')).proposals[0];
+  for(const setId of [undefined,2]){
+    const data={...payload(original),setId};if(setId===undefined)delete data.setId;
+    const row=(await call('draft',data,{p_rev:0})).proposal;
+    assert.equal(row.status,'review');assert.match(row.reason,/Radsatz/);
+    assert.equal((await call('approve',{reviewed:true},{p_id:row.id,p_rev:row.rev})).ok,false);
+  }
+  const row=await approve((await call('draft',payload(original),{p_rev:0})).proposal);
+  const current=await w.rpc('ah_shared');
+  await w.rpc('ah_shared',{p_area:'tires',p_rev:current.areas.tires.rev,p_value:{rows:rows.filter(r=>r.id!==1)}});
+  const stale=(await call('read')).proposals.find(p=>p.id===row.id);
+  assert.equal(stale.status,'invalidated');assert.equal((await claim(stale)).handoff,undefined);
+});
+test('Neue Auftragsnachricht im selben Thema ist bei Abstand null erlaubt, identischer Text bleibt gesperrt',async()=>{
+  await consent('job_message');await job(1,{status:'geplant',datum:day(5)});
+  const row=await approve((await manual('job_message',{job:1,topic:'repair'})).proposal),handed=await claim(row);
+  assert.equal((await manual('job_message',{job:1,topic:'repair',text:'Zusätzlicher Befund, bitte prüfen.'})).proposal.status,'review','Offene Übergabe bleibt gesperrt');
+  await call('confirm',{sent:true},{p_id:row.id,p_rev:handed.proposal.rev});
+  assert.equal((await manual('job_message',{job:1,topic:'repair'})).proposal.status,'review');
+  assert.equal((await manual('job_message',{job:1,topic:'repair',text:'Zusätzlicher Befund, bitte prüfen.'})).proposal.status,'draft');
+  await call('settings',{contactDays:{job_message:1}},{p_rev:0});
+  assert.equal((await manual('job_message',{job:1,topic:'repair',text:'Noch ein weiterer Befund.'})).proposal.status,'review','Expliziter Zweckabstand gilt auch für neue Inhalte');
+});
+async function appointmentData(id=1){
+  const a=(await w.rpc('ah_workshop_snapshot')).data.auftraege.find(a=>a.id===id);
+  const plan=(await w.db.query('select ah_approvals.plan($1::jsonb) as plan',[JSON.stringify(a)])).rows[0].plan;
+  return {job:id,plan,reviewed:true};
+}
+test('Manueller Termin erhält nach bewusster Planprüfung einen serverseitigen Nachweis',async()=>{
+  await job(1,{status:'geplant',datum:day(1),ankunft:'14:00'});
+  const data=await appointmentData(),request=randomUUID();
+  const before=await w.rpc('ah_workshop_snapshot');
+  assert.deepEqual(await call('confirm_appointment',data,{p_request:request}),{ok:true,job:1});
+  const first=await w.rpc('ah_workshop_snapshot'),a=first.data.auftraege.find(a=>a.id===1);
+  assert.deepEqual(a.terminBestaetigtPlan,data.plan);assert.ok(a.terminBestaetigtAm);
+  assert.equal(first.revision,before.revision+1);
+  assert.equal((await call('confirm_appointment',data,{p_request:request})).replayed,true);
+  assert.deepEqual(await call('confirm_appointment',data),{ok:true,job:1});
+  assert.deepEqual(await call('confirm_appointment',data,{},second),{ok:true,job:1});
+  const repeated=await w.rpc('ah_workshop_snapshot');
+  assert.equal(repeated.revision,first.revision);assert.equal(repeated.data.auftraege.find(a=>a.id===1).terminBestaetigtAm,a.terminBestaetigtAm);
+  await consent('appointment_reminder');await call('settings',{appointmentReminders:true,reminderLeadDays:1},{p_rev:0});
+  assert.equal((await call('daily')).proposals.find(p=>p.job===1).status,'proposal');
+  const event=(await w.db.query("select proposal,action from ah_contacts.events where action='confirm_appointment' limit 1")).rows[0];
+  assert.equal(event.proposal,null);
+});
+test('Manuelle Terminbestätigung bindet Plan und Rolle; Verschiebung braucht neue Prüfung',async()=>{
+  await job(1,{status:'geplant',datum:day(1),ankunft:'14:00'});
+  const old=await appointmentData();
+  await assert.rejects(call('confirm_appointment',old,{},users.pascal),/AH_ADMIN_REQUIRED/);
+  await assert.rejects(call('confirm_appointment',{...old,reviewed:false}),/AH_CONTACT_ATTESTATION/);
+  await assert.rejects(call('confirm_appointment',old,{p_rev:0}),/AH_CONTACT_ATTESTATION/);
+  await job(1,{ankunft:'15:00'});
+  await assert.rejects(call('confirm_appointment',old),/AH_CONTACT_CONFLICT/);
+  const data=await appointmentData();await call('confirm_appointment',data);
+  await job(1,{ankunft:'16:00'});
+  const a=(await w.rpc('ah_workshop_snapshot')).data.auftraege.find(a=>a.id===1);
+  assert.equal((await w.db.query('select ah_contacts.confirmation($1,$2::jsonb) as proof',[garages.own,JSON.stringify(a)])).rows[0].proof,null);
+  await call('confirm_appointment',await appointmentData());
+  const current=(await w.rpc('ah_workshop_snapshot')).data.auftraege.find(a=>a.id===1);
+  assert.notDeepEqual(current.terminBestaetigtPlan,data.plan);
+});
+test('Gast, Storno, interner oder eingetroffener Auftrag und Halterkonflikt erhalten keinen Terminnachweis',async()=>{
+  for(const fields of [
+    {status:'storniert'},{status:'in_arbeit'},{status:null},{auftragstyp:'intern'},{typ:'intern'},
+    {eingetroffenAm:new Date().toISOString()},{abgeholtAm:new Date().toISOString()},
+    {schnellinfo:'Gasttermin'},{datum:day(-1)}
+  ]){
+    await job(1,{status:'geplant',datum:day(1),ankunft:'14:00',auftragstyp:null,typ:null,eingetroffenAm:null,abgeholtAm:null,schnellinfo:null,...fields});
+    await assert.rejects(call('confirm_appointment',await appointmentData()),/AH_CONTACT_APPOINTMENT/);
+  }
+  await job(1,{status:'geplant',datum:day(1),ankunft:'14:00',schnellinfo:null});
+  await vehicle(1,{besitzHistory:[{kundeId:999,von:day(-10),bis:null}]});
+  await assert.rejects(call('confirm_appointment',await appointmentData()),/AH_CONTACT_VEHICLE/);
+});
+test('Prüfbasis enthält konkrete Identität und Planung, jedoch keine übrigen Kundennotizen',async()=>{
+  await consent('job_message');await change('kunden',1,{notizen:'PRIVATE-TEST-NOTIZ'});
+  await job(1,{status:'geplant',datum:day(1),mechNotizen:'INTERNE-TEST-NOTIZ'});
+  const row=(await manual('job_message',{job:1})).proposal,a=(await w.rpc('ah_workshop_snapshot')).data.auftraege.find(a=>a.id===1);
+  const basis=(await appointmentData()).plan.concat([a.kundenBuchungAm??null,a.terminBestaetigtAm??null,a.eingetroffenAm??null,a.abgeholtAm??null]);
+  assert.deepEqual(row.reviewBasis.plan,basis);
+  assert.equal(row.reviewBasis.customer[0],1);assert.equal(row.reviewBasis.vehicle[0].id,1);
+  assert.ok(!JSON.stringify(row.reviewBasis).includes('TEST-NOTIZ'));
+});

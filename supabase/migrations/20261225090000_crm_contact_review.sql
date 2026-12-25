@@ -10,6 +10,7 @@ create table ah_contacts.dues(
   set_key bigint not null default 0 check(set_key>=0),rev bigint not null default 1,
   state text not null check(state in ('date','none','unknown')),due_date date,
   source text not null check(source in ('manual','legacy_reviewed')),owner_basis jsonb not null,
+  done_basis jsonb not null default '[]'::jsonb check(jsonb_typeof(done_basis)='array'),
   actor uuid not null,changed timestamptz not null default clock_timestamp(),
   unique(garage,customer,vehicle,topic,set_key),check((state='date')=(due_date is not null))
 );
@@ -84,6 +85,16 @@ end $$;
 create function ah_contacts.owner_basis(f jsonb) returns jsonb language sql immutable set search_path='' as $$
   select jsonb_build_object('id',f->'id','customer',f->'kundeId','vin',f->'vin','history',f->'besitzHistory')
 $$;
+create function ah_contacts.canonical_destination(v text,ch text) returns text language plpgsql immutable set search_path='' as $$
+declare result text;s text;
+begin
+  result:=ah_contacts.destination(jsonb_build_object(case when ch='mail' then 'email' else 'mobile' end,v),ch);
+  -- Alte WhatsApp-Profile speichern E.164 teilweise ohne das Pluszeichen.
+  s:=regexp_replace(btrim(coalesce(v,'')),'[[:space:].()-]','','g');
+  if result='' and ch='wa' and s~'^[1-9][0-9]{7,14}$' then
+    result:=ah_contacts.destination(jsonb_build_object('mobile','+'||s),ch);end if;
+  return result;
+end $$;
 create function ah_contacts.timestamp_value(v text) returns timestamptz language plpgsql immutable set search_path='' as $$
 begin
   if coalesce(v,'')!~'^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.[0-9]+)?(Z|[+-]\d\d:\d\d)$' then return null;end if;
@@ -139,12 +150,24 @@ begin
     return jsonb_build_object('source','manual','at',t,'plan',a->'terminBestaetigtPlan');end if;
   return null;
 end $$;
+-- Erledigung ist ein eigener Nachweis: das geplante Arbeitsdatum darf vor
+-- der Fälligkeit liegen. Ein neuer Datumszyklus oder die ausdrückliche
+-- Prüfung vorhandener Erledigungen bestätigt diese Basis, kein Zeitfenster.
+create function ah_contacts.completed_proofs(doc jsonb,kid bigint,fid bigint,topic text,setkey bigint) returns jsonb
+language sql immutable set search_path='' as $$
+  select coalesce(jsonb_agg(jsonb_build_object('job',x->'id','date',x->'datum','mfkDate',x->'mfkDatum') order by x->>'id'),'[]'::jsonb)
+  from jsonb_array_elements(case when jsonb_typeof(doc->'auftraege')='array' then doc->'auftraege' else '[]'::jsonb end) x
+  where x->>'kundeId'=kid::text and x->>'fahrzeugId'=fid::text and x->>'geloescht' is distinct from 'true' and
+    x->>'schnellinfo' is null and coalesce(x->>'auftragstyp','')<>'intern' and coalesce(x->>'typ','')<>'intern' and
+    x->>'status' in ('erledigt','freigegeben','fakturiert') and ah_contacts.has_topic(x,topic) and
+    (topic<>'wheels' or setkey=0 or x->'quickService'->>'setId'=setkey::text)
+$$;
 create function ah_contacts.evaluate(g text,p jsonb,ignored uuid default null) returns jsonb
 language plpgsql stable security definer set search_path='' as $evaluate$
 #variable_conflict use_variable
 declare
   doc jsonb;k jsonb;f jsonb;a jsonb;profile jsonb;cons ah_contacts.consents;due ah_contacts.dues;
-  opts jsonb;reason text:='';classification text:='review';dest text;proof jsonb;plan jsonb;stock jsonb;wheel jsonb;log jsonb;
+  opts jsonb;reason text:='';classification text:='review';dest text;proof jsonb;plan jsonb;confirmation jsonb;done jsonb;stock jsonb;wheel jsonb;log jsonb;
   kid bigint:=(p->>'customer')::bigint;fid bigint:=(p->>'vehicle')::bigint;
   topic text:=p->>'topic';purpose text:=p->>'purpose';ch text:=p->>'channel';
   today date:=(clock_timestamp() at time zone 'Europe/Zurich')::date;day date;spacing integer;
@@ -185,8 +208,10 @@ begin
   elsif reason='' then reason:='Kontaktberechtigung für Zweck und Adresse prüfen';end if;
   if dest='' and reason='' then reason:='Keine gültige Kontaktadresse';end if;
   if exists(select from ah_contacts.consents c where c.garage=g and c.channel=ch and c.state='stop' and
-      (c.customer=kid or c.dest=dest and dest<>'')) or exists(select from public.ah_sales s where s.garage_id=g and
-      s.data->ch->>'state'='stop' and (s.key='a:'||kid or s.data->ch->>'dest'=dest and dest<>'')) then reason:='Kontakt gesperrt (STOP)';end if;
+      (c.customer=kid or ah_contacts.canonical_destination(c.dest,ch)=dest and dest<>'')) or
+    exists(select from public.ah_sales s where s.garage_id=g and s.data->ch->>'state'='stop' and
+      (s.key='a:'||kid or ah_contacts.canonical_destination(s.data->ch->>'dest',ch)=dest and dest<>'')) then
+    reason:='Kontakt gesperrt (STOP)';end if;
   if reason='' and exists(select from jsonb_array_elements(doc->'kunden') x where x->>'id'<>kid::text and
     x->>'geloescht' is distinct from 'true' and x->>'status' is distinct from 'inaktiv' and
     ah_contacts.destination(x,ch)=dest and dest<>'') then reason:='Kontaktadresse ist mehreren Kunden zugeordnet';end if;
@@ -206,16 +231,16 @@ begin
       if reason='' then reason:='Erinnerung noch nicht fällig';end if;
     elsif p->>'due' is distinct from due.due_date::text then
       if reason='' then reason:='Fälligkeit geändert';end if;
+    elsif nullif(p->>'setId','') is distinct from nullif(due.set_key,0)::text then
+      if reason='' then reason:='Radsatz der bestätigten Fälligkeit prüfen';end if;
     else
+      done:=ah_contacts.completed_proofs(doc,kid,fid,topic,due.set_key);
+      if exists(select from jsonb_array_elements(done) x where not due.done_basis @> jsonb_build_array(x)) then
+        if reason='' then reason:='Anlass erledigt: Fälligkeit aktualisieren';end if;
+      end if;
       for a in select x from jsonb_array_elements(doc->'auftraege') x where x->>'geloescht' is distinct from 'true' and
         coalesce(x->>'auftragstyp','')<>'intern' and coalesce(x->>'typ','')<>'intern' and coalesce(x->>'status','')<>'storniert'
       loop
-        if a->>'fahrzeugId'=fid::text and a->>'kundeId'=kid::text and ah_contacts.has_topic(a,topic) and
-          a->>'status' in ('erledigt','freigegeben','fakturiert') and
-          (case when topic='mfk' then coalesce(ah_contacts.date_value(a->>'mfkDatum'),ah_contacts.date_value(a->>'datum'))
-            else ah_contacts.date_value(a->>'datum') end) between due.due_date and today then
-          if reason='' then reason:='Anlass erledigt: Fälligkeit aktualisieren';end if;
-        end if;
         if a->>'status' not in ('geplant','offen','in_arbeit','fertig') then continue;end if;
         plate:=regexp_replace(upper(coalesce(f->>'kennzeichen','')),'[^A-Z0-9]','','g');
         possible:=a->>'fahrzeugId'=fid::text or (nullif(a->>'fahrzeugId','') is null and
@@ -235,7 +260,10 @@ begin
     end if;
   elsif purpose in ('appointment_reminder','job_message') or p->>'job' is not null then
     select count(*),jsonb_agg(x)->0 into nk,a from jsonb_array_elements(doc->'auftraege') x where x->>'id'=p->>'job';
-    if a is not null then plan:=ah_approvals.plan(a)||jsonb_build_array(ah_contacts.confirmation(g,a),a->'eingetroffenAm',a->'abgeholtAm');end if;
+    if a is not null then
+      plan:=ah_approvals.plan(a)||jsonb_build_array(a->'kundenBuchungAm',a->'terminBestaetigtAm',a->'eingetroffenAm',a->'abgeholtAm');
+      confirmation:=ah_contacts.confirmation(g,a);
+    end if;
     if nk<>1 or a->>'kundeId' is distinct from kid::text or a->>'fahrzeugId' is distinct from fid::text or
       a->>'geloescht'='true' or a->>'status'='storniert' or a->>'schnellinfo' is not null or
       coalesce(a->>'auftragstyp','')='intern' or coalesce(a->>'typ','')='intern' then
@@ -257,7 +285,8 @@ begin
   if nullif(p->>'setId','') is not null then
     select r.content->'rows' into stock from ah_core.resources r where r.garage=g and r.area='tires';
     select count(*),jsonb_agg(x)->0 into nk,wheel from jsonb_array_elements(coalesce(stock,'[]')) x where x->>'id'=p->>'setId';
-    if nk<>1 or wheel->>'kundeId' is distinct from kid::text or wheel->>'fahrzeugId' is distinct from fid::text then
+    if nk<>1 or wheel->>'kundeId' is distinct from kid::text or wheel->>'fahrzeugId' is distinct from fid::text or
+      wheel->>'geloescht'='true' or wheel->>'status'='inaktiv' then
       if reason='' then reason:='Radsatz zuordnen';end if;
     elsif topic='tire_damage' and (ah_contacts.date_value(wheel->>'pruefDatum') is null or
       ah_contacts.date_value(wheel->>'pruefDatum')>today or (wheel->>'zustand' is distinct from 'nok' and
@@ -279,7 +308,11 @@ begin
          (purpose='job_message' or prior.payload->>'due'=p->>'due')));
     if possible and prior.status in ('rejected','deferred') and reason='' then
       reason:=case when prior.status='rejected' then 'Dieser Anlass wurde verworfen' else 'Dieser Anlass ist zurückgestellt' end;end if;
-    if possible and (prior.confirmed_at is null or purpose<>'marketing' or prior.confirmed_at>clock_timestamp()-make_interval(days=>spacing)) then
+    if possible and (prior.confirmed_at is null or
+      purpose not in ('marketing','job_message') or
+      purpose='job_message' and prior.payload->>'text'=p->>'text' and
+        coalesce(prior.payload->>'subject','')=coalesce(p->>'subject','') and prior.payload->>'channel'=ch or
+      prior.confirmed_at>clock_timestamp()-make_interval(days=>spacing)) then
       if reason='' then reason:='Dieser Kontakt wurde bereits übergeben oder bestätigt';end if;end if;
     if prior.confirmed_at is not null and (purpose='marketing' or prior.payload->>'vehicle'=fid::text and prior.payload->>'topic'=topic) and
       prior.confirmed_at>clock_timestamp()-make_interval(days=>spacing) then last_contact:=greatest(last_contact,prior.confirmed_at);end if;
@@ -299,8 +332,8 @@ begin
   return jsonb_build_object('eligible',reason='','classification',classification,'reason',case when reason='' then 'Zur Prüfung bereit' else reason end,
     'destination',dest,'basis',jsonb_build_object('customer',jsonb_build_array(k->'id',k->'vorname',k->'nachname',k->'firma',k->'email',k->'mobile',k->'status',k->'geloescht'),
       'vehicle',jsonb_build_array(ah_contacts.owner_basis(f),f->'marke',f->'modell',f->'kennzeichen',f->'status',f->'geloescht'),
-      'due',case when due.id is not null then to_jsonb(due)-array['garage','actor','changed'] end,'permission',proof,'destination',dest,
-      'plan',plan,'set',wheel,'settings',opts,'recallAfter',profile->'recallAfter','lastContact',last_contact,'reason',reason,'payload',p));
+      'due',case when due.id is not null then to_jsonb(due)-array['garage','actor','changed'] end,'completed',done,'permission',proof,'destination',dest,
+      'plan',plan,'confirmation',confirmation,'set',wheel,'settings',opts,'recallAfter',profile->'recallAfter','lastContact',last_contact,'reason',reason,'payload',p));
 end $evaluate$;
 
 create function ah_contacts.invalidate(g text) returns void language plpgsql security definer set search_path='' as $invalidate$
@@ -381,6 +414,7 @@ begin
   return q.payload||jsonb_build_object('id',q.id,'rev',q.rev,'status',s,'reason',why,
     'destination',case when q.status in ('claimed','confirmed') then q.approved_basis->>'destination' else e->>'destination' end,
     'currentDestination',e->>'destination','basisChanged',q.basis is distinct from e->'basis',
+    'reviewBasis',jsonb_build_object('customer',e->'basis'->'customer','vehicle',e->'basis'->'vehicle','plan',e->'basis'->'plan','set',e->'basis'->'set'),
     'warning',case when q.status in ('claimed','confirmed') and q.approved_basis is distinct from e->'basis'
       then 'Seit der Übergabe geändert. Der Kontaktverlauf zeigt weiterhin die ursprünglich freigegebene Fassung.' end,
     'claim',q.claim,'confirmedAt',q.confirmed_at,'deferUntil',q.defer_until,'current',current_case);
@@ -394,7 +428,7 @@ begin
   select s.value,s.rev into opts,settings_rev from ah_contacts.settings s where s.garage=g;
   return jsonb_build_object('day',(clock_timestamp() at time zone 'Europe/Zurich')::date,
     'proposals',list,
-    'dues',coalesce((select jsonb_agg(to_jsonb(d)-array['garage','actor','owner_basis','changed']||
+    'dues',coalesce((select jsonb_agg(to_jsonb(d)-array['garage','actor','owner_basis','done_basis','changed']||
       jsonb_build_object('due',d.due_date,'setId',nullif(d.set_key,0)) order by d.vehicle,d.topic) from ah_contacts.dues d where d.garage=g),'[]'::jsonb),
     'consents',coalesce((select jsonb_agg(to_jsonb(c)-array['garage','actor'] order by c.customer,c.purpose,c.channel)
       from ah_contacts.consents c where c.garage=g),'[]'::jsonb),
@@ -474,20 +508,21 @@ declare
   ctx jsonb:=public._ah_context();g text:=ctx->>'garage';actor uuid:=(ctx->>'actor')::uuid;
   args jsonb:=jsonb_build_object('action',p_action,'id',p_id,'rev',p_rev,'data',p_data);
   receipt ah_contacts.requests;q ah_contacts.proposals;d ah_contacts.dues;c ah_contacts.consents;
-  doc jsonb;k jsonb;f jsonb;p jsonb;e jsonb;opts jsonb;oldopts jsonb;answer jsonb;entry jsonb;saved jsonb;
+  doc jsonb;k jsonb;f jsonb;a jsonb;p jsonb;e jsonb;opts jsonb;oldopts jsonb;answer jsonb;entry jsonb;saved jsonb;owner jsonb;
   kid bigint;fid bigint;setkey bigint;topic text;purpose text;ch text;dest text;source text;
   today date:=(clock_timestamp() at time zone 'Europe/Zurich')::date;stamp timestamptz:=clock_timestamp();dt date;
-  n integer;settings_revision bigint;identity uuid;status text;profile jsonb;profile_rev integer;key text;v jsonb;
+  n integer;pos integer;settings_revision bigint;identity uuid;status text;profile jsonb;profile_rev integer;key text;v jsonb;
 begin
   if (ctx->>'admin')::boolean is not true then raise exception 'AH_ADMIN_REQUIRED' using errcode='42501';end if;
   if jsonb_typeof(p_data) is distinct from 'object' or octet_length(p_data::text)>12000 or
-    p_action not in ('state','read','daily','due','consent','settings','draft','approve','claim','confirm','defer','reject') or p_action is null then
+    p_action not in ('state','read','daily','due','consent','settings','draft','approve','claim','confirm','defer','reject','confirm_appointment') or p_action is null then
     raise exception 'AH_CONTACT_ARGUMENTS' using errcode='22023';end if;
   if p_action in ('state','read') then
     if p_data<>'{}'::jsonb then raise exception 'AH_CONTACT_ARGUMENTS';end if;
     return ah_contacts.state(g);
   end if;
   perform pg_advisory_xact_lock(hashtextextended(g,0));
+  stamp:=clock_timestamp();today:=(stamp at time zone 'Europe/Zurich')::date;
   if p_action='daily' then
     if p_data<>'{}'::jsonb or p_id is not null or p_rev is not null then raise exception 'AH_CONTACT_ARGUMENTS';end if;
     perform ah_contacts.daily(g);return ah_contacts.state(g);
@@ -511,8 +546,44 @@ begin
       if n<>1 or fid<1 or f->>'kundeId' is distinct from kid::text or f->>'geloescht'='true' or f->>'status'='inaktiv' then raise exception 'AH_CONTACT_VEHICLE';end if;
     end if;
   end if;
-  if p_action='due' then
-    if p_data-array['customer','vehicle','topic','setId','state','due','source','attested']<>'{}'::jsonb or p_data->'attested' is distinct from 'true'::jsonb then raise exception 'AH_CONTACT_ATTESTATION';end if;
+  if p_action='confirm_appointment' then
+    if p_id is not null or p_rev is not null or p_data-array['job','plan','reviewed']<>'{}'::jsonb or
+      p_data->'reviewed' is distinct from 'true'::jsonb or jsonb_typeof(p_data->'plan') is distinct from 'array' or
+      coalesce(p_data->>'job','')!~'^[1-9][0-9]{0,17}$' then raise exception 'AH_CONTACT_ATTESTATION';end if;
+    select document into doc from public.ah_workshops where garage_id=g for update;
+    if doc is null or jsonb_typeof(doc->'kunden') is distinct from 'array' or jsonb_typeof(doc->'fahrzeuge') is distinct from 'array' or
+      jsonb_typeof(doc->'auftraege') is distinct from 'array' then raise exception 'AH_CONTACT_CALENDAR';end if;
+    select count(*),jsonb_agg(x)->0,min(ord)::integer-1 into n,a,pos
+      from jsonb_array_elements(doc->'auftraege') with ordinality items(x,ord) where x->>'id'=p_data->>'job';
+    if n<>1 or a->>'geloescht'='true' or coalesce(a->>'status','') not in ('geplant','offen') or a->>'schnellinfo' is not null or
+      coalesce(a->>'auftragstyp','')='intern' or coalesce(a->>'typ','')='intern' or
+      nullif(a->>'eingetroffenAm','') is not null or nullif(a->>'abgeholtAm','') is not null or
+      ah_contacts.date_value(a->>'datum') is null or coalesce(a->>'ankunft','')!~'^([01][0-9]|2[0-3]):[0-5][0-9]$' then
+      raise exception 'AH_CONTACT_APPOINTMENT';end if;
+    if ((a->>'datum')||' '||(a->>'ankunft'))::timestamp<=(stamp at time zone 'Europe/Zurich') then raise exception 'AH_CONTACT_APPOINTMENT';end if;
+    if p_data->'plan' is distinct from ah_approvals.plan(a) then raise exception 'AH_CONTACT_CONFLICT';end if;
+    kid:=(a->>'kundeId')::bigint;fid:=(a->>'fahrzeugId')::bigint;
+    select count(*),jsonb_agg(x)->0 into n,k from jsonb_array_elements(doc->'kunden') x where x->>'id'=kid::text;
+    if n<>1 or k->>'geloescht'='true' or k->>'status'='inaktiv' then raise exception 'AH_CONTACT_CUSTOMER';end if;
+    select count(*),jsonb_agg(x)->0 into n,f from jsonb_array_elements(doc->'fahrzeuge') x where x->>'id'=fid::text;
+    if n<>1 or f->>'kundeId' is distinct from kid::text or f->>'geloescht'='true' or f->>'status'='inaktiv' then raise exception 'AH_CONTACT_VEHICLE';end if;
+    if f->'besitzHistory' is not null and f->'besitzHistory' not in ('null'::jsonb,'[]'::jsonb) then
+      if jsonb_typeof(f->'besitzHistory')<>'array' then raise exception 'AH_CONTACT_VEHICLE';end if;
+      select count(*),jsonb_agg(x)->0 into n,owner from jsonb_array_elements(f->'besitzHistory') x where nullif(x->>'bis','') is null;
+      if n<>1 or owner->>'kundeId' is distinct from kid::text or owner->>'von' is not null and
+        (ah_contacts.date_value(owner->>'von') is null or ah_contacts.date_value(owner->>'von')>today) then raise exception 'AH_CONTACT_VEHICLE';end if;
+    end if;
+    if ah_contacts.timestamp_value(a->>'terminBestaetigtAm') is null or
+      ah_contacts.timestamp_value(a->>'terminBestaetigtAm')>stamp or a->'terminBestaetigtPlan' is distinct from p_data->'plan' then
+      a:=a||jsonb_build_object('terminBestaetigtAm',stamp,'terminBestaetigtPlan',p_data->'plan');
+      update public.ah_workshops set document=jsonb_set(doc,array['auftraege',pos::text],a),revision=revision+1,
+        updated_at=stamp,updated_by=actor where garage_id=g;
+    end if;
+    answer:=jsonb_build_object('ok',true,'job',(a->>'id')::bigint);
+  elsif p_action='due' then
+    if p_data-array['customer','vehicle','topic','setId','state','due','source','attested','completedReviewed']<>'{}'::jsonb or
+      p_data->'attested' is distinct from 'true'::jsonb or
+      p_data ? 'completedReviewed' and jsonb_typeof(p_data->'completedReviewed') is distinct from 'boolean' then raise exception 'AH_CONTACT_ATTESTATION';end if;
     topic:=p_data->>'topic';setkey:=coalesce((p_data->>'setId')::bigint,0);source:=p_data->>'source';dt:=ah_contacts.date_value(p_data->>'due');
     if topic not in ('service','mfk','wheels') or topic is null or setkey<0 or (topic<>'wheels' and setkey<>0) or
       p_data->>'state' not in ('date','none','unknown') or p_data->>'state' is null or source not in ('manual','legacy_reviewed') or source is null or
@@ -520,13 +591,16 @@ begin
     select * into d from ah_contacts.dues where garage=g and customer=kid and vehicle=fid and ah_contacts.dues.topic=topic and set_key=setkey for update;
     if coalesce(d.rev,0) is distinct from p_rev or p_id is not null and p_id is distinct from d.id then raise exception 'AH_CONTACT_CONFLICT';end if;
     if d.id is null then
-      insert into ah_contacts.dues(garage,customer,vehicle,topic,set_key,state,due_date,source,owner_basis,actor)
-        values(g,kid,fid,topic,setkey,p_data->>'state',dt,source,ah_contacts.owner_basis(f),actor) returning * into d;
+      insert into ah_contacts.dues(garage,customer,vehicle,topic,set_key,state,due_date,source,owner_basis,done_basis,actor)
+        values(g,kid,fid,topic,setkey,p_data->>'state',dt,source,ah_contacts.owner_basis(f),
+          case when p_data->'completedReviewed'='true'::jsonb then ah_contacts.completed_proofs(doc,kid,fid,topic,setkey) else '[]'::jsonb end,actor) returning * into d;
     else
       update ah_contacts.dues set state=p_data->>'state',due_date=dt,source=source,owner_basis=ah_contacts.owner_basis(f),
+        done_basis=case when p_data->'completedReviewed'='true'::jsonb or dt is distinct from d.due_date
+          then ah_contacts.completed_proofs(doc,kid,fid,topic,setkey) else d.done_basis end,
         actor=actor,rev=rev+1,changed=stamp where id=d.id returning * into d;
     end if;
-    answer:=jsonb_build_object('ok',true,'due',to_jsonb(d)-array['garage','actor','owner_basis']);
+    answer:=jsonb_build_object('ok',true,'due',to_jsonb(d)-array['garage','actor','owner_basis','done_basis']);
   elsif p_action='consent' then
     if p_data-array['customer','purpose','channel','state','dest','source','attested']<>'{}'::jsonb or p_data->'attested' is distinct from 'true'::jsonb then raise exception 'AH_CONTACT_ATTESTATION';end if;
     purpose:=p_data->>'purpose';ch:=p_data->>'channel';dest:=ah_contacts.destination(k,ch);source:=btrim(p_data->>'source');
