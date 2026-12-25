@@ -31,3 +31,13 @@ test('Globale Beleg-API gibt ohne Adminrolle keine privaten Daten heraus',async(
   assert.deepEqual(Object.keys(api).filter(k=>/state|read|data|costs|documents/i.test(k)),[]);
   await api.openInternal(1);await api.openDocument(3,'test');assert.equal(api.invoicePayload({},[]),null);
 });
+
+test('RPC-Beleg-ID wird gegen den bestätigten Zustand aufgelöst; Entwurf behält seine Belegidentität',()=>{
+  const x={result:{document:'doc-1',state:{documents:[{id:'doc-1',job:7,status:'draft',number:'INT-2026-0001'}]}}};
+  vm.runInNewContext(section('  const resultDocument=','  function costValues(')+'globalThis.doc=resultDocument(result,7);',x);
+  assert.equal(x.doc.id,'doc-1');assert.equal(x.doc.number,'INT-2026-0001');
+});
+test('Interner Ausdruck zeigt die serverseitig bestätigte Stempelzeit auch ohne manuelle Stunden',()=>{
+  const html=ctx.documentHTML({kind:'internal',number:'INT-2026-0002',complete:true,total:180,snapshot:{values:{rate:100,hours:null,material:30,external:0},lines:[{text:'Arbeit',hours:1.5}]}});
+  assert.ok(html.includes('1.5 h'));assert.ok(html.includes('CHF 180.00'));
+});
