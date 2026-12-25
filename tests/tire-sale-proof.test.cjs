@@ -68,3 +68,15 @@ test('Neuerer Kundenentscheid unter altem Satzschlüssel bleibt bindend und wird
  assert.ok(saved.tireContacts[c.key].history.some(x=>x.state==='declined'&&x.note==='Kunde möchte noch warten'));
  assert.equal(profile.tireContacts[alias].state,'declined');assert.equal(env.rvContactState(saved,c).review,false);
 });
+
+test('Bewusst unbekannter Bedarf und Achsenwidersprüche werden nicht aus alten Montageangaben aufgefüllt',()=>{
+ assert.equal(candidate({...r,ersatzbedarf:null}).documented,false);
+ const record={...r,pruefAnlass:'Service',montagePruefung:{setId:r.id,day:r.pruefDatum,occasion:'Service',note:r.handlungsbedarf,profiles:[2,2,5,5],grade:'recommend',axle:'rear'}};
+ assert.equal(candidate(record).documented,false);
+ delete record.ersatzAchse;assert.equal(candidate(record).documented,true);assert.equal(candidate(record).lines[0].menge,2);
+ record.ersatzAchse=null;assert.equal(candidate(record).documented,false);assert.equal(candidate(record).axleReady,false);
+});
+test('Ein mehrdeutiger Halterverlauf ist auch vor einer internen Reifenofferte ungeklärt',()=>{
+ const car={...f,besitzHistory:[{kundeId:1,von:'2026-01-01',bis:null},{kundeId:1,von:'2026-06-01',bis:null}]};
+ const [c]=env.rvCandidates([r],[],[car],[k],{},day);assert.equal(c.safe,false);assert.equal(c.offer,null);
+});
