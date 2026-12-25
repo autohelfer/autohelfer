@@ -33,7 +33,7 @@ def session(user, width, height, seed=False):
     ctx.grant_permissions(['microphone'],origin=base)
     ctx.add_init_script(init + '''
         window.drafts=[];
-        window.open=()=>({closed:false,location:{replace:t=>drafts.push(t)},close(){this.closed=true;}});
+        window.open=()=>({closed:false,location:{replace:t=>drafts.push(t),set href(t){drafts.push(t);}},close(){this.closed=true;}});
     ''')
 
     def local_only(route):
@@ -394,12 +394,22 @@ def whatsapp(page):
     expect(ix(page, 'wa')).to_be_enabled()
     assert page.evaluate('drafts.length') == 0
     press(ix(page, 'wa'))
+    review = page.locator('#acr-dialog')
+    expect(review).to_be_visible()
+    assert page.evaluate('drafts.length') == 0
+    candidate = review.locator('[data-acr-id]').first
+    candidate.locator('[data-acr-select]').check()
+    review.locator('#acr-reviewed').check()
+    review.locator('#acr-approve').click()
+    expect(candidate.locator('[data-acr-action=claim]')).to_be_enabled()
+    candidate.locator('[data-acr-action=claim]').click()
     page.wait_for_function('drafts.length===1')
     url = urlparse(page.evaluate('drafts[0]'))
     assert (url.scheme, url.netloc, url.path) == ('https', 'wa.me', '/41790000001')
     body = parse_qs(url.query)['text'][0]
     assert all(s in body for s in ('Sandra', 'Kodiaq', 'STOP'))
     assert sales(page) == before
+    review.locator('#acr-close').click()
     close(page)
     # Nach dem Laden des Entwurfs wurde auf einem anderen Gerät die Freigabe widerrufen.
     enter(page)
@@ -409,7 +419,7 @@ def whatsapp(page):
     stop = dict(before['a:1']['data']['wa'], state='stop')
     change(page, 'a:1', {'wa': stop})
     press(ix(page, 'wa'))
-    expect(hub).to_contain_text('Freigabe, Empfänger und Angebot erneut prüfen')
+    expect(hub).to_contain_text('Empfänger, Angebot und Text erneut prüfen')
     assert page.evaluate('drafts.length') == 1
     close(page)
     enter(page)
@@ -440,7 +450,7 @@ def withdrawal(page):
     assert not saved.get('confirmed')
     assert not any(k in saved for k in ('source', 'ownerId', 'vehicleId', 'identity'))
     press(ix(second, 'wa'))
-    expect(pending).to_contain_text('Freigabe, Empfänger und Angebot erneut prüfen')
+    expect(pending).to_contain_text('Empfänger, Angebot und Text erneut prüfen')
     assert not second.evaluate('drafts.length')
     second.context.close()
     close(page)
