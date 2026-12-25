@@ -53,10 +53,10 @@ def syntax():
             total += 1
     if not total or not (ROOT / "index.html").is_file():
         raise SystemExit("Keine CRM-Skripte gefunden")
-    helpers = sorted((ROOT / "supabase/functions").rglob("*.mjs"))
+    helpers = sorted((ROOT / "supabase/functions").rglob("*.mjs")) + sorted((ROOT / "lib").glob("*.js"))
     for helper in helpers:
         run("node", "--check", str(helper))
-    print(f"Syntax OK · {total} HTML-Skriptblöcke und {len(helpers)} MJS-Dateien", flush=True)
+    print(f"Syntax OK · {total} HTML-Skriptblöcke und {len(helpers)} lokale JS-/MJS-Dateien", flush=True)
 
 
 def sql():

@@ -18,6 +18,8 @@ try:
         def open_page(user,legacy=False,width=1440):
             context=browser.new_context(viewport={'width':width,'height':1000},timezone_id='Europe/Zurich')
             contexts.append(context)
+            # Nur Testberechtigung; die Erkennung selbst wird unten simuliert.
+            context.grant_permissions(['microphone'],origin=base)
             init="if(!sessionStorage.getItem('test-user'))sessionStorage.setItem('test-user',"+json.dumps(fixture['users'][user])+");"
             if legacy:
                 fixture['data']['auftraege'][0].update(kmAusgang='85000',positionen=[dict(beschreibung='Diagnose',typ='arbeit',preis=175,menge=1,rabatt=10)])

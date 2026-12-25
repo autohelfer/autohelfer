@@ -9654,6 +9654,27 @@ body:has(#ah-sheet[open]) #aa-bubble {visibility:hidden}
   #ah-sheet {height:auto;max-height:94dvh;margin:auto auto 0;border-radius:18px 18px 0 0;border:1px solid var(--border)}
 }
 </style>
+<style id="ah-voice-draft-style">
+#avd-dialog {width:min(620px,100%);max-width:100%;max-height:94dvh;padding:0;border:1px solid var(--border);border-radius:18px;background:var(--surface);color:var(--text);font:400 16px/1.4 var(--at-font);overflow:hidden}
+#avd-dialog[open] {display:flex;flex-direction:column}
+#avd-dialog::backdrop {background:#14223566}
+#avd-dialog :is(header,footer) {display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px;border-block:1px solid var(--border);flex:none}
+#avd-dialog h2 {font-size:20px;margin:0}
+#avd-dialog .avd-body {padding:16px;overflow:auto;min-height:0}
+#avd-dialog :is(button,input,textarea,select) {font:inherit;min-height:44px;box-sizing:border-box;max-width:100%}
+#avd-dialog :is(input:not([type=checkbox]),textarea,select) {display:block;width:100%;padding:10px;margin:5px 0 12px;border:1px solid var(--border);border-radius:10px;color:var(--text);background:var(--surface2)}
+#avd-dialog button {padding:10px 14px;border:1px solid var(--border);border-radius:12px;background:var(--surface2);color:var(--text);cursor:pointer;white-space:normal}
+#avd-dialog :is(#avd-review,#avd-apply) {background:#e8a020;color:#192534;border-color:transparent;font-weight:650}
+#avd-dialog #avd-mic[aria-pressed=true] {background:var(--accent-dim);color:var(--accent-ink);border-color:var(--accent)}
+#avd-dialog p {margin:0 0 12px;color:var(--text-muted);overflow-wrap:anywhere}
+#avd-dialog #avd-status {margin-top:10px;color:var(--accent-ink)}
+#avd-dialog fieldset {border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin:14px 0}
+#avd-dialog .avd-pair {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+#avd-dialog .avd-check {display:flex;gap:10px;align-items:center;margin:12px 0}
+#avd-dialog .avd-check input {flex:none;width:22px;accent-color:#e8a020}
+#modal-auftrag #ae-voice-draft,#schnelltermin-overlay #st-voice-draft {min-height:44px;background:none;border:0;color:var(--accent-ink);font:600 15px var(--at-font);padding:4px 8px;cursor:pointer}
+@media(max-width:700px){#avd-dialog{margin:auto auto 0;border-radius:18px 18px 0 0}}
+</style>
 </head>
 <body>
 
@@ -10764,7 +10785,7 @@ body:has(#ah-sheet[open]) #aa-bubble {visibility:hidden}
       <!-- EDITOR: Werkstattauftrag -->
       <div class="ae-main hide-for-mech">
         <div class="form-group hide-for-intern">
-          <div class="ae-work-label"><label for="a-beschreibung">Arbeitsauftrag</label>
+          <div class="ae-work-label"><label for="a-beschreibung">Arbeitsauftrag</label><button type="button" id="ae-voice-draft" onclick="ahVoiceDraft.open()">Diktieren</button>
             <button type="button" id="ae-add-note" aria-controls="a-notizen">+ Werkstatthinweis</button>
           </div>
           <textarea rows="2" class="form-textarea" id="a-beschreibung" placeholder="Was ist zu tun?"></textarea>
@@ -17326,7 +17347,7 @@ function addApos(p={}){
   const kundeId = parseInt(val('a-kunde'))||0;
   const k = kundeId ? db.kunden.find(x=>x.id===kundeId) : null;
   const defRab = (k && k.rabatt) ? parseFloat(k.rabatt) : 0;
-  _apos.push({ _id:aposId(), _bmIndex:p._bmIndex, typ:p.typ||'arbeit', beschreibung:p.beschreibung||'', menge:parseFloat(p.menge!=null?p.menge:1), preis:parseFloat(p.preis!=null?p.preis:0), rabatt:p.rabatt!=null?p.rabatt:defRab });
+  _apos.push({ _id:aposId(), _bmIndex:p._bmIndex, ...(p.voiceKey?{voiceKey:p.voiceKey,einheit:p.einheit,...(p.preisUnbekannt?{preisUnbekannt:true}:{})}:{}), typ:p.typ||'arbeit', beschreibung:p.beschreibung||'', menge:parseFloat(p.menge!=null?p.menge:1), preis:p.preisUnbekannt&&p.preis===''?'':parseFloat(p.preis!=null?p.preis:0), rabatt:p.rabatt!=null?p.rabatt:defRab });
   renderApos();
 }
 function removeApos(id){
@@ -17341,9 +17362,10 @@ function syncApos(id){
   p.menge        = parseFloat(el('apmenge-'+id)?.value)||0;
   const price=el('appreis-'+id);
   // Nur neue Arbeitszeilen erhalten den Standardpreis. Auch ein vereinbarter Nullpreis bleibt erhalten.
-  if(price && price.value==='' && p._bmIndex==null && p.typ==='arbeit' && p.beschreibung.trim())
+  if(p.voiceKey){if(price?.value==='')p.preisUnbekannt=true;else delete p.preisUnbekannt;}
+  if(!p.preisUnbekannt && price && price.value==='' && p._bmIndex==null && p.typ==='arbeit' && p.beschreibung.trim())
     price.value=String(parseFloat(GARAGE.stundenansatz)||175);
-  p.preis=parseFloat(price?.value)||0;
+  p.preis=p.preisUnbekannt&&price?.value===''?'':parseFloat(price?.value)||0;
   // rabatt-Feld nicht mehr in dieser UI, aber Wert behalten falls gesetzt
 }
 
@@ -17517,8 +17539,8 @@ function renderApos(){
         oninput="syncApos(${p._id}); aposAutoPrice(${p._id}); updateAposSubtotal();" />
       <input class="apos-preis" id="appreis-${p._id}"
         type="number" min="0" step="0.05"
-        value="${p.preis > 0 ? p.preis : ''}"
-        placeholder="0.00"
+        value="${p.preis > 0 || p.voiceKey&&!p.preisUnbekannt&&p.preis===0 ? p.preis : ''}"
+        placeholder="${p.preisUnbekannt?'Preis offen':'0.00'}"
         oninput="syncApos(${p._id}); updateAposSubtotal();"
         onkeydown="aposKeyDown(event, ${p._id})" />
       <span class="apos-total${total > 0 ? ' has-val' : ''}" id="aptotal-${p._id}">${totalStr}</span>
@@ -17657,13 +17679,13 @@ function amatId() { return ++_amatCounter; }
 
 function addAmat(p = {}) {
   _amat.push({
-    _id: amatId(), _bmIndex:p._bmIndex, _bmStatus:p._bmStatus,
+    _id: amatId(), _bmIndex:p._bmIndex, _bmStatus:p._bmStatus, ...(p.voiceKey?{voiceKey:p.voiceKey,einheit:p.einheit,...(p.preisUnbekannt?{preisUnbekannt:true}:{})}:{}),
     typ: 'material',
     beschreibung:  p.beschreibung  || '',
     artNr:         p.artNr         || '',
     lieferant:     p.lieferant     || '',
     menge:         parseFloat(p.menge  != null ? p.menge  : 1),
-    preis:         parseFloat(p.preis  != null ? p.preis  : 0),
+    preis:         p.preisUnbekannt&&p.preis===''?'':parseFloat(p.preis  != null ? p.preis  : 0),
     rabatt:        p.rabatt        || 0,
     bestellStatus: p.bestellStatus || 'offen',
   });
@@ -17681,7 +17703,9 @@ function syncAmat(id) {
   p.beschreibung  = el('amdesc-'   + id)?.value || '';
   p.artNr         = el('amart-'    + id)?.value || '';
   p.menge         = parseFloat(el('ammenge-'  + id)?.value) || 0;
-  p.preis         = parseFloat(el('ampreis-'  + id)?.value) || 0;
+  const price=el('ampreis-'+id)?.value;
+  if(p.voiceKey){if(price==='')p.preisUnbekannt=true;else delete p.preisUnbekannt;}
+  p.preis=p.preisUnbekannt&&price===''?'':parseFloat(price)||0;
   p.bestellStatus = p.bestellStatus || 'offen';
 }
 
@@ -17740,8 +17764,8 @@ function renderAmat() {
         oninput="syncAmat(${p._id}); updateAmatSubtotal();" />
       <input aria-label="CHF pro Stück" class="apos-preis" id="ampreis-${p._id}"
         type="number" min="0" step="0.05"
-        value="${p.preis > 0 ? p.preis : ''}"
-        placeholder="0.00"
+        value="${p.preis > 0 || p.voiceKey&&!p.preisUnbekannt&&p.preis===0 ? p.preis : ''}"
+        placeholder="${p.preisUnbekannt?'Preis offen':'0.00'}"
         oninput="syncAmat(${p._id}); updateAmatSubtotal();"
         onkeydown="amatKeyDown(event, ${p._id})" />
       <span class="apos-total${total > 0 ? ' has-val' : ''}" id="amtotal-${p._id}">${totalStr}</span>
@@ -18978,7 +19002,7 @@ function aePartId(source,src,p,index){
   return {id:p._partId??=crypto.randomUUID()};
 }
 function aeDraft(source=aeSnapshot?.job){
-  const positionen=_apos.filter(p=>p.beschreibung?.trim()).map((p,i)=>({ ...(p.typ==='material'?aePartId(source,'positionen',p,i):{}),typ:p.typ, beschreibung:p.beschreibung, menge:p.menge, preis:p.preis, rabatt:p.rabatt||0, zwischensumme:posZwischensumme(p.menge,p.preis,p.rabatt||0) }));
+  const positionen=_apos.filter(p=>p.beschreibung?.trim()).map((p,i)=>({ ...(p.typ==='material'?aePartId(source,'positionen',p,i):{}),...(p.voiceKey?{voiceKey:p.voiceKey,einheit:p.einheit,...(p.preisUnbekannt?{preisUnbekannt:true}:{})}:{}),typ:p.typ, beschreibung:p.beschreibung, menge:p.menge, preis:p.preis, rabatt:p.rabatt||0, zwischensumme:posZwischensumme(p.menge,p.preis,p.rabatt||0) }));
 
   const _erWagen=el('a-ersatzwagen'); const _reHotel=el('a-reifenhotel'); const _warteK=el('a-wartekunde');
   // Beschreibung automatisch aus Positionen zusammenstellen
@@ -18986,7 +19010,7 @@ function aeDraft(source=aeSnapshot?.job){
   const _matArr = _amat
     .filter(p => p.beschreibung && p.beschreibung.trim())
     .map((p,i) => {
-      const row={ ...aePartId(source,'material',p,i),typ:'material', artNr:p.artNr||'', lieferant:p.lieferant||'', bestellStatus:p.bestellStatus||'offen',
+      const row={ ...aePartId(source,'material',p,i),...(p.voiceKey?{voiceKey:p.voiceKey,einheit:p.einheit,...(p.preisUnbekannt?{preisUnbekannt:true}:{})}:{}),typ:'material', artNr:p.artNr||'', lieferant:p.lieferant||'', bestellStatus:p.bestellStatus||'offen',
         beschreibung:p.beschreibung, menge:p.menge, preis:p.preis, zwischensumme:posZwischensumme(p.menge,p.preis,p.rabatt||0), rabatt:p.rabatt||0 };
       // Die Suchnummer gehört nur zur ursprünglichen AUTEON-Zeile, auch nach einer Preisänderung.
       const original=source?.material?.[p._bmIndex];
@@ -22866,7 +22890,7 @@ const ahSheet=(()=>{
         '<small>'+summarize(who,omit?'Nicht verrechnen':'',omit&&entry?.bestellStatus==='bestellt'?'Rückgabe prüfen':'')+
         '</small></div><b'+(omit?' class="ahs-alert"':'')+'>'+esc(text)+'</b></div>'];
     }).join('');
-    const renderRows=items.rows.map((p,i)=>`<div class="ahs-row"><div>${esc(p.beschreibung||'Text fehlt')}<small>${summarize(p.label,p.artNr,p.lieferant,(p.menge||0)+' × CHF '+chf(p.preis),Number(p.rabatt)?p.rabatt+' % Rabatt':'')}</small>${ahPartLinks.compare(a,p,i)}</div>
+    const renderRows=items.rows.map((p,i)=>`<div class="ahs-row"><div>${esc(p.beschreibung||'Text fehlt')}<small>${summarize(p.label,p.artNr,p.lieferant,(p.menge||0)+' '+(p.einheit||'×')+' CHF '+chf(p.preis),Number(p.rabatt)?p.rabatt+' % Rabatt':'')}</small>${ahPartLinks.compare(a,p,i)}</div>
       ${p.missing?'<b class="ahs-alert">Prüfen</b>':'<b>'+chf(p.cents/100)+'</b>'}</div>`).join('');
     const list=[...(a.checkliste||[]).map(c=>(c.erledigt?'✓ ':'□ ')+c.text),...(a.maengel||[]).map(m=>'Mangel · '+m.text)].join('\n');
     const photos=(a.mechFotos||[]).filter(v=>typeof v==='string'&&/^data:image\/(jpeg|png|webp);base64,/i.test(v));
@@ -22922,7 +22946,7 @@ const ahSheet=(()=>{
           ${client||actions||parts?'<div class="ahs-contact">'+client+(materialInfo?btn('materialplan','Material · '+materialInfo.label):ahPartLinks.panel(a))+(actions?'<div class="ahs-tools">'+actions+'</div>':'')+'</div>':''}
           <div class="ahs-work">
             ${line('mechaniker',shop)}
-            <div class="ahs-controls">${ahServiceAktionen(a)}${contact&&f&&f.kundeId===a.kundeId&&!guest?btn('intelligence','Fahrzeugzwilling',false,'ki'):''}${nextKey!=='intake'&&ahIntake.allowed(a)?btn('intake',ahIntake.label(a),false,'camera'):''}${btn('work','Werkstatt öffnen',false,'mechaniker')}${next?edit:''}</div>
+            <div class="ahs-controls">${ahServiceAktionen(a)}${contact&&f&&f.kundeId===a.kundeId&&!guest?btn('intelligence','Fahrzeugzwilling',false,'ki'):''}${nextKey!=='intake'&&ahIntake.allowed(a)?btn('intake',ahIntake.label(a),false,'camera'):''}${btn('voice','Diktieren',false)}${btn('work','Werkstatt öffnen',false,'mechaniker')}${next?edit:''}</div>
           </div>
         </section>
         ${ahWorkshopFeedback(a)}
@@ -22951,6 +22975,7 @@ const ahSheet=(()=>{
     d.onclose=()=>{if(!d.open)close();};
     d.onclick=e=>{
       const action=e.target.closest('[data-sheet]')?.dataset.sheet;if(!action)return;
+      if(action==='voice')return ahVoiceDraft.open();
       if(action==='materialplan')return ahMP.open(a.id);
       if(action==='intelligence'){close();aaToggle(a);return;}
       if(action==='intake'){void ahIntake.open(a.id);return;}
@@ -25111,7 +25136,7 @@ function stRender() {
   let h=`<div class="st-customer"><strong>${esc(_st.kundeName)}</strong><button class="st-link" id="st-change-customer" type="button" onclick="stStep(0)">Kunde ändern</button></div>`;
   if(cars.length)h+=stCarPicker(cars);
   if(!_st.gast)h+='<div id="st-rl-box" aria-live="polite"></div>';
-  h+=`<div class="st-work" id="st-beschr-wrap"><label for="st-work">${_st.gast?'Name, Telefon, Fahrzeug und Arbeit *':'Arbeit *'}</label>
+  h+=`<div class="st-work" id="st-beschr-wrap"><label for="st-work">${_st.gast?'Name, Telefon, Fahrzeug und Arbeit *':'Arbeit *'}</label><button type="button" id="st-voice-draft" onclick="ahVoiceDraft.open()">Diktieren</button>
       <textarea class="form-input st-beschr-zeile" rows="1" required id="st-work" placeholder="z. B. Service und Radwechsel" oninput="stResizeWork(this);stSuggest();_st.gast?stVorschau():stRlHinweise()">${esc(_st.beschreibung||'')}</textarea></div>
     ${_st.gast?'<div id="st-preview" aria-live="polite"></div>':''}
     ${_st.gast?'':'<div id="st-picks" hidden></div>'}
@@ -28522,7 +28547,7 @@ const ixOrb=(()=>{
       g.timer=setTimeout(()=>{
         if(gesture!==g||g.epoch!==AH_SYNC.epoch||document.hidden||AA.isOpen||
             button.closest('[inert]')||!button.getClientRects().length||getComputedStyle(button).visibility!=='visible')return;
-        skip=true;cancel();aaToggle();ahDesk.mic();
+        skip=true;cancel();ahVoiceDraft.open('',true);
       },500);
     });
     button.addEventListener('pointermove',e=>{
@@ -33922,7 +33947,7 @@ const ixHub=(()=>{
     try{refresh();}catch{reset();ixOrb.signal('idle');}
   }
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync();});
-  return {open,reset,ask,sync,businessQuery,radarQuery:radar.query,chiefQuery:chief.query,learnQuery:learn.query,learnDraft:learn.draft,clearChief(){chief.clear();learn.clear();},voice(){
+  return {open,reset,ask,sync,voiceContext(){const v=vehicle();return scoped()&&v?{surface:'assistant',job:s.job||null,kid:v.kundeId,fid:v.id}:null;},businessQuery,radarQuery:radar.query,chiefQuery:chief.query,learnQuery:learn.query,learnDraft:learn.draft,clearChief(){chief.clear();learn.clear();},voice(){
     if(scoped()&&s.page!=='chat'){
       if(['health','history','future'].includes(s.page))s.lastTab=s.page;
       chat();
@@ -34886,6 +34911,7 @@ async function aaSend(transcript) {
   const inp=el('aa-input'),voice=typeof transcript==='string';
   const text=voice?transcript.trim():inp.value.trim();
   if (!text) return;
+  if(typeof ahVoiceDraft!=='undefined'&&ahVoiceDraft.intercepts(text)){if(!voice)inp.value='';ahVoiceDraft.open(text);return;}
   if(!voice){ahDesk.stopForInput();inp.value='';}
   aaAddMsg('user', text);
   AA.history.push({role:'user', content:text});
@@ -47786,6 +47812,10 @@ renderMitarbeiter();
     </div>
   </div>
 
+<dialog id="avd-dialog" aria-labelledby="avd-title"></dialog>
+<script src="lib/voice-draft.js"></script>
+<script src="lib/voice-draft-ui.js"></script>
+
 <!-- Gemeinsamer Werkstattbestand: keine administrativen Zugangsdaten im Browser. -->
 <script id="ah-workshop-sync">
 const AH_SYNC = {
@@ -48229,7 +48259,7 @@ function ahSyncDisconnect(clearData=false) {
   GARAGE=loadGarage();FIRMA=loadFirma();
   AH_SYNC.legacyApp=null;AH_SYNC.importData=null;
   db=ahSyncCopy(EMPTY_DB);
-  ahSub.reset();ahFleet.reset();ahPilot.reset();ahBank.reset();ahCalls.reset();ahDesk.reset();
+  ahSub.reset();ahFleet.reset();ahPilot.reset();ahBank.reset();ahCalls.reset();ahDesk.reset();ahVoiceDraft.reset();
   ahSales.reset();
   AH_SYNC.epoch++;
   if (AH_SYNC.channel && typeof _sb!=='undefined') void _sb.removeChannel(AH_SYNC.channel);

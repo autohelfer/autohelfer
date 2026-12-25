@@ -75,6 +75,7 @@ const server=http.createServer(async(request,response)=>{
       } catch(error) {response.writeHead(200,{'content-type':'application/json'});response.end(JSON.stringify({data:null,error:{message:error.message,code:error.code}}));}
       return;
     }
+    if(['/lib/voice-draft.js','/lib/voice-draft-ui.js'].includes(url.pathname)){response.writeHead(200,{'content-type':'text/javascript'});response.end(await readFile(new URL('../..'+url.pathname,import.meta.url)));return;}
     if(url.pathname==='/pilot.html') {response.writeHead(200,{'content-type':'text/html'});response.end(await readFile(new URL('../../pilot.html',import.meta.url)));return;}
     if(url.pathname==='/termin.html') {response.writeHead(200,{'content-type':'text/html'});response.end(await readFile(new URL('../../termin.html',import.meta.url)));return;}
     if(url.pathname==='/freigabe.html') {response.writeHead(200,{'content-type':'text/html'});response.end(await readFile(new URL('../../freigabe.html',import.meta.url)));return;}
