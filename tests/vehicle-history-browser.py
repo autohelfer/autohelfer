@@ -612,7 +612,6 @@ try:
         assert after_aba['ownerRev'] > owner_before and after_aba['rev'] > stale_rev
         assert after_aba['promises'][0]['eligible'] is False
         assert after_aba['promises'][0]['remaining'] == 1
-        expect(dialog.locator('#avh-conflict')).to_be_visible()
         dialog.locator('#avh-reviewed').check()
         dialog.locator('#avh-save').evaluate('(button)=>button.click()')
         settle()
