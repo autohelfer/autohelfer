@@ -40,6 +40,8 @@ Der fachliche Standardweg bleibt Kunde/Fahrzeug → Termin → Annahme → Werks
 
 `python3 tools/check.py full` ist vollständig bestanden: **888 Tests aus 104 Testdateien, zehn SQL-Zusatzfälle und alle 64 Browserprogramme**, keine ausgelassenen Tests. Syntax und `git diff --check` bestehen ebenfalls. Gezielte Fachprüfungen umfassen unter anderem 40 Kontakt-, 25 Reifenplan-, 25 Fahrzeughistorien-, 27 Kampagnen- und 13 neue öffentliche Linkfälle. Log: `test-results/crm-alltag/full.log`.
 
+Auch die in der Betriebsanleitung zusätzliche Variante `AH_TEST_EMPTY_SETUP=1 python3 tests/operation-browser.py` besteht: leerer Start, Benutzerwechsel im selben Tab und getrennte Betriebsarten ohne externe Aktionen.
+
 Der erste Gesamtlauf stoppte bei einer während des Halterabgleichs ausgeblendeten Verwerf-Entscheidung. Die Ursache ist korrigiert und mit einer vorher roten, danach grünen Regression belegt. Der breite Fahrzeugbrowser und anschliessend der gesamte Lauf wurden wiederholt. Auch der zweite Pfad für präzise Erfahrungszeiten ist korrigiert: 40/100 Minuten werden nicht mehr zu 41/101. Die abschliessende Prüfung bezieht sich auf den vollständig korrigierten Stand.
 
 Die unabhängigen Gegenproben fanden und korrigierten unter anderem späte Filterereignisse, unvollständige Fahrzeuganzeige, Rundungsverlust, unerreichbare manuelle Zeiterfassung sowie öffentliche Altlinks zu internen oder inzwischen anders gehaltenen Fahrzeugen. Auch späte Zeit- und Archivantworten nach Zugriffsverlust werden verworfen. Gültige normale Kundenlinks behalten ihre 14-teilige Planbasis. Der [separate Gegenprüfbericht](crm-unabhaengige-pruefung.md) beschreibt Umfang, Befunde, Mitautorschaft und Grenzen.
