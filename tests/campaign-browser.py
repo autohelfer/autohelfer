@@ -473,6 +473,54 @@ try:
         a.locator('#acr-close').click()
         checks.append('Betriebliche Einladung braucht eigene Zweckberechtigung und genaue Fälligkeit/Radsätze; eine Buchung am zweiten Gerät oder geänderte Nummer stoppt die gesamte alte Freigabe ohne Ersatznachricht')
 
+        all_group, _ = choose_group(all_group)
+        corrected_text(12)
+        popup_pending = prepare_selected([12])
+        popup_approved, = approve_selected(popup_pending)
+        claims_before = a.evaluate("testCalls.filter(c=>c.name==='ah_contact_manage'&&c.args.p_action==='claim').length")
+        a.evaluate('testPopupNull=true')
+        review_row(popup_approved).locator('[data-acr-action=claim]').click()
+        assert a.evaluate("testCalls.filter(c=>c.name==='ah_contact_manage'&&c.args.p_action==='claim').length") == claims_before
+        assert proposal(popup_approved['id'])['status'] == 'approved'
+        a.evaluate('testPopupNull=false')
+        definition = {key: value for key, value in all_group.items()
+            if key in ('version', 'name', 'purpose', 'topic', 'rules', 'sort', 'archived')}
+        definition['name'] = 'Auf Gerät B bewusst geänderte Zielgruppe'
+        b.evaluate("args=>ahSyncRpc('ah_campaign_manage',args)", {'p_action': 'save', 'p_id': all_group['id'],
+            'p_rev': all_group['rev'], 'p_data': definition, 'p_request': str(uuid4())})
+        block_claim(popup_approved, 'Gespeicherte Gruppenrevision nach Freigabe geändert')
+        a.locator('#acr-close').click()
+        owner_group, _ = new_rules('Aktuellen Halter vor jeder Übergabe prüfen', [])
+        corrected_text(9)
+        owner_pending = prepare_selected([9])
+        owner_approved, = approve_selected(owner_pending)
+        owner_before = rpc('ah_vehicle_history', {'p_action': 'read', 'p_vehicle': 10})['ownerRev']
+        common_change('fahrzeuge', 10, {'kundeId': 12})
+        common_change('fahrzeuge', 10, {'kundeId': 9})
+        owner_after = rpc('ah_vehicle_history', {'p_action': 'read', 'p_vehicle': 10})['ownerRev']
+        assert owner_after > owner_before
+        block_claim(owner_approved, 'Halterwechsel A→B→A nach Freigabe')
+        a.locator('#acr-close').click()
+        checks.append('Fehlendes Popup erzeugt keinen Claim; geänderte Regeln und Halterwechsel A→B→A entwerten die alte konkrete Freigabe ohne externe Übergabe')
+
+        reveal(a.locator('#acu-name'))
+        a.locator('#acu-name').fill('Eigener ungespeicherter Kampagnenentwurf')
+        remote = {key: value for key, value in owner_group.items()
+            if key in ('version', 'name', 'purpose', 'topic', 'rules', 'sort', 'archived')}
+        remote['name'] = 'Neuere Fassung des zweiten Geräts'
+        b.evaluate("args=>ahSyncRpc('ah_campaign_manage',args)", {'p_action': 'save', 'p_id': owner_group['id'],
+            'p_rev': owner_group['rev'], 'p_data': remote, 'p_request': str(uuid4())})
+        a.locator('#acu-run').click()
+        settle()
+        expect(a.locator('#acu-conflict')).to_be_visible()
+        expect(a.locator('#acu-name')).to_have_value('Eigener ungespeicherter Kampagnenentwurf')
+        a.locator('#acu-run').evaluate('(button)=>button.click()')
+        settle()
+        latest = next(g for g in campaign()['groups'] if g['id'] == owner_group['id'])
+        assert latest['name'] == remote['name']
+        expect(a.locator('#acu-name')).to_have_value('Eigener ungespeicherter Kampagnenentwurf')
+        checks.append('Ein Konflikt erhält eigene Regeln und Texte; auch ein zweites Speichern überschreibt die neuere Fassung des anderen Geräts nicht')
+
         assert not errors and not external, (errors, external)
         manifest['checks'] = checks
         (artifacts / 'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n')
