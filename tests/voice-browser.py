@@ -146,6 +146,7 @@ try:
         assert status(admin)=='paused'
         admin.evaluate("ahDesk.reset()")
         assert admin.evaluate("!AA.isOpen&&!AA.recognition&&!el('aa-messages').childElementCount&&!el('aa-input').value")
+        admin_context.clear_permissions()
         admin_context.grant_permissions([],origin=base)
         admin.locator('#btn-assistent-bar').click()
         blocked_count=admin.evaluate('records.length')

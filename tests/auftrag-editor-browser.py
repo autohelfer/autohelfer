@@ -16,6 +16,8 @@ try:
         positionen=[dict(typ='arbeit',beschreibung='Service',menge=1,preis=140)])
     seed['mitarbeiter'].append(dict(id=4,vorname='Jan',nachname='Muster'))
     seed['_c']['m']=4
+    seed['fahrzeuge'].append({**seed['fahrzeuge'][0],'id':5,'kennzeichen':'BL555555'})
+    seed['_c']['f']=5
     with sync_playwright() as p:
         browser=p.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH") or shutil.which("chromium"),args=['--no-sandbox'])
         def page_for(user,width):
@@ -103,7 +105,7 @@ try:
         page.evaluate("_mfsAuftragId=null")
         reopen()
         # Drücken im Formular und ausserhalb loslassen und Wischen lassen den Auftrag offen.
-        tap(670,300)
+        field('a-beschreibung').tap()
         expect(editor).to_be_visible()
         page.mouse.move(685,300)
         page.mouse.down()
@@ -164,8 +166,17 @@ try:
         expect(field('a-beschreibung')).to_have_value('Test')
         field('btn-close-auftrag').click()
         # Vorgaben nach dem Öffnen gelten noch als Teil der leeren Vorlage.
+        page.evaluate("openAuftragFuerKunde(1,5)")
+        page.wait_for_function("val('a-kunde')==='1'&&val('a-fahrzeug')==='5'")
+        tap(90,y)
+        expect(editor).to_be_hidden()
+        # Ein Fahrzeug mit bestehendem Auftrag öffnet bewusst einen eigenen Picker.
         page.evaluate("openAuftragFuerKunde(1,1)")
-        page.wait_for_function("val('a-kunde')==='1'&&val('a-fahrzeug')==='1'")
+        existing=field('modal-offen-auftraege')
+        expect(existing).to_be_visible()
+        expect(editor).to_be_visible()
+        existing.locator('.btn-close-x').click()
+        expect(existing).to_be_hidden()
         tap(90,y)
         expect(editor).to_be_hidden()
         # Nach dem Verwerfen-Dialog gilt wieder die normale Beschriftung.

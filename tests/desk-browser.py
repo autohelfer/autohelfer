@@ -23,6 +23,7 @@ try:
                 fixture['data']['auftraege'][0].update(kmAusgang='85000',positionen=[dict(beschreibung='Diagnose',typ='arbeit',preis=175,menge=1,rabatt=10)])
                 source={**fixture['data'],'rechnungen':[],'verbrauchsmaterial':[]}
                 init+="if(!localStorage.getItem('autohelfer_v4')){localStorage.setItem('autohelfer_v4',JSON.stringify("+json.dumps(source)+"));localStorage.setItem('ah_mitarbeiter',JSON.stringify("+json.dumps(fixture['data']['mitarbeiter'])+"));}"
+            context.grant_permissions(['microphone'],origin=base)
             context.add_init_script(init)
             def route(request):
                 url=request.request.url

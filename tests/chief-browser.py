@@ -58,6 +58,7 @@ def session(user, width, height, seed=False):
     if seed:
         init += "localStorage.setItem('autohelfer_v4'," + json.dumps(json.dumps(source)) + ");"
         init += "localStorage.setItem('ah_mitarbeiter'," + json.dumps(json.dumps(source['mitarbeiter'])) + ");"
+    context.grant_permissions(['microphone'],origin=base)
     context.add_init_script(init + """
         window.SpeechRecognition=window.webkitSpeechRecognition=class {
             start(){window.record=this;this.onstart?.()}

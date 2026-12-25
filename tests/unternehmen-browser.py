@@ -27,6 +27,7 @@ def session(user, width, height, seed=False):
     if seed:
         init += "localStorage.setItem('autohelfer_v4'," + json.dumps(json.dumps(source)) + ");"
         init += "localStorage.setItem('ah_mitarbeiter'," + json.dumps(json.dumps(source['mitarbeiter'])) + ");"
+    ctx.grant_permissions(['microphone'],origin=base)
     ctx.add_init_script(init)
 
     def local_only(route):

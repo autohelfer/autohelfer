@@ -60,7 +60,11 @@ Im **Verkauf** Kunden auswählen, Fahrzeuge und Kaufwünsche prüfen und die Aus
 
 ## Intelligence und Sprachbedienung
 
-Über die Kugel **Intelligence** öffnen. Sie lässt sich verschieben und über «Kugel andocken» zurücksetzen. Gedrückt halten startet auf unterstützten Geräten eine Sprachfrage. Beispiele für den Assistenten sind «Was steht heute an?» und «Offene Rechnungen». Bei fehlender Mikrofonfreigabe oder Spracherkennung den Text eingeben.
+Über die Kugel **Intelligence** öffnen. Sie lässt sich verschieben und über «Kugel andocken» zurücksetzen. Gedrückt halten startet auf unterstützten Geräten bewusst eine Sprachfrage. Erkannte Vorbereitungsbefehle führen vor jeder Übernahme in den korrigierbaren Entwurf. Im Auftrag und Schnelltermin führt **Diktieren** in denselben Weg. Der erkannte Text bleibt sofort korrigierbar. Erst **Vorschlag prüfen** strukturiert ihn; die bewusste Übernahme öffnet beziehungsweise ergänzt den bestehenden Entwurf. Bei fehlender Erkennung oder Mikrofonfreigabe direkt tippen. Die Oberfläche zeigt Beginn und Ende der Aufnahme. Es gibt keine zusätzliche Audioablage und keinen neuen Sprachdienst.
+
+«Zeig mir die offenen Rechnungen» öffnet nach Prüfung die bestehende gefilterte Ansicht, ausschliesslich für berechtigte Rollen. Ein diktierter Termin zeigt aufgelöstes Datum und Fahrzeug zur Prüfung; mehrere oder unsichere Treffer erfordern eine bewusste Auswahl. Radsatz, Dauer und Verfügbarkeit folgen im Schnelltermin. Sprache allein bucht nichts. Zusatzarbeiten erscheinen als Positionen mit Menge und Einheit. Unbekannte Preise bleiben leer; ein erneutes Übernehmen desselben Vorschlags verdoppelt keine Position. Änderungen an bereits übernommenen Vorschlägen werden ausdrücklich zur Bearbeitung der bestehenden Positionen zurückgehalten. Eine Gratisservice-Zusage bleibt ein geschützter, halterbezogener Entwurf bis zur Bestätigung in der Fahrzeughistorie.
+
+Bei Rollen-, Garagen- oder Benutzerwechsel wird der Sprachentwurf geschlossen und verworfen. Bei geändertem Auftrag oder Fahrzeug wird die Übernahme gesperrt. Werkstattdiktate und anschliessende Korrekturen bleiben in der laufenden Sitzung beim ursprünglichen Auftrag, bis **Speichern** bestätigt wird; ein anderer Bearbeitungsstand wird nicht still überschrieben. Echte Mikrofone, Schweizer Dialekt sowie iPhone-/iPad-Geräte sind dadurch noch nicht nachgewiesen.
 
 | Ansicht | Was sie beantwortet | Worauf Du achten solltest |
 | --- | --- | --- |

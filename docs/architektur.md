@@ -29,6 +29,7 @@ flowchart TD
 | [supabase/migrations](../supabase/migrations) | SQL-Änderungen für Daten, Rechte und Transaktionen | Spätere Migrationen können frühere Implementierungen ersetzen. Voraussetzungen im [Datenmodell](datenmodell.md) beachten. |
 | [supabase/functions/auteon](../supabase/functions/auteon) | Serverfunktion, Portalabgleich und Auswertung des Warenkorbs | Getrennte Auslieferung und Konfiguration. |
 | [Bestätigungsvorlage](../supabase/templates/confirmation.html) | E-Mail-Vorlage für die Bestätigung einer Anmeldung | Die Datei im Repository allein ändert keine versendete E-Mail. |
+| [Sprachparser](../lib/voice-draft.js) und [Sprachentwurf](../lib/voice-draft-ui.js) | Lokale Satzauflösung und korrigierbarer Vorschlag im vorhandenen CRM-Kontext | Keine Audioablage, kein neuer Sprachdienst und keine Speicherung durch Erkennung. |
 | [Tests](../tests) und [Prüfprogramm](../tools/check.py) | Node, PostgreSQL in PGlite, Playwright und zusätzliche SQL-Fälle | Kein Bestandteil der CRM-Benutzeroberfläche. |
 
 ## Einstieg in die Hauptseite

@@ -9640,7 +9640,7 @@ body:has(#modal-auftrag.open) #aa-bubble {visibility:hidden}
 #page-dashboard #at-today .at-upnext :is(strong,small) {display:block;overflow-wrap:anywhere}
 #page-dashboard #at-today .at-upnext small {font-size:14px;color:var(--text-muted)}
 #page-dashboard #at-today .at-upnext svg {flex:none}
-body:has(#ah-sheet[open]) #aa-bubble {visibility:hidden}
+body:has(#ah-sheet[open],#schnelltermin-overlay.open,#avd-dialog[open]) #aa-bubble {visibility:hidden}
 #page-auftraege .ao-filters {grid-template-columns:repeat(2,minmax(0,1fr))}
 #page-auftraege #ao-reset:not([hidden]) {display:block;margin:0 14px 10px;border:0;background:none;color:var(--accent-ink);font:600 15px var(--at-font);min-height:44px;cursor:pointer}
 #page-dashboard #ahd-prep .bm-job>small {display:block;padding:0 12px 6px;color:var(--text-muted);font:400 14px var(--at-font)}
@@ -9672,6 +9672,7 @@ body:has(#ah-sheet[open]) #aa-bubble {visibility:hidden}
 #avd-dialog .avd-pair {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
 #avd-dialog .avd-check {display:flex;gap:10px;align-items:center;margin:12px 0}
 #avd-dialog .avd-check input {flex:none;width:22px;accent-color:#e8a020}
+#modal-auftrag .ae-work-label {flex-wrap:wrap}
 #modal-auftrag #ae-voice-draft,#schnelltermin-overlay #st-voice-draft {min-height:44px;background:none;border:0;color:var(--accent-ink);font:600 15px var(--at-font);padding:4px 8px;cursor:pointer}
 @media(max-width:700px){#avd-dialog{margin:auto auto 0;border-radius:18px 18px 0 0}}
 </style>
@@ -13743,6 +13744,8 @@ function mfsSpeechDraft(a) {
 }
 function mfsSpeechStart() {
   mfsSpeechStop();
+  if(typeof ahDesk!=='undefined')ahDesk.stopVoice();
+  if(typeof ahVoiceDraft!=='undefined')ahVoiceDraft.close();
   const field=document.getElementById('mfs-notiz');
   const job=db.auftraege.find(a=>a.id===_mfsAuftragId);
   const scope=mfsSpeechScope(job);
@@ -15278,7 +15281,7 @@ document.querySelectorAll('.modal-overlay').forEach(o=>{
 // Bis zum Klick offen lassen, damit der Kalender dahinter keinen Klick erhält.
 const aeBackdrop=(()=>{
   const root=el('modal-auftrag');
-  let current=null,press=null;
+  let current=null,press=null,voiceGeneration=0;
   function inputs(){
     const fields=Array.from(root.querySelectorAll('input[id],select[id],textarea[id]'))
       .filter(f=>!f.closest('#l5-draft,#a-ki-wrap,#ahq-editor')&&f.id!=='mech-status-select')
@@ -15288,7 +15291,7 @@ const aeBackdrop=(()=>{
       root.querySelector('#mech-sig-inner [id^=modal-sig-ph-]')?.style.display==='none']);
   }
   function start(){
-    press=null;
+    press=null;root.dataset.avdGeneration=String(++voiceGeneration);
     const s=current={values:inputs(),signature:_aSigData};
     // Unmittelbare Vorgaben aus Kundenkartei und Reifenverkauf einschliessen.
     queueMicrotask(()=>{if(current===s)s.values=inputs()});
@@ -28603,7 +28606,7 @@ const ixOrb=(()=>{
       g.timer=setTimeout(()=>{
         if(gesture!==g||g.epoch!==AH_SYNC.epoch||document.hidden||AA.isOpen||
             button.closest('[inert]')||!button.getClientRects().length||getComputedStyle(button).visibility!=='visible')return;
-        skip=true;cancel();ahVoiceDraft.open('',true);
+        skip=true;cancel();aaToggle();ahDesk.mic();
       },500);
     });
     button.addEventListener('pointermove',e=>{
@@ -34120,6 +34123,7 @@ const ahDesk=(()=>{
     return message;
   }
   function listen(){
+    if(typeof mfsSpeechStop==='function')mfsSpeechStop();
     if(!ready())return stopVoice('paused','Öffne das CRM und prüfe die Verbindung.');
     const SR=recognition();
     if(!SR)return stopVoice('error','Spracherkennung fehlt. Du kannst deine Frage eintippen.');

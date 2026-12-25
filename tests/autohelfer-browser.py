@@ -13,6 +13,7 @@ try:
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium'),args=['--no-sandbox'])
         context = browser.new_context(viewport={'width':1440,'height':915},timezone_id='Europe/Zurich')
+        context.grant_permissions(['microphone'],origin=base)
         context.add_init_script("sessionStorage.setItem('test-user',"+json.dumps(fixture['users']['admin'])+");")
         def route(r):
             if r.request.url.startswith(base+'/'):
@@ -85,7 +86,7 @@ try:
                 p.wait_for_function('n=>document.querySelectorAll("#aa-messages .aa-bot").length>n',arg=count)
                 return p.locator('#aa-messages .aa-bot').last.inner_text()
             p.locator('#aa-bubble').click()
-            assert 'CHF 800' in ask('Hey Autohelfer, zeige mir alle offenen Rechnungen')
+            assert 'CHF 800' in ask('Offene Rechnungen')
             assert 'Büroübersicht' in ask('Hey Autohelfer, was steht im Büro an?')
             assert 'Zu verrechnen · 3' in ask('Was ist noch nicht verrechnet?')
             assert 'Digitale Kundenfreigaben · 0' in ask('Wer hat freigegeben?')
@@ -105,7 +106,13 @@ try:
             snap('desk')
             future=p.evaluate("()=>{for(let i=1;i<90;i++){let iso=isoDate(i);if(new Date(iso).getDay()===4&&!getSchweizFeiertage(+iso.slice(0,4))[iso]) return iso;}}")
             date='.'.join(future.split('-')[::-1])
-            assert 'nicht eindeutig' in ask('Termin für Sandra Meier mit Mercedes S, Radwechsel am '+date+' um 9:30')
+            command='Termin für Sandra Meier mit Mercedes S, Radwechsel am '+date+' um 9:30'
+            p.locator('#aa-input').fill(command)
+            p.locator('#aa-send').click()
+            p.locator('#avd-dialog[open]').wait_for()
+            p.locator('#avd-review').click()
+            assert 'Kein eindeutiger Fahrzeugbezug' in p.locator('#avd-status').inner_text()
+            p.evaluate('ahVoiceDraft.close()')
             m=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'][int(future[5:7])-1]
             assert '09:30' in ask('Termin für Sandra Meier mit VW Golf Radwechsel am '+date[:3]+' '+m+' '+future[:4]+' um 9 Uhr 30')
             assert 'Terminvorschlag' in ask('neuer Termin für Sandra Meier mit VW Golf: Radwechsel und Wintercheck am '+date+' um 9:30')
@@ -118,9 +125,11 @@ try:
             p.locator('#btn-assistent-bar').click()
             p.evaluate("""()=>{window.SpeechRecognition=class{start(){const r=[{transcript:'Autohelfer, zeig mir alle offenen Rechnungen'}];r.isFinal=true;this.onresult({results:[r]});}abort(){}};}""")
             p.locator('#aa-mic').click()
-            assert 'CHF 800' in p.locator('.aa-bot').last.inner_text()
+            p.locator('#avd-dialog[open]').wait_for()
+            assert p.locator('#avd-text').input_value()=='Autohelfer, zeig mir alle offenen Rechnungen'
+            p.locator('#avd-review').click()
             snap('desk-mobile')
-            p.locator('.aa-bot').last.get_by_text('Rechnungsliste öffnen').click()
+            p.locator('#avd-apply').click()
             assert p.evaluate('_reFilter')=='ah-offen'
             assert p.locator('#rechnungen-tbody tr.r-row').count()==2
             p.evaluate("showPage('dashboard')")
@@ -135,7 +144,7 @@ try:
             p.keyboard.press('Escape')
             p.evaluate("CURRENT_PROFILE.rolle='mechaniker'")
             p.locator('#btn-assistent-bar').click()
-            assert 'Geschäftsleitung' in ask('Zeige offene Rechnungen')
+            assert 'Geschäftsleitung' in ask('Offene Rechnungen')
             assert 'Geschäftsleitung' in ask('Deckungsbeitrag im September')
             assert 'Geschäftsleitung' in ask('Wer hat freigegeben?')
             p.evaluate("ahSyncDisconnect(true)")

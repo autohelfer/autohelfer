@@ -30,6 +30,7 @@ def session(user, width, height, seed=False):
         init += "localStorage.setItem('autohelfer_v4'," + json.dumps(json.dumps(source)) + ");"
         init += "localStorage.setItem('ah_mitarbeiter'," + json.dumps(json.dumps(source['mitarbeiter'])) + ");"
     # Keine Übergabe an WhatsApp, auch bei einem bewusst getesteten Klick.
+    ctx.grant_permissions(['microphone'],origin=base)
     ctx.add_init_script(init + '''
         window.drafts=[];
         window.open=()=>({closed:false,location:{replace:t=>drafts.push(t)},close(){this.closed=true;}});

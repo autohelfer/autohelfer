@@ -186,3 +186,8 @@ test('Dasselbe Modul läuft ohne Abhängigkeiten als Browserglobal', () => {
   assert.equal(typeof context.ahVoiceCore.vehicles, 'function');
   assert.equal(Object.isFrozen(context.ahVoiceCore), true);
 });
+
+test('Zusatzarbeiten werden nicht aus dem vereinfachten Termintext entfernt',()=>{
+  assert.equal(core.parse('Nächsten Dienstag um 14 Uhr Radwechsel beim blauen Golf und Wintercheck.',{today:'2026-12-28'}).kind,'unknown');
+  assert.equal(core.parse('Nächsten Dienstag um 14 Uhr Radwechsel beim blauen Golf, Batterie ersetzen.',{today:'2026-12-28'}).kind,'unknown');
+});

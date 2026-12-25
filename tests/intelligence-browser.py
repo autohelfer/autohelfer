@@ -25,6 +25,7 @@ def session(user, width, height, seed=False):
     init = "sessionStorage.setItem('test-user'," + json.dumps(fixture['users'][user]) + ");"
     if seed:
         init += "localStorage.setItem('autohelfer_v4'," + json.dumps(json.dumps(source)) + ");"
+    ctx.grant_permissions(['microphone'],origin=base)
     ctx.add_init_script(init + """
         window.records=[];
         window.SpeechRecognition=window.webkitSpeechRecognition=class {

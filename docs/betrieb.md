@@ -37,7 +37,7 @@ Für die folgenden Befehle unter Windows `python3` durch `.\.venv\Scripts\python
 
 | Befehl im Projektverzeichnis | Umfang |
 | --- | --- |
-| `python3 tools/check.py syntax` | Extrahiert die eingebetteten JavaScript-Blöcke aller HTML-Dateien im Hauptverzeichnis und prüft sie sowie die MJS-Dateien der Serverfunktionen mit `node --check`. Führt die Skripte nicht aus. |
+| `python3 tools/check.py syntax` | Extrahiert die eingebetteten JavaScript-Blöcke aller HTML-Dateien im Hauptverzeichnis und prüft sie sowie lokale JavaScript-Dateien unter `lib/` und die MJS-Dateien der Serverfunktionen mit `node --check`. Führt die Skripte nicht aus. |
 | `python3 tools/check.py sql` | Erzeugt eine flüchtige PGlite-Datenbank und vergleicht Soll und Ist der [zusätzlichen Terminprüfungen](../tests/mitarbeiter-termin.sql). |
 | `python3 tools/check.py smoke` | Syntax, zusätzliche SQL-Fälle und [Schnelltermin mit Reifenplanung](../tests/reifenplanung-browser.py) in einem Browser. Sinnvoll nach dem Einrichten. |
 | `npm test` | Alle `tests/*.test.cjs` und `tests/*.test.mjs`. Enthält isolierte Logiktests und Tests mit den echten SQL-Funktionen in einer lokalen Datenbank. |

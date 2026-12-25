@@ -122,7 +122,8 @@ try:
 
         # Öffnen allein startet kein Mikrofon. Die bewusste Bedienung gibt den
         # Aufnahmestart frei; erkannter Text bleibt zunächst ein Textentwurf.
-        open_voice()
+        admin.locator('#ae-voice-draft').click()
+        expect(dialog).to_be_visible()
         assert admin.evaluate('voiceRecords.length') == 0
         original_mic = admin.locator('#avd-mic').inner_text()
         admin.locator('#avd-mic').click()
@@ -193,7 +194,16 @@ try:
         correct_disc()
         accept()
         assert len(draft_lines()) == 3, 'Erneutes Öffnen darf dieselben Positionen nicht verdoppeln'
-        admin.evaluate("closeModal('auftrag')")
+        # Geänderte Wiederholungen werden nicht still als übernommen gemeldet.
+        open_voice(lines_text)
+        review()
+        disc=dialog.locator('[data-avd-row]').nth(1)
+        disc.locator('[data-avd-qty]').fill('3')
+        accept()
+        expect(dialog).to_be_visible()
+        expect(admin.locator('#avd-status')).to_contain_text('noch nicht übernommen')
+        assert len(draft_lines())==3
+        admin.evaluate("ahVoiceDraft.close();closeModal('auftrag')")
         results.append('Sprachaufnahme bewusst, de-CH, korrigierbarer Text, Mengen/Einheiten, offene Materialpreise und wiederholbare Übernahme')
 
         # Eine gespeicherte Referenz auf einen verspäteten Erkennungs-Handler
@@ -213,8 +223,9 @@ try:
         review()
         admin.locator('#avd-reviewed').check()
         epoch = admin.evaluate('AH_SYNC.epoch')
-        admin.evaluate('AH_SYNC.epoch++')
-        admin.locator('#avd-apply').click()
+        admin.evaluate('AH_SYNC.epoch++;ahVoiceDraft.preview()')
+        expect(dialog).to_be_hidden()
+        assert dialog.inner_text()==''
         assert draft_lines() == before
         admin.evaluate('epoch=>{ahVoiceDraft.close();AH_SYNC.epoch=epoch}', epoch)
         open_voice(lines_text)
@@ -227,6 +238,19 @@ try:
         assert draft_lines() == before
         admin.evaluate("ahVoiceDraft.close();closeModal('auftrag')")
         results.append('Verspätete Erkennung, Abbruch, Auftragswechsel und Sitzungswechsel verändern keinen fremden Entwurf')
+
+        # Zwei neue, leere Aufträge für dasselbe Fahrzeug sind getrennte Entwürfe.
+        admin.evaluate("openModal('auftrag');aKundeComboboxSet(1);onAKundeSelected(1);el('a-fahrzeug').value='1'")
+        open_voice(lines_text)
+        review()
+        admin.locator('#avd-reviewed').check()
+        old_generation=admin.evaluate("el('modal-auftrag').dataset.avdGeneration")
+        admin.evaluate("closeModal('auftrag');openModal('auftrag');aKundeComboboxSet(1);onAKundeSelected(1);el('a-fahrzeug').value='1'")
+        assert admin.evaluate("el('modal-auftrag').dataset.avdGeneration")!=old_generation
+        before=draft_lines()
+        admin.locator('#avd-apply').click()
+        assert draft_lines()==before
+        admin.evaluate("ahVoiceDraft.close();closeModal('auftrag')")
 
         # Ohne Web Speech funktioniert derselbe Textweg direkt.
         admin.evaluate("window.SpeechRecognition=window.webkitSpeechRecognition=undefined;openModal('auftrag',2)")
@@ -248,6 +272,14 @@ try:
         assert car.locator('option[value="1"]').count() == 1
         assert car.locator('option[value="2"]').count() == 1
         expect(admin.locator('#avd-apply')).to_be_disabled()
+        car.select_option('2')
+        admin.evaluate("db.fahrzeuge.find(f=>f.id===2).farbe='rot'")
+        accept()
+        expect(admin.locator('#avd-apply')).to_be_disabled()
+        expect(admin.locator('#avd-status')).to_contain_text('Fahrzeugdaten inzwischen geändert')
+        assert admin.evaluate('db.auftraege.length')==count
+        admin.evaluate("db.fahrzeuge.find(f=>f.id===2).farbe='blau'")
+        review()
         car.select_option('2')
         accept()
         expect(admin.locator('#schnelltermin-overlay')).to_be_visible()
@@ -281,20 +313,30 @@ try:
         assert admin.evaluate('db.fahrzeuge') == before_vehicles
         assert admin.evaluate('ahStorage.getItem(FZ_DETAIL_STORAGE)') == before_details
         assert not admin.evaluate('ahVoiceDraft.promiseDraft(2)')
+        admin.evaluate("db.fahrzeuge.find(f=>f.id===1).kundeId=99")
+        assert not admin.evaluate('ahVoiceDraft.promiseDraft(1)')
+        admin.evaluate("db.fahrzeuge.find(f=>f.id===1).kundeId=1;ahVoiceDraft.close()")
+        open_voice(promise_text)
+        review()
+        admin.evaluate("CURRENT_PROFILE.rolle='mechaniker';ahVoiceDraft.preview()")
+        expect(dialog).to_be_hidden()
+        assert dialog.inner_text()==''
+        assert not admin.evaluate('ahVoiceDraft.promiseDraft(1)')
+        admin.evaluate("CURRENT_PROFILE.rolle='admin'")
         results.append('Offene Rechnungen über vorhandenen Filter; Gratisservice nur als fahrzeuggebundener, ungespeicherter Entwurf')
 
         mechanic = visit('pascal', 390)
         open_voice(invoice_text, page=mechanic)
         review(page=mechanic)
         expect(mechanic.locator('#page-rechnungen')).not_to_have_class(re.compile(r'\bactive\b'))
-        assert mechanic.locator('#avd-apply').is_disabled() or not mechanic.locator('#avd-apply').is_visible()
+        assert not mechanic.locator('#avd-apply').is_visible() or mechanic.locator('#avd-apply').is_disabled()
         assert re.search('berechtig|admin|kundendienst|geschäftsleitung|geschaeftsleitung',
                          mechanic.locator('#avd-dialog').inner_text(), re.I)
         mechanic.evaluate('ahVoiceDraft.close()')
         open_voice(promise_text, page=mechanic)
         review(page=mechanic)
         assert not mechanic.evaluate('ahVoiceDraft.promiseDraft(1)')
-        assert mechanic.locator('#avd-apply').is_disabled() or not mechanic.locator('#avd-apply').is_visible()
+        assert not mechanic.locator('#avd-apply').is_visible() or mechanic.locator('#avd-apply').is_disabled()
         assert not errors, errors
         results.append('Mechaniker erhält weder Rechnungsnavigation noch vertraulichen Gratisservice-Entwurf')
         print('OK · ' + '\n'.join(results))
