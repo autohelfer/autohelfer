@@ -99,3 +99,7 @@ Die Reihenfolge ist fachlich relevant. Beispielsweise verschiebt [private_worksh
 ## Geschützte Kontaktprüfung
 
 `ah_contacts` führt geprüfte Fälligkeiten, Zweckberechtigungen, konkrete Vorschläge, Tagesläufe, unveränderliche Ereignisse und Anfragebelege getrennt vom allgemeinen Werkstattdokument. Nur `ah_contact_manage` im serverseitigen Garagen-/Betriebsartkontext ist vorgesehen. Freigabegrundlage und einmaliger Übergabeanspruch werden serverseitig verglichen. Altwerte werden nicht still migriert; fehlend, bewusst keine Fälligkeit und bestätigtes Datum bleiben unterscheidbar. Details: [Kontaktprüfung](crm-kontaktpruefung.md).
+
+## Private Fahrzeugakte und interne Belege
+
+Die neue Fahrzeugakte verwendet `ah_vehicle_history` mit eigenem Revisionsstand und Halterstand (`ownerRev`) im privaten Schema `ah_vehicles`. Besitzperioden, Garantien, Zusagen, Einlösungen, Notizen und private Belege bleiben vom allgemeinen Werkstattdokument getrennt. `internFahrzeugId` ordnet einen internen Auftrag der stabilen Fahrzeug-ID zu; es enthält keine Kalkulation und ersetzt keinen Rechnungskunden. Vollantworten bleiben in den geschützten Dialogen, der begrenzte `hint` liefert freigegebene Leistungshinweise. Die SQL-/Browserintegration dieser Etappe ist noch offen. Ablauf und Grenzen: [Fahrzeugakte](crm-fahrzeugakte.md).

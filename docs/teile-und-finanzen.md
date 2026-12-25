@@ -72,6 +72,8 @@ Der Beleg hält die damaligen Firmen-, Kunden-, Fahrzeug- und Auftragsangaben fe
 
 **Rechnung stornieren** erhält Beleg und Nummer. Wenn damit die letzte aktive Rechnung des fakturierten Auftrags entfällt, wechselt der Auftrag zurück auf `erledigt`. Allfällige Geldrückzahlungen sind separat zu klären. Bei «Lokale Rechnung prüfen» zuerst die Zuordnung und bestehende zentrale Belege vergleichen.
 
+Bei zugesagtem Gratisservice vor dem Verrechnen **Gratisleistung prüfen**. Vollständig gedeckte Arbeit erhält einen privaten Leistungsnachweis; in gemischten Rechnungen nur die bewusst ausgewählten Positionen mit bestätigten Preisen zuordnen. Die Einlösung erfolgt beim Ausstellen, eine Zuordnung im Entwurf ist rücknehmbar. Aufbereitung eigener Fahrzeuge verwendet einen getrennten INT-Beleg aus den internen Kosten. Ablauf und noch offener Integrationsstand: [Fahrzeugakte und interne Belege](crm-fahrzeugakte.md).
+
 ## 5. Zahlungen und Mahnungen
 
 - **Manuell** · Unter **Rechnungen → + Zahlung** Betrag und Zahlungsart prüfen. Der offene Saldo ist vorausgefüllt. Teilzahlungen in fünf Rappen-Schritten bis zum Saldo sind möglich. Sie erhalten die Mahnstufe, solange ein Rest offen bleibt. Ein konfigurierter Wallee-Zahlungslink bereitet die Zahlung vor. Der Zahlungseingang ist gesondert zu prüfen.

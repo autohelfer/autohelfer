@@ -9,6 +9,7 @@ Autohelfer unterstützt Schweizer Garagen vom ersten Kundenkontakt bis zur bezah
 | Ich möchte … | Hier anfangen |
 | --- | --- |
 | einen Termin planen, einen Auftrag annehmen oder Räder wechseln | [Kundendienst und Werkstatt](docs/werkstatt.md) |
+| eigene Fahrzeuge, interne Belege und Gratisleistungen verwalten | [Geschützte Fahrzeugakte](docs/crm-fahrzeugakte.md) |
 | Material beschaffen, eine Freigabe einholen oder eine Zahlung abgleichen | [Teile, Offerten und Finanzen](docs/teile-und-finanzen.md) |
 | eine Garage einrichten, Daten importieren oder das Dashboard anpassen | [Einrichtung, Verkauf und Intelligence](docs/produkt.md) |
 | eine Änderung im richtigen Teil des Codes beginnen | [Architektur und Funktionsverzeichnis](docs/architektur.md) |
