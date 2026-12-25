@@ -80,3 +80,10 @@ test('Ein mehrdeutiger Halterverlauf ist auch vor einer internen Reifenofferte u
  const car={...f,besitzHistory:[{kundeId:1,von:'2026-01-01',bis:null},{kundeId:1,von:'2026-06-01',bis:null}]};
  const [c]=env.rvCandidates([r],[],[car],[k],{},day);assert.equal(c.safe,false);assert.equal(c.offer,null);
 });
+
+ test('Unklare Alttexte und eine unauffällige Montagekontrolle ersetzen keinen positiven Befund',()=>{
+   for(const note of ['Ersatzbedarf bei Kontrolle dokumentiert','Ersatz prüfen','Reifen begutachten'])assert.equal(candidate({...r,handlungsbedarf:note}).documented,false,note);
+   for(const note of ['Ersatz vorne notwendig','Erneuerung empfohlen','Winterreifen erneuern'])assert.equal(candidate({...r,handlungsbedarf:note}).documented,true,note);
+   const checked={...r,ersatzbedarf:true,pruefAnlass:'Service',montagePruefung:{setId:r.id,day:r.pruefDatum,occasion:'Service',note:r.handlungsbedarf,profiles:[2,2,5,5],grade:'ok',axle:'all'}};
+   assert.equal(candidate(checked).documented,false);
+ });

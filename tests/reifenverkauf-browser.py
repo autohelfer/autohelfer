@@ -62,7 +62,7 @@ try:
             pruefDatum:isoDate(0),zustand:'ok',ptVL:5,ptVR:5,ptHL:5,ptHR:5,breite:'205',quer:'55',rad:'R16',
             bemerkung:'Interner Hinweis <b>geheim</b>'};
           return saveReifenlager([
-            {...r,id:1,fahrzeugId:1,einlagerungsNr:'1001',ptVL:'1,5',zustand:'nok',handlungsbedarf:'Ersatzbedarf bei Kontrolle dokumentiert'},
+            {...r,id:1,fahrzeugId:1,einlagerungsNr:'1001',ptVL:'1,5',ersatzbedarf:true,zustand:'nok',handlungsbedarf:'Ersatzbedarf bei Kontrolle dokumentiert'},
             {...r,id:2,fahrzeugId:1,einlagerungsNr:'1002',ptVR:2.5,saison:'sommer',ersatzbedarf:true,zustand:'nok',handlungsbedarf:'Reifenschaden bei Kontrolle dokumentiert'},
             {...r,id:3,fahrzeugId:2,einlagerungsNr:'1003',ptHL:0},
             {...r,id:4,fahrzeugId:2,einlagerungsNr:'1004',saison:'sommer'},

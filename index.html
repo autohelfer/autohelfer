@@ -40573,10 +40573,11 @@ function rvCandidates(rows,orders,vehicles,customers,details,day){
     const line=(axis,dim,menge)=>({beschreibung:[label,axis,dim,dim&&spec,r.runflat?'Runflat':''].filter(Boolean).join(' '),menge,dimension:dim,achse:axis||'alle',preisUnbekannt:true});
     const inspection=stock?rlInspection(r,true):null;
     const measured=rlGueltigerTag(r.pruefDatum)&&r.pruefDatum<=day&&(!stock||!r.datumEin||rlGueltigerTag(r.datumEin)&&r.pruefDatum>=r.datumEin);
-    const negative=rvNegativeNeed(note),positive=/ersatz|ersetzen|erneuern/i.test(note)&&!negative&&r.zustand==='nok',inspected=['recommend','replace'].includes(inspection?.grade);
+    const normalized=note.toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue');
+    const negative=rvNegativeNeed(note),positive=r.zustand==='nok'&&!negative&&(/\b(?:ersatz|erneuerung)\b[^.;\n]{0,80}\b(?:notwendig|noetig|erforderlich|empfohlen)\b/.test(normalized)||/\b(?:(?:sommer|winter|ganzjahres|allwetter|vorder|hinter)?(?:reifen|pneus?)|radsatz|satz)\b[^,.;\n]{0,60}\b(?:ersetzen|erneuern)\b/.test(normalized)),inspected=['recommend','replace'].includes(inspection?.grade);
     const axle=Object.hasOwn(r,'ersatzAchse')?r.ersatzAchse:inspected?inspection.axle:null;
     const conflict=inspected&&Object.hasOwn(r,'ersatzAchse')&&axle!==inspection.axle;
-    const documented=!!(stock&&measured&&!negative&&!conflict&&(!Object.hasOwn(r,'ersatzbedarf')||r.ersatzbedarf===true)&&(inspected||r.ersatzbedarf===true||positive));
+    const documented=!!(stock&&measured&&!negative&&!conflict&&inspection?.grade!=='ok'&&(!Object.hasOwn(r,'ersatzbedarf')||r.ersatzbedarf===true)&&(inspected||r.ersatzbedarf===true||positive));
     const axleReady=['front','rear','all'].includes(axle);
     if(inspection?.note){const i=reasons.indexOf(inspection.note);if(i>0)reasons.unshift(...reasons.splice(i,1));}
     const lines=!axleReady?[line('Achse ungeklärt',front||rear,null)]:axle==='rear'?[line('hinten',rear,2)]:
