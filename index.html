@@ -18474,7 +18474,7 @@ function aeInit(job){
    el('a-angekommen').disabled=!!job&&mechHatLaufendeSession(job);
    // Bestehende Zeiten auch ausserhalb des Auswahlrasters verlustfrei erhalten.
    for(const [id,value,label] of [['a-ankunft',job?.ankunft],['a-abholung',job?.abholung],
-     ['a-geplant',job?.geplantH>0?String(Number(job.geplantH)):'',job?.geplantH+' h']]){
+     ['a-geplant',job?.geplantH>0?String(Number(job.geplantH)):'',Math.ceil(Number(job?.geplantH)*60)+' Min.']]){
      const field=el(id);
      for(const e of field.querySelectorAll('[data-ae-extra]'))e.remove();
      const existing=[...field.options].find(o=>o.value===value||id==='a-geplant'&&value!==''&&o.value!==''&&Number(o.value)===Number(value));
@@ -32053,7 +32053,7 @@ const l5Draft=(()=>{
     if(c.area==='work'&&Number.isFinite(c.value)&&c.value>=1){
       const m=Math.round(c.value),value=String(Math.floor(m/60*1e6)/1e6);
       const done=Number.isFinite(draft.geplantH)&&draft.geplantH>0&&Math.ceil(draft.geplantH*60)===m;
-      return {value,done,label:done?'Dauer bereits eingeplant':m+' Min. im Entwurf einplanen'};
+      return {value,minutes:m,done,label:done?'Dauer bereits eingeplant':m+' Min. im Entwurf einplanen'};
     }
     if(c.area==='quote'&&typeof c.option==='string'&&c.option.trim()&&c.state!=='corrected'){
       const value='Option prüfen · '+c.option.replace(/\s+/g,' ').trim(),done=draft.notizen.includes(value);
@@ -32108,7 +32108,7 @@ const l5Draft=(()=>{
       if(field.disabled||field.readOnly)return;
       if(work){
         if(![...field.options].some(o=>o.value===use.value)){
-          const extra=new Option(Math.round(card.value)+' Min.',use.value);
+          const extra=new Option(use.minutes+' Min.',use.value);
           extra.dataset.aeExtra='';
           field.add(extra);
         }

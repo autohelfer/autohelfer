@@ -61,3 +61,16 @@ test('Unveränderte lokale Dauer erhält die neue Dauer vom zweiten Gerät; zwei
  assert.equal(s.merge(remote,fields),true);assert.equal(fields.geplantH,remote.geplantH);assert.equal(fields.notizen,'Eigener Hinweis');
  s.el('a-geplant').value='0.75';assert.equal(s.merge(remote,s.draft()),false);assert.match(s.warnings.at(-1),/Auftragsdauer.*inzwischen geändert/);
 });
+
+test('Neue Daueroptionen zeigen Kalenderminuten und behalten ihren vollständigen Wert bei mehrfachem Laden',()=>{
+ const hours=[...[20,40,50,80,100].map(m=>Math.floor(m/60*1e6)/1e6),0.701234,1.234567];
+ for(const h of hours){
+  const job={id:999,geplantH:h},s=app(job);
+  for(let load=0;load<3;load++){
+   if(load)s.load(job);const field=s.el('a-geplant'),selected=field.options.find(o=>o.value===field.value);
+   assert.equal(selected.text,Math.ceil(h*60)+' Min.');assert.equal(Number(selected.value),h);
+   assert.equal(field.options.filter(o=>Object.hasOwn(o.dataset,'aeExtra')).length,1);
+   const fields=s.draft();assert.equal(s.merge(job,fields),true);assert.equal(fields.geplantH,h);
+  }
+ }
+});

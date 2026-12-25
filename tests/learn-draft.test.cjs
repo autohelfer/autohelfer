@@ -20,7 +20,7 @@ function setup(){
     _editAuftragId:7,_apos:[],_amat:[],ahSales:{allowed:()=>true},Event,
     db:{auftraege:[{id:7,kundeId:2,fahrzeugId:5,garageId:'a',status:'offen'}]},
     ixHub:{learnDraft:()=>cards},MutationObserver:class{constructor(cb){bind=cb;}observe(){}},
-    Option:class{constructor(label,value){this.value=value;this.dataset={};}},setTimeout(){},clearTimeout(){}};
+    Option:class{constructor(label,value){this.text=label;this.value=value;this.dataset={};}},setTimeout(){},clearTimeout(){}};
   const box=el('l5-draft'),notes=el('a-notizen'),plan=el('a-geplant');
   const cards=[{area:'work',draft:true,n:7,title:'<img src=x>',value:95,text:'Werkstattzeit',detail:'Gestempelt'},
     {area:'quote',draft:true,n:7,title:'Bremse vorne',option:'Sensor',text:'Zusatz',detail:'Rechnung'}];
@@ -94,4 +94,13 @@ test('Manuelle abweichende Dauer bleibt ohne Übernahmeklick erhalten, auch nach
   s.ui.render();s.ui.render();assert.equal(s.plan.value,'1.67');assert.equal(s.plan.events.length,0);
   assert.match(s.box.innerHTML,/100 Min\. im Entwurf einplanen/);
   s.click(0);assert.equal(s.plan.value,'1.666666');assert.equal(Math.ceil(Number(s.plan.value)*60),100);
+});
+
+test('L5-Klick beschriftet die genaue neue Daueroption mit denselben Minuten und erhält sie bei Wiederholung',()=>{
+ for(const minutes of [20,40,50,80,100]){
+  const s=setup();Object.assign(s.cards[0],{state:'corrected',numeric:minutes,value:minutes});s.ui.render();s.click(0);
+  const option=s.plan.options.find(o=>o.value===s.plan.value),value=s.plan.value;
+  assert.equal(option.text,minutes+' Min.');assert.equal(Number(option.value),Math.floor(minutes/60*1e6)/1e6);
+  s.ui.render();s.click(0);assert.equal(s.plan.value,value);assert.equal(option.text,minutes+' Min.');assert.equal(s.plan.options.length,1);
+ }
 });
