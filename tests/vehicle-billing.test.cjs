@@ -77,3 +77,10 @@ test('Gelöschte oder fremde Occasionen werden vor einer bewussten Zuordnung nic
   assert.equal(env.stockAvailable('a:radar.stock.test',r,'other'),false);
   assert.equal(env.stockAvailable('a:radar.stock.test',{...r,data:{...r.data,deal:{verified:false}}},'g'),false);
 });
+
+test('Private Einträge zeigen Datum und Zeit des Garagentags in Europe/Zurich',()=>{
+ const src=fs.readFileSync(require.resolve('../lib/vehicle-history-ui.js'),'utf8'),a=src.indexOf('const stamp='),b=src.indexOf('const money=',a),env={};vm.runInNewContext(src.slice(a,b)+'globalThis.format=stamp;',env);
+ assert.match(env.format('2026-12-31T23:30:00Z'),/01\.01\.27.*00:30/);
+ assert.match(env.format('2026-06-30T22:30:00Z'),/01\.07\.26.*00:30/);
+ assert.equal(env.format('2026-12-25 10:00'),'Unbekannt');
+});

@@ -383,6 +383,9 @@ try:
         open_voice(promise_text)
         review()
         accept()
+        expect(admin.locator('#avh-dialog')).to_be_visible()
+        expect(admin.locator('#avh-promise-scope')).to_have_value(re.compile('service', re.I))
+        assert admin.evaluate("async()=> (await ahSyncRpc('ah_vehicle_history',{p_action:'read',p_vehicle:1})).promises.length") == 0, 'Sprache öffnet nur den privaten Entwurf; kein automatisches Speichern'
         promise = admin.evaluate('ahVoiceDraft.promiseDraft(1)')
         assert promise and re.search('service', json.dumps(promise, ensure_ascii=False), re.I)
         assert admin.evaluate('db.auftraege') == before_jobs
@@ -399,7 +402,7 @@ try:
         assert dialog.inner_text()==''
         assert not admin.evaluate('ahVoiceDraft.promiseDraft(1)')
         admin.evaluate("CURRENT_PROFILE.rolle='admin'")
-        results.append('Offene Rechnungen über vorhandenen Filter; Gratisservice nur als fahrzeuggebundener, ungespeicherter Entwurf')
+        results.append('Offene Rechnungen über vorhandenen Filter; Gratisservice im privaten fahrzeuggebundenen, bearbeitbaren und ungespeicherten Zusageentwurf')
 
         mechanic = visit('pascal', 390)
         open_voice(invoice_text, page=mechanic)
