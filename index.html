@@ -37930,8 +37930,12 @@ function ahArchivePdf(company,title,ref,content){
 }
 
 const ahArchive=(()=>{
-  let active=false,url='';
-  const admin=()=>window.CURRENT_PROFILE?.rolle==='admin'&&AH_SYNC.phase==='ready';
+  let active=false,url='',context='',serial=0,ownerButton=null;
+  const admin=()=>typeof AH_SYNC!=='undefined'&&CURRENT_PROFILE?.rolle==='admin'&&CURRENT_PROFILE.aktiv!==false&&
+    AH_SYNC.phase==='ready'&&!!CURRENT_USER?.id&&AH_SYNC.actor===CURRENT_USER.id&&AH_SYNC.actor===CURRENT_PROFILE.id&&
+    String(AH_SYNC.garage)===String(CURRENT_PROFILE.garage_id)&&String(AH_SYNC.garage)===String(ahStorage.garage)&&m51.live()===ahStorage.live;
+  const mode=()=>document.documentElement?.dataset.m51||(ahStorage.live?'live':'standard');
+  const scope=()=>[AH_SYNC.epoch,AH_SYNC.garage,AH_SYNC.actor,CURRENT_PROFILE?.rolle,ahStorage.live,mode()].join(':');
   const keep=(key,v)=>/^(password|passwort|api[_-]?key|ah_ocr_key|token|access_token|refresh_token|secret|pin|authorization)$/i.test(key)?undefined:v;
   const clean=v=>JSON.parse(JSON.stringify(v,keep));
   function settings(){
@@ -37944,7 +37948,8 @@ const ahArchive=(()=>{
       <a id="ah-export-download" hidden style="display:none;color:var(--accent-ink);padding:12px 0;font-weight:600">ZIP herunterladen</a></section>`;
   }
   function reset(){
-    if(url)URL.revokeObjectURL(url);url='';active=false;
+    serial++;if(url)URL.revokeObjectURL(url);url='';active=false;context='';ownerButton=null;
+    const link=el('ah-export-download');if(link){link.hidden=true;link.style.display='none';link.removeAttribute('href');link.onclick=null;}
     el('ah-export')?.remove();
   }
   function device(){
@@ -38053,9 +38058,11 @@ const ahArchive=(()=>{
   }
   async function start(){
     if(active||!admin()||ahBills.busy)return;
-    const epoch=AH_SYNC.epoch,button=el('ah-export-go'),link=el('ah-export-download'),status=el('ah-export-status');
-    const verify=()=>{if(epoch!==AH_SYNC.epoch||!admin()||!button.isConnected)throw Error('AH_SESSION_CHANGED');};
+    const button=el('ah-export-go'),link=el('ah-export-download'),status=el('ah-export-status');
     if(!button||!status||!link)return;
+    const ticket=++serial,token=scope();context=token;ownerButton=button;
+    const valid=()=>ticket===serial&&admin()&&token===scope()&&button.isConnected&&link.isConnected;
+    const verify=()=>{if(!valid()){if(ticket===serial)reset();throw Error('AH_SESSION_CHANGED');}};
     if(url)URL.revokeObjectURL(url);url='';link.hidden=true;link.style.display='none';link.removeAttribute('href');
     active=true;button.disabled=true;
     try{
@@ -38073,12 +38080,14 @@ const ahArchive=(()=>{
       const content=clean({...all,settings:ahSettings.archive(),shared:ahShared.archive(),device:device()});
       const blob=await build(content,msg=>{verify();status.textContent=msg;});verify();
       url=URL.createObjectURL(blob);link.href=url;link.download='Autohelfer-'+isoDate(0)+'.zip';
+      link.onclick=e=>{if(!valid()){e.preventDefault();if(ticket===serial)reset();}};
       link.hidden=false;link.style.display='inline-block';
       status.textContent=all.workshop.data.auftraege.length+' Aufträge · '+all.billing.rows.length+' zentrale Rechnungen · '+all.approvals.length+' Freigabeanfragen · '+(blob.size/1048576).toFixed(2)+' MB';
     }catch(e){
-      if(epoch===AH_SYNC.epoch)status.textContent=e.message==='AH_CONFLICT'?'Bitte zuerst den Abgleich abschliessen.':e.message==='AH_ARCHIVE_SIZE'?'Archiv zu gross für ein einzelnes ZIP.':'Export nicht abgeschlossen. Bitte Verbindung und Speicher prüfen und erneut versuchen.';
-    }finally{if(epoch===AH_SYNC.epoch){button.disabled=false;active=false;}}
+      if(valid())status.textContent=e.message==='AH_CONFLICT'?'Bitte zuerst den Abgleich abschliessen.':e.message==='AH_ARCHIVE_SIZE'?'Archiv zu gross für ein einzelnes ZIP.':'Export nicht abgeschlossen. Bitte Verbindung und Speicher prüfen und erneut versuchen.';
+    }finally{if(ticket===serial){button.disabled=false;active=false;}}
   }
+  setInterval(()=>{if(context&&(!admin()||context!==scope()||!ownerButton?.isConnected))reset();},250);
   return {start,settings,reset};
 })();
 

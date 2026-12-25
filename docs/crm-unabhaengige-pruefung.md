@@ -50,3 +50,30 @@ Die frühere Marketing-Browsergegenprobe lief gegen `4c82d19`: sieben Fallgruppe
 Die Gegenprüfung lief getrennt vom Integrationszweig. Die vier fachlichen SQL-Migrationen wurden jedoch zuvor von diesem Agent mitverfasst; für diese Anteile liegt keine vollständige personelle Vieraugen-Unabhängigkeit vor. Frühere getrennte Root-, UI- und Browserbefunde sind im [Arbeitsstand](crm-alltag-arbeitsstand.md) dokumentiert. Auch die hier ergänzte Korrektur benötigt die abschliessende integrierte Prüfung.
 
 Kein Push, Merge auf `main`, Deployment, produktiver Datenbankzugriff oder echter Versand wurde vorgenommen.
+
+## Zweite SQL- und Anschlussprüfung · unabhängig von den SQL-Autoren
+
+Diese ergänzende Prüfung bezieht sich auf **`9c4a48a`**. Der prüfende zweite Agent hat keine der fünf neuen SQL-Migrationen mitverfasst. Er hat jedoch an Kontakt-Einstiegen, Reifenplanung, Fahrzeugakten- und Kampagnenoberflächen mitgearbeitet; für diese eigenen Oberflächenanteile wird keine personell unabhängige Gesamtprüfung behauptet. Die gemeinsamen Module `contact-review-ui.js`, `vehicle-billing-ui.js`, der Archivanschluss und die SQL-Sicherheitskorrektur stammen von anderen Autoren.
+
+Gelesen wurden die daten- und rechteführenden Wege aller fünf Migrationen vom 25. Dezember: Kontaktverwaltung, Reifenplan, private Fahrzeugakte, Kampagnen und öffentliche Links. Im Mittelpunkt standen die tatsächlich aufgerufenen Manager, Rollenprüfung vor Anfrage-Replays, Garagensperren, CAS, private Tabellen-/Funktionsrechte, Freigabegrundlagen, einmaliger Übergabeanspruch, interne Belege, Gratis-Einlösung und die Archiv-Wrapper. Die gezielten Ersetzungen bestehender Funktionen wurden gegen ihre bestehenden Aufrufwege und Kunden-RPCs gelesen. Das ist eine gezielte Sicherheitsprüfung, kein formaler Nachweis aller SQL-Zweige.
+
+Zusätzlich wurden mit einem eigenen lokalen Prüfskript und einer flüchtigen PGlite-Datenbank **acht Prüfgruppen tatsächlich bestanden**:
+
+1. Vor der letzten Migration erstellte Reparaturfreigabe und Terminlink bleiben danach anonym lesbar; dieselbe gespeicherte 14-teilige Planbasis bleibt unverändert.
+2. Die aktive Funktionsliste der privaten Kontakt-/Fahrzeugschemas gibt `authenticated` nur die vorgesehenen Manager frei. Private Auswerte-, Änderungs- und Hilfsfunktionen bleiben gesperrt.
+3. Sämtliche Tabellen dieser beiden privaten Schemas haben RLS und keine direkten Lese-/Schreibrechte für `anon` oder `authenticated`.
+4. Der Mechaniker erhält weder Kontaktverwaltung noch Zielgruppen, die volle Fahrzeugakte oder das Garagenarchiv.
+5. Ein Kontakt braucht getrennt Entwurf, Freigabe und Claim. Derselbe Claim-Replay sowie eine zweite Claim-Anfrage mit neuer Anfrage-ID liefern keine weitere externe Übergabe.
+6. Nach einer Nummernänderung protokolliert eine bewusste manuelle Bestätigung genau einmal den ursprünglich freigegebenen Empfänger.
+7. Ein nachträglich gesetztes `typ:'intern'` sperrt bestehende anonyme Lese-/Schreibwege; der Rückwechsel zu `typ:'kunde'` belebt die Links nicht wieder.
+8. Der neue Halter-Helfer der öffentlichen Linkprüfung ist für beide Clientrollen nicht direkt ausführbar.
+
+Die Prüfung verwendete ausschliesslich synthetische Datensätze und direkte lokale Aufrufe. Es wurde keine Nachricht versandt und keine externe App geöffnet. Das Sitzungsprotokoll liegt in `/tmp/crm-independent-review-result.json`; die zugrunde liegende lokale Prüfdatei heisst `/tmp/crm-independent-review.mjs`.
+
+### Zusätzlicher bestätigter Befund am Archivanschluss
+
+**P2 · Später Archivdownload trotz inzwischen inaktivem Profil.** Im Stand `9c4a48a` prüft `ahArchive.admin()` nur die Admin-Rolle und die fertige Synchronisation. Während eines verzögerten Archivaufbaus bleibt `CURRENT_PROFILE.rolle` unverändert `admin`, wenn `CURRENT_PROFILE.aktiv` bereits `false` wird. Die abschliessende Prüfung erkennt dies nicht und zeigt den Download des zuvor geladenen privaten Archivs weiter an.
+
+Der tatsächliche Ablauf von `ahArchive.start()` wurde mit einem bewusst verzögerten simulierten ZIP-Aufbau geprüft. Nach der Profiländerung wurde der Download sichtbar; keine Datei wurde extern übertragen. Die Reproduktion liegt in `/tmp/crm-archive-guard.cjs`. Die serverseitigen Rollenprüfungen für neue Leseaufrufe sind davon getrennt und wurden nicht umgangen. Erforderlich ist eine vollständige aktuelle Benutzer-/Garagen-/Betriebsart- und Aktivitätsprüfung vor der späten Bereitstellung sowie das Entwerten eines bestehenden Downloadlinks bei bekanntem Zugriffsverlust. Der Befund wurde dem Integrator gemeldet und anschliessend auf ausdrücklichen Auftrag eng im Archivmodul behoben: aktiver identischer Benutzer, Garage, Revisionsepoche und Betriebsart werden vor jedem späten Schritt sowie beim Downloadklick geprüft. Bekannter Zugriffsverlust entwertet bestehende Blob-URLs und Downloadlinks. Eine alte Antwort darf keinen neu gestarteten Export überschreiben. Die fünf gezielten Fälle in `tests/archive-scope.test.cjs` sind bestanden; der eigentliche ZIP-Aufbau wird darin bewusst simuliert.
+
+Weitere bestätigte kritische Produktbefunde ergaben sich im genannten Umfang nicht. Die Kosten-/Gratiswege wurden in diesem zweiten Durchgang anhand der SQL-/Frontend-Anschlüsse gelesen; ihr vollständiger Lebenszyklus wurde dabei nicht nochmals ausgeführt. Ebenso fehlen echte gleichzeitig arbeitende PostgreSQL-Verbindungen, verteilte Last, reale Geräte und eine produktive Supabase-Installation. Die ergänzenden Aufrufe ersetzen den integrierten Volltest und die bereits dokumentierten Fach-/Browserprogramme nicht. Die Gegenprüfung änderte zunächst keine Produktdatei. Die anschliessend gesondert beauftragte Korrektur betrifft ausschliesslich den Archiv-Frontendguard; die fünf SQL-Migrationen blieben unverändert.
