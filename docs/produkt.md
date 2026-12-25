@@ -57,7 +57,9 @@ Bei **FILAKS PLUS** müssen Kunden- und Fahrzeugnummern über mehrere Exporte hi
 
 ## Verkauf und persönliche Nachrichten
 
-Im **Verkauf** Kunden auswählen, Fahrzeuge und Kaufwünsche prüfen und die Auswahl auf passende Personen eingrenzen. Ein konkreter Kaufwunsch wie «Kleinwagen ohne Hybrid» muss beim Vorschlag berücksichtigt werden. Ein errechneter Hinweis auf Reparaturbedarf ist noch kein Auftrag zum Fahrzeugwechsel.
+Im **Verkauf** zuerst gespeicherte Zielgruppen und aktuelle Treffer prüfen. Regeln, bewusste Auswahl und persönliche Vorschauen: [Kundenkampagnen](crm-kampagnen.md) (lokaler Entwicklungsstand, Abnahme läuft). Kundenprofile, Import und bisherige Einzelkundenauswahl bleiben unter **Mehr** erreichbar.
+
+Dort Kunden auswählen, Fahrzeuge und Kaufwünsche prüfen und die Auswahl auf passende Personen eingrenzen. Ein konkreter Kaufwunsch wie «Kleinwagen ohne Hybrid» muss beim Vorschlag berücksichtigt werden. Ein errechneter Hinweis auf Reparaturbedarf ist noch kein Auftrag zum Fahrzeugwechsel.
 
 - Pro Kanal die gültige Zieladresse, die dokumentierte Einwilligung und allfällige Abmeldungen prüfen. Eine neue Freigabe braucht einen Nachweis. Nach einer Adressänderung die Zuordnung erneut prüfen.
 - Die Wiedervorlage und den letzten bestätigten Kontakt beachten. Bei mehreren Fahrzeugen desselben Kunden eine Doppelansprache vermeiden.

@@ -115,3 +115,7 @@ Für die Rücknahme einer einzelnen Frontend-Änderung den betroffenen Commit un
 ## Gemeinsame Erinnerungsprüfung
 
 Lokale Migration, Zweckberechtigungen, Scheduler-Grenzen und die getrennten Nachweise für Freigabe, manuelle Übergabe und bestätigten Kontakt sind in [Kontaktprüfung](crm-kontaktpruefung.md) beschrieben. Neue Kontakt-RPCs immer auch über den Betriebsart-Dispatcher und mit zwei getrennten Benutzern prüfen. Keine produktiven Nachrichten für Tests verwenden.
+
+## Kampagnen lokal prüfen
+
+Die lokale Migration `20261225150000_crm_campaigns.sql` ergänzt serverseitige Zielgruppenregeln und ungeprüfte Vorschläge. [Kundenkampagnen](crm-kampagnen.md) beschreibt den Ablauf ohne Versandfreigabe. Für die Fachprüfung `node --test tests/campaigns.test.mjs` verwenden; gezielte UI-Gegenproben stehen in `tests/campaign-ui.test.cjs` und `tests/marketing-review.test.cjs`. Der Browser `tests/campaign-browser.py` nutzt dieselbe synthetische Datums- und Fahrzeugbasis wie die Ausgangsansicht. Regeln nach Fahrzeug, unbekannte Werte, Abmeldung und Terminbuchung nach Auswahl, Versionskonflikte und verspätete Antworten prüfen. Bestehende Verkaufs-/Wiederkontakt-/Autohelfer-Browser weiterhin über den bewussten «Mehr»-Einstieg ausführen. Der aktuelle Arbeitsstand trennt bestandene Prüfungen von noch laufender gemeinsamer Abnahme; kein echter Versand und keine produktive Migration.

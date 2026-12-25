@@ -83,7 +83,7 @@ Auf breiten Ansichten bleiben Liste und Auftragsdetails nebeneinander bedienbar.
 | Checkliste | Vorlage wählen und offene Prüfpunkte kontrollieren |
 | Mehr | Unter anderem Auftragsart, MFK-Termin, Unterschrift und KI-Text |
 
-Für einen internen Auftrag erfasse Objekt oder Aufgabe und die Zuteilung. Bei der Aufbereitung eines eigenen Fahrzeugs ordne das konkrete Fahrzeug zu. Die geschützte **Interne Rechnung** verwendet die tatsächlichen Kosten dieses Auftrags. Der Ablauf kommt ohne Kundenofferte und Kundenrechnung aus. Besitzperioden, Garantie und zugesagte Leistungen: [Fahrzeugakte](crm-fahrzeugakte.md) (Entwicklungsstand, Integrationsprüfung offen).
+Für einen internen Auftrag erfasse Objekt oder Aufgabe und die Zuteilung. Bei der Aufbereitung eines eigenen Fahrzeugs ordne das konkrete Fahrzeug zu. Die geschützte **Interne Rechnung** verwendet die tatsächlichen Kosten dieses Auftrags. Der Ablauf kommt ohne Kundenofferte und Kundenrechnung aus. Besitzperioden, Garantie und zugesagte Leistungen: [Fahrzeugakte](crm-fahrzeugakte.md) (lokal abgenommen, noch nicht veröffentlicht).
 
 Bei der Schlüsselübergabe kannst Du **Fahrzeug da** beziehungsweise **Fahrzeug eingetroffen** setzen. Für die dokumentierte Annahme öffnet der berechtigte Kundendienst beim gespeicherten Kundenauftrag mit eindeutigem Fahrzeug **Fahrzeug annehmen**. Warte auf einen vollständigen Datenabgleich.
 
