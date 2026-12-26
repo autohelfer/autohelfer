@@ -8472,14 +8472,14 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
 #schnelltermin-overlay #st-team button:only-child {grid-column:1/-1}
 :is(#modal-auftrag #ac-team,#schnelltermin-overlay #st-team) button:focus-visible {outline:3px solid var(--blue);outline-offset:-3px}
 #schnelltermin-overlay #st-btn-row button {flex:1;min-width:0;min-height:50px;font:650 16px/1.25 var(--at-font);padding:10px 8px;white-space:normal}
-#schnelltermin-overlay #st-machine-warning,#modal-auftrag #a-machine-warning,#ah-book .ahb-machine {
+#schnelltermin-overlay :is(#st-machine-warning,#st-duplicate),#modal-auftrag :is(#a-machine-warning,#a-duplicate),#ah-book .ahb-machine {
   min-width:0;padding:8px 12px;border:1px solid var(--accent);border-radius:10px;
   color:var(--accent-ink);background:var(--accent-dim);font:650 15px/1.3 var(--at-font);
   white-space:pre-line;overflow-wrap:anywhere;text-align:left
 }
-#schnelltermin-overlay #st-machine-warning {flex:none;margin:6px 12px 0}
-#modal-auftrag .modal-actions:has(#a-machine-warning:not([hidden])) {flex-wrap:wrap}
-#modal-auftrag #a-machine-warning {flex:0 0 100%}
+#schnelltermin-overlay :is(#st-machine-warning,#st-duplicate) {flex:none;margin:6px 12px 0}
+#modal-auftrag .modal-actions:has(:is(#a-machine-warning,#a-duplicate):not([hidden])) {flex-wrap:wrap}
+#modal-auftrag :is(#a-machine-warning,#a-duplicate) {flex:0 0 100%}
 #ah-book .ahb-machine {display:block;margin-top:4px}
 #schnelltermin-overlay #st-btn-row #st-save-move {flex:1.35}
 @media(max-width:700px){
@@ -10492,6 +10492,7 @@ body:has(#ah-sheet[open],#schnelltermin-overlay.open,#avd-dialog[open]) #aa-bubb
       <button type="button" id="st-request-close" class="btn-close-x" aria-label="Schliessen">×</button>
     </div>
     <div class="st-step-content" id="st-content"></div>
+    <div id="st-duplicate" role="status" hidden></div>
     <div id="st-machine-warning" role="status" hidden></div>
     <div class="st-btn-row" id="st-btn-row"></div>
   </div>
@@ -11132,6 +11133,7 @@ body:has(#ah-sheet[open],#schnelltermin-overlay.open,#avd-dialog[open]) #aa-bubb
     </div>
     </div><!-- /modal-body -->
     <div class="modal-actions">
+      <div id="a-duplicate" role="status" hidden></div>
       <div id="a-machine-warning" role="status" hidden></div>
       <button class="btn btn-primary" id="btn-save-auftrag" style="flex:1;justify-content:center;padding:14px">Speichern</button>
       <button type="button" id="ac-save" hidden class="btn btn-primary">Speichern &amp; umteilen</button>
@@ -18251,6 +18253,48 @@ function tmConflict(draft,jobs=db.auftraege){
   const period=hit.start===hit.end?clock(hit.start)+' Uhr · Dauer offen':clock(hit.start)+'–'+clock(hit.end)+' Uhr';
   return 'Achtung, um diese Zeit ist die Reifenmontiermaschine besetzt.\n'+period;
 }
+// Auftrag und Schnelltermin prüfen die stabile Fahrzeug-ID. Eine gemeinsame
+// Telefonnummer ist bei Flotten und Familien kein Fahrzeugnachweis.
+function planOverlap(draft,orders=db.auftraege){
+  const day=draft.datum;
+  if(!day||!mechIstArbeitsauftrag(draft)||draft.abgeholtAm)return null;
+  const fid=a=>a.auftragstyp==='intern'||a.typ==='intern'?a.internFahrzeugId:a.fahrzeugId;
+  const car=fid(draft);
+  const guest=a=>String(a.schnellinfo||'').trim().toLocaleLowerCase('de-CH').replace(/\s+/g,' ');
+  if(!car&&!guest(draft))return null;
+  const span=a=>{
+    const start=timeToMin(rlArrival(a.ankunft)),end=timeToMin(rlArrival(a.abholung));
+    const minutes=Math.ceil(wpPositiveHours(a.geplantH)*60);
+    const until=a.abholDatum||a.datum;
+    const estimated=start!=null&&minutes?start+minutes+(start<780&&start+minutes>720?780-Math.max(start,720):0):null;
+    return {start:a.datum<day?0:start,end:until>day?1440:end??(a.datum===day?estimated:null)};
+  };
+  const d=span(draft);
+  let unclear=null;
+  for(const a of orders){
+    if(!mechIstArbeitsauftrag(a)||a.abgeholtAm||!a.datum||a.datum>day||(a.abholDatum||a.datum)<day||
+       draft.id!=null&&a.id===draft.id||(car?car!==fid(a):guest(a)!==guest(draft)))continue;
+    const o=span(a);
+    const same=d.start!=null&&d.start===o.start&&day===a.datum;
+    if(!same&&(o.end!=null&&d.start!=null&&o.end<=d.start||d.end!=null&&o.start!=null&&d.end<=o.start))continue;
+    const when=a.datum<day?'seit '+formatDateDE(a.datum):rlArrival(a.ankunft).replace('.',':')||'Zeit offen';
+    const detail=(car?'Gleiches Fahrzeug':'Gleiche Gastnotiz')+' · '+when;
+    if(same||[o.start,o.end,d.start,d.end].every(Number.isFinite))return {id:a.id,overlap:true,text:'Möglicher Doppeltermin · '+detail};
+    unclear={id:a.id,overlap:false,text:'Überschneidung prüfen · '+detail};
+  }
+  return unclear;
+}
+function planWarning(id,draft){
+  const box=el(id),hit=draft&&planOverlap(draft);
+  box.textContent=hit?.text||'';
+  box.hidden=!hit;
+}
+function planConfirm(current,fields){
+  if(current&&mechIstArbeitsauftrag(current)&&['datum','ankunft','abholung','abholDatum','geplantH','fahrzeugId','internFahrzeugId']
+    .every(k=>(fields[k]||'')===(current[k]||'')))return true;
+  const hit=planOverlap(fields);
+  return !hit?.overlap||window.confirm(hit.text+'\nTrotzdem als separaten Auftrag speichern?');
+}
 function tmShow(id,draft){
   const box=el(id),message=draft?tmConflict(draft):'';
   if(box.textContent!==message)box.textContent=message;
@@ -18290,7 +18334,7 @@ const acPlan=(()=>{
   }
   function clear(){
     formActive=false;
-    tmShow('a-machine-warning',null);
+    tmShow('a-machine-warning',null);planWarning('a-duplicate',null);
     actions(false);
     el('ac-team').replaceChildren();delete el('ac-team').dataset.acHtml;
     el('ac-note').textContent='';
@@ -18345,6 +18389,8 @@ const acPlan=(()=>{
   }
   function machine(){
     if(!formActive||_mechMode||!admin())return;
+    planWarning('a-duplicate',{...dayData(),id:_editAuftragId,status:val('a-status'),auftragstyp:val('a-auftragstyp'),
+      fahrzeugId:Number(val('a-fahrzeug')),internFahrzeugId:Number(val('a-intern-fahrzeug'))});
     tmShow('a-machine-warning',{...get(_editAuftragId),...dayData(),id:_editAuftragId,status:val('a-status'),
       beschreibung:val('a-auftragstyp')==='intern'?val('a-intern-objekt'):val('a-beschreibung'),
       positionen:_apos,diverses:_adiv});
@@ -18487,7 +18533,7 @@ const acPlan=(()=>{
   });
   el('ac-clear').addEventListener('click',()=>choose(''));
   el('modal-auftrag').addEventListener('change',e=>{
-    if(['a-mechaniker','a-intern-mech','a-datum','a-geplant','a-ankunft','a-abholung','a-abholdatum','a-wartekunde','a-status'].includes(e.target.id))render();
+    if(['a-auftragstyp','a-fahrzeug','a-intern-fahrzeug','a-mechaniker','a-intern-mech','a-datum','a-geplant','a-ankunft','a-abholung','a-abholdatum','a-wartekunde','a-status'].includes(e.target.id))render();
   });
   el('modal-auftrag').addEventListener('input',e=>{
     if(e.target.matches('#a-beschreibung,#a-intern-objekt,#a-datum'))machine();
@@ -19301,6 +19347,7 @@ function saveAuftrag(event){
   if(['fertig','erledigt','freigegeben','fakturiert'].includes(nextJob.status)&&
      ahFitNeedsCheck(current,nextJob)&&!ahFitComplete(nextJob))return;
   if(!acPlan.allow(current,fields))return;
+  if(!_mechMode&&acPlan.admin()&&!planConfirm(current,nextJob))return;
   const releaseLoaner=aeReleaseLoaner(current,fields);
   if(releaseLoaner===false)return;
   if(_editId.auftrag!=null){
@@ -23140,7 +23187,7 @@ const ahSheet=(()=>{
 })();
 
 // Ein Auftrag zählt einmal, auch wenn mehrere Schritte offen sind.
-function aoNeeds(a,m,closed,missingCar,today){
+function aoNeeds(a,m,closed,missingCar,today,time){
   if(a.geloescht||closed)return [];
   const reasons=[];
   if(a.schnellinfo||missingCar)reasons.push('Kunde und Fahrzeug prüfen');
@@ -23151,11 +23198,24 @@ function aoNeeds(a,m,closed,missingCar,today){
   if(a.datum&&a.datum<=today&&mechIstArbeitsauftrag(a)&&
       (!(Number(a.geplantH)>0)||!(a.mechanikerName||a.internMech)))reasons.push('Zuteilung und Dauer prüfen');
   if(werkstattZeitHinweis(a))reasons.push('Zeiterfassung prüfen');
+  const stalled=aoStalled(a,today,time);
+  if(stalled)reasons.push(stalled);
   return reasons;
 }
 
+function aoStalled(a,today,time){
+  if(!mechIstArbeitsauftrag(a)||!a.datum||a.datum>today||a.abgeholtAm)return '';
+  const end=a.abholDatum||a.datum;
+  if(end<today||end===today&&time&&/^([01]\d|2[0-3])[:.][0-5]\d$/.test(a.abholung||'')&&a.abholung.replace('.',':')<time){
+    if(a.zeitPause)return 'Abholung überfällig · Pause klären';
+    return (a.zeiterfassung||[]).some(s=>s?.start)||a.status==='in_arbeit'?'Abholung überfällig · Stand prüfen':'Termin verstrichen · Arbeitsbeginn offen';
+  }
+  if(a.datum<today&&a.eingetroffenAm&&a.status!=='in_arbeit'&&!(a.zeiterfassung||[]).some(s=>s?.start))return 'Fahrzeug da · Arbeitsbeginn offen';
+  return '';
+}
+
 function renderAuftraege(){
-  const today=isoDate(0),view=_auftrView,tbody=el('auftraege-tbody');
+  const {day:today,time}=garageClock(),view=_auftrView,tbody=el('auftraege-tbody');
   tbody.dataset.day=today;
   const q=el('search-auftraege').value.toLocaleLowerCase('de-CH').trim().split(/\s+/).filter(Boolean);
   const customers=new Map(db.kunden.map(k=>[k.id,k])),cars=new Map(db.fahrzeuge.map(f=>[f.id,f]));
@@ -23188,7 +23248,7 @@ function renderAuftraege(){
       for(const key of ['late','waiting','ready','review'])if(m[key])tags.push(key);
     }
     const missingCar=!f&&!internal;
-    const needs=aoNeeds(a,m,closed,missingCar,today);
+    const needs=aoNeeds(a,m,closed,missingCar,today,time);
     if(needs.length)tags.push('attention');
     tags.forEach(key=>counts[key]++);
     if(!tags.includes(view))continue;
@@ -25096,6 +25156,8 @@ function stTeamRefresh(){
     wartekunde:direct?suggestion.waits:_st.wartekunde,ankunft:stZeitNorm(el('st-ankunft').value),
     abholDatum:direct?_st.datum:_st.abholDatum,abholung:direct||_st.wartekunde?'':stZeitNorm(el('st-abholung').value)};
   const raw=el('st-work')?.value||'';
+  planWarning('st-duplicate',{...form,status:'geplant',fahrzeugId:_st.fahrzeugId,
+    schnellinfo:direct?el('st-suche').value:_st.gast?raw:''});
   tmShow('st-machine-warning',{...form,status:'geplant',
     beschreibung:direct?suggestion.description:_st.gast?stKurzinfo(raw).work:raw});
   if(!direct)stSlotPaint({...form,status:'geplant',mechanikerName:_st.mechanikerName,
@@ -25134,7 +25196,7 @@ function stQuickNote(q,hasMatch){
   const box=el('st-quick'),buttons=el('st-btn-row'),guest=el('st-guest');
   const show=!hasMatch&&!!q.phone&&!!q.name&&!!q.work&&!_st.gastText&&!_st.beschreibung&&!_st.ersatzwagen&&!_st.abholung&&!_st.waitEdited&&!_st.durationEdited;
   guest.textContent=show?'Weitere Angaben':'Ohne Kundendaten fortfahren';
-  if(!show){_st.mechanikerName='';tmShow('st-machine-warning',null);}
+  if(!show){_st.mechanikerName='';tmShow('st-machine-warning',null);planWarning('st-duplicate',null);}
   box.hidden=!show;
   buttons.replaceChildren();
   if(!show)return;
@@ -25223,7 +25285,7 @@ el('st-content').addEventListener('focusin',stRevealField);
 el('st-content').addEventListener('input',stRevealField);
 
 function stClose() {
-  tmShow('st-machine-warning',null);
+  tmShow('st-machine-warning',null);planWarning('st-duplicate',null);
   const ov = document.getElementById('schnelltermin-overlay');
   if (ov) ov.classList.remove('open');
 }
@@ -25965,7 +26027,7 @@ function stFzChanged(v) {
   _st.fahrzeugId=fz?.id??null;
   ahMPEdit.syncQuick(_st,stDefaults(el('st-work').value).description);
   _st.fzLabel=fz?[kz(fz.kennzeichen),fz.marke].filter(Boolean).join(' '):'';
-  stRlRefresh();
+  stRlRefresh();stTeamRefresh();
   return true;
 }
 
@@ -26003,7 +26065,7 @@ function stStep(to,move=false) {
 
 async function stReviewSchedule(draft){
   const slot=draft.slot;
-  if(!slot||slot.day!==draft.datum||slot.time!==draft.ankunft||slot.name!==draft.mechanikerName)return true;
+  const suggested=slot&&slot.day===draft.datum&&slot.time===draft.ankunft&&slot.name===draft.mechanikerName;
   const key=()=>JSON.stringify([draft.step,draft.kundeId,draft.fahrzeugId,draft.datum,draft.abholDatum,
     draft.mechanikerName,el('st-duration')?.value,el('st-work')?.value,el('st-ankunft')?.value,el('st-abholung')?.value]);
   const before=key(),epoch=AH_SYNC.epoch,actor=AH_SYNC.actor;
@@ -26012,6 +26074,12 @@ async function stReviewSchedule(draft){
     try{await ahSyncRefresh();}finally{draft.saving=false;}
   }
   if(epoch!==AH_SYNC.epoch||actor!==AH_SYNC.actor||draft!==_st||!el('schnelltermin-overlay').classList.contains('open')||key()!==before)return false;
+  if(!suggested){
+    if(ahSyncUsesCloud()&&(AH_SYNC.error||AH_SYNC.conflict||AH_SYNC.storageError||AH_SYNC.phase!=='ready')){
+      showToast('Terminplan nicht abgeglichen. Bitte Verbindung prüfen.','warning');return false;
+    }
+    return true;
+  }
   const slots=stSlotList({...draft,geplantH:wpPositiveHours(draft.dauer),status:'geplant',
     beschreibung:draft.gast?stKurzinfo(draft.beschreibung).work:draft.beschreibung});
   if(slots.some(s=>s.time===slot.time&&s.name===slot.name))return true;
@@ -26024,7 +26092,7 @@ async function stSave(move=false) {
   if(_st.saving)return;
   if ((!_st.kundeId&&!_st.gast) || !_st.datum) return;
   if(_st.tirePlan&&!await stTireCheck())return;
-  if(_st.slot&&!await stReviewSchedule(_st))return;
+  if((_st.slot||_st.ankunft&&(_st.fahrzeugId||_st.gast))&&!await stReviewSchedule(_st))return;
   if(!_st.gast&&!db.kunden.some(k=>k.id===_st.kundeId&&!k.geloescht&&k.status!=='inaktiv')){
     showToast('Dieser Kunde ist nicht mehr aktiv. Bitte die Auswahl ändern.','warning');return;
   }
@@ -26053,6 +26121,9 @@ async function stSave(move=false) {
   if(editor?.isConnected&&ahSales.allowed()){
     try{materialPlan=ahMPEdit.read(editor);}
     catch(e){el('st-mp').open=true;editor.scrollIntoView({block:'nearest'});showToast(e.message,'warning');return;}
+  }
+  if(!planConfirm(null,{..._st,status:'geplant',geplantH:_st.dauer,schnellinfo:_st.gast?_st.beschreibung:''})){
+    stTeamRefresh();return;
   }
   const now = new Date().toISOString();
   // nextId statt Math.max: haelt den zentralen ID-Zaehler synchron —

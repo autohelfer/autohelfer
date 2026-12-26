@@ -85,6 +85,10 @@ Eine manuell gewählte Dauer bleibt erhalten. **Zur berechneten Dauer** übernim
 
 **Ersatzwagen** · Prüfe im Wagenbuch den ganzen Zeitraum einschliesslich Rückgabetag. «Später festlegen» lässt den konkreten Wagen offen. Kontrolliere die Ausgabe unter **Ersatzwagen** und ergänze die Angaben im bestehenden Eintrag. Eine überfällige Ausgabe bleibt bis zur erfassten Rückgabe belegt. Erfasse bei der Rückgabe Datum, Kilometerstand, Tankstand und allfällige Schäden mit Fotos. Ein Rückgabestand unter dem Ausgabestand ist unzulässig. Bei einem Abgleichkonflikt zuerst die Reservation klären.
 
+Im Schnelltermin und im Auftrag siehst Du einen möglichen Doppeltermin für das gleiche Fahrzeug. Prüfe bei Gastterminen eine übereinstimmende Notiz. Eine fehlende Uhrzeit oder Dauer bleibt unklar. Bei einer erkannten Überschneidung bestätigst Du die separate Erfassung ausdrücklich. Diese Warnung berücksichtigt bereits bekannte Termine. Sie ist keine gleichzeitige Datenbanksperre auf allen Geräten.
+
+Unter **Handlungsbedarf** findest Du auch offene Aufträge mit verstrichenem Termin und Fahrzeuge, die seit einem früheren Tag eingetroffen sind und noch keinen Arbeitsbeginn haben. Ein bearbeiteter Notiztext zählt dabei nicht als Arbeitsbeginn.
+
 ## Auftrag und Fahrzeugannahme
 
 Unter **Aufträge** suchst Du nach Kunde, Fahrzeug, Kontrollschild, Arbeit oder Teil. Direkt sichtbar sind «Alle» und «Handlungsbedarf». Ein Auftrag mit mehreren offenen Punkten zählt einmal. Eine rechtzeitig erwartete Lieferung allein gilt noch nicht als Handlungsbedarf. Unter «Mehr» bleiben «Laufend», «Jetzt bestellen», «Überfällig», «Lieferung offen», «Material bereit», «Prüfen», «Abgeschlossen» und «Gelöscht» erreichbar. «Filter zurücksetzen» leert Suche und Zusatzfilter. Prüfe den Arbeitsstatus separat.

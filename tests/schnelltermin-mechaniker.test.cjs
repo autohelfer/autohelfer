@@ -16,7 +16,7 @@ const day='2026-12-17', person='Luca Vogt';
 function app(form={}){
   const noop=()=>{}, open=new Set(['schnelltermin-overlay']);
   const c={
-    tmShow:noop,stSlotPaint:noop,
+    tmShow:noop,stSlotPaint:noop,planWarning:noop,planConfirm:()=>true,stReviewSchedule:async()=>true,
     _st:{step:1,kundeId:1,fahrzeugId:2,datum:day,ankunft:'10:00',abholung:'',
       dauer:'4.00',beschreibung:'Service',mechanikerName:person,...form},
     db:{kunden:[{id:1,nachname:'Muster'}],fahrzeuge:[{id:2,kundeId:1}],auftraege:[]},

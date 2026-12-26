@@ -165,6 +165,42 @@ def available_times(page):
     page.wait_for_function(ready)
 
 
+def duplicate_visit(page):
+    other = browser.new_page(viewport=dict(width=390, height=844), locale='de-CH', timezone_id='Europe/Zurich',
+                             service_workers='block', reduced_motion='reduce', has_touch=True, is_mobile=True)
+    other.set_default_timeout(12000)
+    other.route('**/*', isolate)
+    other.add_init_script("sessionStorage.setItem('test-user'," + json.dumps(seed['users']['admin']) + ");")
+    other.on('pageerror', lambda err: errors.append(str(err)))
+    other.goto(base)
+    other.wait_for_function(ready)
+    day = '2030-01-16'
+    appointments = "db.auftraege.filter(a=>a.datum==='2030-01-16' && a.fahrzeugId===1)"
+    for device in (page, other):
+        device.evaluate("day=>stOpenFor(1,1,day)", day)
+        device.locator('#st-work').fill('Ölwechsel')
+        device.locator('#st-ankunft').fill('08:30')
+        expect(device.locator('#st-duplicate')).to_be_hidden()
+    other.locator('#st-save').tap()
+    other.wait_for_function(ready + ' && ' + appointments + '.length===1')
+    messages = []
+    def dismiss(dialog):
+        messages.append(dialog.message)
+        dialog.dismiss()
+    page.once('dialog', dismiss)
+    page.locator('#st-save').tap()
+    expect(page.locator('#st-duplicate')).to_contain_text('Doppeltermin')
+    page.wait_for_function("!_st.saving && !AH_SYNC.fetching")
+    assert len(messages) == 1 and 'Doppeltermin' in messages[0], (messages, page.evaluate(
+        "[_st.ankunft,el('st-ankunft').value,el('app-toast')?.textContent,AH_SYNC.error,el('st-duplicate').textContent]"))
+    assert page.evaluate(appointments + '.length') == 1
+    expect(page.locator('#st-work')).to_have_value('Ölwechsel')
+    page.locator('#st-ankunft').fill('10:00')
+    expect(page.locator('#st-duplicate')).to_be_hidden()
+    page.evaluate('stClose()')
+    other.close()
+
+
 def service(page):
     page.locator('[data-at-new]:visible').click()
     page.locator('#st-suche').fill(seed['data']['fahrzeuge'][0]['kennzeichen'])
@@ -268,6 +304,7 @@ try:
         service(page)
         guest(page)
         links(page)
+        duplicate_visit(page)
         assert not errors, errors
         browser.close()
         print('OK · Material im Schnelltermin, Gast, Neuladen und Zuordnung · 320/390/820/1440 px')
