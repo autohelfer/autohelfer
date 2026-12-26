@@ -10,7 +10,7 @@ function scenario(){
     diverses:[{...part('Entsorgung',10),typ:'diverses'}],
     mechMaterial:[{bezeichnung:'Dichtung',preis:0,menge:1},{bezeichnung:'Schraube',preis:4,menge:1}]};
   const source=['ahHistoryNet','posZwischensumme','ahDraftLines','ahJobLines','ahBillExcluded','ahInvoiceKey','ahCanInvoice',
-    'ahAuditInvoice','ahInvoiceReview','ahSyncStable','qiImport'].map(name=>{
+    'ahInvoiceTimeReview','ahInvoiceLineReview','ahAuditInvoice','ahInvoiceReview','ahSyncStable','qiImport'].map(name=>{
     const i=html.indexOf('function '+name+'(');assert.ok(i>0,name);return html.slice(i,html.indexOf('\n}',i)+2);
   }).join('\n');
   const app={db:{auftraege:[a],rechnungen:[],kunden:[],fahrzeuge:[]},ahApproval:{audit:()=>{}},

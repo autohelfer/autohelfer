@@ -23537,6 +23537,100 @@ function ahBillSnapshot(a){
     fahrzeug:f?{...pick(f,'kennzeichen marke modell typ vin erstzulassung'),km:a.kmAusgang||a.kmEingang||a.km||f.km||''}:null,
     firma,garage};
 }
+// AH-INVOICE-REVIEW-START
+// Lesende Hinweise: unbekannte Einheiten, Preise und Mengen werden nie ergänzt.
+function ahInvoiceTimeReview(a,lines,rate,now){
+  const result={review:[],info:[]},sessions=a.zeiterfassung;
+  if(sessions==null||Array.isArray(sessions)&&!sessions.length){
+    result.info.push('Keine bestätigte Arbeitszeit erfasst. Zeitabgleich offen.');return result;
+  }
+  const stamp=v=>typeof v==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d(?:\.\d+)?)?(?:Z|[+-]\d\d:\d\d)$/.test(v)&&Number.isFinite(Date.parse(v))&&
+    new Date(v.slice(0,10)).toISOString().slice(0,10)===v.slice(0,10);
+  if(!Array.isArray(sessions)||sessions.some(s=>!s||!stamp(s.start)||!stamp(s.stop)||
+    Date.parse(s.stop)<=Date.parse(s.start)||Date.parse(s.stop)>now)){
+    result.review.push('Zeiterfassung unvollständig oder unplausibel. Tatsächliche Zeit prüfen.');return result;
+  }
+  const hours=sessions.reduce((n,s)=>n+(Date.parse(s.stop)-Date.parse(s.start))/3600000,0);
+  const work=lines.filter(p=>p.typ==='arbeit');
+  const qty=p=>{
+    if(!(Number(p.menge)>0)||!Number.isFinite(Number(p.menge))||/pauschal|paket|fixpreis|festpreis|komplettpreis|flat\s*rate/i.test(p.beschreibung))return null;
+    const unit=String(p.einheit||'').toLocaleLowerCase('de-CH').trim().replace(/\.$/,'');
+    if(['h','std','stunde','stunden'].includes(unit))return Number(p.menge);
+    if(['min','minute','minuten'].includes(unit))return Number(p.menge)/60;
+    // Alte Zeilen haben keine Einheit. Nur den bekannten Stundenansatz vergleichen.
+    return !unit&&Number(rate)>0&&Number.isFinite(Number(rate))&&Number(p.preis)===Number(rate)?Number(p.menge):null;
+  };
+  const quantities=work.map(qty);
+  if(quantities.some(n=>n==null)){
+    result.info.push('Zeitabgleich offen · '+hours.toFixed(2)+' h erfasst. Pauschalen oder Positionen ohne bestätigte Zeiteinheit prüfen.');
+  }else{
+    const billed=quantities.reduce((n,v)=>n+v,0);
+    if(hours-billed>=0.25-1e-7)result.review.push('Erfasst '+hours.toFixed(2)+' h, Arbeitspositionen '+billed.toFixed(2)+' h. '+
+      (work.length?'Zeiteinheit und enthaltene Leistungen prüfen.':'Keine separate Arbeitsposition. Enthaltene Leistungen prüfen.'));
+    else if(billed-hours>=0.25-1e-7)result.info.push('Erfasst '+hours.toFixed(2)+' h, Arbeitspositionen '+billed.toFixed(2)+' h. Vereinbarte Mindestzeiten und enthaltene Leistungen vergleichen.');
+  }
+  return result;
+}
+function ahInvoiceLineReview(a,lines,job){
+  const review=[],norm=v=>String(v||'').toLocaleLowerCase('de-CH').trim().replace(/\s+/g,' ');
+  const label=v=>String(v||'').trim().slice(0,100),amount=v=>Number(v).toLocaleString('de-CH',{maximumFractionDigits:6});
+  const money=v=>'CHF '+Number(v).toLocaleString('de-CH',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const groups=rows=>{
+    const out=new Map();
+    for(const p of rows){
+      const name=norm(p.beschreibung),type=p.typ||(p.key==='positionen'?'arbeit':p.key);
+      const key=type+'|'+name,group=out.get(key)||{name:label(p.beschreibung),rows:[],qty:0,cents:0};
+      group.rows.push(p);group.qty+=Number(p.menge);group.cents+=Math.round(posZwischensumme(p.menge,p.preis,p.rabatt||0)*100);out.set(key,group);
+    }
+    return out;
+  };
+  const entered=groups(lines);
+  for(const [key,source] of groups(job.rows)){
+    if(!source.name){review.push('Im Auftrag gibt es eine Position ohne Text. Sie wurde nicht übernommen.');continue;}
+    const actual=entered.get(key);
+    if(!actual){review.push('Fehlt oder wurde umbenannt · '+source.name);continue;}
+    const knownQty=source.rows.every(p=>Number.isFinite(Number(p.menge))&&Number(p.menge)>0);
+    const knownPrice=source.rows.every(p=>!p.preisUnbekannt&&['number','string'].includes(typeof p.preis)&&String(p.preis).trim()!==''&&Number.isFinite(Number(p.preis))&&Number(p.preis)>=0);
+    if(!knownQty)review.push('Menge im Auftrag ungeklärt · '+source.name+'. Tatsächlich erbrachte Menge prüfen.');
+    else if(Number.isFinite(actual.qty)&&Math.abs(source.qty-actual.qty)>1e-7)
+      review.push('Menge weicht vom Auftrag ab · '+source.name+' (Auftrag '+amount(source.qty)+'; Entwurf '+amount(actual.qty)+').');
+    if(!knownPrice)
+      review.push('Preisgrundlage im Auftrag ungeklärt · '+source.name+'. Preis vor dem Verrechnen bestätigen.');
+    else if(source.rows.length===1&&actual.rows.length===1){
+      const old=source.rows[0],row=actual.rows[0];
+      if(Number.isFinite(Number(row.preis))&&Number(old.preis)!==Number(row.preis))review.push('Einzelpreis weicht vom Auftrag ab · '+source.name+' ('+money(row.preis)+' statt '+money(old.preis)+').');
+      if(Number(old.rabatt||0)!==Number(row.rabatt||0))review.push('Rabatt weicht vom Auftrag ab · '+source.name+' ('+amount(row.rabatt||0)+' % statt '+amount(old.rabatt||0)+' %).');
+    }else{
+      const signatures=rows=>rows.map(p=>JSON.stringify([Number(p.menge),Number(p.preis),Number(p.rabatt||0),p.artNr||'',p.einheit||''])).sort().join('|');
+      if(signatures(source.rows)!==signatures(actual.rows))review.push('Gleich bezeichnete Positionen · '+source.name+'. Zuordnung, Einzelpreise und Mengen prüfen.');
+    }
+    if(knownQty&&knownPrice&&Number.isFinite(source.cents)&&Number.isFinite(actual.cents)&&source.cents!==actual.cents)review.push('Betrag weicht vom Auftrag ab · '+source.name);
+  }
+  const fitted=new Map();
+  for(const [src,index,state,declined] of job.states||[]){
+    if(src!=='mechMaterial'||state!=='verbaut'||declined)continue;
+    const p=a.mechMaterial?.[index];if(!p)continue;
+    const name=String(p.beschreibung||p.bezeichnung||p.artNr||'').trim();if(!name)continue;
+    const key=norm(name),g=fitted.get(key)||{name:label(name),rows:[]};g.rows.push(p);fitted.set(key,g);
+  }
+  for(const [name,source] of fitted){
+    const actual=entered.get('material|'+name),prefix='Von der Werkstatt verbaut · '+source.name;
+    if(!actual){review.push(prefix+'. Ist das Material bereits enthalten?');continue;}
+    const articles=new Set(source.rows.map(p=>norm(p.artNr)).filter(Boolean));
+    if(articles.size>1){review.push(prefix+'. Zuordnung mehrerer Artikel gleichen Namens prüfen.');continue;}
+    const units=new Set(source.rows.map(p=>norm(p.einheit)).filter(Boolean)),enteredUnits=new Set(actual.rows.map(p=>norm(p.einheit)).filter(Boolean));
+    if(units.size>1||units.size&&(!enteredUnits.size||[...enteredUnits].some(u=>!units.has(u)))){
+      review.push(prefix+'. Einheit und Zuordnung der Materialmenge prüfen.');continue;
+    }
+    if(!source.rows.length||source.rows.some(p=>!(Number(p.menge)>0)||!Number.isFinite(Number(p.menge)))){
+      review.push(prefix+'. Menge unbekannt; enthaltene Leistungen prüfen.');continue;
+    }
+    const qty=source.rows.reduce((n,p)=>n+Number(p.menge),0);
+    if(qty>actual.qty+1e-7)review.push(prefix+': '+amount(qty)+' dokumentiert, '+amount(actual.qty)+' als Material im Entwurf. Menge und enthaltene Leistungen prüfen.');
+  }
+  return review;
+}
+// AH-INVOICE-REVIEW-END
 // Hinweise greifen nie selbst in den Preis oder die verrechnete Zeit ein.
 function ahAuditInvoice(a,lines,snapshot){
   const stop=[],review=[],info=[];
@@ -23555,8 +23649,8 @@ function ahAuditInvoice(a,lines,snapshot){
   if(!snapshot.fahrzeug)review.push('Dem Auftrag fehlt das Fahrzeug.');
   else if(!a.kmAusgang&&!a.kmEingang&&!a.km)review.push(snapshot.fahrzeug.km?'Der Kilometerstand stammt aus der Fahrzeugkartei. Ist er aktuell?':'Kein Kilometerstand erfasst.');
   const norm=v=>String(v||'').toLocaleLowerCase('de-CH').trim().replace(/\s+/g,' ');
-  const keys=[],seen=new Set(),totals=new Map();
-  let hours=0,cents=0;
+  const keys=[],seen=new Set();
+  let cents=0;
   if(!lines.length)stop.push('Noch keine Rechnungspositionen.');
   lines.forEach((p,i)=>{
     const key=norm(p.beschreibung),n='Position '+(i+1);
@@ -23567,35 +23661,20 @@ function ahAuditInvoice(a,lines,snapshot){
     const sig=JSON.stringify([p.typ,key,p.menge,p.preis,p.rabatt]);
     if(key&&seen.has(sig))review.push(n+' ist doppelt vorhanden · '+p.beschreibung);
     if(key&&sum===0)review.push(n+' ist gratis · '+p.beschreibung);
-    if(p.typ==='arbeit')hours+=p.menge;
-    seen.add(sig);keys.push(key);cents+=sum;totals.set(key,(totals.get(key)||0)+sum);
+    seen.add(sig);keys.push(key);cents+=sum;
   });
   if(lines.length&&!(cents>0))stop.push('Die Rechnung muss einen positiven Gesamtbetrag haben.');
-  const job=ahJobLines(a,true),original=new Map();
+  const job=ahJobLines(a,true);
   const conflicts=new Set(ahBillExcluded(job,lines));
   for(const part of job.excluded){
     const detail=part.name+' · '+part.reason;
     if(conflicts.has(part))stop.push('Material aus der Rechnung entfernen · '+detail);
     else info.push('Nicht übernommen · '+detail);
   }
-  for(const name of job.workshop){
-    if(!lines.some(p=>p.typ==='material'&&norm(p.beschreibung)===norm(name)))
-      review.push('Von der Werkstatt verbaut · '+name+'. Ist das Material bereits enthalten?');
-  }
-  for(const p of job.rows){
-    const key=norm(p.beschreibung);
-    if(!key){review.push('Im Auftrag gibt es eine Position ohne Text. Sie wurde nicht übernommen.');continue;}
-    original.set(key,(original.get(key)||0)+p.cents);
-  }
-  const changed=[];
-  for(const [key,expected] of original){
-    if(!totals.has(key))review.push('Fehlt oder wurde umbenannt · '+key);
-    else if(expected!==totals.get(key))changed.push(key);
-  }
-  if(changed.length)review.push('Betrag weicht vom Auftrag ab · '+changed.join(', '));
-  if(job.rows.length&&cents!==job.cents)review.push('Differenz zum Auftrag exkl. MwSt · '+(cents>job.cents?'+':'−')+'CHF '+chf(Math.abs(cents-job.cents)/100));
-  const time=mechCalcGesamtzeit(a)/3600000;
-  if(time-hours>=0.25-1e-7)review.push('Erfasst '+time.toFixed(2)+' h, Arbeitspositionen '+hours.toFixed(2)+' h. Pauschalen und Zeit prüfen.');
+  review.push(...ahInvoiceLineReview(a,lines,job));
+  if(job.rows.length&&!job.missing&&cents!==job.cents)review.push('Differenz zum Auftrag exkl. MwSt · '+(cents>job.cents?'+':'−')+'CHF '+chf(Math.abs(cents-job.cents)/100));
+  const time=ahInvoiceTimeReview(a,lines,typeof GARAGE==='undefined'?null:GARAGE.stundenansatz,typeof ahSyncNow==='function'?ahSyncNow():Date.now());
+  review.push(...time.review);info.push(...time.info);
   const text=keys.join(' ');
   if((a.ersatzwagen||loadErsatzwagen().ausgaben.some(x=>x.auftragId===a.id))&&!/(ersatz(wagen|fahrzeug|auto)|mietwagen|mobilität|leihwagen)/.test(text))review.push('Ersatzwagen vorgesehen. War er im Preis enthalten?');
   if(a.reifenhotel&&!/(lager|hotel|aufbewahrung)/.test(text))review.push('Reifenhotel vorgesehen. Ist die Einlagerung bereits gedeckt?');
@@ -23617,7 +23696,9 @@ function ahCheckDraft(submit=false){
   if(missing)stop.push('Ein Preisfeld ist leer. Bei einer kostenlosen Leistung ausdrücklich 0 eingeben.');
   if(!val('r-datum'))stop.push('Das Rechnungsdatum fehlt.');
   if(!['8.1','2.6','0'].includes(val('r-mwst'))){ahRevealFormDetails(el('r-mwst'));stop.push('MwSt-Satz prüfen.');}
-  const key=JSON.stringify([_positionen,stop,review,info,a.id,val('r-datum'),val('r-status'),val('r-mwst'),snapshot.kunde,snapshot.fahrzeug,ahSettings.rev]);
+  const key=JSON.stringify([_positionen,stop,review,info,a.id,a.zeiterfassung,a.zeitPause,
+    typeof GARAGE==='undefined'?null:GARAGE.stundenansatz,globalThis.ahVehicleBilling?.invoiceReviewKey?.(a),
+    val('r-datum'),val('r-status'),val('r-mwst'),snapshot.kunde,snapshot.fahrzeug,ahSettings.rev]);
   root.hidden=false;
   if(root.ahKey!==key){
     root.ahKey=key;
@@ -23816,7 +23897,7 @@ let _positionen=[], _posCounter=0;
 function posId(){ return ++_posCounter; }
 
 function addPosition(p={}){
-  _positionen.push({ _id:posId(), rabatt:Number(p.rabatt??0), typ:p.typ||'arbeit', beschreibung:p.beschreibung||'', menge:parseFloat(p.menge!=null?p.menge:1), preis:parseFloat(p.preis!=null?p.preis:0) });
+  _positionen.push({ _id:posId(), ...(p.einheit?{einheit:p.einheit}:{}), rabatt:Number(p.rabatt??0), typ:p.typ||'arbeit', beschreibung:p.beschreibung||'', menge:parseFloat(p.menge!=null?p.menge:1), preis:parseFloat(p.preis!=null?p.preis:0) });
   renderPositionen();
 }
 function removePosition(id){
@@ -23824,7 +23905,9 @@ function removePosition(id){
 }
 function syncPos(id){
   const p=_positionen.find(x=>x._id===id); if(!p)return;
-  p.typ          = el('ptyp-'+id)?.value||p.typ;
+  const type=el('ptyp-'+id)?.value||p.typ;
+  if(type!==p.typ)delete p.einheit;
+  p.typ          = type;
   p.beschreibung = el('pdesc-'+id)?.value||'';
   p.menge        = parseFloat(el('pmenge-'+id)?.value)||0;
   p.preis        = parseFloat(el('ppreis-'+id)?.value)||0;
@@ -23847,9 +23930,9 @@ function renderPositionen(){
       <td><input class="pos-input" id="pdesc-${p._id}" placeholder="Beschreibung..." value="${esc(p.beschreibung)}"
         oninput="syncPos(${p._id});ahCheckDraft()"
         onkeydown="if(event.key==='Enter'){event.preventDefault();el('pmenge-${p._id}')?.focus();}" /></td>
-      <td><input class="pos-input narrow" id="pmenge-${p._id}" type="number" min="0.01" step="0.5" value="${p.menge}"
+      <td><input class="pos-input narrow" id="pmenge-${p._id}" type="number" min="0.01" step="0.5" value="${p.menge}" aria-label="${esc(p.einheit?'Menge in '+p.einheit:'Menge')}"
         oninput="syncPos(${p._id});recalcTotals()"
-        onkeydown="if(event.key==='Enter'){event.preventDefault();el('ppreis-${p._id}')?.focus();}" /></td>
+        onkeydown="if(event.key==='Enter'){event.preventDefault();el('ppreis-${p._id}')?.focus();}" />${p.einheit?'<small>'+esc(p.einheit)+'</small>':''}</td>
       <td><input class="pos-input medium" id="ppreis-${p._id}" type="number" min="0" step="0.05" value="${p.preis}"
         oninput="syncPos(${p._id});recalcTotals()" />
         <input class="pos-input medium" id="prab-${p._id}" type="number" min="0" max="100" step="0.01" value="${p.rabatt}" aria-label="Rabatt in Prozent" title="Rabatt in Prozent"
@@ -23962,7 +24045,7 @@ async function saveRechnung(){
 
   // Positionen als unveraenderbarer Snapshot -- keine Live-Verknuepfung zum Auftrag
   const positionen=_positionen.map(p=>({
-    typ:p.typ, beschreibung:p.beschreibung,
+    typ:p.typ, beschreibung:p.beschreibung,...(p.einheit?{einheit:p.einheit}:{}),
     menge:p.menge, preis:p.preis,
     zwischensumme:posZwischensumme(p.menge,p.preis,p.rabatt||0), rabatt:p.rabatt||0
   }));

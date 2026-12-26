@@ -50,13 +50,30 @@ test('Frischer Zusagehinweis stoppt die Ausstellung bis zur erneuten Prüfung',a
     ahSyncRpc:async(name,args)=>{calls.push([name,args.p_action]);return {...answer};}};
   vm.runInNewContext(source,env);const a={id:7,fahrzeugId:3};
   assert.equal(await env.ahVehicleBilling.beforeIssue(a),false);assert.equal(checks,1);
+  const initialBasis=env.ahVehicleBilling.invoiceReviewKey(a);
+  assert.equal(env.ahVehicleBilling.invoiceReviewKey({...a,id:8}),null);
   assert.equal(await env.ahVehicleBilling.beforeIssue(a),true);
   answer.rev=2;assert.equal(await env.ahVehicleBilling.beforeIssue(a),false);
+  assert.notEqual(env.ahVehicleBilling.invoiceReviewKey(a),initialBasis,'Eine neue Zusagenrevision entwertet dieselbe sichtbare Prüfmeldung');
   answer.rev=3;answer.openServices=0;answer.openBenefits=1;assert.equal(await env.ahVehicleBilling.beforeIssue(a),false,'Auch private Kulanz ohne Servicezähler wird vor der Ausstellung geprüft');
   assert.ok(calls.every(([name,action])=>name==='ah_vehicle_history'&&action==='hint'));
   let release;env.ahSyncRpc=()=>new Promise(r=>{release=r;});
   const pending=env.ahVehicleBilling.beforeIssue(a);env.document.documentElement.dataset.m51='test';release({...answer});
   await assert.rejects(pending,/AH_SESSION_CHANGED/);
+  assert.equal(env.ahVehicleBilling.invoiceReviewKey(a),null);
+  env.document.documentElement.dataset.m51='standard';env.CURRENT_PROFILE.rolle='mechaniker';
+  assert.equal(env.ahVehicleBilling.invoiceReviewKey(a),null);
+});
+
+test('Auch zugeordnete Gratispositionen und Aufträge ohne Fahrzeug durchlaufen nach dem Abgleich die aktuelle Rechnungskontrolle',async()=>{
+  let checks=0;
+  const env={admin:()=>true,internal:()=>false,pendingInvoice:{},invoiceProblem:()=>'',ahCheckDraft:()=>{checks++;return false;}};
+  vm.runInNewContext(section('  async function beforeIssue(','  async function mountInvoice('),env);
+  assert.equal(await env.beforeIssue({id:7,fahrzeugId:3}),false);assert.equal(checks,1);
+  env.pendingInvoice=null;
+  assert.equal(await env.beforeIssue({id:7,fahrzeugId:null}),false);assert.equal(checks,2);
+  env.pendingInvoice={};env.invoiceProblem=()=> 'Zusage inzwischen geändert';
+  assert.equal(await env.beforeIssue({id:7,fahrzeugId:3}),false);assert.equal(checks,2);
 });
 
 test('Die Werkstatt verwendet die interne Fahrzeug-ID und hält mehrdeutige Zuordnung zurück',()=>{

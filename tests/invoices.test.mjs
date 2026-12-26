@@ -20,6 +20,7 @@ test('Abrechnung mit zwei Garagen und konkurrierenden Geräten',async t=>{
   const get=(user=users.admin,rev=-1)=>rpc('ah_invoice_state',{p_revision:rev},user);
   const send=(action,rows,user=users.admin,uuid=randomUUID())=>rpc('ah_invoice_commit',{p_request_id:uuid,p_payload:{action,rows}},user);
   const first=dummy();
+  first.positionen[0].einheit='h';
   await t.test('QR, Beträge, Auftrag und Berechtigung werden vor der Nummer geprüft',async()=>{
     await assert.rejects(send('issue',[{...first,snapshot:{firma:{name:'Test'}}}]),/AH_BILL_QR/);
     await assert.rejects(send('issue',[{...first,total:10}]),/AH_BAD_BILL/);
@@ -35,6 +36,8 @@ test('Abrechnung mit zwei Garagen und konkurrierenden Geräten',async t=>{
     const result=await send('issue',[first],users.admin,key);
     row=result.rows[0];
     assert.equal(row._rev,1);
+    assert.equal(row.positionen[0].einheit,'h','Die geprüfte Zeiteinheit bleibt im serverseitigen Beleg erhalten');
+    assert.equal((await get()).rows[0].positionen[0].einheit,'h');
     assert.equal((await send('issue',[first],users.admin,key)).rows.length,1);
     await assert.rejects(send('issue',[dummy(1,2)]),/AH_BILL_CONFLICT/);
     await assert.rejects(send('issue',[dummy(2,1)]),/AH_BILL_DUPLICATE/);

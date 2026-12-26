@@ -64,6 +64,18 @@ try:
             assert text in check.inner_text(),check.inner_text()
         assert admin.evaluate("""()=>{const a={...db.auftraege[0],zeiterfassung:[{start:'2026-01-05T07:00:00Z',stop:'2026-01-05T08:30:00Z'}]};
           return ahAuditInvoice(a,_positionen,ahBillSnapshot(a)).review.some(v=>v.includes('1.50 h'))}""")
+        assert admin.evaluate("""()=>{
+          const a={...db.auftraege[0],zeiterfassung:[{start:'2026-01-05T07:00:00Z',stop:'2026-01-05T09:00:00Z'}]};
+          const rows=[{typ:'arbeit',beschreibung:'Service pauschal',menge:1,preis:300,rabatt:0}];
+          const result=ahAuditInvoice(a,rows,ahBillSnapshot(a));
+          return result.info.some(t=>t.includes('Zeitabgleich offen')&&t.includes('2.00 h erfasst')) &&
+            !result.review.some(t=>t.includes('Arbeitspositionen 1.00 h'));
+        }""")
+        assert admin.evaluate("""()=>{
+          const rows=_positionen.map(p=>({...p}));rows[0].menge=.5;rows[0].preis=350;
+          const result=ahAuditInvoice(db.auftraege[0],rows,ahBillSnapshot(db.auftraege[0]));
+          return result.review.some(t=>t.startsWith('Menge weicht'))&&result.review.some(t=>t.startsWith('Einzelpreis weicht'));
+        }""")
         admin.set_viewport_size({'width':390,'height':844})
         admin.locator('#ppreis-2').fill('')
         assert 'Preisfeld' in check.inner_text()
@@ -78,6 +90,14 @@ try:
         admin.evaluate('addPosition({typ:"arbeit",beschreibung:"Diagnose",menge:1,preis:175,rabatt:10})')
         assert 'doppelt' in check.inner_text()
         admin.evaluate('removePosition(4)')
+        unit_id=admin.evaluate('addPosition({typ:"arbeit",beschreibung:"Diagnose mit Zeiteinheit",menge:90,preis:2.5,einheit:"Min."});_positionen.at(-1)._id')
+        assert admin.locator('#pmenge-'+str(unit_id)).get_attribute('aria-label')=='Menge in Min.'
+        assert 'Min.' in admin.locator('tr[data-pid="'+str(unit_id)+'"]').inner_text()
+        for width in [320,390,1440]:
+            admin.set_viewport_size({'width':width,'height':844})
+            assert admin.locator('#modal-rechnung .modal-body').evaluate('(e)=>e.scrollWidth<=e.clientWidth+1')
+        admin.set_viewport_size({'width':390,'height':844})
+        admin.evaluate('removePosition('+str(unit_id)+')')
         admin.locator('#btn-save-rechnung').click()
         assert admin.evaluate('db.rechnungen.length===0')
         for width in [390,320,1440]:
