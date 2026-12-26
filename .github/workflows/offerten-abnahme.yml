@@ -1,0 +1,40 @@
+name: Prüfung der Offertennachverfolgung
+on:
+  push:
+    branches: ['test/offerten-20261226']
+permissions:
+  contents: read
+jobs:
+  abnahme:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      TZ: Europe/Zurich
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Unterschiede und Syntax prüfen
+        run: |
+          git diff --check 0bf7a51e87dcf5003828589ec0b698c2275939bc HEAD
+          python3 tools/check.py syntax
+          node --test tests/quote-followup-core.test.cjs tests/quote-planning.test.cjs
+      - name: Testumgebung einrichten
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          python3 -m pip install -r tools/requirements.txt
+          python3 -m playwright install --with-deps chromium
+      - name: Versand, Berechtigungen und Entscheide prüfen
+        run: node --test tests/quote-followups.test.mjs
+      - name: Kontakt, Rückruf und Übergang in die Auftragsplanung prüfen
+        run: python3 tests/quote-followup-browser.py
+      - name: Gesamte Anwendung mit Testdaten prüfen
+        run: python3 tools/check.py full
