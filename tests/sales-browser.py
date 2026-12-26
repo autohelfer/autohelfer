@@ -57,6 +57,22 @@ try:
               }
               saveDb();await ahSyncFlush();
             }""",fixture['data'])
+            # Für die Sprachfrage zählt der letzte Besuch der Person über alle Autos.
+            p.evaluate("""()=>{
+              window.savedVisits=db.auftraege;
+              db.auftraege=[{...db.auftraege[0],status:'erledigt',datum:isoDate(-370)}];
+              if(!ahSales.inactiveYear())throw Error('Jahresauswahl nicht gestartet');
+            }""")
+            p.locator('#vs-year-label').wait_for()
+            assert p.locator('[name=visit]').input_value() == 'year'
+            assert p.locator('.vs-row').count() == 1 and 'Letzter Besuch' in p.locator('.vs-row').inner_text()
+            assert p.locator('.vs-row input:checked').count() == 0
+            p.evaluate("""()=>{
+              db.auftraege.push({...db.auftraege[0],id:98765,fahrzeugId:db.fahrzeuge[1].id,datum:isoDate(-5)});
+              ahSales.sync();
+            }""")
+            assert p.locator('.vs-row').count() == 0
+            p.evaluate("db.auftraege=savedVisits; delete window.savedVisits;showPage('dashboard')")
             p.locator('.nav-item[data-page=verkauf]').click()
             legacy()
             p.locator('.vs-row').first.wait_for()

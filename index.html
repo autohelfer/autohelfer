@@ -14437,7 +14437,7 @@ const ahSales = (() => {
             ${field('minKm','Kilometer ab','',amount)}
             ${select('days','MFK fällig',{'':'Alle','0':'Heute oder überfällig','30':'Bis 30 Tage','60':'Bis 60 Tage','90':'Bis 90 Tage','180':'Bis 180 Tage'})}
             ${field('minCost','Reparaturen in 24 Monaten ab CHF','',amount)}
-            ${select('visit','Letzter Besuch vor',{'':'Beliebig','180':'Mind. 180 Tagen','365':'Mind. 365 Tagen','730':'Mind. 730 Tagen'})}
+            ${select('visit','Letzter Besuch vor',{'':'Beliebig','year':'Kunde · mind. 12 Monate','180':'Mind. 180 Tagen','365':'Mind. 365 Tagen','730':'Mind. 730 Tagen'})}
             ${select('origin','Datenquelle',{'':'Alle','a:':'Autohelfer','f:':'FILAKS PLUS'})}
             ${field('wanted','Wunschfahrzeug','','placeholder="z. B. Yaris"')}
             ${select('gear','Gewünschtes Getriebe',gear)}
@@ -14483,7 +14483,10 @@ const ahSales = (() => {
     $('[data-vs="filters"] b').textContent=count||'';
     $('[data-vs="clear"]').hidden=!(count||q.text.length||segment!=='all');
     const rule=segment==='recall'?r=>!!r.recall:groups.find(g=>g[0]===segment)[3];
-    const filtered=rows.filter(r=>rule(r)&&matches(r,q));
+    const visits=q.visit==='year'?lastYear():null;
+    if(visits)q.visit='';
+    const filtered=rows.filter(r=>(!visits||visits.has(r.key))&&rule(r)&&matches(r,q))
+      .map(r=>visits?{...r,visitDate:visits.get(r.key)}:r);
     if(segment==='recall')filtered.sort((a,b)=>a.recall.priority-b.recall.priority||a.recall.when.localeCompare(b.recall.when)||a.name.localeCompare(b.name,'de-CH'));
     visible=distinct(filtered);
     $('[data-vs="show-results"]').textContent=fmt(visible.length)+' Treffer anzeigen';
@@ -14523,7 +14526,7 @@ const ahSales = (() => {
         <label class="vs-tick"><input type="checkbox" aria-label="${esc(r.name)} auswählen" ${selection.has(r.key)?'checked':''}></label>
         <button type="button" data-vs="profile" class="vs-detail">
         <span class="vs-avatar">${esc(initials)}</span>
-        <span class="vs-name"><strong>${esc(r.name)}</strong><small>${esc([r.k.ort,r.key.startsWith('f:')?'FILAKS':'',r.last?'Kontakt '+displayDate(r.last.at):''].filter(Boolean).join(' · ')||'Profil öffnen')}</small></span>
+        <span class="vs-name"><strong>${esc(r.name)}</strong><small>${esc([r.k.ort,r.visitDate?'Letzter Besuch '+displayDate(r.visitDate):'',r.key.startsWith('f:')?'FILAKS':'',r.last?'Kontakt '+displayDate(r.last.at):''].filter(Boolean).join(' · ')||'Profil öffnen')}</small></span>
         <span class="vs-car"><strong>${esc(r.car||'Ohne Fahrzeug')}</strong><small>${esc(carInfo(r))}</small></span>
         <span class="vs-tags">${segment==='recall'?'<span class="vs-tag vs-gold vs-reason">'+esc(r.recall.reason)+'</span>':r.fitLabel?'<span class="vs-tag">'+esc(r.fitLabel)+'</span>':''}${(segment==='recall'?[]:reasons).slice(0,offer?1:2).map(s=>`<span class="vs-tag ${s==='wish'?'vs-gold':''}">${esc(tag(s))}</span>`).join('')}${segment!=='recall'&&!offer&&reasons.length>2?' +'+(reasons.length-2):''}</span>
         <span class="vs-channel">${channels.filter(ch=>permitted(r,ch,segment==='recall')).map(ch=>`<span title="${labels[ch]} freigegeben" aria-label="${labels[ch]} freigegeben">${icon(ch)}</span>`).join('')||'<small>Keine Freigabe</small>'}</span>
@@ -14871,6 +14874,32 @@ const ahSales = (() => {
   }
   function sync() {if(loaded&&canSell()&&root.classList.contains('active')) rebuild();}
   let requestedProfile=null;
+  // Gleiche Besuchsbasis wie bei den Zielgruppen. Eine zweite, kürzlich
+  // besuchte Fahrzeugakte schliesst die ganze Person aus.
+  function lastYear(){
+    const today=garageClock().day,last=new Map(),unknown=new Set();
+    const cutoff=String(Number(today.slice(0,4))-1)+today.slice(4);
+    const until=date(cutoff)||cutoff.slice(0,8)+'28';
+    for(const a of db.auftraege){
+      if(!a.kundeId||a.geloescht||a.typ==='intern'||a.auftragstyp==='intern'||a.schnellinfo||
+        !['erledigt','freigegeben','fakturiert'].includes(a.status))continue;
+      const key='a:'+a.kundeId,day=date(a.datum);
+      if(!day||day>today){unknown.add(key);continue;}
+      if(day>(last.get(key)||''))last.set(key,day);
+    }
+    for(const [key,day] of last)if(unknown.has(key)||day>until)last.delete(key);
+    return last;
+  }
+  function inactiveYear(){
+    if(!canSell()||CURRENT_PROFILE.aktiv===false)return false;
+    if(offer||campaign||editing||importing||selection.size||$('dialog[open]')||root.classList.contains('active')&&loaded){
+      showToast('Bitte offene Kundenauswahl zuerst abschliessen.','warning');return false;
+    }
+    requestedProfile={year:true};
+    try{showPage('verkauf');}finally{requestedProfile=null;}
+    return true;
+  }
+
   function focusProfile(key,vkey){
     if(!canSell())return;
     requestedProfile={key,vkey};
@@ -14885,8 +14914,19 @@ const ahSales = (() => {
     try {
       const snapshot=await ahSyncRpc('ah_sales_read');
       if(seq!==token||!canSell()) return;
-      data=snapshot;layout();rebuild();loaded=true;
-      if(target){
+      data=snapshot;layout();
+      if(target?.year)$('[name="visit"]').value='year';
+      rebuild();loaded=true;
+      if(target?.year){
+        $('#vs-legacy').open=true;
+        const heading=document.createElement('p');
+        heading.id='vs-year-label';heading.setAttribute('role','status');
+        heading.textContent='Letzter abgeschlossener Besuch vor mindestens zwölf Monaten · alle Fahrzeuge je Kunde. Fehlende und unklare Daten sind ausgeschlossen.';
+        $('.vs-list').before(heading);
+        $('.vs-filter').addEventListener('input',()=>{heading.hidden=$('[name="visit"]').value!=='year';});
+        $('.vs-filter').addEventListener('reset',()=>{heading.hidden=true;});
+        heading.scrollIntoView({block:'center'});
+      }else if(target){
         const legacy=$('#vs-legacy');if(legacy)legacy.open=true;
         const r=rows.find(x=>x.key===target.key&&x.vkey===target.vkey);
         if(r)profile(r);
@@ -14969,7 +15009,7 @@ const ahSales = (() => {
     }
   });
   return {allowed:canSell,nav,reset,leave,open,sync,fromLink,contact,csv,columns,importedRows,
-    focusProfile,radarRows:(store,details)=>canSell()?buildRows(store,details):[]};
+    focusProfile,inactiveYear,radarRows:(store,details)=>canSell()?buildRows(store,details):[]};
 })();
 
 // ============================================================

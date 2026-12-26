@@ -568,8 +568,12 @@ try:
 
         delay_list = """()=>{const original=ahSyncRpc;testDelayHeld=false;testDelayRelease=null;
           ahSyncRpc=function(name,args){if(name==='ah_campaign_manage'&&args.p_action==='list'&&!testDelayHeld){
-            testDelayHeld=true;ahSyncRpc=original;const actual=original(name,args);
-            return new Promise(resolve=>{testDelayRelease=async()=>resolve(await actual);});}return original(name,args);};testLateOpen=ahCampaign.open();}"""
+            ahSyncRpc=original;
+            // Erst die fertig gelesene Antwort festhalten. Der Epochwechsel darf
+            // nicht schon den RPC selbst abbrechen, bevor der UI-Test beginnt.
+            return original(name,args).then(data=>new Promise(resolve=>{
+              testDelayRelease=()=>resolve(data);testDelayHeld=true;
+            }));}return original(name,args);};testLateOpen=ahCampaign.open();}"""
         for label, change in {'rolle': "CURRENT_PROFILE.rolle='mechaniker'", 'benutzer': "AH_SYNC.actor='synthetischer-anderer-benutzer'",
                 'garage': "AH_SYNC.garage='synthetische-andere-garage'", 'epoch': 'AH_SYNC.epoch++', 'betriebsart': "document.documentElement.dataset.m51='live'"}.items():
             probe = session()
