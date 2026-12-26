@@ -44,7 +44,24 @@ def case_1(page, session):
     page.evaluate("openModal('auftrag',1)")
     page.locator('#ae-contact summary').click()
     page.locator('#a-fahrzeug').select_option('2')
+    # Wagen 2 ist im Testbestand bereits um 08.00 Uhr für Bremsen eingeplant.
+    messages = []
+    def decide(dialog):
+        messages.append(dialog.message)
+        if len(messages) == 2 and 'Doppeltermin' in dialog.message:
+            dialog.accept()
+        else:
+            dialog.dismiss()
+    page.on('dialog', decide)
     page.locator('#btn-save-auftrag').click()
+    assert len(messages) == 1 and 'Doppeltermin · Gleiches Fahrzeug · 08:00' in messages[0], messages
+    expect(page.locator('#modal-auftrag')).to_be_visible()
+    expect(page.locator('#a-fahrzeug')).to_have_value('2')
+    assert page.evaluate("""()=>{const a=db.auftraege.find(a=>a.id===1);
+        return a.fahrzeugId===1 && !!a.kundeUnterschrift && !!a.kundeUnterschriftDatum}""")
+    page.locator('#btn-save-auftrag').click()
+    page.remove_listener('dialog', decide)
+    assert messages == [messages[0], messages[0]], messages
     expect(page.locator('#modal-auftrag')).to_be_hidden()
     reload_page(page)
     state = page.evaluate("""()=>{const a=db.auftraege.find(a=>a.id===1);
