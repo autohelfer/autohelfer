@@ -1,10 +1,13 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
+import {readFile,readdir} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
 import {workshopDatabase,seedWorkshop,users,garages} from './support/workshop-db.mjs';
 
-const migration='20261226210000_supplier_returns.sql';
+const migrations=new URL('../supabase/migrations/',import.meta.url);
+const versions=(await readdir(migrations)).filter(file=>/^\d{14}_supplier_returns\.sql$/.test(file));
+assert.equal(versions.length,1);
+const [migration]=versions;
 const name='ah_supplier_returns', actor=users.admin, garage=garages.own;
 const args=(p_action='list',p_data={},p_request_id=randomUUID())=>
   ({p_garage:garage,p_actor:actor,p_action,p_data,p_request_id});
@@ -33,7 +36,12 @@ test('Retourenregister nach der Aktualisierung einer bestehenden Garage',async t
     assert.deepEqual(after.workshop.data,before.workshop.data);
     assert.equal(after.workshop.revision,before.workshop.revision);
     assert.deepEqual(after.billing,before.billing);
-    assert.deepEqual(after.vehicleHistory,before.vehicleHistory);
+    // Jeder Abruf liefert einen frischen Serverzeitpunkt. Alle übrigen Felder müssen identisch bleiben.
+    const history=archive=>archive.vehicleHistory.map(({serverNow,...fields})=>{
+      assert.ok(Number.isFinite(Date.parse(serverNow)));
+      return fields;
+    });
+    assert.deepEqual(history(after),history(before));
   });
 
   await t.test('Keine Tabellenrechte, keine fremden Daten und keine Bearbeitung als Mechaniker',async()=>{
