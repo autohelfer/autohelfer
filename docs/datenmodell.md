@@ -32,6 +32,7 @@ Die Funktionsnamen bezeichnen die Schnittstellen der Anwendung. Die Implementier
 | Gemeinsame Ressourcen | `ah_core.resources` mit eigener Revision pro Garage und Bereich | `ah_shared`, bei Radsatzwechsel und Prüfung am Fahrzeug auch `ah_workshop_tire_change` |
 | Offerten und Terminlinks | `ah_approvals.requests` und `ah_approvals.bookings` | `ah_approval_manage` und `ah_book_manage` im CRM, `ah_approval_customer` und `ah_book_customer` für den jeweiligen Kundenlink |
 | Rechnungen und Zahlungen | `ah_billing.books`, `bills`, `receipts`, `bank_matches` und `costs` | `ah_invoice_state`, `ah_invoice_commit`, `ah_camt_reconcile`, `ah_cost_sheet` |
+| Lieferantenretouren | `ah_core.supplier_returns` und Änderungsprotokoll `ah_core.supplier_return_events` | `ah_supplier_returns` mit aktiver Adminrolle und Garagenprüfung. Beträge in Rappen, Revision je Retoure, Wiederholungsschutz pro Anfrage. Im Admin-Archiv unter `supplierReturns`. |
 | To-dos und Verkauf | `ah_billing.callbacks` und separat `public.ah_sales` mit Revision je Verkaufsschlüssel | `ah_callbacks_v2`, `ah_sales_read`, `ah_sales_save` |
 | Einstellungen | `ah_core.garage_settings`, `garage_settings_history`, `dashboard_layouts` | `ah_garage_settings` für Firma, Garage und Tarife, `ah_dashboard_layout` für das persönliche Layout je Garage und Konto |
 | Pilot und Abos | `ah_billing.pilots`, `subscription_terms`, `subscription_months`, `subscription_log` | `ah_pilot_manage`, `ah_pilot_check`, `ah_pilot_accept`, `ah_subscriptions` |

@@ -60,8 +60,31 @@ try:
         check=admin.locator('#ah-preflight')
         check.wait_for()
         assert admin.evaluate("_positionen.map(p=>p.typ)") == ['arbeit','material','diverses']
+        panel=admin.locator('#ia-panel')
+        assert panel.is_hidden()
+        before=admin.evaluate('JSON.stringify(_positionen)')
+        admin.locator('#ia-check').click()
+        panel.wait_for()
         for text in ['Ersatzwagen','Altreifen','Reifenhotel','Verschleisssensor']:
-            assert text in check.inner_text(),check.inner_text()
+            assert text not in check.inner_text() and text in panel.inner_text()
+        for width in [1440,820,390,320]:
+            admin.set_viewport_size({'width':width,'height':844})
+            assert admin.locator('#modal-rechnung .modal-body').evaluate('(e)=>e.scrollWidth<=e.clientWidth+1')
+            assert panel.evaluate('(e)=>e.scrollWidth<=e.clientWidth+1')
+        disposal=panel.locator('[data-ia="disposal"]')
+        assert disposal.locator('.ia-apply').is_disabled()
+        disposal.locator('.ia-qty').fill('3')
+        disposal.locator('.ia-price').fill('6,50')
+        assert '19.50' in disposal.locator('output').inner_text()
+        assert admin.evaluate('JSON.stringify(_positionen)')==before
+        disposal.locator('.ia-apply').click()
+        assert admin.evaluate("_positionen.length===4 && _positionen[3].menge===3 && _positionen[3].preis===6.5")
+        panel.locator('[data-ia="loan"] .ia-skip').click()
+        assert admin.evaluate('_positionen.length===4')
+        panel.locator('.ia-undo').first.click()
+        assert admin.evaluate('JSON.stringify(_positionen)')==before
+        admin.locator('#ia-check').click()
+        assert panel.is_hidden()
         assert admin.evaluate("""()=>{const a={...db.auftraege[0],zeiterfassung:[{start:'2026-01-05T07:00:00Z',stop:'2026-01-05T08:30:00Z'}]};
           return ahAuditInvoice(a,_positionen,ahBillSnapshot(a)).review.some(v=>v.includes('1.50 h'))}""")
         assert admin.evaluate("""()=>{
@@ -84,12 +107,12 @@ try:
         assert 'gratis' in check.inner_text()
         admin.locator('#ah-checked').check()
         admin.locator('#ppreis-2').fill('20')
-        assert not admin.locator('#ah-checked').is_checked()
+        assert not admin.locator('#ah-checked:checked').count()
         admin.locator('#pos-tbody tr').nth(1).locator('.pos-del').click()
         assert 'Fehlt' in check.inner_text() and '40.00' in check.inner_text()
         admin.evaluate('addPosition({typ:"arbeit",beschreibung:"Diagnose",menge:1,preis:175,rabatt:10})')
         assert 'doppelt' in check.inner_text()
-        admin.evaluate('removePosition(4)')
+        admin.evaluate('removePosition(_positionen.at(-1)._id)')
         unit_id=admin.evaluate('addPosition({typ:"arbeit",beschreibung:"Diagnose mit Zeiteinheit",menge:90,preis:2.5,einheit:"Min."});_positionen.at(-1)._id')
         assert admin.locator('#pmenge-'+str(unit_id)).get_attribute('aria-label')=='Menge in Min.'
         assert 'Min.' in admin.locator('tr[data-pid="'+str(unit_id)+'"]').inner_text()
@@ -110,7 +133,9 @@ try:
         admin.locator('#ah-checked').check()
         admin.locator('#btn-save-rechnung').click()
         admin.wait_for_function("db.rechnungen.length===1 && !ahBills.busy")
-        assert admin.evaluate('db.rechnungen[0].pruefung.hinweise.length')>=4
+        saved=admin.evaluate('db.rechnungen[0].pruefung.hinweise')
+        assert any('Fehlt' in hint for hint in saved) and any('40.00' in hint for hint in saved)
+        assert not any('Altreifen' in hint for hint in saved)
         assert admin.evaluate('db.rechnungen[0].subtotal===307.50')
         assert not errors,errors
         print('Prüfung, Sperre, Abweichungen, Bestätigung, Mobilansicht und unveränderte Positionen bestanden')

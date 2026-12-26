@@ -64,6 +64,19 @@ Bei passender Freigabe zeigt der Auftrag offene freigegebene Teile als **zur Bes
 
 Die zugeteilte Werkstattkraft oder ein berechtigter Admin wählt pro relevantem Teil **Verbaut** oder **Nicht verbaut**. Abgelehnte Teile bleiben gesperrt. Eine Änderung der Teilezuordnung kann einen neuen Einbauentscheid erfordern. Bei «Rückgabe prüfen» die tatsächliche Retoure separat organisieren.
 
+### Retouren und Gutschriften
+
+1. Nach der tatsächlichen Rückgabe unter **Lieferanten → Retouren & Gutschriften → Retoure erfassen** Lieferant, Teil, Datum und erwarteten Gesamtbetrag in CHF eintragen. Artikelnummer, Auftrag oder Beleg und Notiz sind freiwillig. Alternativ im Auftragsfenster beim bestellten oder eingetroffenen, aber abgelehnten oder nicht verbauten Teil **Retoure prüfen** wählen. Das öffnet die vorhandene Zuordnung oder schlägt die Teiledaten zur Übernahme vor. Den Betrag anhand des Einkaufsbelegs eintragen. Der Verkaufspreis ist dafür ungeeignet.
+2. Beim Eingang des Belegs die Zeile öffnen. Für eine vollständige Gutschrift den offenen Betrag und das Datum kontrollieren, die Gutschriftnummer bei Bedarf ergänzen und **Als gutgeschrieben markieren** wählen. Für eine Teilgutschrift nur den tatsächlichen Betrag eingeben. Die Differenz bleibt offen. Unterschiedliche Belege separat erfassen.
+3. Unter **Gutgeschrieben** abgeschlossene Einträge wiederfinden. Die Suche umfasst auch die Belegnummern. Die Summe oben zeigt den gesamten offenen Betrag der Garage, unabhängig vom Filter. Für Änderungen an einem anderen Gerät mit dem Pfeil neu laden.
+4. Bei einem Fehler die letzte Gutschrift zurücknehmen und korrekt erfassen. Die Retoure selbst lässt sich bearbeiten, solange keine Gutschrift verbucht ist. Bei fehlender Bestätigung erst neu laden und den Stand prüfen.
+
+Das Register steht aktiven Admins zur Verfügung. Es löst weder eine Rücksendung noch eine Buchung in der Finanzbuchhaltung aus. Die Zahlung einer Kundenrechnung und der Einbauentscheid bleiben unverändert.
+
+### Rechnung erstellen
+
+**Rechnung prüfen** öffnet auf Wunsch Vorschläge neben dem Entwurf, auf schmalen Bildschirmen darüber. Die Regeln prüfen Hinweise auf Entsorgung nach Reifenmontage, Ersatzwagen, Lagerung und Verschleisssensor. Die Auswahl ersetzt keine fachliche Prüfung. Nur vereinbarte, tatsächlich erbrachte und separat verrechenbare Leistungen mit Menge und Nettopreis ergänzen. **Übernehmen** fügt eine einzelne Position hinzu. **Auslassen** ändert keine Position. Beide Entscheidungen lassen sich im unveränderten Entwurf rückgängig machen. Nach einer manuellen Änderung die Vorschläge erneut prüfen. Die bisherige Belegprüfung beim Speichern bleibt aktiv.
+
 1. Zeiterfassung beenden, offene Rückfragen klären und Checkliste abschliessen. Die Werkstatt meldet den Auftrag als «fertig» zur Abnahme. Die interne Abnahme ist ein eigener Schritt neben dem Kundenentscheid.
 2. Unter **Aufträge → Rechnung** einen freigegebenen oder erledigten Auftrag ohne aktive Rechnung öffnen. Gastdaten vorher zuordnen. Interne Aufträge sind ausgeschlossen. Bei Schnellterminen einen vorgeschlagenen Tarif anhand der tatsächlichen Leistung, des montierten Satzes und der Preisversion prüfen.
 3. Arbeit, Material und Diverses mit dem Auftrag abgleichen. Abgelehnte und als «Nicht verbaut» markierte Teile fallen aus dem Entwurf. Werkstattnotizen erzeugen keine zusätzlichen Preispositionen. Bei älteren abgeschlossenen Aufträgen ohne Einbauprotokoll die bisherigen Positionen besonders prüfen.

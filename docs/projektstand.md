@@ -1,5 +1,9 @@
 # Projektstand und nächste Schritte
 
+**Lokaler Entwurf · Retouren und freiwillige Rechnungsprüfung, 26. Dezember 2026**
+
+Unter [Teile und Finanzen](teile-und-finanzen.md#retouren-und-gutschriften) sind die manuelle Erfassung, Teilgutschriften, Rücknahmen und die vier Rechnungsvorschläge beschrieben. Der Stand ist nicht veröffentlicht. Die [Datenbankerweiterung](../supabase/migrations/20261226210000_supplier_returns.sql) ist noch nicht eingespielt. Vor Freigabe stehen die vollständige Abnahme mit PGlite und die integrierten Browserfälle [Retouren](../tests/supplier-returns-browser.py) und [Rechnungsprüfung](../tests/preflight-browser.py) aus. Echte Geräte sind separat zu prüfen.
+
 **Sechs Verbesserungen im Garagenalltag · freigegeben am 26. Dezember 2026**
 
 Der [Abnahmebericht](crm-alltag-verbesserungen.md) vergleicht den bisherigen Stand mit der mobilen Eingabe, der Terminplanung, den Warnungen im Auftrag und vor der Rechnung, den Tagesaufgaben, fünf Sprachabläufen und dem vorbereiteten Morgenlauf. Am 26. Dezember 2026 bestand der Programmstand `3e0d867` die Gesamtprüfung mit 913 Fachtests, zehn zusätzlichen SQL-Fällen und 66 Browserprogrammen. Die [zusätzliche Migration](../supabase/migrations/20261226013550_crm_contact_scheduler.sql) ist eingespielt. Bei der Einrichtung wurde genau ein aktiver Zeitplan für die Vorbereitung ab 06.00 Uhr Schweizer Zeit nachgewiesen. Der erste erfolgreiche Morgenlauf ist gesondert im [Betrieb](betrieb.md#zeitplan-für-den-kontaktvorschlag) zu kontrollieren. Es erfolgt kein automatischer Versand.

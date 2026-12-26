@@ -6,7 +6,7 @@ import {workshopDatabase,seedWorkshop,users,garages} from './workshop-db.mjs';
 const database=await workshopDatabase();
 const events=new Set();
 const profiles={
-  [users.admin]:{id:users.admin,garage_id:garages.own,rolle:'admin',vorname:'Test',nachname:'Leitung'},
+  [users.admin]:{id:users.admin,garage_id:garages.own,rolle:'admin',aktiv:true,vorname:'Test',nachname:'Leitung'},
   [users.pascal]:{id:users.pascal,garage_id:garages.own,rolle:'mechaniker',vorname:'Pascal',nachname:'Runser'},
   [users.ruben]:{id:users.ruben,garage_id:garages.own,rolle:'mechaniker',vorname:'Ruben',nachname:'Costa'},
   [users.other]:{id:users.other,garage_id:garages.other,rolle:'admin',vorname:'Andere',nachname:'Garage'},
@@ -70,12 +70,13 @@ const server=http.createServer(async(request,response)=>{
             for(const target of events)target.write('data: '+JSON.stringify(msg)+'\n\n');
           }
         }else if(!(op==='ah_contact_manage'&&['state','read','daily'].includes(input.p_action))&&!(op==='ah_campaign_manage'&&['list','evaluate'].includes(input.p_action))&&!(op==='ah_vehicle_history'&&['read','hint'].includes(input.p_action))&&!(op==='ah_shared'&&!input.p_area)&&!(['ah_workshop_tire_change','ah_vehicle_intake'].includes(op)&&!input.p_data)&&
-           !['ah_operation_state','ah_operation_start','ah_dashboard_layout','ah_sales_read','ah_workshop_snapshot','ah_workshop_command_status','ah_invoice_state','ah_approval_manage','ah_approval_customer','ah_cost_sheet','ah_callbacks','ah_callbacks_v2','ah_subscriptions','ah_garage_archive','ah_book_manage'].includes(op))
+           !['ah_operation_state','ah_operation_start','ah_dashboard_layout','ah_sales_read','ah_workshop_snapshot','ah_workshop_command_status','ah_invoice_state','ah_approval_manage','ah_approval_customer','ah_cost_sheet','ah_supplier_returns','ah_callbacks','ah_callbacks_v2','ah_subscriptions','ah_garage_archive','ah_book_manage'].includes(op))
           for(const target of events)target.write('data: {}\n\n');
       } catch(error) {response.writeHead(200,{'content-type':'application/json'});response.end(JSON.stringify({data:null,error:{message:error.message,code:error.code}}));}
       return;
     }
     if(['/lib/voice-draft.js','/lib/voice-draft-ui.js','/lib/contact-review-ui.js','/lib/contact-review.css',
+        '/lib/supplier-returns.js','/lib/supplier-returns.css',
         '/lib/vehicle-history-ui.js','/lib/vehicle-history.css','/lib/vehicle-billing-ui.js','/lib/vehicle-billing.css',
         '/lib/campaign-ui.js','/lib/campaign-ui.css','/lib/marketing-review-ui.js','/lib/marketing-review.css',
         '/lib/mobile-forms-ui.js','/lib/mobile-forms.css'].includes(url.pathname)){response.writeHead(200,{'content-type':url.pathname.endsWith('.css')?'text/css':'text/javascript'});response.end(await readFile(new URL('../..'+url.pathname,import.meta.url)));return;}
