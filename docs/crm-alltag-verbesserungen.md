@@ -2,7 +2,7 @@
 
 Für einen kleinen Service mit eindeutigem Fahrzeug und freiem Zeitvorschlag braucht es im geöffneten Schnelltermin fünf Eingaben und Auswahlen. Bisher waren es sieben. Im simulierten Tastaturtest blieb das aktive Feld in allen 38 Situationen sichtbar. Bei einem belegten Ersatzwagen bleibt die Eingabe erhalten.
 
-Der Vergleich verwendet den veröffentlichten Stand `faa57e5`, den lokalen Programmstand `3e0d867` auf `codex/garagenalltag-sechs-verbesserungen` und ausschliesslich erfundene Daten. Die produktive Datenbank und die veröffentlichte App bleiben unverändert.
+Der Vergleich verwendet den veröffentlichten Stand `faa57e5`, den lokalen Programmstand `3e0d867` auf `codex/garagenalltag-sechs-verbesserungen` und ausschliesslich erfundene Daten. Während dieses Vergleichs blieben die produktive Datenbank und die veröffentlichte App unverändert.
 
 ## Was sich ändert
 
@@ -11,7 +11,7 @@ Der Vergleich verwendet den veröffentlichten Stand `faa57e5`, den lokalen Progr
 3. **Warnungen** berücksichtigen mehrtägige Fahrzeugaufenthalte und Aufträge ohne Arbeitsbeginn. Die Rechnungskontrolle vergleicht Zeit, eingebaute Teile, Mengen, Einzelpreise und Rabatte. Pauschalen, unbekannte Werte und offene Zusagen bleiben zu prüfen. Es wird nichts automatisch nachverrechnet.
 4. Unter **Heute** bleibt die nächste Ankunft zuerst sichtbar. Der Kundendienst sieht die Zahl der zugeordneten Fahrzeuge, die Kapazität und direkte Wege zu anstehenden Aufgaben. Eine geänderte Reihenfolge verschiebt die Tastaturauswahl nicht auf einen fremden Auftrag.
 5. Die fünf zusätzlichen [Sprachbefehle](produkt.md#intelligence-und-sprachbedienung) führen zur bestehenden Planung, Werkstatt, Tagesprüfung, Kundenauswahl oder Reifenofferte. Änderungen verlangen eine bewusste Auswahl und den bisherigen Speichervorgang.
-6. Für **Erinnerungen** richtet eine zusätzliche [Migration](../supabase/migrations/20261225230000_crm_contact_scheduler.sql) bei verfügbarem `pg_cron` die tägliche Vorbereitung ab 06.00 Uhr Schweizer Zeit ein. Die Admin-Freigabe, die manuelle Übergabe und der bestätigte Kontakt bleiben getrennt. Die Einrichtung und der letzte nachgewiesene Lauf sind separat erkennbar.
+6. Für **Erinnerungen** richtet eine zusätzliche [Migration](../supabase/migrations/20261226013550_crm_contact_scheduler.sql) bei verfügbarem `pg_cron` die tägliche Vorbereitung ab 06.00 Uhr Schweizer Zeit ein. Die Admin-Freigabe, die manuelle Übergabe und der bestätigte Kontakt bleiben getrennt. Die Einrichtung und der letzte nachgewiesene Lauf sind separat erkennbar.
 
 ## Vom Anruf zum gespeicherten Termin
 
@@ -58,9 +58,9 @@ Die Bedienabläufe liegen in [index.html](../index.html), [mobile-forms-ui.js](.
 
 ## Grenzen und Freigabe
 
-Der lokale Stand ist für einen kontrollierten Praxistest vorbereitet. Seit dem Vergleichsstand kommt genau **eine** Datenbankmigration hinzu. Die fünf früheren CRM-Migrationen bleiben unverändert. App und Datenbank wurden für diese Etappe nicht veröffentlicht.
+Der Stand wurde für die Veröffentlichung und den kontrollierten Praxistest freigegeben. Seit dem Vergleichsstand kommt genau **eine** Datenbankmigration hinzu. Die fünf früheren CRM-Migrationen bleiben unverändert. Die zusätzliche Migration wurde am 26. Dezember 2026 eingespielt. Die Installation gibt das von Supabase vorgesehene Schema `pg_catalog` für `pg_cron` ausdrücklich an. Der App-Code entspricht dem geprüften Stand.
 
 - Die Terminempfehlung setzt eine belastbare Planung voraus. Gleichzeitige manuelle Eingaben können noch vor dem Abgleich stattfinden. Die Überschneidungswarnung ersetzt keine atomare Reservierung.
 - Die [Rechnungskontrolle](teile-und-finanzen.md) vergleicht vorhandene Grundlagen. Sie legt weder neue Preise noch Sollzeiten fest.
-- Die [Kontaktprüfung](crm-kontaktpruefung.md) braucht für den unbeaufsichtigten Lauf einen funktionierenden Zeitplan. Die lokale Simulation belegt keinen produktiven Lauf. Nach einer gesonderten Freigabe müssen Job und erster erfolgreicher Tagesnachweis geprüft werden.
+- Die [Kontaktprüfung](crm-kontaktpruefung.md) braucht für den unbeaufsichtigten Lauf einen funktionierenden Zeitplan. Die lokale Simulation belegt keinen produktiven Lauf. Der eingerichtete Zeitplan und der erste erfolgreiche Tagesnachweis sind separat zu prüfen.
 - Echte iPhone- und iPad-Tastaturen, Mikrofon, Dialekt und der [Praxistest](crm-praxistest.md) mit einem neuen Mitarbeiter sind offen. Zehn Sekunden für den einfachen Schnelltermin und 15 Minuten Einführung sind Ziele ohne gemessenen Nachweis.

@@ -123,9 +123,9 @@ Lokale Migration, Zweckberechtigungen, Scheduler-Grenzen und die getrennten Nach
 
 ### Zeitplan für den Kontaktvorschlag
 
-Die zusätzliche [Migration für den Tageslauf](../supabase/migrations/20261225230000_crm_contact_scheduler.sql) ist separat vom Webstand einzuspielen. Sie benötigt die früheren CRM-Migrationen. Die Installation versucht, die vorhandene Servererweiterung `pg_cron` zu aktivieren und einen einzelnen privaten Job einzurichten. Ohne installierbare Erweiterung oder bei gesperrter Einrichtung verbleibt die Berechnung beim Öffnen der Anwendung. Die App erteilt keine Installationsrechte.
+Die zusätzliche [Migration für den Tageslauf](../supabase/migrations/20261226013550_crm_contact_scheduler.sql) ist separat vom Webstand einzuspielen. Sie benötigt die früheren CRM-Migrationen. Die Installation versucht, die vorhandene Servererweiterung `pg_cron` zu aktivieren und einen einzelnen privaten Job einzurichten. Ohne installierbare Erweiterung oder bei gesperrter Einrichtung verbleibt die Berechnung beim Öffnen der Anwendung. Die App erteilt keine Installationsrechte.
 
-Prüfe nach einer späteren Freigabe getrennt den Einrichtungsstatus, den aktiven Job und den tatsächlichen letzten erfolgreichen Lauf in der Kontaktprüfung. Die Anwendung muss dafür am Morgen geschlossen bleiben können. Bei einem Fehler die Datenbankprotokolle und die dort eingerichteten Rechte kontrollieren. Einen bereits registrierten Job nicht zusätzlich unter neuem Namen einrichten. Bei Rücknahme gezielt den eigenen Zeitplan deaktivieren und die Prüfung beim Öffnen kontrollieren. Den gemeinsamen Datenbestand, die Nachweise und andere Zeitpläne erhalten.
+Prüfe nach dem Einspielen getrennt den Einrichtungsstatus, den aktiven Job und den tatsächlichen letzten erfolgreichen Lauf in der Kontaktprüfung. Die Anwendung muss dafür am Morgen geschlossen bleiben können. Bei einem Fehler die Datenbankprotokolle und die dort eingerichteten Rechte kontrollieren. Einen bereits registrierten Job nicht zusätzlich unter neuem Namen einrichten. Bei Rücknahme gezielt den eigenen Zeitplan deaktivieren und die Prüfung beim Öffnen kontrollieren. Den gemeinsamen Datenbestand, die Nachweise und andere Zeitpläne erhalten.
 
 ## Kampagnen lokal prüfen
 

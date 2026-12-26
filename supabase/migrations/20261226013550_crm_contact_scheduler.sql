@@ -90,7 +90,9 @@ begin
   exception when others then get stacked diagnostics code=returned_sqlstate;state_value:='blocked';end;
   if state_value='ready' and not ah_contacts.cron_available() then
     if exists(select from pg_available_extensions where name='pg_cron') then
-      begin execute 'create extension if not exists pg_cron';
+      -- Die Funktion hat einen leeren search_path. Das Installationsschema
+      -- daher wie von Supabase für pg_cron vorgesehen ausdrücklich angeben.
+      begin execute 'create extension if not exists pg_cron with schema pg_catalog';
       exception when others then get stacked diagnostics code=returned_sqlstate;state_value:='blocked';end;
     else state_value:='unavailable';code:='extension_unavailable';end if;
   end if;

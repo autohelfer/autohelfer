@@ -5,7 +5,7 @@ import {randomUUID} from 'node:crypto';
 import vm from 'node:vm';
 import {workshopDatabase,seedWorkshop,users,garages} from './support/workshop-db.mjs';
 
-const migration='20261225230000_crm_contact_scheduler.sql';
+const migration='20261226013550_crm_contact_scheduler.sql';
 let w,today,dailyDefinition,cronProbeDefinition;
 const call=(p_action,p_data={},extra={},user=users.admin)=>w.rpc('ah_contact_manage',{
   p_action,p_data,...(!['read','daily'].includes(p_action)?{p_request:randomUUID()}:{}),...extra},user);
@@ -45,6 +45,8 @@ beforeEach(async()=>{
 after(async()=>w.close());
 
 test('Ohne verfügbare Erweiterung bleibt der Status ehrlich und Lesen startet keinen Lauf',async()=>{
+  const installer=(await w.db.query("select pg_get_functiondef('ah_contacts.configure_scheduler()'::regprocedure) as body")).rows[0].body;
+  assert.match(installer,/create extension if not exists pg_cron with schema pg_catalog'/i);
   const configured=(await w.db.query('select ah_contacts.configure_scheduler() as value')).rows[0].value;
   assert.equal(configured.status,'unavailable');
   const s=await call('read');assert.equal(s.settings.scheduler,'on_open');
