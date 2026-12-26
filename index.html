@@ -38275,6 +38275,8 @@ mechInitFilterDropdown();
 
 // ---- Beim ersten Aufruf: ersten Mechaniker aus Liste automatisch setzen ----
 function mechCheckName() {
+  // Die Startauswahl darf eine bereits bewusst gewählte Person nicht ersetzen.
+  if(MECHANIC_SESSION.mechFilter&&MECHANIC_SESSION.mechFilter!=='meine')return;
   if (typeof CURRENT_PROFILE !== 'undefined' && CURRENT_PROFILE && CURRENT_PROFILE.rolle === 'mechaniker' &&
       ((CURRENT_PROFILE.vorname || '') + (CURRENT_PROFILE.nachname || '')).trim()) return;
   const saved = ahStorage.getItem('ah_mechaniker');
