@@ -552,6 +552,15 @@ def check_original_currency():
 
     chf.locator('.ahad-pick').check()
     chf.locator('.ahad-price').fill('18.30')
+    panel.locator('#mc-cart').click()
+    expect(page.locator('#mc-dialog article')).to_have_count(1)
+    expect(page.locator('#mc-unit-0')).to_have_value('13.77')
+    expect(page.locator('#mc-result-0')).to_contain_text('CHF 4.53')
+    expect(page.locator('#mc-dialog')).not_to_contain_text('11.38')
+    page.locator('#mc-close').click()
+    expect(page.locator('#mc-dialog')).to_have_count(0)
+    expect(chf.locator('.ahad-price')).to_have_value('18.30')
+    assert page.evaluate('db.auftraege[0]') == before
     expect(panel.locator('#ahad-note')).to_contain_text('CHF 71.30')
     ok.check()
     add.click()
