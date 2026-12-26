@@ -62,7 +62,65 @@ try:
         assert admin.evaluate("_positionen.map(p=>p.typ)") == ['arbeit','material','diverses']
         panel=admin.locator('#ia-panel')
         assert panel.is_hidden()
+        # Vertrauliche Kalkulation ist freiwillig und wird nie Teil der Rechnungskontrolle.
         before=admin.evaluate('JSON.stringify(_positionen)')
+        assert not mechanic.evaluate('ahMargin.allowed()')
+        assert not admin.locator('#mc-dialog').count()
+        admin.evaluate("""async()=>{
+          await ahSyncRpc('ah_cost_sheet',{p_job:1,p_revision:0,p_values:{hours:1,rate:60,material:28,external:5}});
+          await ahCost.refresh();
+        }""")
+        admin.wait_for_function("ahCost.costsReady")
+        mc=admin.locator('#mc-dialog')
+        mc_open=admin.locator('#mc-invoice')
+        mc_open.click()
+        mc.wait_for()
+        admin.wait_for_function("!document.querySelector('#mc-goals fieldset').disabled")
+        assert 'CHF 254.50' in mc.locator('#mc-total').inner_text(),mc.inner_text()
+        assert 'CHF 12.00' in mc.locator('#mc-material').inner_text()
+        assert mc.locator('#mc-class-0').input_value()=='oil'
+        mc.locator('#mc-goals summary').click()
+        mc.locator('#mc-goal-oil').fill('100')
+        assert mc.locator('#mc-save').is_disabled()
+        mc.locator('#mc-goal-oil').fill('35,00')
+        assert '21.55' in mc.locator('#mc-result-0').inner_text()
+        mc.locator('#mc-save').click()
+        admin.wait_for_function("document.querySelector('#mc-status').textContent.includes('Garage gespeichert')")
+        for width in [1440,820,390,320]:
+            admin.set_viewport_size({'width':width,'height':844})
+            assert mc.evaluate('(e)=>e.scrollWidth<=e.clientWidth+1')
+        mc.locator('#mc-close').click()
+        assert not mc.count() and panel.is_hidden()
+        assert admin.evaluate('JSON.stringify(_positionen)')==before
+        admin.locator('#prab-2').fill('25')
+        mc_open.click()
+        admin.wait_for_function("document.querySelector('#mc-goal-oil')?.value==='35'")
+        assert 'CHF 2.00' in mc.locator('#mc-material').inner_text()
+        assert 'CHF 28.75' in mc.locator('#mc-result-0').inner_text()
+        assert '10.00 weniger' in mc.locator('#mc-drift').inner_text()
+        admin.keyboard.press('Escape')
+        mc.wait_for(state='detached')
+        admin.locator('#prab-2').fill('100')
+        mc_open.click()
+        assert '-28.00' in mc.locator('#mc-material').inner_text()
+        assert 'kein Erlös' in mc.locator('#mc-result-0').inner_text()
+        mc.locator('#mc-close').click()
+        admin.locator('#prab-2').fill('0')
+        admin.locator('#pmenge-2').fill('3')
+        mc_open.click()
+        assert mc.locator('#mc-mat').input_value()==''
+        assert 'Kosten offen' in mc.locator('#mc-total').inner_text()
+        mc.locator('#mc-unit-0').fill('12')
+        assert '24.00' in mc.locator('#mc-material').inner_text()
+        admin.evaluate("document.querySelector('#pmenge-2').value=2")
+        mc.wait_for(state='detached')
+        admin.locator('#pmenge-2').fill('2')
+        admin.locator('#ppreis-2').fill('')
+        mc_open.click()
+        assert not mc.count()
+        admin.locator('#ppreis-2').fill('20')
+        assert admin.evaluate('JSON.stringify(_positionen)')==before
+        admin.set_viewport_size({'width':1440,'height':1000})
         admin.locator('#ia-check').click()
         panel.wait_for()
         for text in ['Ersatzwagen','Altreifen','Reifenhotel','Verschleisssensor']:
@@ -136,6 +194,7 @@ try:
         saved=admin.evaluate('db.rechnungen[0].pruefung.hinweise')
         assert any('Fehlt' in hint for hint in saved) and any('40.00' in hint for hint in saved)
         assert not any('Altreifen' in hint for hint in saved)
+        assert not any(x in json.dumps(saved) for x in ['Materialmarge','Deckungsbeitrag','Mindestmarge','28.75'])
         assert admin.evaluate('db.rechnungen[0].subtotal===307.50')
         assert not errors,errors
         print('Prüfung, Sperre, Abweichungen, Bestätigung, Mobilansicht und unveränderte Positionen bestanden')

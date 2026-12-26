@@ -1,0 +1,27 @@
+#modal-rechnung #mc-invoice, #modal-auftrag #mc-edit, #ah-parts #mc-cart {margin:10px 0;min-height:44px}
+#modal-rechnung #mc-invoice[hidden], #modal-auftrag #mc-edit[hidden] {display:none}
+#mc-dialog {box-sizing:border-box;margin:auto;width:min(590px,95vw);max-height:90vh;max-height:90dvh;padding:0;border:1px solid var(--border);border-radius:18px;color:var(--text);background:var(--surface);overflow-wrap:anywhere;overscroll-behavior:contain;line-height:1.45}
+#mc-dialog::backdrop {background:rgba(12,16,22,.48)}
+#mc-dialog header {display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:1;padding:12px 18px;border-bottom:1px solid var(--border);background:var(--surface)}
+#mc-dialog h2 {font-size:19px;margin:0}
+#mc-dialog h3 {font-size:16px;margin:18px 0 2px}
+#mc-dialog section {padding:12px 18px 18px}
+#mc-dialog .mc-summary, #mc-dialog article {display:grid;gap:4px;min-width:0;border:1px solid var(--border);border-radius:14px;background:var(--surface2);padding:14px;margin:10px 0}
+#mc-dialog .mc-summary span {font-size:13px;margin-top:9px}
+#mc-dialog p, #mc-dialog small {display:block;color:var(--text-muted);font-size:13px;margin:5px 0 10px}
+#mc-dialog output {display:block;font-size:15px;font-weight:650;font-variant-numeric:tabular-nums}
+#mc-dialog .mc-alert {border-left:3px solid #e8a020;padding-left:8px;color:var(--accent-ink)}
+#mc-dialog summary {cursor:pointer;min-height:44px;padding:11px 0;font-weight:600;border-top:1px solid var(--border)}
+#mc-dialog fieldset {border:0;padding:0;margin:0;min-width:0}
+#mc-dialog button {min-height:44px;white-space:normal}
+#mc-dialog button:disabled {opacity:.55;cursor:default}
+#mc-dialog label {display:grid;gap:5px;align-content:end;font-size:13px;min-width:0}
+#mc-dialog input, #mc-dialog select {width:100%;min-width:0;min-height:44px;font-size:16px}
+#mc-dialog [aria-invalid=true] {border-color:#e8a020}
+#mc-dialog .mc-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:10px;margin:0 0 12px}
+#mc-dialog #mc-save {margin:0 0 8px}
+@media(max-width:420px){
+  #mc-dialog header, #mc-dialog section {padding-inline:12px}
+  #mc-dialog .mc-summary, #mc-dialog article {padding:11px}
+}
+@media print {#mc-dialog, #mc-cart, #mc-invoice, #mc-edit, #ah-sheet [data-sheet=margin] {display:none!important}}

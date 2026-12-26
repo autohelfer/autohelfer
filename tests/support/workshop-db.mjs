@@ -9,6 +9,7 @@ export const users = {
 };
 export const garages = { own:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', other:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' };
 const signatures = {
+  ah_margin_targets:{p_garage:'text',p_actor:'uuid',p_revision:'integer',p_targets:'jsonb'},
   ah_supplier_returns:{p_garage:'text',p_actor:'uuid',p_action:'text',p_data:'jsonb',p_request_id:'uuid'},
   ah_garage_settings:{p_garage:'text',p_actor:'uuid',p_rev:'bigint',p_change:'jsonb'},
   ah_operation_state:{p_actor:'uuid',p_base:'text',p_live:'text'},
@@ -88,7 +89,7 @@ export async function workshopDatabase({legacyHelpers=false,stopBefore=null}={})
     for(const [key] of entries) if(!signature[key]) throw new Error('Unknown argument: '+key);
     const params=entries.map(([key],i)=>`${key}=>$${i+1}::${signature[key]}`).join(',');
     // Leere Layout- und Einstellungsabrufe erwarten SQL NULL wie bei PostgREST.
-    const values=entries.map(([key,value])=>signature[key]==='jsonb'&&!(['p_layout','p_change'].includes(key)&&value===null)?JSON.stringify(value):value);
+    const values=entries.map(([key,value])=>signature[key]==='jsonb'&&!(['p_layout','p_change','p_targets'].includes(key)&&value===null)?JSON.stringify(value):value);
     return authenticated(user,async tx=>(await tx.query(`select public.${name}(${params}) as result`,values)).rows[0].result);
   }
   return {db,rpc,authenticated,close:()=>db.close()};

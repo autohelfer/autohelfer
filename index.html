@@ -11073,6 +11073,7 @@ body:has(#ah-sheet[open],#schnelltermin-overlay.open,#avd-dialog[open]) #aa-bubb
             <strong id="a-total-inkl-val" style="font-size:17px;font-family:'IBM Plex Mono',monospace;color:var(--accent-ink)">CHF 0.00</strong>
           </div>
         </div>
+        <button type="button" class="btn btn-secondary" id="mc-edit" hidden>Marge prüfen</button>
 
         </div>
         <div data-ae-pane="list">
@@ -11243,6 +11244,7 @@ body:has(#ah-sheet[open],#schnelltermin-overlay.open,#avd-dialog[open]) #aa-bubb
         <span id="t-total">CHF 0.00</span>
       </div>
     </div>
+    <button type="button" class="btn btn-secondary" id="mc-invoice" hidden>Marge prüfen</button>
     <section hidden id="ah-preflight" tabindex="-1" aria-label="Rechnungskontrolle"></section>
     </div>
     </div>
@@ -15180,6 +15182,7 @@ function openModal(type, editId=null, mechMode=false, preselectedDatum=null){
   if(type==='fahrzeug') prepFahrzeugModal(editId, (typeof mechMode === 'number') ? mechMode : null);
   if(type==='auftrag')  prepAuftragModalMech(editId, mechMode, preselectedDatum);
   if(type==='rechnung') prepRechnungModal();
+  if(type==='auftrag'||type==='rechnung')globalThis.ahMargin?.buttons();
 
   const modalEl = document.getElementById('modal-'+type);
   modalEl.classList.add('open');
@@ -18792,6 +18795,7 @@ function prepAuftragModal(editId, vorDatum=null){
 
 function setAuftragstyp(typ) {
   setVal('a-auftragstyp', typ);
+  globalThis.ahMargin?.buttons();
   if(el('modal-auftrag').classList.contains('open'))aSigCheckOwner();
   const modal = document.querySelector('#modal-auftrag .modal');
   if (!modal) return;
@@ -20115,11 +20119,13 @@ const ahCost=(()=>{
   function calc(a,cost,bill){
     if(!a)return null;
     const rows=ahJobLines(a,true);
-    const auto=mechCalcGesamtzeit(a)/3600000;
+    const ms=mechCalcGesamtzeit(a),auto=ms/3600000;
     const hours=cost?.hours??auto;
     const net=bill?(bill.subtotal==null?null:Math.round(Number(bill.subtotal)*100)):rows.missing?null:rows.cents;
     const known=!!cost&&Number.isFinite(hours)&&(cost.hours!=null||auto>0)&&!mechHatLaufendeSession(a);
-    const labour=known?Math.round(hours*cost.rate*100):null;
+    // Gestempelte Zeit direkt in Millisekunden runden, manuelle Dezimalstunden wie eine Preiszeile.
+    const labour=!known?null:cost.hours!=null?Math.round(posZwischensumme(hours,cost.rate,0)*100):
+      Math.round(ms*Math.round(cost.rate*100)/3600000);
     const total=known?labour+Math.round(cost.material*100)+Math.round(cost.external*100):null;
     const margin=known&&Number.isFinite(net)&&net>0?net-total:null;
     return {bill,auto,hours,net,labour,total,margin};
@@ -20137,7 +20143,8 @@ const ahCost=(()=>{
     const n=result(a);
     return `<section data-cost-job="${Number(a.id)}">
       <div class="ahc-summary">${sheetCaption(n)}</div>
-      <button class="btn btn-secondary ahs-share" data-sheet="cost" type="button">Kosten erfassen</button></section>`;
+      <button class="btn btn-secondary ahs-share" data-sheet="cost" type="button">Kosten erfassen</button>
+      ${globalThis.ahMargin?.allowed()&&!['fakturiert','storniert'].includes(a.status)?'<button type="button" class="btn btn-secondary ahs-share" data-sheet="margin">Marge prüfen</button>':''}</section>`;
   }
   function render(){
     const root=dash();if(!root)return;
@@ -20260,7 +20267,19 @@ const ahCost=(()=>{
     const sale=dnaFinance.breakdown(b,Math.round((b.subtotal??b.betrag)*100))?.material;
     return sale==null?null:sale-Math.round(c.material*100);
   }
-  return {open,close,refresh,render,reset,sheet,calc,intelligence:a=>admin()?sheetCaption(result(a)):'',
+  function checkInputs(a){
+    if(!available()||!ahSettings.manager()||CURRENT_PROFILE.aktiv!==true||_mechMode||
+       !a||job(a.id)!==a||a.auftragstyp==='intern')return null;
+    const c=costs.get(a.id);
+    if(!c||c.job!==a.id||[c.garage_id,c.garageId].some(g=>g!=null&&g!==AH_SYNC.garage)||
+       ![c.material,c.external,c.rate].every(v=>Number.isFinite(v)&&v>=0)||!c.rate)return null;
+    const times=a.zeiterfassung??[],now=ahSyncNow();
+    const valid=(c.hours==null||(Number.isFinite(c.hours)&&c.hours>=0))&&Array.isArray(times)&&
+      times.every(t=>t?.start&&t.stop&&[t.garage_id,t.garageId].every(g=>g==null||g===AH_SYNC.garage)&&
+        (c.hours!=null||(Date.parse(t.stop)>Date.parse(t.start)&&Date.parse(t.stop)<=now)));
+    return {material:Math.round(c.material*100),external:Math.round(c.external*100),labour:valid?calc(a,c).labour:null};
+  }
+  return {open,close,refresh,render,reset,sheet,calc,checkInputs,intelligence:a=>admin()?sheetCaption(result(a)):'',
     overview,materialMargin,get version(){return sheetVersion+'-'+Number(available());},get costsReady(){return available();}};
 })();
 
@@ -22098,6 +22117,20 @@ const ahAuteon=(()=>{
         <button type="button" id="ahad-add" class="btn btn-primary" ${valid?'':'disabled'}>Material übernehmen</button>
         <small id="ahad-note" aria-live="polite">Keine Bestellung durch Autohelfer.</small>`;
       const cards=[...preview.querySelectorAll('.ahp-part')],ok=el('ahad-ok'),add=el('ahad-add'),note=el('ahad-note');
+      if(valid&&globalThis.ahMargin?.allowed()&&rows.some(r=>!r.blocked&&r.p.currency==='CHF')){
+        const check=document.createElement('button');
+        check.type='button';check.className='btn btn-secondary';check.id='mc-cart';check.textContent='Marge prüfen';
+        check.onclick=()=>ahMargin.open('cart',null,()=>{
+          if(!active()||seq!==ticket||!check.isConnected)return null;
+          return rows.flatMap(({p,old,blocked},i)=>{
+            if(blocked||p.currency!=='CHF')return [];
+            const preis=amount(cards[i].querySelector('.ahad-price').value);
+            return preis?[{typ:'material',beschreibung:p.description||old?.beschreibung||p.article,menge:p.qty,
+              preis,rabatt:old?.rabatt||0,unitCost:p.purchase}]:[];
+          });
+        });
+        ok.parentElement.before(check);
+      }
       function selected(){
         const result=[...before],replaced=[];let count=0,total=0;
         for(const [i,{p,old,index,blocked,change,priceOnly,demoSupplier}] of rows.entries()){
@@ -23264,6 +23297,7 @@ const ahSheet=(()=>{
       if(action==='message'){void ahMessage.open(a.id);return;}
       if(action==='internalbill'){void globalThis.ahVehicleBilling?.openInternal(a.id);return;}
       if(action==='cost'){ahCost.open(a.id);return;}
+      if(action==='margin')return globalThis.ahMargin?.open('sheet',a.id);
       if(action==='buy'){ahBuy.open(a.id);return;}
       if(action==='approval'){ahApproval.open(a.id);return;}
       if(action==='approve'){ahApproveJob(a);render();return;}
@@ -23758,6 +23792,7 @@ function ahAuditInvoice(a,lines,snapshot){
   return {stop,review,info};
 }
 function ahCheckDraft(submit=false){
+  globalThis.ahMargin?.buttons();
   if(typeof ahFormDetails!=='undefined')ahFormDetails.sync('rechnung');
   const root=el('ah-preflight');if(!root)return false;
   const a=db.auftraege.find(x=>x.id===Number(val('r-auftrag')));
@@ -48618,6 +48653,8 @@ renderMitarbeiter();
 <script src="lib/mobile-forms-ui.js"></script>
 <link rel="stylesheet" href="lib/supplier-returns.css">
 <script src="lib/supplier-returns.js"></script>
+<link rel="stylesheet" href="lib/margin-check.css">
+<script src="lib/margin-check.js"></script>
 
 <!-- Gemeinsamer Werkstattbestand: keine administrativen Zugangsdaten im Browser. -->
 <script id="ah-workshop-sync">
@@ -49040,6 +49077,7 @@ async function ahSyncConnect() {
 }
 function ahSyncDisconnect(clearData=false) {
   globalThis.ahReturns?.reset();
+  globalThis.ahMargin?.reset();
   mfsSpeechStop();_mfsSpeechDrafts.clear();
   ahAuteonSetup.close();
   closeRlVerkauf();

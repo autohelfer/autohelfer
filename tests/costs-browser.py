@@ -47,6 +47,54 @@ try:
         results.append('Erstimport und neuer Browser laden denselben Bestand; alter lokaler Bestand bleibt erhalten')
 
         assert not mechanic.locator('#ah-profit').is_visible()
+        # Neue Offerte mit ungespeicherten Angaben. Die Kalkulation darf nichts eintragen.
+        admin.evaluate("""()=>{
+          openModal('auftrag');
+          setVal('a-status','offerte');
+          addAmat({beschreibung:'Filter',menge:1,preis:30});
+          aeShowPane('parts');
+        }""")
+        draft=admin.evaluate('JSON.stringify([_apos,_amat,_adiv])')
+        admin.locator('#mc-edit').click()
+        dialog=admin.locator('#mc-dialog')
+        assert 'Offertentwurf' in dialog.inner_text()
+        dialog.locator('#mc-unit-0').fill('28')
+        assert '6.7 %' in dialog.locator('#mc-material').inner_text()
+        assert 'Kosten offen' in dialog.locator('#mc-total').inner_text()
+        dialog.locator('#mc-lab').fill('0')
+        dialog.locator('#mc-ext').fill('0')
+        assert 'CHF 2.00' in dialog.locator('#mc-total').inner_text()
+        dialog.locator('#mc-goals summary').click()
+        dialog.locator('#mc-goal-parts').fill('35')
+        dialog.locator('#mc-goals summary').click()
+        dialog.locator('#mc-costs summary').click()
+        assert '43.10' in dialog.locator('#mc-result-0').inner_text()
+        dialog.screenshot(path=str(artifacts/'margin-preview.png'),style='body > :not(#mc-dialog){visibility:hidden!important}')
+        dialog.locator('#mc-close').click()
+        assert admin.evaluate('JSON.stringify([_apos,_amat,_adiv])')==draft
+        admin.reload()
+        admin.wait_for_function("AH_SYNC.phase==='ready' && !!AH_SYNC.channel")
+        admin.wait_for_function("ahShared.ready && ahCost.costsReady")
+        admin.evaluate("""async()=>{
+          const a=db.auftraege.find(job=>job.id===2);
+          a.positionen=[{typ:'arbeit',beschreibung:'Kontrolle',menge:1,preis:50}];
+          a.material=[{typ:'material',beschreibung:'Filter',menge:1,preis:20}];
+          a.teileEinbau={'material:0':{status:'nicht_verbaut',ref:ahFitRef(a,'material',0),am:new Date().toISOString(),
+            von:[CURRENT_PROFILE.vorname,CURRENT_PROFILE.nachname].join(' ').trim(),actor:CURRENT_PROFILE.id}};
+          saveDb();
+          await ahSyncFlush();
+          openModal('auftrag',a.id);
+          aeShowPane('parts');
+        }""")
+        admin.locator('#mc-edit').click()
+        assert 'ausgelassen' in admin.locator('#mc-dialog').inner_text()
+        assert not admin.locator('#mc-dialog article').count()
+        admin.locator('#mc-close').click()
+        admin.locator('#amdesc-1').fill('Batterie')
+        admin.locator('#mc-edit').click()
+        assert not admin.locator('#mc-dialog').count()
+        admin.reload()
+        admin.wait_for_function("AH_SYNC.phase==='ready' && !!AH_SYNC.channel")
         admin.set_viewport_size({'width':390,'height':850})
         admin.evaluate("ahSheet.open(1)")
         admin.locator('#ah-sheet .ahs-extra > summary').click()
@@ -68,6 +116,12 @@ try:
         submit()
         dialog.wait_for(state='hidden')
         assert '37.50' in admin.locator('.ahc-summary').inner_text()
+        admin.wait_for_function('ahCost.costsReady')
+        admin.locator('[data-sheet=margin]').click()
+        assert '37.50' in admin.locator('#mc-total').inner_text()
+        admin.evaluate('CURRENT_PROFILE.aktiv=false')
+        admin.locator('#mc-dialog').wait_for(state='detached')
+        admin.evaluate('CURRENT_PROFILE.aktiv=true')
         admin.reload()
         admin.wait_for_function("!!AH_SYNC.channel")
         admin.evaluate("ahToday.openView('cash')")

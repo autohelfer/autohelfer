@@ -112,6 +112,18 @@ Der Deckungsbeitrag ergibt sich aus dem Nettoerlös abzüglich Arbeitskosten, Ma
 
 Unter **Einstellungen → Datenexport der Garage → ZIP mit PDFs erstellen** den abgeschlossenen Abgleich abwarten und **ZIP herunterladen**. Das unverschlüsselte Archiv enthält vertrauliche Daten. Geschützt ablegen und das Verzeichnis prüfen. Es umfasst gemeinsame CRM-Daten und lokale Ergänzungen dieses Geräts. Andere Geräte können weitere lokale Daten enthalten. Die PDF-Archivkopien werden ohne Zahlteil neu erstellt. Der Export ersetzt keine überprüfte Datenbanksicherung.
 
+### Marge prüfen
+
+Als Geschäftsführung im Bereich Arbeit oder Material einer Offerte oder eines Auftrags **Marge prüfen** wählen. Im Auftragsblatt steht der Knopf bei den Kosten, im Rechnungsentwurf unter dem Total. Der separate Dialog löst keine Preisänderung, Bestellung oder Rechnungsfreigabe aus.
+
+Die Prüfung nutzt die Nettobeträge jeder Position nach Rabatt. Beim Auftrag entfallen abgelehnte und nicht verbaute Teile. Bei gleichem Positionsumfang dient die hinterlegte Kalkulation als Ausgangswert. Die Kosten sind je Auftrag gespeichert. Kontrolliere sie auch bei nachträglich geändertem Teilebedarf. Bei einer Änderung von Menge, Bezeichnung oder Zuordnung im Entwurf die Kosten erneut prüfen. Eine laufende Zeit liefert keine abschliessenden Arbeitskosten.
+
+- Die Materialmarge entspricht dem Materialerlös abzüglich Materialeinkauf. Ist das Gesamtfeld leer und sind sämtliche Materialeinzelpreise erfasst, verwendet die Prüfung deren Summe. Ein eingetragener Gesamtwert hat Vorrang.
+- Der Deckungsbeitrag zieht zusätzlich Arbeitskosten und weitere direkte Kosten vom gesamten Nettoerlös ab. Leere Kosten sind unbekannt. Nur bei tatsächlich fehlendem Aufwand 0 einsetzen. Bei null Erlös steht ein Verlust in Franken ohne Prozentangabe.
+- Einzelpositionen lassen sich mit Einkauf je Einheit und wählbarer Warengruppe nachrechnen. Bei einer einzigen Materialzeile dient der Materialeinkauf als Vergleich. Der vorgeschlagene Stückpreis vor Rabatt erreicht das Ziel in Fünfrappenschritten. Diverses einzeln prüfen und allfällige Fremdkosten im Gesamtfeld der weiteren direkten Kosten berücksichtigen.
+- In der AUTEON-Vorschau berücksichtigt die Prüfung alle zuordenbaren CHF-Zeilen mit eingegebenem Nettoverkaufspreis. Die Auswahlhäkchen steuern nur den Import. Fremdwährungen werden ausgelassen. Einzelne Einkaufspreise verlassen die Vorschau nicht.
+- Unter **Mindestmargen festlegen** können Admins Zielwerte für Ersatzteile, Reifen, Schmierstoffe, Fremdleistungen und den Gesamtauftrag ausprobieren. Erst **Ziele für Garage speichern** übernimmt die Ziele geräteübergreifend für diese Garage und Betriebsart. Leere Felder löschen beim Speichern das jeweilige Ziel. Alle übrigen Eingaben in dieser Prüfung verfallen beim Schliessen. Keine Übernahme in Kundenbelege.
+
 ## Wegweiser für Änderungen
 
 Die genannten Funktionen stehen in [index.html](../index.html). Für serverseitige Änderungen auch die [Migrationen](../supabase/migrations) und für den Kundenentscheid die [Kundenansicht](../freigabe.html) prüfen.
