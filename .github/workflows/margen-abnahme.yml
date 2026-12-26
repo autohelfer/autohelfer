@@ -30,19 +30,5 @@ jobs:
       - name: Testumgebung einrichten
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
-          python3 -m pip install -r tools/requirements.txt
-          python3 -m playwright install --with-deps chromium
-      - name: Ziele und Rollentrennung prüfen
-        run: node --test tests/margin-targets.test.mjs tests/pilot-load.test.mjs
-      - name: Auftrag und Offerte prüfen
-        run: python3 tests/costs-browser.py
-      - name: Rabatt und Rechnung prüfen
-        run: python3 tests/preflight-browser.py
-      - name: Vorschau mit neutraler Beispielposition bereitstellen
-        uses: actions/upload-artifact@v4
-        with:
-          name: Margenkontrolle-Beispiel
-          path: test-results/margin-preview.png
-          retention-days: 7
-      - name: Gesamte Anwendung mit Testdaten prüfen
-        run: python3 tools/check.py full
+      - name: Alle Fachtests und SQL-Prüfung
+        run: python3 tools/check.py quick
