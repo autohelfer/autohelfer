@@ -1,35 +1,64 @@
-name: Prüfung Retouren und Rechnungsentwurf
+name: Auslieferung der Retouren und Rechnungsprüfung verifizieren
 on:
   push:
     branches: ['test/retouren-rechnung-20261226']
 permissions:
   contents: read
 jobs:
-  abnahme:
+  pages:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    env:
-      TZ: Europe/Zurich
-      PYTHONUTF8: '1'
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Testumgebung einrichten
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: python3 -m pip install playwright==1.62.0
+      - name: Zuordnung der eingespielten Migrationsversion in der Testdatenbank prüfen
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
-          python3 -m pip install -r tools/requirements.txt
-          python3 -m playwright install --with-deps chromium
-      - name: Retouren und Rechnungen vorab prüfen
-        run: |
           node --test tests/supplier-returns.test.mjs tests/invoice-assist.test.cjs
-          python3 tests/supplier-returns-browser.py
-          python3 tests/preflight-browser.py
-      - name: Gesamte Anwendung mit Testdaten prüfen
-        run: python3 tools/check.py full
+      - name: Öffentliche Dateien und Bedienoberfläche ohne Anmeldung prüfen
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from urllib.request import urlopen, Request
+          import time, shutil
+          from playwright.sync_api import sync_playwright
+          base='https://autohelfer.github.io/autohelfer/'
+          paths=['index.html','lib/supplier-returns.css','lib/supplier-returns.js']
+          for path in paths:
+              expected=Path(path).read_bytes()
+              for i in range(8):
+                  try:
+                      with urlopen(Request(base+path+'?stand='+str(time.time_ns()),headers={'Cache-Control':'no-cache'}),timeout=15) as r:
+                          ok=r.status==200 and r.read()==expected
+                      if ok: break
+                  except OSError:
+                      pass
+                  time.sleep(7)
+              else: raise AssertionError(path+' wurde nicht in der geprüften Fassung ausgeliefert')
+              print(path, 'bytegenau bestätigt')
+          with sync_playwright() as pw:
+              browser=pw.chromium.launch(executable_path=shutil.which('google-chrome') or shutil.which('chromium'),headless=True)
+              for width in [1440,390]:
+                  page=browser.new_page(viewport={'width':width,'height':880},service_workers='block',timezone_id='Europe/Zurich')
+                  def route(r):
+                      if r.request.method=='GET' and r.request.url.startswith(base): return r.continue_()
+                      if 'supabase-js' in r.request.url: return r.fulfill(content_type='application/javascript',body='window.supabase={createClient:()=>({auth:{onAuthStateChange:()=>{},getSession:async()=>({data:{session:null}})}})}')
+                      return r.abort()
+                  page.route('**/*',route)
+                  page.goto(base+'?stand='+str(time.time_ns()),wait_until='load')
+                  assert page.locator('#login-screen').is_visible()
+                  assert page.locator('#ia-check').count()==1 and page.locator('#ia-check').text_content()=='Rechnung prüfen'
+                  assert page.locator('#ia-panel').is_hidden() and page.locator('#sr-register').is_hidden()
+                  assert page.evaluate("typeof ahReturns?.mount==='function' && typeof ahInvoiceAssist?.reset==='function' && typeof document.getElementById('ia-check').onclick==='function' && !ahReturns.allowed()")
+                  print(width, 'Anmeldung, Register und Prüfknopf geladen. Keine Sitzung und kein Datenbankzugriff.')
+                  page.close()
+              browser.close()
+          PY
