@@ -32,9 +32,5 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           python3 -m pip install -r tools/requirements.txt
           python3 -m playwright install --with-deps chromium
-      - name: Versand, Berechtigungen und Entscheide prüfen
-        run: node --test tests/quote-followups.test.mjs
-      - name: Kontakt, Rückruf und Übergang in die Auftragsplanung prüfen
-        run: python3 tests/quote-followup-browser.py
       - name: Gesamte Anwendung mit Testdaten prüfen
         run: python3 tools/check.py full
