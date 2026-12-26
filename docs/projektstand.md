@@ -1,8 +1,8 @@
 # Projektstand und nächste Schritte
 
-**Lokaler Entwurf · Retouren und freiwillige Rechnungsprüfung, 26. Dezember 2026**
+**Retouren und freiwillige Rechnungsprüfung · freigegeben am 26. Dezember 2026**
 
-Unter [Teile und Finanzen](teile-und-finanzen.md#retouren-und-gutschriften) sind die manuelle Erfassung, Teilgutschriften, Rücknahmen und die vier Rechnungsvorschläge beschrieben. Der Stand ist nicht veröffentlicht. Die [Datenbankerweiterung](../supabase/migrations/20261226210000_supplier_returns.sql) ist noch nicht eingespielt. Vor Freigabe stehen die vollständige Abnahme mit PGlite und die integrierten Browserfälle [Retouren](../tests/supplier-returns-browser.py) und [Rechnungsprüfung](../tests/preflight-browser.py) aus. Echte Geräte sind separat zu prüfen.
+Unter [Teile und Finanzen](teile-und-finanzen.md#retouren-und-gutschriften) sind die manuelle Erfassung, Teilgutschriften, Rücknahmen und die vier freiwilligen Rechnungsvorschläge beschrieben. Die [Gesamtprüfung mit synthetischen Daten](https://github.com/autohelfer/autohelfer/actions/runs/52005336822) bestand mit 925 Fachtests, 10 zusätzlichen SQL-Fällen und 67 Browserprogrammen, einschliesslich [Retouren](../tests/supplier-returns-browser.py) und [Rechnungsprüfung](../tests/preflight-browser.py). Die [Datenbankerweiterung](../supabase/migrations/20261226205732_supplier_returns.sql) ist eingespielt. Der Dateiname entspricht dem Eintrag im Migrationsjournal. Inhalt und Ausführungsreihenfolge sind unverändert. Die internen Tabellen erlauben keine direkten Lese- und Schreibzugriffe aus der App. Für den Zugriff prüft die Datenbankfunktion die aktive Adminrolle und den Betrieb. Die Bildschirmgrössen wurden simuliert.
 
 **Sechs Verbesserungen im Garagenalltag · freigegeben am 26. Dezember 2026**
 
