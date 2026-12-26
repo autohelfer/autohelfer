@@ -1,6 +1,10 @@
 # Projektstand und nächste Schritte
 
-**Lokale Korrektur nach der Freigabe** · Im Schnelltermin bleibt das Arbeitsfeld beim Wechsel von der Suche und beim mehrzeiligen Schreiben im sichtbaren Formularbereich. Auf Touchgeräten dient die native Zeitauswahl für Ankunft und Abholung. Kalender und Auftragsübersicht vermeiden eine doppelte Anzeige derselben internen Arbeit. Die gespeicherten Aufträge bleiben unverändert. [Tastaturbereich und Zeitauswahl](../tests/schnellplan-browser.py) sowie [interne Auftragskarten](../tests/appearance-browser.py) werden mit synthetischen Daten geprüft. Die Tastaturfläche ist simuliert. Die Nachprüfung auf einem echten iPhone steht aus.
+**Sechs Verbesserungen im Garagenalltag · lokal zur Prüfung**
+
+Der [Abnahmebericht](crm-alltag-verbesserungen.md) vergleicht den bisherigen Stand mit der mobilen Eingabe, der Terminplanung, den Warnungen im Auftrag und vor der Rechnung, den Tagesaufgaben, fünf Sprachabläufen und dem vorbereiteten Morgenlauf. Am 26. Dezember 2026 bestand der Programmstand `3e0d867` die Gesamtprüfung mit 913 Fachtests, zehn zusätzlichen SQL-Fällen und 66 Browserprogrammen. Die [zusätzliche Migration](../supabase/migrations/20261225230000_crm_contact_scheduler.sql) ist nur lokal geprüft. Für einen unbeaufsichtigten Lauf braucht es eine getrennte Freigabe, die Einrichtung und den Nachweis im [Betrieb](betrieb.md#zeitplan-für-den-kontaktvorschlag). Keine Veröffentlichung oder produktive Datenänderung.
+
+**Veröffentlichter Zwischenstand [faa57e5](https://github.com/autohelfer/autohelfer/commit/faa57e576354bafcf71f28cb0e9f105391c8ca89)** · Im Schnelltermin bleibt das Arbeitsfeld beim Wechsel von der Suche und beim mehrzeiligen Schreiben im sichtbaren Formularbereich. Auf Touchgeräten dient die native Zeitauswahl für Ankunft und Abholung. Kalender und Auftragsübersicht vermeiden eine doppelte Anzeige derselben internen Arbeit. Die gespeicherten Aufträge bleiben unverändert. [Tastaturbereich und Zeitauswahl](../tests/schnellplan-browser.py) sowie [interne Auftragskarten](../tests/appearance-browser.py) werden mit synthetischen Daten geprüft. Die Tastaturfläche ist simuliert. Die Nachprüfung auf einem echten iPhone steht aus.
 
 **Freigegebener CRM-Stand vom 25. Dezember 2026** · [Geprüfte Version](https://github.com/autohelfer/autohelfer/commit/fc9fa708be5cc8bdb2c231f6801f24964d57f301)
 

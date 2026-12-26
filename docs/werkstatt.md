@@ -23,7 +23,7 @@ Für eine Aufgabe im Dashboard bei **To-Dos** auf **+** tippen. In der aufgeklap
 
 ### Arbeit für heute und morgen
 
-Unter **Heute** siehst Du als Admin die Anzahl eindeutig zugeordneter Fahrzeuge und die verbleibende Kapazität. Zwei Aufträge am gleichen Fahrzeug ergeben ein Fahrzeug. Offene Zuordnungen stehen separat. **Jetzt erledigen** führt Dich zur konkreten Rückfrage, Materialprüfung, Ersatzwagenzuteilung, Nachricht oder Rechnung. Die Auswahl öffnet einen Entwurf. Ein Klick bestätigt weder Kundenkontakt noch Zahlung. Ein bestätigter Kontakt entfällt aus dieser Liste.
+Unter **Heute** siehst Du als Admin die Anzahl eindeutig zugeordneter Fahrzeuge und die verbleibende Kapazität. Zwei Aufträge am gleichen Fahrzeug ergeben ein Fahrzeug. Offene Zuordnungen stehen separat. **Jetzt erledigen** führt Dich zum betroffenen Auftrag, zur Materialprüfung, Ersatzwagenzuteilung, Freigabe, Nachricht oder Rechnung. Rückfragen der Werkstatt und bereitzustellende Räder behalten ihre eigenen Listen. Die Auswahl einer Aufgabe bestätigt weder Kundenkontakt noch Zahlung. Ein bestätigter Kontakt entfällt aus dieser Liste.
 
 **Bereit für morgen?** zeigt den nächsten Arbeitstag mit Datum, Zeit, Zuständigkeit und offenen Punkten. Die ausdrückliche Sprachfrage nach morgen meint den nächsten Kalendertag in der Schweiz, auch am Wochenende. Ein ausstehender Abgleich bedeutet, dass die Bereitschaft noch unklar ist.
 
@@ -56,7 +56,7 @@ Bei einem offenen oder geplanten Kundenauftrag mit Fahrzeug kann der Kundendiens
 
 ## Kunden- und Fahrzeugdaten ergänzen
 
-Auf schmalen Ansichten passen sich Kunden-, Fahrzeug-, Auftrags-/Offert-, Reifen- und Rechnungsformulare dem sichtbaren Bereich über der Bildschirmtastatur an. Kopf und Aktionen bleiben erreichbar; nur der Formularinhalt scrollt. Beim Feldwechsel wird das aktive Feld auch bei bereits offener Tastatur sichtbar gehalten. Ein Hintergrundabgleich ausserhalb des Formulars setzt bewusstes Scrollen nicht zurück. Entwürfe, Fehler und die bestehenden Rückfragen beim Verwerfen bleiben erhalten. Die [lokale Mobilprüfung](../tests/mobile-forms-browser.py) simuliert Tastaturfläche und Verschiebung; sie ersetzt keinen Test auf einem echten iPhone.
+Auf schmalen Ansichten passen sich die Formulare für Kunden, Fahrzeuge, Aufträge, Offerten, Reifen und Rechnungen dem sichtbaren Bereich über der Bildschirmtastatur an. Kopf und Aktionen bleiben erreichbar. Nur der Formularinhalt scrollt. Beim Feldwechsel bleibt das aktive Feld auch bei bereits offener Tastatur sichtbar. Ein Hintergrundabgleich ausserhalb des Formulars setzt bewusstes Scrollen nicht zurück. Entwürfe, Fehler und die bestehenden Rückfragen beim Verwerfen bleiben erhalten. Die [lokale Mobilprüfung](../tests/mobile-forms-browser.py) simuliert Tastaturfläche und Verschiebung. Die Prüfung am echten iPhone steht noch aus.
 
 Bei Kunde und Fahrzeug bleiben Identität, Kontakt beziehungsweise Halter und Werkstatthinweise direkt sichtbar. **Weitere Kundendaten** enthält Geburtsdatum, abweichende Rechnungs-E-Mail und Standardrabatt. **Weitere Fahrzeugdaten** enthält Stammnummer, Typengenehmigung und Versicherung. Die Zusammenfassung zeigt bereits erfasste Angaben, insbesondere einen gesetzten Rabatt. Auf- und Zuklappen ändert keine Werte; eine geprüfte OCR-Übernahme öffnet betroffene Details. Fehler bleiben zur Korrektur erreichbar. Die Öffnung wird innerhalb desselben Datensatzes und Zugriffsbereichs gemerkt.
 
@@ -91,7 +91,7 @@ Eine manuell gewählte Dauer bleibt erhalten. **Zur berechneten Dauer** übernim
 
 **Ersatzwagen** · Prüfe im Wagenbuch den ganzen Zeitraum einschliesslich Rückgabetag. «Später festlegen» lässt den konkreten Wagen offen. Kontrolliere die Ausgabe unter **Ersatzwagen** und ergänze die Angaben im bestehenden Eintrag. Eine überfällige Ausgabe bleibt bis zur erfassten Rückgabe belegt. Erfasse bei der Rückgabe Datum, Kilometerstand, Tankstand und allfällige Schäden mit Fotos. Ein Rückgabestand unter dem Ausgabestand ist unzulässig. Bei einem Abgleichkonflikt zuerst die Reservation klären.
 
-Im Schnelltermin und im Auftrag siehst Du einen möglichen Doppeltermin für das gleiche Fahrzeug. Prüfe bei Gastterminen eine übereinstimmende Notiz. Eine fehlende Uhrzeit oder Dauer bleibt unklar. Bei einer erkannten Überschneidung bestätigst Du die separate Erfassung ausdrücklich. Diese Warnung berücksichtigt bereits bekannte Termine. Sie ist keine gleichzeitige Datenbanksperre auf allen Geräten.
+Im Schnelltermin und im Auftrag siehst Du einen möglichen Doppeltermin für das gleiche Fahrzeug. Prüfe bei Gastterminen eine übereinstimmende Notiz. Eine fehlende Uhrzeit oder Dauer kann die Zuordnung offenlassen. Ist der ausgewählte Ersatzwagen inzwischen vergeben, prüfst Du zuerst eine neue Zuteilung. Deine Arbeit bleibt im Formular. Bei einer erkannten Überschneidung bestätigst Du die separate Erfassung ausdrücklich. Diese Warnung berücksichtigt bereits bekannte Termine. Gleichzeitige Eingaben auf zwei Geräten sind weiterhin möglich.
 
 Unter **Handlungsbedarf** findest Du auch offene Aufträge mit verstrichenem Termin und Fahrzeuge, die seit einem früheren Tag eingetroffen sind und noch keinen Arbeitsbeginn haben. Ein bearbeiteter Notiztext zählt dabei nicht als Arbeitsbeginn.
 

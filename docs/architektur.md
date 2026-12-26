@@ -22,7 +22,7 @@ flowchart TD
 | Datei | Zweck | Abgrenzung |
 | --- | --- | --- |
 | [index.html](../index.html) | Login, Navigation, Kundendienst, Werkstatt, Verkauf, Administration, Intelligence | Enthält HTML, CSS und JavaScript. Kein Bundler und kein erzeugter Frontend-Ordner. |
-| [lib/mobile-forms-ui.js](../lib/mobile-forms-ui.js) und [mobile-forms.css](../lib/mobile-forms.css) | Sichtbarer Tastaturbereich und Fokus in den ausdrücklich aufgeführten Alltagsdialogen bis 600 px | Verändert nur Dialoggeometrie und eigenen Scrollbereich; keine Feldwerte, Speicherung oder Zugriffsrechte. Schnelltermin, Suche und Navigation haben eigene Pfade. |
+| [lib/mobile-forms-ui.js](../lib/mobile-forms-ui.js) und [mobile-forms.css](../lib/mobile-forms.css) | Sichtbarer Tastaturbereich und Fokus in den ausdrücklich aufgeführten Alltagsdialogen bis 600 px | Passt die Dialoggrösse und den eigenen Scrollbereich an. Feldwerte, Speicherung und Zugriffsrechte bleiben unverändert. Schnelltermin, Suche und Navigation haben eigene Pfade. |
 | [lib/voice-draft.js](../lib/voice-draft.js) und [voice-draft-ui.js](../lib/voice-draft-ui.js) | Lokaler Sprach-/Textparser und bearbeitbare Kontextentwürfe | Keine Buchung allein durch Sprache; keine Audioablage. |
 | [lib/contact-review-ui.js](../lib/contact-review-ui.js) | Gemeinsame Erinnerungsprüfung und manuelle Kontaktübergabe | Server-RPC `ah_contact_manage`; Freigabe, Claim und tatsächlicher Kontakt getrennt. |
 | [termin.html](../termin.html) | Zeitvorschläge anzeigen und Auswahl bestätigen | Nutzt `ah_book_customer`. Datum, Sprache und aktuelle Verfügbarkeit prüfen. |
