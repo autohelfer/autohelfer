@@ -62,7 +62,16 @@ try:
         admin.evaluate('stSave()')
         phone.wait_for_function("ahShared.rev('cars')===2")
         assert phone.evaluate("ewVergeben(1,isoDate(3),isoDate(4))")
+        dialogs=[]
+        def cancel_dialog(dialog):
+            dialogs.append(dialog.message)
+            dialog.dismiss()
+        phone.on('dialog',cancel_dialog)
         phone.evaluate('stSave()')
+        phone.remove_listener('dialog',cancel_dialog)
+        assert not dialogs, dialogs
+        assert 'Kein Ersatzwagen frei' in phone.locator('.st-rental').inner_text()
+        assert phone.locator('#st-work').input_value()=='Ölservice'
         assert phone.locator('#st-ew-fz').count()==0
         assert phone.evaluate("db.auftraege.length===5&&loadErsatzwagen().ausgaben.length===1")
         phone.evaluate('stClose()')

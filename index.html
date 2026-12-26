@@ -26276,6 +26276,15 @@ async function stSave(move=false) {
     try{materialPlan=ahMPEdit.read(editor);}
     catch(e){el('st-mp').open=true;editor.scrollIntoView({block:'nearest'});showToast(e.message,'warning');return;}
   }
+  // Eine nicht mehr verfügbare Reservation zuerst klären. Die Bestätigung
+  // eines separaten Termins kann einen belegten Ersatzwagen nicht freigeben.
+  const needsCar=_st.ersatzwagen&&_st.ersatzwagenFzId;
+  const ewd=needsCar?loadErsatzwagen():null,until=_st.abholDatum||_st.datum;
+  if(needsCar&&((ahSyncUsesCloud()&&(!ahShared.ready||ahShared.unreviewed))||
+     !ewd.fahrzeuge.some(f=>f.id===needsCar)||ewVergeben(needsCar,_st.datum,until))){
+    showToast('Ersatzwagen nicht bestätigt. Bitte den Stand prüfen und neu auswählen.','warning');
+    stRender();return;
+  }
   if(!planConfirm(null,{..._st,status:'geplant',geplantH:_st.dauer,schnellinfo:_st.gast?_st.beschreibung:''})){
     stTeamRefresh();return;
   }
@@ -26320,13 +26329,7 @@ async function stSave(move=false) {
   const service=stService(auftrag,work,_st.tirePlan);
   if(service)auftrag.quickService=service;
   const draft=_st,moveAnchor=move&&auftrag.mechanikerName?{...auftrag}:null;
-  const needsCar=_st.ersatzwagen&&_st.ersatzwagenFzId;
   if(needsCar){
-    const ewd=loadErsatzwagen(),until=_st.abholDatum||_st.datum;
-    if((ahSyncUsesCloud()&&(!ahShared.ready||ahShared.unreviewed))||!ewd.fahrzeuge.some(f=>f.id===needsCar)||ewVergeben(needsCar,_st.datum,until)){
-      showToast('Ersatzwagen nicht bestätigt. Bitte den Stand prüfen und neu auswählen.','warning');
-      stRender();return;
-    }
     ewd._c=1+Math.max(ewd._c||0,...ewd.ausgaben.map(a=>a.id));
     ewd.ausgaben.push({id:ewd._c,fahrzeugId:needsCar,kundeId:_st.kundeId,von:_st.datum,bis:until,auftragId:id,notiz:'Reservation aus Schnelltermin',zurueck:false});
     if(typeof ahSyncUsesCloud==='function'&&ahSyncUsesCloud()){
