@@ -74,10 +74,15 @@ try:
         assert admin.evaluate('JSON.stringify([_apos,_amat,_adiv])')==draft
         admin.reload()
         admin.wait_for_function("AH_SYNC.phase==='ready' && !!AH_SYNC.channel")
-        admin.evaluate("""()=>{
-          const a=db.auftraege[0];
+        admin.wait_for_function("ahShared.ready && ahCost.costsReady")
+        admin.evaluate("""async()=>{
+          const a=db.auftraege.find(job=>job.id===2);
+          a.positionen=[{typ:'arbeit',beschreibung:'Kontrolle',menge:1,preis:50}];
           a.material=[{typ:'material',beschreibung:'Filter',menge:1,preis:20}];
-          a.teileEinbau={'material:0':{status:'nicht_verbaut',ref:ahFitRef(a,'material',0)}};
+          a.teileEinbau={'material:0':{status:'nicht_verbaut',ref:ahFitRef(a,'material',0),am:new Date().toISOString(),
+            von:[CURRENT_PROFILE.vorname,CURRENT_PROFILE.nachname].join(' ').trim(),actor:CURRENT_PROFILE.id}};
+          saveDb();
+          await ahSyncFlush();
           openModal('auftrag',a.id);
           aeShowPane('parts');
         }""")
