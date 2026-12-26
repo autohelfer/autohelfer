@@ -1,8 +1,8 @@
 # Projektstand und nächste Schritte
 
-**Margenkontrolle · zur Prüfung im separaten Entwicklungszweig**
+**Margenkontrolle · geprüft im Entwicklungszweig am 26. Dezember 2026**
 
-[Margen prüfen](teile-und-finanzen.md#marge-prüfen) ergänzt Offerte, Auftrag, Rechnung und die CHF-Vorschau von AUTEON. Einzelkosten bleiben flüchtig. Für gemeinsame freiwillige Ziele ist die Migration mit der Endung `_margin_targets.sql` erforderlich.
+[Marge prüfen](teile-und-finanzen.md#marge-prüfen) ergänzt Offerte, Auftrag, Rechnungsentwurf und die CHF-Vorschau von AUTEON. Einzelkosten bleiben flüchtig. Die [Gesamtprüfung](https://github.com/autohelfer/autohelfer/actions/runs/52010266111) bestand mit 935 Fachtests, 10 zusätzlichen SQL-Fällen und 67 Browserprogrammen. Alle Daten stammen aus der Testumgebung. Bildschirmgrössen wurden simuliert. Eine produktive Freigabe und die Migration für die freiwilligen Mindestmargen stehen aus.
 
 **Retouren und freiwillige Rechnungsprüfung · freigegeben am 26. Dezember 2026**
 
