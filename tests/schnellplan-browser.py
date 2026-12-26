@@ -53,15 +53,29 @@ def mobile_entry(page):
     }"""
     for width in (320, 390):
         page.set_viewport_size(dict(width=width, height=844))
-        page.evaluate('stOpen()')
+        page.locator('#at-search').tap()
         page.evaluate("""() => {
             Object.defineProperties(visualViewport,{
                 height:{value:358,configurable:true},offsetTop:{value:94,configurable:true}});
             visualViewport.dispatchEvent(new Event('resize'));
         }""")
+        page.locator('#at-q').fill('bl')
+        assert page.evaluate("""() => {
+            const r=el('at-results'),d=el('at-find').getBoundingClientRect(),v=visualViewport;
+            r.scrollTop=r.scrollHeight;
+            return d.top>=v.offsetTop && d.bottom<=v.offsetTop+v.height &&
+                r.scrollTop>0 && el('at-q').getBoundingClientRect().bottom<=r.getBoundingClientRect().top;
+        }""")
+        page.locator('#at-x').tap()
+        page.evaluate('stOpen()')
         page.locator('#st-suche').fill(seed['data']['fahrzeuge'][0]['kennzeichen'])
         page.locator('.at-direct').tap()
         page.wait_for_function(visible)
+        assert page.evaluate("""() => {
+            const l=document.querySelector('label[for="st-work"]').getBoundingClientRect();
+            const b=el('st-voice-draft').getBoundingClientRect();
+            return l.right<=b.left && l.top>=b.top && l.bottom<=b.bottom && b.height>=44;
+        }""")
         note = 'Kontrolle\nLicht prüfen\nFilter prüfen\nReifendruck prüfen'
         page.keyboard.insert_text(note)
         page.wait_for_function(visible)
@@ -87,7 +101,12 @@ def mobile_entry(page):
         expect(page.locator('#st-abholung')).to_have_value('10:07')
         page.locator('#st-abholung').fill('')
         expect(page.locator('#st-abholung')).to_have_value('')
-        page.evaluate('stClose()')
+        page.once('dialog', lambda d: d.dismiss())
+        page.locator('#st-request-close').tap()
+        expect(page.locator('#st-work')).to_have_value(note)
+        page.once('dialog', lambda d: d.accept())
+        page.locator('#st-request-close').tap()
+        expect(page.locator('#schnelltermin-overlay')).to_be_hidden()
 
 
 def service(page):

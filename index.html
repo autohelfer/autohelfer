@@ -5903,6 +5903,14 @@ button {touch-action:manipulation}
 #at-results button {display:flex;align-items:center;width:100%;justify-content:space-between;gap:8px;font-size:15px;color:var(--text);padding:12px 6px;border-top:1px solid var(--border);text-align:left;overflow-wrap:anywhere}
 #at-results small {display:block}
 #at-results svg {flex:none}
+@media(max-width:700px){
+  #at-find[open] {display:flex;flex-direction:column;overflow:hidden;box-sizing:border-box;
+    margin-top:calc(var(--at-search-top,0px) + 8px);max-height:calc(var(--at-search-height,100dvh) - 24px);padding:10px}
+  #at-find .at-query {flex:none}
+  #at-find #at-results {overflow:auto;overscroll-behavior:contain;margin:8px 0 0;scroll-padding-block:6px}
+  #at-find #at-results .at-hit {grid-template-columns:minmax(0,1fr) auto}
+  #at-find #at-results .at-hit button {min-width:0}
+}
 #mehr-sheet {max-height:88dvh;overflow-y:auto;overscroll-behavior:contain}
 #mehr-sheet .mehr-item {font-size:13px;min-height:68px}
 #schnelltermin-overlay .st-panel {max-height:94dvh;overflow-y:auto;overscroll-behavior:contain}
@@ -9674,6 +9682,21 @@ body:has(#ah-sheet[open],#schnelltermin-overlay.open,#avd-dialog[open]) #aa-bubb
 #avd-dialog .avd-check input {flex:none;width:22px;accent-color:#e8a020}
 #modal-auftrag .ae-work-label {flex-wrap:wrap}
 #modal-auftrag #ae-voice-draft,#schnelltermin-overlay #st-voice-draft {min-height:44px;background:none;border:0;color:var(--accent-ink);font:600 15px var(--at-font);padding:4px 8px;cursor:pointer}
+#schnelltermin-overlay #st-content .st-work {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px;margin-top:4px}
+#schnelltermin-overlay .st-work label {margin:0}
+#schnelltermin-overlay .st-work textarea {grid-column:1/-1}
+#schnelltermin-overlay .st-car-choice {display:none}
+@media(max-width:700px){
+  #schnelltermin-overlay .st-vpick .st-car-choice:not([hidden]) {display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;width:100%;min-height:46px;padding:6px 10px;border:1px solid var(--accent);border-radius:11px;background:var(--accent-dim);font:600 15px/1.3 var(--at-font);color:var(--text)}
+  #schnelltermin-overlay .st-car-choice span {overflow-wrap:anywhere}
+  #schnelltermin-overlay .st-car-choice b {color:var(--accent-ink)}
+  #schnelltermin-overlay .st-car-choice:not([hidden])[aria-expanded=false] ~ :is(.st-vhead,.st-vgrid,.st-vsearch,.st-vempty) {display:none}
+  #mobile-bottombar button.mobile-bottombar-item {min-width:44px;min-height:48px;touch-action:manipulation}
+  #mobile-bottombar :is(button,#btn-assistent-bar) .mob-label {font-size:clamp(12px,3.55vw,14px)}
+  #mehr-sheet .more-head {position:sticky;top:0;background:var(--surface);padding-top:4px;z-index:1}
+  #schnelltermin-overlay #st-content .st-vhead .st-link {min-height:44px}
+  #schnelltermin-overlay #st-content #st-options-tire button {min-height:44px}
+}
 @media(max-width:700px){#avd-dialog{margin:auto auto 0;border-radius:18px 18px 0 0}}
 </style>
 <style id="crm-form-details">
@@ -10455,7 +10478,7 @@ body:has(#ah-sheet[open],#schnelltermin-overlay.open,#avd-dialog[open]) #aa-bubb
       <div>
         <div class="st-title"><svg style="width:13px;height:13px;display:inline-block;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24" ><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Schnelltermin</div>
       </div>
-      <button onclick="stClose()" class="btn-close-x" aria-label="Schliessen">×</button>
+      <button type="button" id="st-request-close" class="btn-close-x" aria-label="Schliessen">×</button>
     </div>
     <div class="st-step-content" id="st-content"></div>
     <div id="st-machine-warning" role="status" hidden></div>
@@ -15283,6 +15306,12 @@ document.querySelectorAll('.modal-overlay').forEach(o=>{
   }
   document.addEventListener('input',note,true);
   document.addEventListener('change',note,true);
+  el('st-request-close').onclick=()=>{
+    const root=el('schnelltermin-overlay');
+    if(_st.saving)return;
+    const filled=dirty.has(root)||el('st-work')?.value.trim()||el('st-ankunft')?.value||_st.mechanikerName;
+    if(!filled||confirm('Ungespeicherten Termin verwerfen?'))stClose();
+  };
   function outside(root,e){
     if(root.localName!=='dialog')return document.elementFromPoint(e.clientX,e.clientY)===root;
     const r=root.getBoundingClientRect();
@@ -25116,12 +25145,13 @@ function stCarPicker(cars,period=null){
   }).join('');
   return `<div class="st-vpick${many?' st-vmany':''}" role="group" aria-label="${title}" tabindex="-1">
     <input id="${id}" type="hidden" value="${selected==null?'':Number(selected)}">
+    ${rental?'':'<button type="button" hidden class="st-car-choice" aria-expanded="false" aria-controls="st-vehicle-choices"><span></span><b>Ändern</b></button>'}
     <div class="st-vhead">
       <span class="st-label">${rental?'Ersatzwagen'+esc(period):'Fahrzeug <span class="st-optional">(optional)</span>'}</span>
       <button type="button" class="st-link" data-${id}="" ${selected==null?'hidden':''}>${rental?'Später festlegen':'Ohne Fahrzeug'}</button>
     </div>
     ${many?`<input type="search" class="form-input st-vsearch" autocomplete="off" placeholder="${rental?'Schild, Modell oder Getriebe':'Kontrollschild oder Modell'}" aria-label="${title} suchen">`:''}
-    <div class="st-vgrid">${cards}</div>
+    <div class="st-vgrid"${rental?'':' id="st-vehicle-choices"'}>${cards}</div>
     ${many?'<div class="st-vempty" role="status" hidden>Kein Fahrzeug gefunden</div>':''}
   </div>`;
 }
@@ -25133,6 +25163,17 @@ function stBindCarPicker(id){
   const clear=group.querySelector('.st-link'),filter=group.querySelector('.st-vsearch');
   const buttons=Array.from(list.children);
   const value=b=>b.getAttribute('data-'+id);
+  const summary=group.querySelector('.st-car-choice');
+  function compact(){
+    if(!summary)return;
+    const found=buttons.filter(b=>value(b)===field.value);
+    summary.hidden=found.length!==1;
+    if(summary.hidden)return;
+    summary.firstElementChild.textContent=[found[0].querySelector('b').textContent,found[0].querySelector('span').textContent].filter(Boolean).join(' · ');
+    summary.setAttribute('aria-expanded','false');
+    summary.lastElementChild.textContent='Ändern';
+  }
+  compact();
   if(filter){
     const normal=s=>s.toLowerCase().replace(/[\s.·-]/g,'');
     filter.oninput=()=>{
@@ -25146,6 +25187,13 @@ function stBindCarPicker(id){
   group.onclick=e=>{
     const b=e.target.closest('button');
     if(!b||_st.saving)return;
+    if(b===summary){
+      const expand=b.getAttribute('aria-expanded')!=='true';
+      b.setAttribute('aria-expanded',String(expand));
+      b.lastElementChild.textContent=expand?'Schliessen':'Ändern';
+      if(expand&&filter)buttons.find(x=>value(x)===field.value)?.scrollIntoView({block:'nearest'});
+      return;
+    }
     const v=value(b);
     if(id==='st-fz'){
       if(!stFzChanged(v))return;
@@ -25156,10 +25204,12 @@ function stBindCarPicker(id){
     for(const choice of buttons)choice.setAttribute('aria-pressed',String(value(choice)===v));
     clear.hidden=!v;
     if(filter&&filter.value){filter.value='';filter.oninput();}
+    compact();
     if(!v){
       list.scrollTop=0;
       group.focus({preventScroll:true});
-    }else b.scrollIntoView({block:'nearest'});
+    }else if(summary?.offsetWidth)summary.focus({preventScroll:true});
+    else b.scrollIntoView({block:'nearest'});
   };
   if(filter&&field.value){
     const chosen=buttons.find(b=>value(b)===field.value);
@@ -27089,7 +27139,15 @@ const ahToday=(()=>{
     jobs.slice(1,6).forEach(jobResult);
     if(!results.children.length)results.textContent='Keine Treffer';
   }
-  el('at-search').onclick=()=>{if(admin()){q.value='';search();dlg.showModal();q.focus();}};
+  function fitSearch(){
+    const v=window.visualViewport;
+    if(!dlg.open||!v||v.scale!==1)return;
+    dlg.style.setProperty('--at-search-top',Math.max(0,v.offsetTop)+'px');
+    dlg.style.setProperty('--at-search-height',Math.floor(v.height)+'px');
+  }
+  window.visualViewport?.addEventListener('resize',fitSearch);
+  window.visualViewport?.addEventListener('scroll',fitSearch);
+  el('at-search').onclick=()=>{if(admin()){q.value='';search();dlg.showModal();fitSearch();q.focus();}};
   el('at-x').onclick=()=>dlg.close();q.oninput=search;
   q.onkeydown=e=>{if(e.key==='Enter'&&results.children.length===1)results.querySelector("button")?.click();};
   dlg.onclose=()=>{results.replaceChildren();q.value='';};

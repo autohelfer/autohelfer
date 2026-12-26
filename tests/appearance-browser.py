@@ -160,10 +160,16 @@ try:
         assert admin.locator('[data-st-fz="1"]').get_attribute('aria-pressed')=='true'
         admin.locator('#st-work').fill('Service und Radwechsel')
         admin.locator('#st-duration').select_option('1.50')
+        selected_car=admin.locator('#st-content .st-car-choice')
+        assert 'BL 123 450' in selected_car.inner_text()
+        assert not admin.locator('[data-st-fz="2"]').is_visible()
+        selected_car.click()
         admin.locator('[data-st-fz="2"]').click()
         assert admin.locator('#st-fz').input_value()=='2'
         assert admin.locator('[data-st-fz][aria-pressed="true"]').count()==1
         assert admin.locator('[data-st-fz="2"]').get_attribute('aria-pressed')=='true'
+        assert 'BL 123 451' in selected_car.inner_text()
+        selected_car.click()
         admin.locator('[data-st-fz=""]').click()
         assert admin.locator('#st-fz').input_value()==''
         assert admin.evaluate('_st.fahrzeugId===null')
