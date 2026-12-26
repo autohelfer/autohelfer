@@ -46,7 +46,7 @@ jobs:
                     positions:[_apos,_amat,_adiv].map(g=>g.map(p=>[!!p.beschreibung,p.menge,p.preis,p._bmIndex,p.typ])),
                     data:db.auftraege[0].material?.length, dialog:!!el('mc-dialog'), msg:document.body.innerText.split('\\\\n').slice(-3).map(x=>x.slice(0,120))
                   }}'''),flush=True)
-                  assert 'ausgelassen'""".replace('\n        ','\n'))
+                  assert 'ausgelassen'""")
           exec(compile(src,'tests/costs-browser.py','exec'),{'__file__':str(Path('tests/costs-browser.py').resolve())})
           PY
       - name: Interne Beispielansicht ohne Kundendaten
