@@ -9659,6 +9659,12 @@ body:has(#modal-auftrag.open) #aa-bubble {visibility:hidden}
 #page-dashboard #at-today .at-upnext :is(strong,small) {display:block;overflow-wrap:anywhere}
 #page-dashboard #at-today .at-upnext small {font-size:14px;color:var(--text-muted)}
 #page-dashboard #at-today .at-upnext svg {flex:none}
+#page-dashboard #at-today .at-balance,#page-dashboard #at-today .at-tasks{flex-basis:100%;min-width:0;margin-top:9px;font-size:15px;line-height:1.35}
+#page-dashboard #at-today .at-tasks h3{font-size:16px}
+#page-dashboard #at-today .at-tasks button{width:100%;min-height:46px;justify-content:space-between;text-align:left;gap:8px;padding:6px 0;border-bottom:1px solid var(--border);font-size:15px;overflow-wrap:anywhere}
+#page-dashboard #at-today .at-tasks small{display:block;color:var(--text-muted);font-size:14px}
+#page-dashboard #at-today .at-tasks summary{cursor:pointer;min-height:44px;padding-block:10px;color:var(--accent-ink);font-weight:650}
+@media(min-width:1080px){#page-dashboard #at-today:not([hidden]){row-gap:2px}}
 body:has(#ah-sheet[open],#schnelltermin-overlay.open,#avd-dialog[open]) #aa-bubble {visibility:hidden}
 #page-auftraege .ao-filters {grid-template-columns:repeat(2,minmax(0,1fr))}
 #page-auftraege #ao-reset:not([hidden]) {display:block;margin:0 14px 10px;border:0;background:none;color:var(--accent-ink);font:600 15px var(--at-font);min-height:44px;cursor:pointer}
@@ -20909,18 +20915,34 @@ const bmBoard=(()=>{
     dialog.replaceChildren();
   }
   function reset(){
-    close();stamp='';afternoon='';tile.hidden=true;tile.replaceChildren();delete tile.dataset.state;
+    close();requestedDay='';stamp='';afternoon='';tile.hidden=true;tile.replaceChildren();delete tile.dataset.state;
+  }
+  let requestedDay='';
+  function dayIssues(day,today,partial=false){
+    const approvals=ahApproval.pendingView(),ready=!!day&&synced()&&rlTodayReady()&&!ahShared.unreviewed&&!!approvals;
+    if(!day||!synced()||!ready&&!partial)return {ready:false,result:[]};
+    const materialFor=(job,lines)=>job.materialPlan||!lines.length&&ahMPEdit.suggest(job.beschreibung).items.length
+      ?ahMP.summary(job,today):null;
+    const tires=ready?rlPlanFor(loadReifenlager(),day).items:[];
+    return {ready,result:bmCheck(db.auftraege,day,today,loadErsatzwagen(),tires,approvals||[],materialFor)};
+  }
+  function focusDay(day){
+    if(!allowed())return;
+    requestedDay=day;stamp='';render();
+    const detail=tile.querySelector('details');
+    if(detail){detail.open=true;detail.querySelector('summary').focus();detail.scrollIntoView({block:'nearest'});}
   }
   function render(){
     if(!allowed()){if(!tile.hidden||dialog.open)reset();return;}
-    const today=isoDate(0),day=rlNextWorkday(today);
+    const today=garageClock().day;
+    if(requestedDay<=today||!tile.querySelector('details')?.open&&tile.dataset.day===requestedDay)requestedDay='';
+    const day=requestedDay||rlNextWorkday(today);
     const approvals=ahApproval.pendingView(),ready=!!day&&synced()&&rlTodayReady()&&!ahShared.unreviewed&&!!approvals;
-    const key=JSON.stringify([today,AH_SYNC.epoch,AH_SYNC.revision,ahShared.rev('cars'),ahShared.rev('tires'),ready,approvals]);
+    const key=JSON.stringify([today,day,AH_SYNC.epoch,AH_SYNC.revision,ahShared.rev('cars'),ahShared.rev('tires'),ready,approvals]);
     if(dialog.open&&!busy&&version!==listVersion())message().textContent='Bestellliste geändert. Bitte aktualisieren.';
     if(key===stamp)return;
-    const materialFor=(job,lines)=>job.materialPlan||!lines.length&&ahMPEdit.suggest(job.beschreibung).items.length
-      ?ahMP.summary(job,today):null;
-    const result=ready?bmCheck(db.auftraege,day,today,loadErsatzwagen(),rlPlanFor(loadReifenlager(),day).items,approvals,materialFor):[];
+    tile.dataset.day=day;
+    const {result}=dayIssues(day,today);
     const problems=result.filter(r=>r.issues.length),count=problems.reduce((n,r)=>n+r.issues.length,0);
     const done=result.length-problems.length;
     const dayLabel=day?new Date(day+'T12:00:00').toLocaleDateString('de-CH',{weekday:'long',day:'numeric',month:'numeric'}):'Arbeitstag prüfen';
@@ -20981,13 +21003,13 @@ const bmBoard=(()=>{
     const action=b.dataset.bm,id=Number(b.closest('[data-job]')?.dataset.job);
     if(action==='refresh'){void ahSyncRefresh();void ahApproval.overview();return;}
     if(action==='parts')return open(id||0);
-    const day=rlNextWorkday(isoDate(0));
+    const day=tile.dataset.day;
     if(action==='day')return calJumpToDate(day);
     const a=db.auftraege.find(x=>x.id===id&&x.datum===day&&mechIstArbeitsauftrag(x));
     if(!a||!synced())return render();
     if(action==='bedarf')return ahMP.open(id);
     if(action==='approval')return ahApproval.open(id);
-    if(action==='tires')return rlOpenPlan('all','next');
+    if(action==='tires')return day===rlNextWorkday(garageClock().day)?rlOpenPlan('all','next'):calOpenJob(id);
     if(action==='car')return reserve(a);
     if(action==='question'&&ahPendingQuestions(a).length)return ahQ.detail(id,ahPendingQuestions(a)[0].id);
     calOpenJob(id);
@@ -21130,7 +21152,7 @@ const bmBoard=(()=>{
   });
   window.addEventListener('offline',render);
   window.addEventListener('online',tick);
-  return {render,reset,tick,open};
+  return {render,reset,tick,open,dayIssues,vehicle,focusDay,synced,reserve};
 })();
 
 // Die Materialplanung ergänzt die Bestellliste, ohne Material oder Preise zu verändern.
@@ -26091,15 +26113,6 @@ async function stReviewSchedule(draft){
 async function stSave(move=false) {
   if(_st.saving)return;
   if ((!_st.kundeId&&!_st.gast) || !_st.datum) return;
-  if(_st.tirePlan&&!await stTireCheck())return;
-  if((_st.slot||_st.ankunft&&(_st.fahrzeugId||_st.gast))&&!await stReviewSchedule(_st))return;
-  if(!_st.gast&&!db.kunden.some(k=>k.id===_st.kundeId&&!k.geloescht&&k.status!=='inaktiv')){
-    showToast('Dieser Kunde ist nicht mehr aktiv. Bitte die Auswahl ändern.','warning');return;
-  }
-  // Die Zuordnung kann sich seit dem Öffnen auf einem anderen Gerät geändert haben.
-  if(_st.fahrzeugId!=null&&!stCustomerCars(_st.kundeId).some(f=>f.id===_st.fahrzeugId)){
-    stRender();return;
-  }
   for(const key of ['ankunft','abholung']){
     const field=el('st-'+key);
     field?.removeAttribute('aria-invalid');
@@ -26111,6 +26124,15 @@ async function stSave(move=false) {
       showToast(invalid?'Gültige Uhrzeit eingeben, z. B. 08.30.':'Die Abholung liegt vor der Ankunft.','warning');
       return;
     }
+  }
+  if(_st.tirePlan&&!await stTireCheck())return;
+  if((_st.slot||_st.ankunft&&(_st.fahrzeugId||_st.gast))&&!await stReviewSchedule(_st))return;
+  if(!_st.gast&&!db.kunden.some(k=>k.id===_st.kundeId&&!k.geloescht&&k.status!=='inaktiv')){
+    showToast('Dieser Kunde ist nicht mehr aktiv. Bitte die Auswahl ändern.','warning');return;
+  }
+  // Die Zuordnung kann sich seit dem Öffnen auf einem anderen Gerät geändert haben.
+  if(_st.fahrzeugId!=null&&!stCustomerCars(_st.kundeId).some(f=>f.id===_st.fahrzeugId)){
+    stRender();return;
   }
   if(_st.mechanikerName){
     if(!acPlan.admin()){showToast('Keine Berechtigung für die Zuteilung.','warning');return;}
@@ -27214,6 +27236,70 @@ const ahToday=(()=>{
       <span class="ahd-time"><b>${a.abgeholtAm?'✓':time?time.replace('.',':'):'Uhrzeit'}</b><small>${label}</small></span>
       <span class="ahd-car"><strong>${esc(a.schnellinfo?[stKurzinfo(a.schnellinfo).name,stKurzinfo(a.schnellinfo).car].filter(Boolean).join(' · ')||'Kundendaten ergänzen':title(f))}</strong><small>${esc(info)}</small></span>${icon('next',18)}</button>`;
   }
+  function tomorrow(){
+    const now=garageClock(),next=new Date(now.day+'T12:00:00');
+    next.setDate(next.getDate()+1);
+    const day=calIsoDate(next);
+    if(!admin())return {day,ready:false,rows:[]};
+    const plan=bmBoard.dayIssues(day,now.day);
+    return {day,ready:plan.ready,rows:plan.result.filter(r=>r.issues.length).map(({job,issues})=>({
+      id:job.id,label:[rlArrival(job.ankunft),bmBoard.vehicle(job),job.mechanikerName||job.internMech||'Zuteilung offen'].filter(Boolean).join(' · '),
+      issues:issues.map(i=>i.text)
+    }))};
+  }
+  function openTomorrow(){
+    if(!admin())return;
+    const {day}=tomorrow();
+    showPage('dashboard');home();
+    bmBoard.focusDay(day);
+  }
+  function priorities(day,time){
+    if(!admin()||!bmBoard.synced())return [];
+    const items=[];
+    const add=(a,kind,text,rank)=>items.push({id:a.id,kind,text,rank,
+      label:[rlArrival(a.ankunft),bmBoard.vehicle(a)].filter(Boolean).join(' · ')});
+    const today=bmBoard.dayIssues(day,day,true);
+    for(const {job,issues} of today.result){
+      for(const i of issues){
+        if(i.kind==='job'||i.kind==='tires'||i.kind==='question')continue;
+        add(job,i.kind,i.kind==='car'?'Ersatzwagen klären':i.text,i.urgent?0:2);
+      }
+    }
+    for(const a of db.auftraege){
+      if(a.geloescht||a.status==='storniert'||!a.datum||a.datum>day)continue;
+      const stalled=aoStalled(a,day,time);
+      if(stalled)add(a,'progress',stalled,0);
+      if(!valid(a)||a.schnellinfo)continue;
+      const f=vehicle(a);
+      if(!f||f.kundeId!==a.kundeId||!db.kunden.some(k=>k.id===a.kundeId&&!k.geloescht&&k.status!=='inaktiv'))continue;
+      if(complete(a)&&!ahKundeBenachrichtigt(a))add(a,'contact','Abholung mitteilen',1);
+      if(ahCanInvoice(a)&&!mechHatLaufendeSession(a))add(a,'invoice','Rechnung vorbereiten',3);
+    }
+    return items.sort((a,b)=>a.rank-b.rank||a.label.localeCompare(b.label,'de-CH')||a.id-b.id);
+  }
+  function taskList(day,time){
+    const tasks=priorities(day,time);
+    if(!tasks.length)return '';
+    const line=t=>'<button type="button" data-priority="'+t.kind+'" data-task="'+Number(t.id)+'"><span><b>'+esc(t.text)+
+      '</b><small>'+esc(t.label)+'</small></span>'+icon('next',18)+'</button>';
+    const open=host.querySelector('.at-tasks details')?.open;
+    const extra=tasks.length>2?'<details'+(open?' open':'')+'><summary>'+(tasks.length-2)+' weitere Aufgaben</summary>'+
+      tasks.slice(2).map(line).join('')+'</details>':'';
+    return '<div class="at-tasks"><h3>Jetzt erledigen</h3>'+tasks.slice(0,2).map(line).join('')+extra+'</div>';
+  }
+  function followTask(b){
+    const {day,time}=garageClock(),id=Number(b.dataset.task),kind=b.dataset.priority;
+    if(!priorities(day,time).some(t=>t.id===id&&t.kind===kind)){
+      render();showToast('Plan geändert. Bitte Tagesliste prüfen.','warning');return;
+    }
+    if(kind==='invoice')return openRechnungFromAuftrag(id);
+    if(kind==='contact')return void ahMessage.open(id);
+    if(kind==='car')return bmBoard.reserve(db.auftraege.find(a=>a.id===id));
+    if(kind==='parts')return bmBoard.open(id);
+    if(kind==='bedarf')return ahMP.open(id);
+    if(kind==='approval')return ahApproval.open(id);
+    calOpenJob(id,true);
+  }
   function paint(id,html){
     const node=el(id).querySelector(':scope > .ahd-view')||el(id);
     if(node.innerHTML===html)return;
@@ -27232,7 +27318,7 @@ const ahToday=(()=>{
     if(host.hidden)showView('home');
     for(const b of more)b.hidden=false;
     host.hidden=false;el('at-search').hidden=false;
-    const day=isoDate(0),date=new Date(day+'T12:00:00'),label=['So','Mo','Di','Mi','Do','Fr','Sa'][date.getDay()]+', '+date.toLocaleDateString('de-CH',{day:'numeric',month:'long'});
+    const {day,time}=garageClock(),date=new Date(day+'T12:00:00'),label=['So','Mo','Di','Mi','Do','Fr','Sa'][date.getDay()]+', '+date.toLocaleDateString('de-CH',{day:'numeric',month:'long'});
     const today=db.auftraege.filter(a=>valid(a)&&a.datum&&a.datum<=day&&keyDate(a)>=day)
       .sort((a,b)=>Number(!!a.abgeholtAm)-Number(!!b.abgeholtAm)||(slot(a,day)||'99').localeCompare(slot(b,day)||'99')||a.id-b.id);
     const ready=today.filter(a=>keyDate(a)===day&&(formatTime(a.abholung)||a.abholDatum||a.wartekunde)&&complete(a)).length;
@@ -27241,15 +27327,21 @@ const ahToday=(()=>{
     paint('ahd-greeting',birthday);
     rlServiceTile();bmBoard.render();
     ahQ.refresh();
-    const now=new Intl.DateTimeFormat('de-CH',{timeZone:'Europe/Zurich',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date()).replace(':','.');
-    const appointments=today.filter(a=>mechIstArbeitsauftrag(a)&&!a.eingetroffenAm&&!a.abgeholtAm)
+    const now=time.replace(':','.');
+    const appointments=today.filter(a=>a.datum===day&&mechIstArbeitsauftrag(a)&&!a.eingetroffenAm&&!a.abgeholtAm)
       .sort((a,b)=>(formatTime(a.ankunft)||'99').localeCompare(formatTime(b.ankunft)||'99')||a.id-b.id);
     const next=appointments.find(a=>formatTime(a.ankunft)&&formatTime(a.ankunft)>=now)||appointments[0];
     const nextTime=next&&formatTime(next.ankunft);
     const nextLabel=nextTime&&nextTime<now?'Ankunft offen':'Nächster Termin';
     const nextLine=next?`<button type="button" class="at-upnext" data-at-job="${Number(next.id)}"><span><small>${nextLabel}${nextTime?' · '+esc(nextTime.replace('.',':')):''}</small><strong>${esc(title(vehicle(next)))}</strong><small>${esc(next.beschreibung||'Arbeit ergänzen')}</small></span>${icon('next',20)}</button>`:'';
+    const countCars=new Set(today.filter(a=>a.fahrzeugId&&vehicle(a)?.kundeId===a.kundeId).map(a=>a.fahrzeugId)).size;
+    const unclear=today.filter(a=>!a.fahrzeugId||vehicle(a)?.kundeId!==a.kundeId).length;
+    const greeting=time<'12:00'?'Guten Morgen':time<'18:00'?'Guten Tag':'Guten Abend';
+    const balance=wpBalance(wpCapacity(day));
+    const summary=pending||!bmBoard.synced()?'Tagesplan · Abgleich offen':
+      greeting+' · '+countCars+(countCars===1?' Fahrzeug':' Fahrzeuge')+(unclear?' · '+unclear+' ohne Zuordnung':'')+' · '+balance;
     paint('at-today',`<div class="at-day"><h1>Heute</h1><p>${esc(label)}</p></div>
-      <div class="at-tools"><button type="button" data-at-new><span aria-hidden="true">+</span> Termin</button><button type="button" data-at-call>${icon('call',19)} Notiz</button></div>${nextLine}`);
+      <div class="at-tools"><button type="button" data-at-new><span aria-hidden="true">+</span> Termin</button><button type="button" data-at-call>${icon('call',19)} Notiz</button></div><p class="at-balance">${esc(summary)}</p>${nextLine}${taskList(day,time)}`);
     workload(day);
     const n=today.length,byId=vehicles();
     const headline=(pic,text)=>`<h2>${icon(pic,20)}${text}</h2>`;
@@ -27284,6 +27376,7 @@ const ahToday=(()=>{
   }
   homeBox.onclick=e=>{
     const b=e.target.closest('button');if(!b||!admin())return;
+    if(b.dataset.priority)return followTask(b);
     if(b.dataset.rlView)return rlOpenPlan(b.dataset.rlView);
     if(b.dataset.ahdOpen)return openView(b.dataset.ahdOpen);
     if(b.hasAttribute('data-at-shop'))return openView('work');
@@ -27364,7 +27457,7 @@ const ahToday=(()=>{
   }
   document.addEventListener("visibilitychange",refreshDate);
   setInterval(refreshDate,60000);
-  return {render,calendar,reset,mechanic,nextWork,plate,home,openView,refreshTheme};
+  return {render,calendar,reset,mechanic,nextWork,plate,home,openView,refreshTheme,tomorrow,openTomorrow};
 })();
 
 let ahMoneySelection='',ahMoneyHidden=false;

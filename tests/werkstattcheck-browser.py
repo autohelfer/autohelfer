@@ -75,6 +75,31 @@ try:
         browser = pw.webkit.launch(executable_path=webkit) if webkit else pw.chromium.launch(
             executable_path=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium'), args=['--no-sandbox'])
         admin = session('admin', seed=True, touch=False)
+        # Die Tagesprioritäten nutzen dieselbe Fachprüfung wie die Vorbereitung.
+        admin.wait_for_function("ahToday.tomorrow().ready")
+        sample = admin.evaluate("""()=>{
+          const jobs=structuredClone(db.auftraege);
+          const a=db.auftraege[0],b=db.auftraege[1];
+          const day=garageClock().day;
+          try{
+            Object.assign(a,{datum:day,abholDatum:day,status:'geplant',ersatzwagen:true});
+            Object.assign(b,{datum:day,abholDatum:day,status:'freigegeben',kundeInformiert:null,
+              fahrzeugId:a.fahrzeugId,kundeId:a.kundeId,zeiterfassung:[],abgeholtAm:null});
+            ahToday.render();
+            const buttons=()=>Array.from(document.querySelectorAll('[data-priority]'),e=>e.dataset.priority);
+            const before=buttons(), text=el('at-today').textContent;
+            b.kundeInformiert={bestaetigt:true};b.gratisErledigt=true;
+            ahToday.render();
+            const after=buttons();
+            a.datum=ahToday.tomorrow().day;
+            return {before,text,after,tomorrow:ahToday.tomorrow(),sync:[!!ahApproval.pendingView(),rlTodayReady(),!ahShared.unreviewed,bmBoard.synced()]};
+          }finally{db.auftraege=jobs;ahToday.render();}
+        }""")
+        assert all(v in sample['before'] for v in ['car','parts','invoice','contact']), sample
+        assert 'Jetzt erledigen' in sample['text'] and 'Fahrzeug' in sample['text']
+        assert 'contact' not in sample['after'] and 'invoice' not in sample['after'], sample
+        assert sample['tomorrow']['ready'] and any(r['id'] == 1 and len(r['issues']) >= 2
+            for r in sample['tomorrow']['rows']), (sample['tomorrow'],sample['sync'])
         eta = admin.evaluate("""async()=>{
           const day=rlNextWorkday(isoDate(0));
           db.auftraege[0].datum=day; saveDb(); await ahSyncFlush(); return day;
@@ -84,6 +109,8 @@ try:
         mechanic.evaluate('bmBoard.open()')
         expect(mechanic.locator('#bm-parts')).to_be_hidden()
         assert not mechanic.evaluate('ahSales.allowed()')
+        assert not mechanic.evaluate('ahToday.tomorrow().rows.length')
+        expect(mechanic.locator('#at-today [data-priority]')).to_have_count(0)
         state = "bmPart(db.auftraege.find(j=>j.id===1),'material',1)"
         for w, h in [(1440, 900), (768, 1024), (390, 844)]:
             if w != 1440:

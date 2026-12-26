@@ -21,6 +21,12 @@ Dieses Handbuch folgt einem normalen Werkstatttag. Die Bezeichnungen entsprechen
 
 Für eine Aufgabe im Dashboard bei **To-Dos** auf **+** tippen. In der aufgeklappten Liste heisst die Schaltfläche **+ Notiz**. Für eine allgemeine Notiz genügt der Text. Du kannst die Farbe wählen oder «Dringend» markieren. Für «Rückruf» braucht es eine bestätigte Rufnummer mit Vorwahl. Prüfe eine vorgeschlagene Zuordnung, bevor Du sie übernimmst.
 
+### Arbeit für heute und morgen
+
+Unter **Heute** siehst Du als Admin die Anzahl eindeutig zugeordneter Fahrzeuge und die verbleibende Kapazität. Zwei Aufträge am gleichen Fahrzeug ergeben ein Fahrzeug. Offene Zuordnungen stehen separat. **Jetzt erledigen** führt Dich zur konkreten Rückfrage, Materialprüfung, Ersatzwagenzuteilung, Nachricht oder Rechnung. Die Auswahl öffnet einen Entwurf. Ein Klick bestätigt weder Kundenkontakt noch Zahlung. Ein bestätigter Kontakt entfällt aus dieser Liste.
+
+**Bereit für morgen?** zeigt den nächsten Arbeitstag mit Datum, Zeit, Zuständigkeit und offenen Punkten. Die ausdrückliche Sprachfrage nach morgen meint den nächsten Kalendertag in der Schweiz, auch am Wochenende. Ein ausstehender Abgleich bedeutet, dass die Bereitschaft noch unklar ist.
+
 ## Termin im Kalender
 
 Öffne den gewünschten Tag im Kalender und wähle **Schnelltermin**. Prüfe den Tag auch bei einer vorausgefüllten Maske.
