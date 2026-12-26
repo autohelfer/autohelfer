@@ -1,0 +1,35 @@
+name: Prüfung Retouren und Rechnungsentwurf
+on:
+  push:
+    branches: ['test/retouren-rechnung-20261226']
+permissions:
+  contents: read
+jobs:
+  abnahme:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      TZ: Europe/Zurich
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Testumgebung einrichten
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          python3 -m pip install -r tools/requirements.txt
+          python3 -m playwright install --with-deps chromium
+      - name: Retouren und Rechnungen vorab prüfen
+        run: |
+          node --test tests/supplier-returns.test.mjs tests/invoice-assist.test.cjs
+          python3 tests/supplier-returns-browser.py
+          python3 tests/preflight-browser.py
+      - name: Gesamte Anwendung mit Testdaten prüfen
+        run: python3 tools/check.py full
