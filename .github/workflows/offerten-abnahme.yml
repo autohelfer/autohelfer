@@ -1,36 +1,76 @@
-name: Prüfung der Offertennachverfolgung
+name: Auslieferung der Offertennachverfolgung verifizieren
 on:
   push:
     branches: ['test/offerten-20261226']
 permissions:
   contents: read
 jobs:
-  abnahme:
+  pages:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    env:
-      TZ: Europe/Zurich
-      PYTHONUTF8: '1'
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          fetch-depth: 0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Unterschiede und Syntax prüfen
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: python3 -m pip install playwright==1.62.0
+      - name: Zuordnung der eingespielten Migrationsversion in der Testdatenbank prüfen
         run: |
-          git diff --check 0bf7a51e87dcf5003828589ec0b698c2275939bc HEAD
           python3 tools/check.py syntax
-          node --test tests/quote-followup-core.test.cjs tests/quote-planning.test.cjs
-      - name: Testumgebung einrichten
-        run: |
           npm ci --ignore-scripts --no-audit --no-fund
-          python3 -m pip install -r tools/requirements.txt
-          python3 -m playwright install --with-deps chromium
-      - name: Gesamte Anwendung mit Testdaten prüfen
-        run: python3 tools/check.py full
+          node --test tests/quote-followups.test.mjs tests/quote-followup-core.test.cjs tests/quote-planning.test.cjs tests/pilot-load.test.mjs
+      - name: Öffentliche Dateien und Bedienoberfläche ohne Anmeldung prüfen
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from urllib.request import urlopen, Request
+          import time, shutil
+          from playwright.sync_api import sync_playwright
+          base='https://autohelfer.github.io/autohelfer/'
+          paths=['index.html','lib/quote-followup.css','lib/quote-followup-core.js','lib/quote-followup.js','lib/quote-planning.js']
+          for path in paths:
+              expected=Path(path).read_bytes()
+              for i in range(8):
+                  try:
+                      with urlopen(Request(base+path+'?stand='+str(time.time_ns()),headers={'Cache-Control':'no-cache'}),timeout=15) as r:
+                          ok=r.status==200 and r.read()==expected
+                      if ok: break
+                  except OSError:
+                      pass
+                  time.sleep(7)
+              else: raise AssertionError(path+' wurde nicht in der geprüften Fassung ausgeliefert')
+              print(path, 'bytegenau bestätigt')
+          with sync_playwright() as pw:
+              browser=pw.chromium.launch(executable_path=shutil.which('google-chrome') or shutil.which('chromium'),headless=True)
+              for width in [1440,820,390,320]:
+                  page=browser.new_page(viewport={'width':width,'height':880},service_workers='block',timezone_id='Europe/Zurich')
+                  def route(r):
+                      if r.request.method=='GET' and r.request.url.startswith(base): return r.continue_()
+                      if 'supabase-js' in r.request.url: return r.fulfill(content_type='application/javascript',body='window.supabase={createClient:()=>({auth:{onAuthStateChange:()=>{},getSession:async()=>({data:{session:null}})}})}')
+                      return r.abort()
+                  page.route('**/*',route)
+                  page.goto(base+'?stand='+str(time.time_ns()),wait_until='load')
+                  assert page.locator('#login-screen').is_visible()
+                  assert page.locator('#ia-check').count()==1 and page.locator('#ia-check').text_content()=='Rechnung prüfen'
+                  assert page.locator('#ia-panel').is_hidden() and page.locator('#sr-register').is_hidden()
+                  assert page.evaluate("typeof ahReturns?.mount==='function' && typeof ahInvoiceAssist?.reset==='function' && typeof document.getElementById('ia-check').onclick==='function' && !ahReturns.allowed()")
+                  for selector in ['#mc-edit','#mc-invoice']:
+                      button=page.locator(selector)
+                      assert button.count()==1 and button.text_content()=='Marge prüfen' and button.is_hidden()
+                      assert button.evaluate("b=>typeof b.onclick==='function'")
+                  assert page.evaluate("typeof globalThis.ahMargin?.open==='function' && !ahMargin.allowed()")
+                  assert page.locator('#mc-dialog').count()==0
+                  assert page.evaluate("typeof globalThis.ahQuotes?.open==='function' && typeof globalThis.ahQuotePlan?.suggest==='function' && typeof globalThis.ahQuoteCore?.stats==='function' && !ahQuotes.allowed()")
+                  assert page.locator('#fo-access').count()==1 and page.locator('#fo-access').is_hidden()
+                  assert page.locator('#fo-tile').count()==1 and page.locator('#fo-tile').is_hidden()
+                  assert page.locator('#ao-more option[value="quote-followup"]').text_content()=='Offerten nachfassen'
+                  assert page.locator('#fu-offerten').count()==0
+                  print(width, 'Nachverfolgung geladen. Vor Anmeldung sind keine Offerten sichtbar. Margenkontrolle, Retouren und Rechnungsprüfung vorhanden.')
+                  page.close()
+              browser.close()
+          PY

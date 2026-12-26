@@ -1,8 +1,8 @@
 # Projektstand und nächste Schritte
 
-**Offertennachverfolgung · zur Abnahme am 26. Dezember 2026**
+**Offertennachverfolgung · zur Veröffentlichung freigegeben am 26. Dezember 2026**
 
-[Offerten nachfassen](teile-und-finanzen.md#offerten-nachfassen) verbindet bestätigten Versand, Terminprüfung, Kontaktverlauf, Rückrufe, Reifenverkauf und Kundenentscheid. Kein automatischer Versand und keine automatische Buchung.
+[Offerten nachfassen](teile-und-finanzen.md#offerten-nachfassen) verbindet bestätigten Versand, Terminprüfung, Kontaktverlauf, Rückrufe, Reifenverkauf und Kundenentscheid. Versand und Buchung bleiben manuell. Die [Gesamtprüfung](https://github.com/autohelfer/autohelfer/actions/runs/52019459920) bestand mit 969 Fachtests, 10 weiteren SQL-Fällen und 68 Browserprogrammen. Der erste Lauf stoppte während eines Datenabgleichs in der Fahrzeugaktenprüfung. Der Test wartet nun auf den Abgleich und kontrolliert genau einen Schreibaufruf. Geräte und Nachrichtenübergaben wurden simuliert. Die Migration `20261226230112_quote_followups.sql` ist eingespielt und die Zugriffstrennung geprüft.
 
 **Margenkontrolle · zur Veröffentlichung freigegeben am 26. Dezember 2026**
 
