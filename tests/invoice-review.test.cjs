@@ -44,7 +44,9 @@ test('Explizite Stunden/Minuten und bestehender Stundenansatz liefern denselben 
     const result=check([{...a.positionen[0],einheit:unit,menge:qty}]);
     assert.match(result.review.join(),/Erfasst 2\.00 h, Arbeitspositionen 1\.50 h/);
   }
-  assert.doesNotMatch(check([{...a.positionen[0],menge:1.8}]).review.join(),/Erfasst /);
+  const shorter=check([{...a.positionen[0],menge:1.8}]);
+  assert.doesNotMatch(shorter.review.join(),/Erfasst /);
+  assert.match(shorter.info.join(),/Kurze Zeitdifferenz/);
   const more=check([{...a.positionen[0],menge:2.25}]);
   assert.doesNotMatch(more.review.join(),/Erfasst /);assert.match(more.info.join(),/Mindestzeiten/);
 });

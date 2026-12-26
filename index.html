@@ -14452,6 +14452,7 @@ const ahSales = (() => {
       </form>
       <div class="vs-actions"><label class="vs-check"><input type="checkbox" id="vs-all" aria-label="Alle Treffer auswählen"><strong aria-live="polite" id="vs-count"></strong></label>
       <div class="vs-pair">${btn('wa',icon('wa')+' WhatsApp <b></b>','vs-main')}${btn('mail',icon('mail')+' E-Mail <b></b>')}</div></div>
+      <p id="vs-year-label" role="status" hidden>Letzter abgeschlossener Besuch vor mindestens zwölf Monaten · alle Fahrzeuge je Kunde. Fehlende und unklare Daten sind ausgeschlossen.</p>
       <div class="vs-list"></div><div class="vs-pages"></div>
       <dialog aria-labelledby="vs-title"></dialog></details>`;
     const form=$('form.vs-filter');
@@ -14484,6 +14485,7 @@ const ahSales = (() => {
     $('[data-vs="clear"]').hidden=!(count||q.text.length||segment!=='all');
     const rule=segment==='recall'?r=>!!r.recall:groups.find(g=>g[0]===segment)[3];
     const visits=q.visit==='year'?lastYear():null;
+    $('#vs-year-label').hidden=!visits;
     if(visits)q.visit='';
     const filtered=rows.filter(r=>(!visits||visits.has(r.key))&&rule(r)&&matches(r,q))
       .map(r=>visits?{...r,visitDate:visits.get(r.key)}:r);
@@ -14881,9 +14883,12 @@ const ahSales = (() => {
     const cutoff=String(Number(today.slice(0,4))-1)+today.slice(4);
     const until=date(cutoff)||cutoff.slice(0,8)+'28';
     for(const a of db.auftraege){
-      if(!a.kundeId||a.geloescht||a.typ==='intern'||a.auftragstyp==='intern'||a.schnellinfo||
-        !['erledigt','freigegeben','fakturiert'].includes(a.status))continue;
+      if(!a.kundeId||a.geloescht||a.typ==='intern'||a.auftragstyp==='intern'||a.schnellinfo)continue;
       const key='a:'+a.kundeId,day=date(a.datum);
+      if(!['erledigt','freigegeben','fakturiert'].includes(a.status)){
+        if((mechIstArbeitsauftrag(a)&&a.eingetroffenAm||['fertig','in_arbeit'].includes(a.status))&&(!day||day>until))unknown.add(key);
+        continue;
+      }
       if(!day||day>today){unknown.add(key);continue;}
       if(day>(last.get(key)||''))last.set(key,day);
     }
@@ -14892,8 +14897,14 @@ const ahSales = (() => {
   }
   function inactiveYear(){
     if(!canSell()||CURRENT_PROFILE.aktiv===false)return false;
-    if(offer||campaign||editing||importing||selection.size||$('dialog[open]')||root.classList.contains('active')&&loaded){
+    if(offer||campaign||editing||importing||selection.size||$('dialog[open]')){
       showToast('Bitte offene Kundenauswahl zuerst abschliessen.','warning');return false;
+    }
+    if(root.classList.contains('active')&&loaded){
+      $('form.vs-filter').reset();
+      $('[name="visit"]').value='year';
+      page=0;segment='all';$('#vs-legacy').open=true;rebuild();
+      $('#vs-year-label').scrollIntoView({block:'center'});return true;
     }
     requestedProfile={year:true};
     try{showPage('verkauf');}finally{requestedProfile=null;}
@@ -14919,13 +14930,7 @@ const ahSales = (() => {
       rebuild();loaded=true;
       if(target?.year){
         $('#vs-legacy').open=true;
-        const heading=document.createElement('p');
-        heading.id='vs-year-label';heading.setAttribute('role','status');
-        heading.textContent='Letzter abgeschlossener Besuch vor mindestens zwölf Monaten · alle Fahrzeuge je Kunde. Fehlende und unklare Daten sind ausgeschlossen.';
-        $('.vs-list').before(heading);
-        $('.vs-filter').addEventListener('input',()=>{heading.hidden=$('[name="visit"]').value!=='year';});
-        $('.vs-filter').addEventListener('reset',()=>{heading.hidden=true;});
-        heading.scrollIntoView({block:'center'});
+        $('#vs-year-label').scrollIntoView({block:'center'});
       }else if(target){
         const legacy=$('#vs-legacy');if(legacy)legacy.open=true;
         const r=rows.find(x=>x.key===target.key&&x.vkey===target.vkey);
@@ -23607,6 +23612,7 @@ function ahInvoiceTimeReview(a,lines,rate,now){
     const billed=quantities.reduce((n,v)=>n+v,0);
     if(hours-billed>=0.25-1e-7)result.review.push('Erfasst '+hours.toFixed(2)+' h, Arbeitspositionen '+billed.toFixed(2)+' h. '+
       (work.length?'Zeiteinheit und enthaltene Leistungen prüfen.':'Keine separate Arbeitsposition. Enthaltene Leistungen prüfen.'));
+    else if(hours>billed&&hours.toFixed(2)!==billed.toFixed(2))result.info.push('Kurze Zeitdifferenz · '+hours.toFixed(2)+' h erfasst, '+billed.toFixed(2)+' h in den Arbeitspositionen.');
     else if(billed-hours>=0.25-1e-7)result.info.push('Erfasst '+hours.toFixed(2)+' h, Arbeitspositionen '+billed.toFixed(2)+' h. Vereinbarte Mindestzeiten und enthaltene Leistungen vergleichen.');
   }
   return result;

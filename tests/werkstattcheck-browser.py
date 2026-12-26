@@ -76,8 +76,9 @@ try:
             executable_path=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium'), args=['--no-sandbox'])
         admin = session('admin', seed=True, touch=False)
         # Die Tagesprioritäten nutzen dieselbe Fachprüfung wie die Vorbereitung.
-        admin.wait_for_function("ahToday.tomorrow().ready")
-        sample = admin.evaluate("""()=>{
+        admin.evaluate("async()=>{await ahSyncFlush();await ahSyncRefresh();await ahApproval.overview()}")
+        sample = admin.wait_for_function("""()=>{
+          if(AH_SYNC.fetching||AH_SYNC.outbox.length||!ahToday.tomorrow().ready)return false;
           const jobs=structuredClone(db.auftraege);
           const a=db.auftraege[0],b=db.auftraege[1];
           const day=garageClock().day;
@@ -94,7 +95,7 @@ try:
             a.datum=ahToday.tomorrow().day;
             return {before,text,after,tomorrow:ahToday.tomorrow(),sync:[!!ahApproval.pendingView(),rlTodayReady(),!ahShared.unreviewed,bmBoard.synced()]};
           }finally{db.auftraege=jobs;ahToday.render();}
-        }""")
+        }""").json_value()
         assert all(v in sample['before'] for v in ['car','parts','invoice','contact']), sample
         assert 'Jetzt erledigen' in sample['text'] and 'Fahrzeug' in sample['text']
         assert 'contact' not in sample['after'] and 'invoice' not in sample['after'], sample
