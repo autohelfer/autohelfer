@@ -25,7 +25,12 @@ test('Kein Arbeitsbeginn und verstrichene Abholung, aber keine Vermutung aus ein
 test('Doppeltermin nach Fahrzeug und Zeitraum prüfen, niemals nach dem Kunden allein',()=>{
   const read=name=>{const i=html.indexOf('function '+name+'(');return html.slice(i,html.indexOf('\n}',i)+2);};
   vm.runInNewContext(['planOverlap','timeToMin','rlArrival','wpPositiveHours'].map(read).join('\n'),ctx);
+  ctx.formatDateDE=v=>v;
   const a={...job,ankunft:'11:30',fahrzeugId:2,kundeId:1};
+  const many={...a,id:7,datum:'2026-12-27',abholDatum:'2026-12-29',abholung:'15:00'};
+  assert.ok(ctx.planOverlap(many,[a]).overlap);
+  assert.ok(ctx.planOverlap(a,[many]).overlap);
+  assert.equal(ctx.planOverlap({...a,datum:many.abholDatum,ankunft:'15:00'},[many]),null);
   const hit=p=>ctx.planOverlap({...a,id:2,ankunft:'13:00',...p},[a]);
   assert.ok(hit({}).overlap);
   assert.equal(hit({fahrzeugId:3}),null);

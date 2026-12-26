@@ -18273,17 +18273,18 @@ function planOverlap(draft,orders=db.auftraege){
     const minutes=Math.ceil(wpPositiveHours(a.geplantH)*60);
     const until=a.abholDatum||a.datum;
     const estimated=start!=null&&minutes?start+minutes+(start<780&&start+minutes>720?780-Math.max(start,720):0):null;
-    return {start:a.datum<day?0:start,end:until>day?1440:end??(a.datum===day?estimated:null)};
+    const stamp=(date,minute)=>minute==null?null:Date.parse(date+'T00:00:00Z')/60000+minute;
+    return {start:stamp(a.datum,start),end:stamp(until,end??(until===a.datum?estimated:null))};
   };
   const d=span(draft);
   let unclear=null;
   for(const a of orders){
-    if(!mechIstArbeitsauftrag(a)||a.abgeholtAm||!a.datum||a.datum>day||(a.abholDatum||a.datum)<day||
+    if(!mechIstArbeitsauftrag(a)||a.abgeholtAm||!a.datum||a.datum>(draft.abholDatum||day)||(a.abholDatum||a.datum)<day||
        draft.id!=null&&a.id===draft.id||(car?car!==fid(a):guest(a)!==guest(draft)))continue;
     const o=span(a);
     const same=d.start!=null&&d.start===o.start&&day===a.datum;
     if(!same&&(o.end!=null&&d.start!=null&&o.end<=d.start||d.end!=null&&o.start!=null&&d.end<=o.start))continue;
-    const when=a.datum<day?'seit '+formatDateDE(a.datum):rlArrival(a.ankunft).replace('.',':')||'Zeit offen';
+    const when=(a.datum!==day?formatDateDE(a.datum)+' · ':'')+(rlArrival(a.ankunft).replace('.',':')||'Zeit offen');
     const detail=(car?'Gleiches Fahrzeug':'Gleiche Gastnotiz')+' · '+when;
     if(same||[o.start,o.end,d.start,d.end].every(Number.isFinite))return {id:a.id,overlap:true,text:'Möglicher Doppeltermin · '+detail};
     unclear={id:a.id,overlap:false,text:'Überschneidung prüfen · '+detail};
@@ -25093,7 +25094,7 @@ function stWindows(form,team,jobs,cap,now,vehicleId){
   const slots=[],minutes=new Set();
   for(let t=450;t<1020;t+=15)if(t<720||t>=780)minutes.add(t);
   if(rlArrival(form.ankunft))minutes.add(timeToMin(form.ankunft));
-  const onCar=vehicleId?active.filter(a=>a.fahrzeugId===vehicleId).map(occupied):[];
+  const onCar=vehicleId?jobs.filter(a=>a.fahrzeugId===vehicleId||a.internFahrzeugId===vehicleId):[];
   for(const start of [...minutes].sort((a,b)=>a-b)){
     const time=clock(start),end=endOf(start,need);
     const overlaps=w=>w&&w.start<end&&w.end>start;
@@ -25102,7 +25103,7 @@ function stWindows(form,team,jobs,cap,now,vehicleId){
     if(day<now.day||day===now.day&&time<now.time)slot.reason='Vorbei';
     else if(!need||!cap.capacity||start<450||start>=720&&start<780||end>1020)slot.reason='Ausserhalb der Arbeitszeit';
     else if(pickup!=null&&end>pickup)slot.reason='Abholung zu früh';
-    else if(onCar.some(overlaps))slot.reason='Fahrzeug belegt';
+    else if(onCar.length&&planOverlap({...form,fahrzeugId:vehicleId,ankunft:time},onCar))slot.reason='Fahrzeug belegt';
     else if(tmConflict({...form,ankunft:time},active))slot.reason='Maschine belegt';
     else if(cap.free<form.geplantH)slot.reason='Ausgebucht';
     else if(unknown||cap.missing||!busy.length)slot.reason='Plan prüfen';
@@ -25124,7 +25125,9 @@ function stSlotList(form){
   if(ahSyncUsesCloud()&&(AH_SYNC.phase!=='ready'||AH_SYNC.error||AH_SYNC.storageError||AH_SYNC.conflict||
     AH_SYNC.outbox.length||!ahShared.ready||ahShared.unreviewed||navigator.onLine===false))return [];
   const jobs=calJobsAmTag(form.datum);
-  return stWindows(form,fuocoCapacity(form.datum,null,form.geplantH),jobs,wpCapacity(form.datum,jobs),garageClock(),_st.fahrzeugId);
+  const carJobs=_st.fahrzeugId?db.auftraege.filter(a=>(a.fahrzeugId===_st.fahrzeugId||a.internFahrzeugId===_st.fahrzeugId)&&
+    a.datum<=(form.abholDatum||form.datum)&&(a.abholDatum||a.datum)>=form.datum&&!jobs.includes(a)):[];
+  return stWindows(form,fuocoCapacity(form.datum,null,form.geplantH),jobs.concat(carJobs),wpCapacity(form.datum,jobs),garageClock(),_st.fahrzeugId);
 }
 function stSlotPaint(form){
   const box=el('st-slots');
@@ -27283,7 +27286,7 @@ const ahToday=(()=>{
     const line=t=>'<button type="button" data-priority="'+t.kind+'" data-task="'+Number(t.id)+'"><span><b>'+esc(t.text)+
       '</b><small>'+esc(t.label)+'</small></span>'+icon('next',18)+'</button>';
     const open=host.querySelector('.at-tasks details')?.open;
-    const extra=tasks.length>2?'<details'+(open?' open':'')+'><summary>'+(tasks.length-2)+' weitere Aufgaben</summary>'+
+    const extra=tasks.length>2?'<details'+(open?' open':'')+'><summary>'+(tasks.length===3?'1 weitere Aufgabe':(tasks.length-2)+' weitere Aufgaben')+'</summary>'+
       tasks.slice(2).map(line).join('')+'</details>':'';
     return '<div class="at-tasks"><h3>Jetzt erledigen</h3>'+tasks.slice(0,2).map(line).join('')+extra+'</div>';
   }
@@ -43855,10 +43858,11 @@ function rlServiceTile(){
     tile.hidden=true;tile.replaceChildren();delete tile.dataset.version;return;
   }
   const version=rlTodayVersion();
-  if(!tile.hidden&&tile.dataset.version===version)return;
+  if(tile.dataset.version===version)return;
   const expanded=tile.querySelector('details')?.open;
   const focused=tile.contains(document.activeElement)?document.activeElement:null;
   const counts=rlTodayReady()?rlPlanFor(loadReifenlager(),isoDate(0)).counts:null;
+  if(counts?.all===0){tile.hidden=true;tile.replaceChildren();tile.dataset.version=version;return;}
   const caption=counts?counts.ready+' von '+counts.all+' bereitgestellt':'Abgleich ausstehend';
   const metrics=Object.entries(rlStatusLabels()).map(([key,name])=>`
     <button type="button" data-rl-view="${key}" ${counts?'':'disabled'}><span>${name}</span><b>${counts?counts[key]:'–'}</b></button>`).join('');
