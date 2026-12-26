@@ -165,6 +165,44 @@ def available_times(page):
     page.wait_for_function(ready)
 
 
+def changes_during_save(page):
+    day = '2030-02-11'
+    for action in ('warte', 'ersatz', 'material'):
+        count = page.evaluate('db.auftraege.length')
+        page.evaluate("day=>stOpenFor(1,1,day)", day)
+        page.locator('#st-work').fill('Ölservice')
+        page.locator('#st-ankunft').fill('08:15')
+        if action == 'ersatz':
+            page.locator('#st-toggle-ersatz').tap()
+        page.evaluate("""()=>{
+            const refresh=ahSyncRefresh;
+            window.continuePlan=null;
+            ahSyncRefresh=async()=>{
+                ahSyncRefresh=refresh;
+                await refresh();
+                await new Promise(resolve=>window.continuePlan=resolve);
+            };
+        }""")
+        page.locator('#st-save').tap()
+        page.wait_for_function('!!window.continuePlan && _st.saving')
+        if action == 'material':
+            page.locator('#st-mp > summary').tap()
+            page.locator('#st-mp [data-mpe-mode=none]').tap()
+        else:
+            page.locator('#st-toggle-' + action).tap()
+        page.evaluate("window.continuePlan()")
+        page.wait_for_function("!_st.saving")
+        assert page.evaluate('db.auftraege.length') == count, action
+        expect(page.locator('#schnelltermin-overlay')).to_be_visible()
+        expect(page.locator('#st-work')).to_have_value('Ölservice')
+        expect(page.locator('#app-toast')).to_contain_text('geändert')
+        if action == 'material':
+            expect(page.locator('#st-mp [data-mpe-mode=none]')).to_have_attribute('aria-pressed', 'true')
+        else:
+            expect(page.locator('#st-toggle-' + action)).to_have_attribute('aria-pressed', 'true' if action == 'warte' else 'false')
+        page.evaluate('stClose()')
+
+
 def duplicate_visit(page):
     other = browser.new_page(viewport=dict(width=390, height=844), locale='de-CH', timezone_id='Europe/Zurich',
                              service_workers='block', reduced_motion='reduce', has_touch=True, is_mobile=True)
@@ -301,6 +339,7 @@ try:
         page.wait_for_function(ready)
         mobile_entry(page)
         available_times(page)
+        changes_during_save(page)
         service(page)
         guest(page)
         links(page)

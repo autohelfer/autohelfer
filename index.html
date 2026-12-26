@@ -25137,6 +25137,16 @@ function stTireUpdate(suggestion){
   duration.value=_st.dauer=hours||'';
   el('st-duration-label').textContent=intent?.mixed?'Gesamtdauer':!_st.durationEdited&&hours?'Dauer (Vorschlag)':'Dauer';
 }
+// Während des Abgleichs bleibt der Entwurf bedienbar. Nur die beim
+// Speichertipp geprüfte Auswahl darf aus der laufenden Anfrage entstehen.
+function stPlanKey(draft){
+  const material=el('st-mp-editor');
+  return JSON.stringify([draft.step,draft.tirePlan,draft.datum,draft.kundeId,draft.fahrzeugId,draft.dauer,
+    draft.mechanikerName,draft.wartekunde,draft.ersatzwagen,draft.ersatzwagenFzId,draft.ewVersion,draft.abholDatum,
+    el('st-duration')?.value,el('st-work')?.value,el('st-ankunft')?.value,el('st-abholung')?.value,
+    material?.querySelector('[data-mpe-mode][aria-pressed=true]')?.dataset.mpeMode,
+    material&&Array.from(material.querySelectorAll('input'),f=>f.type==='checkbox'?f.checked:f.value)]);
+}
 // Nur ein Vorschlag. Ein geänderter Bestand darf keine unbemerkte Neuberechnung beim Speichern auslösen.
 async function stTireCheck(){
   const draft=_st;
@@ -25151,10 +25161,7 @@ async function stTireCheck(){
     return true;
   };
   if(!valid())return false;
-  const signature=()=>JSON.stringify([draft.tirePlan,draft.datum,draft.kundeId,draft.fahrzeugId,draft.dauer,
-    draft.mechanikerName,draft.wartekunde,draft.ersatzwagen,draft.ersatzwagenFzId,draft.abholDatum,
-    el('st-work')?.value,el('st-ankunft')?.value,el('st-abholung')?.value]);
-  const before=signature(),epoch=AH_SYNC.epoch,actor=AH_SYNC.actor;
+  const before=stPlanKey(draft),epoch=AH_SYNC.epoch,actor=AH_SYNC.actor;
   if(!ahSyncUsesCloud())return true;
   if(!ahSales.allowed()||ahSettings.busy){showToast('Einstellungen und Planung zuerst abgleichen.','warning');return false;}
   draft.saving=true;el('st-tire-plan').inert=true;
@@ -25167,7 +25174,7 @@ async function stTireCheck(){
   if(!draft.gast&&!stTireOwner(db.fahrzeuge,db.kunden,draft.kundeId,draft.fahrzeugId)){
     showToast('Kunden- oder Fahrzeugzuordnung hat sich geändert. Bitte erneut wählen.','warning');return false;
   }
-  if(!refreshed||!rlTodayReady()||signature()!==before){
+  if(!refreshed||!rlTodayReady()||stPlanKey(draft)!==before){
     showToast(refreshed&&rlTodayReady()?'Reifenplanung oder Zeiten geändert. Bitte erneut prüfen.':'Einstellungen, Lager und Termine zuerst abgleichen.','warning');return false;
   }
   return valid();
@@ -26220,14 +26227,17 @@ function stStep(to,move=false) {
 async function stReviewSchedule(draft){
   const slot=draft.slot;
   const suggested=slot&&slot.day===draft.datum&&slot.time===draft.ankunft&&slot.name===draft.mechanikerName;
-  const key=()=>JSON.stringify([draft.step,draft.kundeId,draft.fahrzeugId,draft.datum,draft.abholDatum,
-    draft.mechanikerName,el('st-duration')?.value,el('st-work')?.value,el('st-ankunft')?.value,el('st-abholung')?.value]);
-  const before=key(),epoch=AH_SYNC.epoch,actor=AH_SYNC.actor;
+  const before=stPlanKey(draft),epoch=AH_SYNC.epoch,actor=AH_SYNC.actor;
   if(!draft.tirePlan&&ahSyncUsesCloud()){
     draft.saving=true;
     try{await ahSyncRefresh();}finally{draft.saving=false;}
   }
-  if(epoch!==AH_SYNC.epoch||actor!==AH_SYNC.actor||draft!==_st||!el('schnelltermin-overlay').classList.contains('open')||key()!==before)return false;
+  if(epoch!==AH_SYNC.epoch||actor!==AH_SYNC.actor||draft!==_st||!el('schnelltermin-overlay').classList.contains('open'))return false;
+  if(stPlanKey(draft)!==before){
+    stTeamRefresh();
+    showToast('Termin während der Prüfung geändert. Bitte Angaben prüfen und erneut speichern.','warning');
+    return false;
+  }
   if(!suggested){
     if(ahSyncUsesCloud()&&(AH_SYNC.error||AH_SYNC.conflict||AH_SYNC.storageError||AH_SYNC.phase!=='ready')){
       showToast('Terminplan nicht abgeglichen. Bitte Verbindung prüfen.','warning');return false;
