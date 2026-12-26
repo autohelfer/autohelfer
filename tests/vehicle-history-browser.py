@@ -175,10 +175,19 @@ try:
             page.wait_for_function(ready)
 
         def write_click(button, page=a):
-            count = page.evaluate("testHistoryCalls.filter(c=>!['read','hint'].includes(c.args.p_action)).length")
+            # Der periodische Abgleich kann auch zwischen dem Warten und dem Klick starten.
+            # Nur bei ausdrücklicher lokaler Sperre und ohne Schreibaufruf nochmals klicken.
+            writes = "testHistoryCalls.filter(c=>!['read','hint'].includes(c.args.p_action)).length"
+            page.wait_for_function(ready)
+            count = page.evaluate(writes)
             button.click()
-            page.wait_for_function("n=>testHistoryCalls.filter(c=>!['read','hint'].includes(c.args.p_action)).length>n", arg=count)
+            if page.evaluate(writes) == count and page.locator('#avh-status').text_content() == 'Zuerst die offenen Änderungen vollständig abgleichen.':
+                page.wait_for_function(ready)
+                assert page.evaluate(writes) == count
+                button.click()
+            page.wait_for_function('n=>' + writes + '>n', arg=count)
             settle(page)
+            assert page.evaluate(writes) == count + 1
 
         def history_submit(page=a):
             review = page.locator('#avh-reviewed')

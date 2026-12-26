@@ -1,5 +1,9 @@
 # Projektstand und nächste Schritte
 
+**Offertennachverfolgung · zur Abnahme am 26. Dezember 2026**
+
+[Offerten nachfassen](teile-und-finanzen.md#offerten-nachfassen) verbindet bestätigten Versand, Terminprüfung, Kontaktverlauf, Rückrufe, Reifenverkauf und Kundenentscheid. Kein automatischer Versand und keine automatische Buchung.
+
 **Margenkontrolle · zur Veröffentlichung freigegeben am 26. Dezember 2026**
 
 [Marge prüfen](teile-und-finanzen.md#marge-prüfen) ergänzt Offerte, Auftrag, Rechnungsentwurf und die CHF-Vorschau von AUTEON. Einzelkosten bleiben flüchtig. Die [Gesamtprüfung](https://github.com/autohelfer/autohelfer/actions/runs/52010266111) bestand mit 935 Fachtests, 10 zusätzlichen SQL-Fällen und 67 Browserprogrammen. Alle Daten stammen aus der Testumgebung. Bildschirmgrössen wurden simuliert. Die [Datenbankerweiterung](../supabase/migrations/20261226215540_margin_targets.sql) ist eingespielt. Die Tabelle hat keine voreingestellten Zielwerte. Die Zugriffsrechte und die Trennung der Betriebsarten wurden geprüft.

@@ -9902,6 +9902,7 @@ body:has(#ah-sheet[open],#schnelltermin-overlay.open,#avd-dialog[open]) #aa-bubb
           <button type="button" id="ahd-adjust">Anpassen</button>
         </div>
         <section id="acr-today" hidden aria-label="Erinnerungen"></section>
+        <section id="fo-tile" hidden aria-label="Fällige Offerten"></section>
         <div id="ahd-editor" hidden></div>
         <div id="ahd-status" role="status"></div>
         <div id="ahd-greeting"></div>
@@ -9929,6 +9930,7 @@ body:has(#ah-sheet[open],#schnelltermin-overlay.open,#avd-dialog[open]) #aa-bubb
           <button type="button" data-ahd-open="waiting">Warten auf Termin</button>
           <button type="button" data-ahd-open="list">Tagesliste</button>
           <button type="button" data-ahd-open="approvals">Freigaben</button>
+          <button type="button" id="fo-access" hidden>Offerten nachfassen</button>
           </div>
         </details>
       </div>
@@ -10166,6 +10168,7 @@ body:has(#ah-sheet[open],#schnelltermin-overlay.open,#avd-dialog[open]) #aa-bubb
             <input type="search" placeholder="Auftrag, Auto, Teil" aria-label="Aufträge suchen" id="search-auftraege" />
             <select id="ao-more" aria-label="Weitere Ansichten">
               <option value="" disabled selected>Mehr</option>
+              <option value="quote-followup" hidden>Offerten nachfassen</option>
               <option value="aktiv">Laufend</option><option value="now">Jetzt bestellen</option>
               <option value="late">Überfällig</option><option value="waiting">Lieferung offen</option>
               <option value="ready">Material bereit</option><option value="review">Prüfen</option>
@@ -19486,7 +19489,10 @@ function setAuftraegeView(v){
   renderAuftraege();
 }
 el('page-auftraege').querySelectorAll('[data-ao-view]').forEach(b=>b.onclick=()=>setAuftraegeView(b.dataset.aoView));
-el('ao-more').onchange=e=>setAuftraegeView(e.target.value);
+el('ao-more').onchange=e=>{
+  if(e.target.value==='quote-followup'){renderAuftraege();void globalThis.ahQuotes?.open();return;}
+  setAuftraegeView(e.target.value);
+};
 el('ao-reset').onclick=()=>{el('search-auftraege').value='';setAuftraegeView('all');el('search-auftraege').focus();};
 
 // Soft Delete: Auftrag nur als gelöscht markieren, nie wirklich entfernen
@@ -20105,7 +20111,7 @@ const ahApproval=(()=>{
       ahMP.sync();
     }
   }
-  return {sheet,open,close,reset,refresh,audit,overview,pendingView};
+  return {sheet,open,close,reset,refresh,audit,overview,pendingView,basis,preview};
 })();
 
 // Deckungsbeitrag auf Nettobasis. Ein fehlender Kosteneintrag ist kein Nullbetrag.
@@ -20417,7 +20423,7 @@ const ahMessage=(()=>{
     write();
     go.onclick=async()=>{
       if(go.disabled||!check.checked||!alive()||!bill&&handed)return;
-      let popup;
+      let popup,offered=null;
       const channel=ch.value,dest=src.dest[channel],text=body.value.trim(),title=subject.value.trim(),selectedMode=mode.value,lang=language.value,topic=modes[selectedMode];
       if(selectedMode==='appointment'&&!src.a?.datum){status.textContent='Bitte zuerst das Datum eintragen.';return;}
       if(!bill&&!db.fahrzeuge.some(f=>f.id===src.a?.fahrzeugId&&f.kundeId===src.k.id&&!f.geloescht&&f.status!=='inaktiv')){status.textContent='Bitte zuerst das Fahrzeug eindeutig diesem Kunden zuordnen.';return;}
@@ -20429,6 +20435,11 @@ const ahMessage=(()=>{
         if(share){
           const result=await ahSyncRpc(booking?'ah_book_manage':'ah_approval_manage',{p_job:id,p_action:'read'});
           const r=booking?result:result[0];
+          if(!booking&&src.a?.status==='offerte'&&selectedMode==='approval'){
+            const current=source(id,null)?.a;
+            if(!current||!ahSyncEqual(ahApproval.basis(src.a),ahApproval.basis(current)))throw Error('stale');
+            offered={job:ahSyncCopy(current),amount:Math.round(Number(r?.offer?.total)*100)};
+          }
           if(r?.id!==requestId||(booking?!r.valid:r.state!=='open'))throw Error('stale');
         }
         if(!alive()||AH_SYNC.error||AH_SYNC.conflict||AH_SYNC.outbox.length||!check.checked||ch.value!==channel||mode.value!==selectedMode||language.value!==lang||body.value.trim()!==text||subject.value.trim()!==title||
@@ -20445,7 +20456,7 @@ const ahMessage=(()=>{
           if(popup.closed)throw Error('stale');
           popup.location.replace('https://wa.me/'+envelope.dest+'?text='+encodeURIComponent(envelope.text));
         }else window.location.href='mailto:'+envelope.dest+'?subject='+encodeURIComponent(envelope.subject||'')+'&body='+encodeURIComponent(envelope.text);
-        popup=null;handed={ch:envelope.channel,topic,job:id,...(ticket?{ticket}:{})};done.hidden=false;
+        popup=null;handed={ch:envelope.channel,topic,job:id,offered,...(ticket?{ticket}:{})};done.hidden=false;
         status.textContent='Entwurf geöffnet. Nur bestätigen, wenn du selbst gesendet hast.';
       }catch(err){popup?.close();if(alive())status.textContent=err.message==='popup'?'Bitte Pop-ups für WhatsApp erlauben.':err.message==='stale'?'Daten oder Freigabe verändert. Der Text bleibt zur Prüfung erhalten.':err.message||'Kontakt nicht freigegeben. Bitte erneut prüfen.';}
       finally{if(alive())go.disabled=!check.checked||!ch.value||!bill&&!!handed;}
@@ -20460,6 +20471,10 @@ const ahMessage=(()=>{
         }else{
           if(!entry.ticket)throw Error('Kontaktfreigabe fehlt.');
           await ahContact.confirm(entry.ticket);
+          if(entry.offered&&alive()&&globalThis.ahQuotes){
+            try{await ahQuotes.sent(entry.offered.job,entry.ch,entry.offered.amount);}
+            catch{if(alive()){close();showToast('Versand bestätigt. Bitte die Nachverfolgung in der Offerte prüfen.','warning');}return;}
+          }
           if(entry.topic===modes.ready&&alive()){
             const current=source(id,null);
             const proof={kanal:entry.ch==='wa'?'whatsapp':'email',datum:entry.at,bestaetigt:true};
@@ -23210,7 +23225,8 @@ const ahSheet=(()=>{
     const line=(icon,html)=>html?'<div class="ahs-line">'+icn(icon,'',19)+'<div>'+html+'</div></div>':'';
     const active=mechHatLaufendeSession(a),elapsed=mechCalcGesamtzeit(a),warning=werkstattZeitHinweis(a);
     const contact=a.kundeId&&!internal&&a.status!=='storniert';
-    const actions=(contact?btn('message','WhatsApp / E-Mail')+ahBooking.sheet(a):'')+ahApproval.sheet(a);
+    const actions=(contact?btn('message','WhatsApp / E-Mail')+ahBooking.sheet(a):'')+ahApproval.sheet(a)+
+      (contact&&a.fahrzeugId&&a.status==='offerte'&&globalThis.ahQuotes?.allowed()?btn('followup','Nachverfolgung'):'');
     const materialInfo=a.materialPlan&&!r?ahMP.summary(a):null;
     const costs=internal&&a.internFahrzeugId?btn('internalbill','Interne Rechnung'):ahCost.sheet(a),parts=ahParts.allowed(a)&&ahSales.allowed()?
       btn('auteon-import','AUTEON-Import')+btn('parts','Teileimport und Bestellliste'):'';
@@ -23298,6 +23314,7 @@ const ahSheet=(()=>{
       if(action==='internalbill'){void globalThis.ahVehicleBilling?.openInternal(a.id);return;}
       if(action==='cost'){ahCost.open(a.id);return;}
       if(action==='margin')return globalThis.ahMargin?.open('sheet',a.id);
+      if(action==='followup')return globalThis.ahQuotes?.open(a.id);
       if(action==='buy'){ahBuy.open(a.id);return;}
       if(action==='approval'){ahApproval.open(a.id);return;}
       if(action==='approve'){ahApproveJob(a);render();return;}
@@ -23395,7 +23412,9 @@ function renderAuftraege(){
     b.querySelector('span').textContent=counts[key];
   }
   const more=el('ao-more');
-  for(const opt of more.options)if(opt.value){
+  for(const opt of more.options)if(opt.value==='quote-followup'){
+    opt.hidden=!globalThis.ahQuotes?.allowed();
+  }else if(opt.value){
     const title={aktiv:'Laufend',now:'Jetzt bestellen',late:'Überfällig',waiting:'Lieferung offen',ready:'Material bereit',review:'Prüfen',closed:'Abgeschlossen',geloescht:'Gelöscht'}[opt.value];
     opt.textContent=title+' '+counts[opt.value];
   }
@@ -28367,6 +28386,7 @@ const ahDrawer=(()=>{
 
 function renderDashboard(){
   void ahApproval.overview();void ahCost.refresh();void ahCalls.refresh();if(typeof ahContact!=='undefined')void ahContact.sync();
+  void globalThis.ahQuotes?.sync();
   ahRenderMoney();
   renderDashboardWerkstatt();
   renderKalender();
@@ -41661,7 +41681,7 @@ async function openReifenVerkaufsliste(){
   const states={open:'Offen',contacted:'Kontaktiert',sent:'Offerte gesendet',followup:'Nachfassen',ordered:'Bestellt',declined:'Kein Interesse'};
   const active=()=>d.open&&epoch===AH_SYNC.epoch&&ahSales.allowed();
   let cases=[],busy=false;
-  const current=c=>c.safe&&c.documented&&c.axleReady&&c.dimensionsReady&&!c.decisionReview&&!c.closedReview&&c.state!=='declined'&&c.state!=='ordered'&&!(c.profile.recallAfter>isoDate(0));
+  const current=c=>!c.tracked&&c.safe&&c.documented&&c.axleReady&&c.dimensionsReady&&!c.decisionReview&&!c.closedReview&&c.state!=='declined'&&c.state!=='ordered'&&!(c.profile.recallAfter>isoDate(0));
   const phoneFor=c=>String(c.k?.mobile||c.k?.telefon||'').replace(/[\s().-]/g,'');
   const when=c=>c.vehicleDay?'Fahrzeugtermin '+formatDateDE(c.vehicleDay)+' · Zuordnung prüfen':c.uncertain?'Zuordnung prüfen':c.appointment?
     [formatDateDE(c.appointment.datum),rlArrival(c.appointment.ankunft)].filter(Boolean).join(' · '):'';
@@ -41676,12 +41696,13 @@ async function openReifenVerkaufsliste(){
       const state=Object.hasOwn(states,status?.state)?status.state:'open';
       const closedReview=!!c.order&&['fertig','freigegeben','erledigt','fakturiert'].includes(c.order.status);
       const dest=c.safe?ahSales.contact(c.k).wa:'';
-      const block=!c.documented?'Datierten Ersatzbedarf zuerst im Reifenbefund bestätigen':!c.axleReady?'Betroffene Achse bewusst bestätigen':!c.dimensionsReady?'Dimension der betroffenen Achsen prüfen':decision.review?'Kundenentscheid zum aktuellen Befund prüfen':closedReview?'Einbau und Abschluss des Ersatzes prüfen':!dest?'Keine gültige Mobilnummer':stops.has(dest)||profile.wa?.state==='stop'?'WhatsApp gesperrt (STOP)':
+      const tracked=!!c.offer&&globalThis.ahQuotes?.owns(c.offer.id);
+      const block=tracked?'Kontakt und Ergebnis unter «Offerten nachfassen» führen.':!c.documented?'Datierten Ersatzbedarf zuerst im Reifenbefund bestätigen':!c.axleReady?'Betroffene Achse bewusst bestätigen':!c.dimensionsReady?'Dimension der betroffenen Achsen prüfen':decision.review?'Kundenentscheid zum aktuellen Befund prüfen':closedReview?'Einbau und Abschluss des Ersatzes prüfen':!dest?'Keine gültige Mobilnummer':stops.has(dest)||profile.wa?.state==='stop'?'WhatsApp gesperrt (STOP)':
         profile.wa?.state!=='ok'||profile.wa.dest!==dest?'WhatsApp-Freigabe für diese Nummer fehlt':
         profile.recallAfter>isoDate(0)?'Wiederkontakt ab '+formatDateDE(profile.recallAfter):
         ['declined','ordered'].includes(state)?'Verkauf abgeschlossen':'';
       const step=!c.documented||!c.axleReady?'Befund prüfen':!c.dimensionsReady?'Reifengrösse prüfen':decision.review?'Kundenentscheid prüfen':closedReview?'Einbau und Abschluss prüfen':state==='declined'?'Vom Kunden abgelehnt':c.order?'Auftrag prüfen':state==='ordered'?'Bestellung prüfen':state==='sent'?'Antwort offen':c.offer?'Offerte prüfen':'Offerte vorbereiten';
-      return {...c,state,step,decisionReview:decision.review,closedReview,uncertain:c.uncertain||!c.documented||!c.axleReady||!c.dimensionsReady||decision.review||closedReview,at:status?.at,profile,rev,dest,block,identity:rvIdentity(c)};
+      return {...c,state,step,tracked,decisionReview:decision.review,closedReview,uncertain:c.uncertain||!c.documented||!c.axleReady||!c.dimensionsReady||decision.review||closedReview,at:status?.at,profile,rev,dest,block,identity:rvIdentity(c)};
     });
   }
   function matches(c){
@@ -41721,6 +41742,7 @@ async function openReifenVerkaufsliste(){
           c.order?'<button class="btn btn-secondary" data-action="order">Auftrag öffnen</button>':`
           ${c.uncertain?'<div class="rv-critical">Radsatz für den Termin nicht eindeutig. Die Nachricht enthält keinen Termin.</div>':''}
           <div class="rv-actions">
+            ${c.tracked?'<button class="btn btn-primary" data-action="followup">Offerten nachfassen</button>':''}
             ${!c.documented||!c.axleReady||!c.dimensionsReady?'<button class="btn btn-primary" data-action="inspect">Befund und Reifengrösse prüfen</button>':''}
             ${c.offer||c.documented&&c.axleReady&&c.dimensionsReady?`<button class="btn ${c.documented&&c.axleReady&&c.dimensionsReady?'btn-primary':'btn-secondary'}" data-action="offer">${c.offer?'Offerte öffnen':'Offerte vorbereiten'}</button>`:''}
             <button class="btn btn-secondary" data-action="wa" ${c.block?'disabled':''} aria-expanded="false">WhatsApp</button>
@@ -41764,6 +41786,8 @@ async function openReifenVerkaufsliste(){
     if(!active()||!rlTodayReady())throw Error('stale');
     const store=await ahSyncRpc('ah_sales_read');
     if(!active()||!rlTodayReady()||!store)throw Error('stale');
+    if(globalThis.ahQuotes?.allowed()&&rvCurrent().some(c=>c.offer)&&!await ahQuotes.sync(true))throw Error('stale');
+    if(!active())throw Error('stale');
     return prepare(store);
   }
   function fail(){
@@ -41802,6 +41826,7 @@ async function openReifenVerkaufsliste(){
       }
       const fresh=await read(),next=fresh.find(x=>x.key===c.key);
       if(!active()||actor!==AH_SYNC.actor||!row.isConnected||!next?.safe||next.identity!==c.identity||!confirm&&next.rev!==c.rev)throw Error('stale');
+      if(action==='followup'&&next.tracked){closeRlVerkauf();void ahQuotes.open(next.offer.id);return;}
       if(action==='phone'){
         const number=phoneFor(next);
         if(current(next)&&/^\+?\d{7,15}$/.test(number))window.location.href='tel:'+number;
@@ -41839,6 +41864,9 @@ async function openReifenVerkaufsliste(){
       const doc=rvRecordDecision(p,next,value);
       const saved=await ahSyncRpc('ah_sales_save',{p_key:'a:'+next.k.id,p_rev:next.rev,p_data:doc});
       if(!active()||!saved?.rev)throw Error('stale');
+      if(!confirm&&state==='sent'&&next.offer&&!next.tracked&&globalThis.ahQuotes?.allowed()){
+        closeRlVerkauf();void ahQuotes.open(next.offer.id);return;
+      }
       cases=await read();draw(confirm?'WhatsApp-Kontakt bestätigt.':'Kontaktstatus gespeichert.');
     }catch(err){
       popup?.close();
@@ -48655,6 +48683,10 @@ renderMitarbeiter();
 <script src="lib/supplier-returns.js"></script>
 <link rel="stylesheet" href="lib/margin-check.css">
 <script src="lib/margin-check.js"></script>
+<link rel="stylesheet" href="lib/quote-followup.css">
+<script src="lib/quote-followup-core.js"></script>
+<script src="lib/quote-planning.js"></script>
+<script src="lib/quote-followup.js"></script>
 
 <!-- Gemeinsamer Werkstattbestand: keine administrativen Zugangsdaten im Browser. -->
 <script id="ah-workshop-sync">
@@ -49020,7 +49052,7 @@ async function ahSyncFinishConnection(snapshot,keepLegacy=false) {
     if(epoch===AH_SYNC.epoch&&event.new?.actor===AH_SYNC.actor&&event.new.live===ahStorage.live)void ahSyncRefresh();
   });
   AH_SYNC.channel=channel.subscribe(status=>{if(epoch===AH_SYNC.epoch && status==='SUBSCRIBED')void ahSyncRefresh();});
-  AH_SYNC.poll=setInterval(()=>{if(!document.hidden){void checkWiederkehrendeAuftraege();void ahApproval.refresh();void ahCost.refresh();if(el('page-dashboard')?.classList.contains('active')){void ahApproval.overview();void ahCalls.refresh();void ahWidgets.refresh();}else if(el('page-auftraege')?.classList.contains('active'))void ahApproval.overview();void ahSyncRefresh();void ahSyncFlush().catch(()=>{});}},10000);
+  AH_SYNC.poll=setInterval(()=>{if(!document.hidden){void checkWiederkehrendeAuftraege();void ahApproval.refresh();void ahCost.refresh();if(el('page-dashboard')?.classList.contains('active')){void ahApproval.overview();void ahCalls.refresh();void ahWidgets.refresh();void globalThis.ahQuotes?.sync();}else if(el('page-auftraege')?.classList.contains('active'))void ahApproval.overview();void ahSyncRefresh();void ahSyncFlush().catch(()=>{});}},10000);
   void ahSyncFlush().catch(()=>{});
   renderDashboard();
   ahSales.fromLink();
@@ -49078,6 +49110,7 @@ async function ahSyncConnect() {
 function ahSyncDisconnect(clearData=false) {
   globalThis.ahReturns?.reset();
   globalThis.ahMargin?.reset();
+  globalThis.ahQuotes?.reset();
   mfsSpeechStop();_mfsSpeechDrafts.clear();
   ahAuteonSetup.close();
   closeRlVerkauf();
