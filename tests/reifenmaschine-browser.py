@@ -1,5 +1,5 @@
 """Reifenmontiermaschine im Schnelltermin und Auftrag mit isolierter Werkstatt testen."""
-import json, os, shutil, subprocess, urllib.request
+import json, os, re, shutil, subprocess, urllib.request
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
@@ -173,6 +173,8 @@ try:
             warning(alerts[3])
             for i in [2, 4]:
                 expect(alerts[i]).to_have_count(0)
+            expect(plan.locator('.wp-row[data-job="2"] .wp-work .wp-supply')).to_have_text(re.compile(r'Räder fehlen|Radsatz|Reifenzustand'))
+            expect(plan.locator('.wp-row[data-job="3"] .wp-duration')).to_contain_text('Plan')
             layout(alerts[3], 'werkstattplan')
             plan.locator('[data-filter="check"]').click()
             warning(alerts[1], '08:30', '09:00')

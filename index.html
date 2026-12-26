@@ -8153,7 +8153,7 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
 #wp-plan small,#wp-plan .wp-row a{display:block;font:500 14px/1.35 var(--at-font);color:var(--text-muted)}
 /* Gelb kennzeichnet ausschliesslich das heutige Datum. */
 #wp-plan .wp-day[aria-pressed=true]:not([aria-current]){background:var(--surface3);box-shadow:inset 0 0 0 2px var(--text-muted)}
-#wp-plan .wp-unknown small,#wp-plan .wp-alert,#wp-plan [data-filter=check],#wp-plan .wp-status .warn,#schnelltermin-overlay #st-balance.wp-alert{color:var(--accent-ink);font-weight:700}
+#wp-plan .wp-unknown small,#wp-plan .wp-alert,#wp-plan .wp-row .wp-supply,#st-slots .wp-alert,#wp-plan [data-filter=check],#wp-plan .wp-status .warn,#schnelltermin-overlay #st-balance.wp-alert{color:var(--accent-ink);font-weight:700}
 #wp-plan .wp-over :is(b,small){color:var(--danger);font-weight:700}
 #wp-plan .wp-day[aria-current=date]{background:var(--accent);color:#192332}
 #wp-plan .wp-day[aria-current=date] b{color:inherit}
@@ -8298,7 +8298,10 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
   #wp-plan .wp-duration:not(.wp-alert){color:var(--text-muted);font-weight:600}
   #wp-plan .wp-car svg{display:block}
   #wp-plan .wp-none{display:none}
-  #wp-plan .wp-work{padding-bottom:3px}
+  #wp-plan .wp-work{padding-bottom:0}
+  #wp-plan .wp-row .wp-duration{max-width:86px;font-size:15px;text-align:right}
+  #wp-plan .wp-row .wp-duration small{font-size:13px}
+  #wp-plan .wp-list .wp-row{gap:2px 5px;padding-block:3px 8px;margin-bottom:7px}
   #wp-plan .wp-row small,#wp-plan .wp-row a{font-size:15px}
   #wp-plan .wp-status{font-size:15px}
   #wp-plan .wp-foot button{font-size:15px}
@@ -8456,6 +8459,14 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
 :is(#modal-auftrag #ac-team,#schnelltermin-overlay #st-team) button {display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start}
 #st-content .st-team-head {display:flex;align-items:center;justify-content:space-between;min-height:44px;gap:6px}
 #st-content .st-team-head .st-label {margin:0}
+#st-slots:not([hidden]){display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:15px;margin-top:6px}
+#st-slots button,#st-slots summary{min-height:44px;color:var(--text);font:600 15px/1.3 var(--at-font);padding:9px;cursor:pointer;overflow-wrap:anywhere}
+#st-slots button{background:var(--surface);border:1px solid var(--border);border-radius:10px;text-align:left}
+#st-slots button.st-first{flex:1 1 215px;background:var(--accent-dim);border-color:var(--accent)}
+#st-slots summary{color:var(--accent-ink);padding-inline:0}
+#st-slots details[open]{width:100%}
+#st-slots details div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:4px;max-height:200px;overflow:auto}
+#st-slots button:disabled{color:var(--text-muted);font-weight:400;cursor:default}
 #st-content .st-team-head .st-optional {margin-left:4px}
 #schnelltermin-overlay :is(#st-clear-mech,#st-save-move)[hidden] {display:none}
 #schnelltermin-overlay #st-team button:only-child {grid-column:1/-1}
@@ -24980,6 +24991,101 @@ function stSaveButtons(direct){
   el('st-save').onclick=()=>save(false);
   el('st-save-move').onclick=()=>save(true);
 }
+// Gleiche Öffnungszeiten und Mittagspause wie in der öffentlichen Terminwahl.
+// Der Vorschlag reserviert weder eine Person noch ein Fahrzeug.
+function stWindows(form,team,jobs,cap,now,vehicleId){
+  const clock=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+  const endOf=(start,minutes)=>start+minutes+(start<780&&start+minutes>720?780-Math.max(720,start):0);
+  const need=Math.ceil(form.geplantH*60),day=form.datum;
+  const active=jobs.filter(a=>a.datum===day&&mechIstArbeitsauftrag(a)&&!a.abgeholtAm);
+  const occupied=a=>{
+    const start=timeToMin(rlArrival(a.ankunft)),minutes=Math.ceil(wpPositiveHours(a.geplantH)*60);
+    if(start==null||!minutes)return null;
+    return {start,end:endOf(start,minutes)};
+  };
+  const unknown=active.some(a=>!team.some(p=>p.jobs.includes(a))||!occupied(a));
+  const busy=team.filter(p=>!form.mechanikerName||p.name===form.mechanikerName)
+    .map(p=>({...p,intervals:p.jobs.filter(a=>active.includes(a)).map(occupied)}))
+    .sort((a,b)=>b.free-a.free||a.name.localeCompare(b.name,'de-CH'));
+  const pickup=(!form.abholDatum||form.abholDatum===day)&&form.abholung?timeToMin(rlArrival(form.abholung)):null;
+  const slots=[],minutes=new Set();
+  for(let t=450;t<1020;t+=15)if(t<720||t>=780)minutes.add(t);
+  if(rlArrival(form.ankunft))minutes.add(timeToMin(form.ankunft));
+  const onCar=vehicleId?active.filter(a=>a.fahrzeugId===vehicleId).map(occupied):[];
+  for(const start of [...minutes].sort((a,b)=>a-b)){
+    const time=clock(start),end=endOf(start,need);
+    const overlaps=w=>w&&w.start<end&&w.end>start;
+    const slot={time,end:clock(end),name:'',reason:''};
+    slots.push(slot);
+    if(day<now.day||day===now.day&&time<now.time)slot.reason='Vorbei';
+    else if(!need||!cap.capacity||start<450||start>=720&&start<780||end>1020)slot.reason='Ausserhalb der Arbeitszeit';
+    else if(pickup!=null&&end>pickup)slot.reason='Abholung zu früh';
+    else if(onCar.some(overlaps))slot.reason='Fahrzeug belegt';
+    else if(tmConflict({...form,ankunft:time},active))slot.reason='Maschine belegt';
+    else if(cap.free<form.geplantH)slot.reason='Ausgebucht';
+    else if(unknown||cap.missing||!busy.length)slot.reason='Plan prüfen';
+    else {
+      const person=busy.find(p=>!p.absent&&!p.partial&&!p.nonWorking&&p.after>=0&&!p.intervals.some(overlaps));
+      if(person)slot.name=person.name;
+      else slot.reason=busy.some(p=>p.partial)?'Teilabsenz prüfen':'Belegt';
+    }
+  }
+  return slots;
+}
+function garageClock(date=new Date()){
+  const timeZone='Europe/Zurich';
+  return {day:date.toLocaleDateString('sv-SE',{timeZone}),
+    time:date.toLocaleTimeString('en-GB',{timeZone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'})};
+}
+function stSlotList(form){
+  if(!maDatumGueltig(form.datum)||!form.geplantH||!acPlan.admin())return [];
+  if(ahSyncUsesCloud()&&(AH_SYNC.phase!=='ready'||AH_SYNC.error||AH_SYNC.storageError||AH_SYNC.conflict||
+    AH_SYNC.outbox.length||!ahShared.ready||ahShared.unreviewed||navigator.onLine===false))return [];
+  const jobs=calJobsAmTag(form.datum);
+  return stWindows(form,fuocoCapacity(form.datum,null,form.geplantH),jobs,wpCapacity(form.datum,jobs),garageClock(),_st.fahrzeugId);
+}
+function stSlotPaint(form){
+  const box=el('st-slots');
+  if(!box)return;
+  box.hidden=!form.geplantH||!form.beschreibung.trim();
+  if(box.hidden){box.replaceChildren();return;}
+  const slots=stSlotList(form);
+  const current=slots.find(s=>s.time===form.ankunft);
+  const first=slots.find(s=>s.name&&s.time>=form.ankunft);
+  const pickup=!form.wartekunde&&!form.abholung&&(!form.abholDatum||form.abholDatum===form.datum);
+  const opened=box.querySelector('details')?.open;
+  const label=s=>s.time+' · '+s.name+(pickup?' · Abholung '+s.end:form.wartekunde?' · bis '+s.end:'');
+  const selected=first&&first.time===form.ankunft&&first.name===form.mechanikerName&&!pickup;
+  const date=formatDateDE(form.datum)+' · ';
+  const status=current?.reason?current.time+' · '+current.reason:!slots.length?'Kalender abgleichen':
+    !first?'Kein freier Vorschlag'+(form.ankunft?' ab '+form.ankunft:''):'';
+  box.innerHTML=(status?'<div class="wp-alert">'+esc(status)+'</div>':'')+
+    (first?selected?'<div>Im Plan frei · '+esc(date+label(first))+'</div>':
+      '<button type="button" class="st-first" data-slot="'+first.time+'">Frei · '+esc(date+label(first))+' übernehmen</button>':'')+
+    (slots.length?'<details'+(opened?' open':'')+'><summary>Zeiten prüfen</summary><div></div></details>':'');
+  const details=box.querySelector('details');
+  function fill(){
+    if(details.open)details.querySelector('div').innerHTML=slots.map(s=>'<button type="button" data-slot="'+s.time+'"'+
+      (s.name?'':' disabled')+'>'+esc(s.name?label(s):s.time+' · '+s.reason)+'</button>').join('');
+  }
+  if(details){details.ontoggle=fill;fill();}
+  box.onclick=e=>{
+    const t=e.target.closest('[data-slot]')?.dataset.slot;
+    if(!t||_st.saving)return;
+    const item=slots.find(s=>s.time===t&&s.name);
+    if(!item||!stSlotList(form).some(s=>s.time===t&&s.name===item.name&&s.end===item.end)){
+      stTeamRefresh();showToast('Plan geändert. Bitte Zeit neu wählen.','warning');return;
+    }
+    el('st-ankunft').value=t;
+    if(pickup)el('st-abholung').value=item.end;
+    _st.mechanikerName=item.name;
+    stSyncFelder();
+    _st.slot={day:form.datum,time:t,name:item.name};
+    if(details)details.open=false;
+    stTeamRefresh();
+    box.focus({preventScroll:true});
+  };
+}
 function stTeamRefresh(){
   const board=el('st-team'),save=el('st-save'),direct=_st.step===0;
   if(!board||!save||!acPlan.admin()||(direct&&el('st-quick').hidden))return;
@@ -24992,6 +25098,8 @@ function stTeamRefresh(){
   const raw=el('st-work')?.value||'';
   tmShow('st-machine-warning',{...form,status:'geplant',
     beschreibung:direct?suggestion.description:_st.gast?stKurzinfo(raw).work:raw});
+  if(!direct)stSlotPaint({...form,status:'geplant',mechanikerName:_st.mechanikerName,
+    beschreibung:_st.gast?stKurzinfo(raw).work:raw});
   const name=_st.mechanikerName,locked=!!_st.saving;
   const {full,canMove}=acPlan.paint(board,el('st-mech-note'),form,name,locked);
   el('st-clear-mech').hidden=!name||locked;
@@ -25328,6 +25436,7 @@ function stRender() {
     ${stTireHTML()}
     <div class="st-hours"><label id="st-duration-label" for="st-duration">Dauer</label><select class="form-select" id="st-duration">${el('a-geplant').innerHTML}</select>
       <output id="st-balance" for="st-duration" aria-live="polite"></output></div>
+    <div id="st-slots" tabindex="-1" hidden></div>
     ${stTeamHTML()}
     <div class="st-dates">
     <div class="st-date-heading"><label for="st-datum-btn">Ankunft *</label>
@@ -25381,6 +25490,7 @@ function stRender() {
       if(!suggested.tires)b.dataset.time=Math.round(Number(suggested.hours)*60)+' Min.';
       b.onclick=()=>{
         const work=el('st-work');
+        work.blur();
         work.value=title;
         work.dispatchEvent(new Event('input',{bubbles:true}));
       };
@@ -25891,10 +26001,30 @@ function stStep(to,move=false) {
   }
 }
 
+async function stReviewSchedule(draft){
+  const slot=draft.slot;
+  if(!slot||slot.day!==draft.datum||slot.time!==draft.ankunft||slot.name!==draft.mechanikerName)return true;
+  const key=()=>JSON.stringify([draft.step,draft.kundeId,draft.fahrzeugId,draft.datum,draft.abholDatum,
+    draft.mechanikerName,el('st-duration')?.value,el('st-work')?.value,el('st-ankunft')?.value,el('st-abholung')?.value]);
+  const before=key(),epoch=AH_SYNC.epoch,actor=AH_SYNC.actor;
+  if(!draft.tirePlan&&ahSyncUsesCloud()){
+    draft.saving=true;
+    try{await ahSyncRefresh();}finally{draft.saving=false;}
+  }
+  if(epoch!==AH_SYNC.epoch||actor!==AH_SYNC.actor||draft!==_st||!el('schnelltermin-overlay').classList.contains('open')||key()!==before)return false;
+  const slots=stSlotList({...draft,geplantH:wpPositiveHours(draft.dauer),status:'geplant',
+    beschreibung:draft.gast?stKurzinfo(draft.beschreibung).work:draft.beschreibung});
+  if(slots.some(s=>s.time===slot.time&&s.name===slot.name))return true;
+  stTeamRefresh();
+  el('st-slots')?.scrollIntoView({block:'nearest'});
+  showToast('Zeit nicht mehr bestätigt. Bitte Plan prüfen und Zeit oder Zuteilung anpassen.','warning');
+  return false;
+}
 async function stSave(move=false) {
   if(_st.saving)return;
   if ((!_st.kundeId&&!_st.gast) || !_st.datum) return;
   if(_st.tirePlan&&!await stTireCheck())return;
+  if(_st.slot&&!await stReviewSchedule(_st))return;
   if(!_st.gast&&!db.kunden.some(k=>k.id===_st.kundeId&&!k.geloescht&&k.status!=='inaktiv')){
     showToast('Dieser Kunde ist nicht mehr aktiv. Bitte die Auswahl ändern.','warning');return;
   }
@@ -41628,13 +41758,16 @@ function wpRow(job){
   const pickupDate=later?shortDate(a.abholDatum):'';
   const h=duration?wpHours(duration):missing?'Offen':'–';
   const info=[mfk,paused?a.zeitPause?.grund:''].filter(Boolean).join(' · ');
+  const worked=mechCalcGesamtzeit(a);
+  const actual=worked>0?'Ist '+Math.floor(worked/3600000)+' h '+Math.floor(worked/60000%60)+' min':'';
+  const risks=job.risks||[];
   return `<div class="wp-row" data-job="${Number(a.id)}">
     <div class="wp-in"><button type="button" data-wp="open" aria-label="${esc('Auftrag bearbeiten, '+customer+', '+time)}">${esc(time)}</button>${pickup?sub('vom '+shortDate(a.datum)):''}</div>
     <div class="wp-out">${wait?'<span class="wp-wait">Wartet</span>':esc(departure||pickupDate||'Offen')}${sub(wait?[pickupDate,departure].filter(Boolean).join(' '):departure?pickupDate:'')}</div>
     <div class="wp-client"><b>${esc(customer)}</b>${tel?`<a href="tel:${tel}">${esc(phone)}</a>`:temp?sub('Kurztermin'):''}</div>
     <div class="wp-vehicle${internal&&!vehicle&&!v?.kennzeichen?' wp-none':''}">${esc(vehicle||'–')}${v?.kennzeichen?`<small>${plate(v.kennzeichen)}</small>`:''}</div>
-    <div class="wp-work">${esc(summary)}${job.machine?'<small class="wp-alert">'+esc(job.machine)+'</small>':''}${sub(info)}${more.length?`<details><summary>+ ${more.length} weitere</summary>${more.map(sub).join('')}</details>`:''}</div>
-    <div class="wp-duration${missing?' wp-alert':''}">${h}${pickup&&duration?sub('am '+shortDate(a.datum)):''}</div>
+    <div class="wp-work">${esc(summary)}${job.machine?'<small class="wp-alert">'+esc(job.machine)+'</small>':''}${risks.length?'<small class="wp-supply">'+esc(risks.join(' · '))+'</small>':''}${sub(info)}${more.length?`<details><summary>+ ${more.length} weitere</summary>${more.map(sub).join('')}</details>`:''}</div>
+    <div class="wp-duration${missing?' wp-alert':''}" aria-label="Arbeitszeit">${duration||missing?sub('Plan'):''}${h}${sub(actual)}${pickup&&duration?sub('am '+shortDate(a.datum)):''}</div>
     <div class="wp-car${car?'':' wp-none'}">${car?`<span>${icn('ersatzwagen','',17)}${esc(car.warning&&!car.plate?'Ersatzwagen':car.label)}</span>${car.plate?`<small>${plate(car.plate)}</small>`:''}${car.warning?`<small class="wp-alert">${esc(car.warning)}</small>`:''}`:'–'}</div>
     <div class="wp-status">${ahPendingQuestions(a).length?'<button type="button" class="ahq-mark" data-wp="reply">Rückfrage</button>':'<span class="'+tone+'">'+esc(label)+'</span>'}${sub(mech)}</div>
     ${ahSyncUsesCloud()
@@ -41731,8 +41864,15 @@ function wpRender(){
   const jobs=calJobsAmTag(day);
   const cap=wpCapacity(day,jobs);
   const pct=cap.capacity?Math.min(100,100*cap.booked/cap.capacity):cap.booked?100:0;
+  const tires=ahSales.allowed()&&rlTodayReady()?rlPlanFor(loadReifenlager(),day).items:[];
+  const checks=ahSales.allowed()?bmCheck(jobs,day,garageClock().day,fleet,tires,[],a=>a.materialPlan?ahMP.summary(a):null):[];
+  const missingSets=new Set(tires.filter(t=>t.reason==='Kein passender eingelagerter Satz gefunden').map(t=>t.order.id));
+  const issues=new Map(checks.map(r=>[r.job.id,r.issues.filter(i=>['bedarf','parts','tires'].includes(i.kind))
+    .map(i=>i.kind==='tires'&&missingSets.has(r.job.id)?'Räder fehlen · Mitbringen klären':i.text)]));
   const items=jobs.map(a=>{
     const job=wpJob(a,day,fleet);
+    job.risks=issues.get(a.id)||[];
+    if(job.risks.length)job.check=true;
     if(!job.pickup)job.machine=tmConflict(a,jobs);
     if(job.machine)job.check=true;
     return job;
@@ -41785,7 +41925,7 @@ function wpRender(){
   </div>
   ${cap.missing?`<div class="wp-alert">${calAnzahl(cap.missing)} ohne Dauer · Kapazität vorläufig</div>`:''}
   <div class="wp-list">
-    <div class="wp-head">${sort('arrival','Kommt')}${sort('departure','Geht')}<span>Kunde</span><span>Fahrzeug</span><span>Arbeiten</span><span>Dauer</span><span>Ersatzwagen</span><span>Status / Team</span></div>
+    <div class="wp-head">${sort('arrival','Kommt')}${sort('departure','Geht')}<span>Kunde</span><span>Fahrzeug</span><span>Arbeiten</span><span>Zeit</span><span>Ersatzwagen</span><span>Status / Team</span></div>
     ${rows.length?rows.map(wpRow).join(''):`<div class="wp-empty"><b>Keine Termine am ${esc(formatDateDE(day))}</b>
       <button type="button" data-wp="new">Ersten Termin eintragen</button></div>`}
   </div>

@@ -109,6 +109,62 @@ def mobile_entry(page):
         expect(page.locator('#schnelltermin-overlay')).to_be_hidden()
 
 
+def available_times(page):
+    page.set_viewport_size(dict(width=390, height=844))
+    page.evaluate("stOpen('2030-01-15')")
+    page.locator('#st-suche').fill(seed['data']['fahrzeuge'][0]['kennzeichen'])
+    page.locator('.at-direct').tap()
+    page.locator('#st-picks').get_by_role('button', name='Kleiner Service', exact=True).tap()
+    expect(page.locator('#st-slots .st-first')).to_contain_text('07:30')
+    page.locator('#st-ankunft').fill('11:30')
+    expect(page.locator('#st-slots .st-first')).to_contain_text('Abholung 13:30')
+    page.locator('#st-abholung').fill('16:00')
+    page.locator('#st-slots .st-first').tap()
+    expect(page.locator('#st-abholung')).to_have_value('16:00')
+    person = page.evaluate('_st.mechanikerName')
+    assert person
+    page.locator('#st-slots summary').tap()
+    expect(page.locator('#st-slots details [data-slot="16:00"]')).to_be_disabled()
+    assert page.evaluate('el("st-content").clientWidth>=el("st-content").scrollWidth-1')
+    page.locator('#st-slots summary').tap()
+    page.locator('#st-abholung').fill('')
+    page.locator('#st-slots .st-first').tap()
+    expect(page.locator('#st-abholung')).to_have_value('13:30')
+    results = page.evaluate("""() => {
+        const datum=_st.datum,form={datum,geplantH:1,status:'geplant',beschreibung:'Reifenwechsel'};
+        const a={...form,ankunft:'08:00',fahrzeugId:2};
+        const p={name:'A',jobs:[a],free:4,after:3};
+        const q={name:'B',jobs:[],free:6,after:5};
+        const get=(args={},team=[p,q],vehicle=1)=>stWindows({...form,...args},team,[a],
+          {free:9,capacity:10},{day:datum,time:'07:45'},vehicle).find(s=>s.time==='08:00');
+        return [get().reason,get({beschreibung:'Service'}).name,
+          get({beschreibung:'Service'},[p,{...q,partial:true}]).reason,
+          get({beschreibung:'Service'},[p,q],2).reason,get({},[q]).reason,
+          get({beschreibung:'Service',mechanikerName:'A'}).reason,
+          get({beschreibung:'Service'},[q]).reason];
+    }""")
+    assert results == ['Maschine belegt', 'B', 'Teilabsenz prüfen', 'Fahrzeug belegt',
+                       'Maschine belegt', 'Belegt', 'Plan prüfen'], results
+    # Zwischen Vorschlag und Speichern kommt ein weiterer Termin herein.
+    before = page.evaluate("""() => {
+        const real=ahSyncRefresh;
+        ahSyncRefresh=async()=>{
+          await real();
+          db.auftraege.push({id:987654,datum:_st.datum,status:'geplant',mechanikerName:_st.mechanikerName,
+            ankunft:_st.ankunft,geplantH:1,beschreibung:'Service',fahrzeugId:2});
+        };
+        return db.auftraege.length;
+    }""")
+    page.locator('#st-save').tap()
+    page.wait_for_function("!_st.saving && !!db.auftraege.find(a=>a.id===987654)")
+    expect(page.locator('#st-slots')).to_contain_text('Belegt')
+    expect(page.locator('#schnelltermin-overlay')).to_be_visible()
+    assert page.evaluate('db.auftraege.length') == before + 1
+    page.evaluate('stClose()')
+    page.reload()
+    page.wait_for_function(ready)
+
+
 def service(page):
     page.locator('[data-at-new]:visible').click()
     page.locator('#st-suche').fill(seed['data']['fahrzeuge'][0]['kennzeichen'])
@@ -208,6 +264,7 @@ try:
         page.goto(base)
         page.wait_for_function(ready)
         mobile_entry(page)
+        available_times(page)
         service(page)
         guest(page)
         links(page)

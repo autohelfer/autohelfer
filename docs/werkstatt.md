@@ -34,6 +34,12 @@ Bei internen Arbeiten zeigt der Kalender die Beschreibung einmal an. Ein abweich
 - **Wartekunde** · Aktiviere diese Option nur bei einem Kunden, der vor Ort wartet. Prüfe die Ankunftszeit besonders genau. Wartekunde und Ersatzwagen schliessen sich aus.
 - **Zuteilung** · Wähle einen Mechaniker oder lasse die Auswahl offen. Speichere den Termin und kontrolliere im Kalender, ob Dauer, Zuteilung und eine allfällige Wagenreservation bestätigt sind.
 
+Bei einer eindeutigen Fahrzeugauswahl genügt auf dem iPhone die Zeile mit Kontrollschild und Fahrzeug. Über **Ändern** öffnest Du die ganze Auswahl. Tippe eine häufige Arbeit an oder wähle **Diktieren** neben dem Arbeitsfeld. Beim Schliessen kannst Du eine begonnene Eingabe behalten.
+
+**Zeiten prüfen** zeigt, welche Zeiten laut Tagesplan frei, belegt oder noch zu klären sind. Der Vorschlag berücksichtigt die gewählte Dauer, Arbeitszeit, Mittagspause, Zuteilung, Tageskapazität und bei Reifenmontage die Maschine. Eine Teilabsenz ist kein Nachweis dafür, zu welcher Zeit jemand da ist. Ohne verlässliche Planung prüfst Du die Zeit selbst. Mit einem Tipp übernimmst Du Zeitpunkt und Mechaniker. Eine freie Abholzeit am selben Tag wird ergänzt, wenn sie noch leer ist und niemand wartet. Eine eingegebene Abholung bleibt erhalten. Prüfe einen benötigten Ersatzwagen separat. Erst **Termin speichern** erfasst den Auftrag. Ein Vorschlag ist keine Reservation.
+
+In der Tagesliste stehen Ankunft und Abholung für die Anwesenheit des Fahrzeugs. **Plan** bezeichnet die vorgesehene Arbeitsdauer. **Ist** zeigt bereits gestempelte Zeit beim Laden der Liste. Hinweise zu Radsatz, Material und Montiermaschine stehen direkt bei der Arbeit.
+
 ### Kunde wählt die Zeit selbst
 
 Bei einem offenen oder geplanten Kundenauftrag mit Fahrzeug kann der Kundendienst **Termine anbieten**. Mehrtagestermine, Ersatzwagen, ein gesetzter MFK-Termin, erfasste Arbeitszeit oder eine bereits erfolgte Ankunft schliessen diese Auswahl aus.
