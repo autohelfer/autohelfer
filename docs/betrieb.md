@@ -121,6 +121,14 @@ Für die Rücknahme einer einzelnen Frontend-Änderung den betroffenen Commit un
 
 Lokale Migration, Zweckberechtigungen, Scheduler-Grenzen und die getrennten Nachweise für Freigabe, manuelle Übergabe und bestätigten Kontakt sind in [Kontaktprüfung](crm-kontaktpruefung.md) beschrieben. Neue Kontakt-RPCs immer auch über den Betriebsart-Dispatcher und mit zwei getrennten Benutzern prüfen. Keine produktiven Nachrichten für Tests verwenden.
 
+### Zeitplan für den Kontaktvorschlag
+
+Die zusätzliche [Migration für den Tageslauf](../supabase/migrations/20261225230000_crm_contact_scheduler.sql) ist separat vom Webstand einzuspielen. Sie benötigt die früheren CRM-Migrationen. Die Installation versucht, die vorhandene Servererweiterung `pg_cron` zu aktivieren und einen einzelnen privaten Job einzurichten. Ohne installierbare Erweiterung oder bei gesperrter Einrichtung verbleibt die Berechnung beim Öffnen der Anwendung. Die App erteilt keine Installationsrechte.
+
+Prüfe nach einer späteren Freigabe getrennt den Einrichtungsstatus, den aktiven Job und den tatsächlichen letzten erfolgreichen Lauf in der Kontaktprüfung. Die Anwendung muss dafür am Morgen geschlossen bleiben können. Bei einem Fehler die Datenbankprotokolle und die dort eingerichteten Rechte kontrollieren. Einen bereits registrierten Wecker nicht zusätzlich unter neuem Namen einrichten. Bei Rücknahme gezielt den eigenen Zeitplan deaktivieren und die Prüfung beim Öffnen kontrollieren. Den gemeinsamen Datenbestand, die Nachweise und andere Zeitpläne erhalten.
+
 ## Kampagnen lokal prüfen
+
+Der synthetische Bestand hängt am aktuellen Zürcher Datenbanktag. Bei einem Datumswechsel die Vergleichsdaten im unveränderten Ausgangsstand mit `TEST_ARTIFACT_DIR` in einem neuen lokalen Verzeichnis erzeugen. Dasselbe Verzeichnis beim neuen Stand über `AH_CAMPAIGN_BASELINE` an die Browserprüfung übergeben. So bleibt der bytegenaue Vergleich der beiden Testbestände aktiv.
 
 Die lokale Migration `20261225221825_crm_campaigns.sql` ergänzt serverseitige Zielgruppenregeln und ungeprüfte Vorschläge. [Kundenkampagnen](crm-kampagnen.md) beschreibt den Ablauf ohne Versandfreigabe. Für die Fachprüfung `node --test tests/campaigns.test.mjs` verwenden; gezielte UI-Gegenproben stehen in `tests/campaign-ui.test.cjs` und `tests/marketing-review.test.cjs`. Der Browser `tests/campaign-browser.py` nutzt dieselbe synthetische Datums- und Fahrzeugbasis wie die Ausgangsansicht. Regeln nach Fahrzeug, unbekannte Werte, Abmeldung und Terminbuchung nach Auswahl, Versionskonflikte und verspätete Antworten prüfen. Bestehende Verkaufs-/Wiederkontakt-/Autohelfer-Browser weiterhin über den bewussten «Mehr»-Einstieg ausführen. Der aktuelle Arbeitsstand trennt bestandene Prüfungen von noch laufender gemeinsamer Abnahme; kein echter Versand und keine produktive Migration.
