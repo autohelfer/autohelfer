@@ -64,8 +64,30 @@ try:
         dialog.locator('#mc-lab').fill('0')
         dialog.locator('#mc-ext').fill('0')
         assert 'CHF 2.00' in dialog.locator('#mc-total').inner_text()
+        dialog.locator('#mc-goals summary').click()
+        dialog.locator('#mc-goal-parts').fill('35')
+        dialog.locator('#mc-goals summary').click()
+        dialog.locator('#mc-costs summary').click()
+        assert '43.10' in dialog.locator('#mc-result-0').inner_text()
+        dialog.screenshot(path=str(artifacts/'margin-preview.png'),style='body > :not(#mc-dialog){visibility:hidden!important}')
         dialog.locator('#mc-close').click()
         assert admin.evaluate('JSON.stringify([_apos,_amat,_adiv])')==draft
+        admin.reload()
+        admin.wait_for_function("AH_SYNC.phase==='ready' && !!AH_SYNC.channel")
+        admin.evaluate("""()=>{
+          const a=db.auftraege[0];
+          a.material=[{typ:'material',beschreibung:'Filter',menge:1,preis:20}];
+          a.teileEinbau={'material:0':{status:'nicht_verbaut',ref:ahFitRef(a,'material',0)}};
+          openModal('auftrag',a.id);
+          aeShowPane('parts');
+        }""")
+        admin.locator('#mc-edit').click()
+        assert 'ausgelassen' in admin.locator('#mc-dialog').inner_text()
+        assert not admin.locator('#mc-dialog article').count()
+        admin.locator('#mc-close').click()
+        admin.locator('#amdesc-1').fill('Batterie')
+        admin.locator('#mc-edit').click()
+        assert not admin.locator('#mc-dialog').count()
         admin.reload()
         admin.wait_for_function("AH_SYNC.phase==='ready' && !!AH_SYNC.channel")
         admin.set_viewport_size({'width':390,'height':850})

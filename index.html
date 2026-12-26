@@ -20119,11 +20119,13 @@ const ahCost=(()=>{
   function calc(a,cost,bill){
     if(!a)return null;
     const rows=ahJobLines(a,true);
-    const auto=mechCalcGesamtzeit(a)/3600000;
+    const ms=mechCalcGesamtzeit(a),auto=ms/3600000;
     const hours=cost?.hours??auto;
     const net=bill?(bill.subtotal==null?null:Math.round(Number(bill.subtotal)*100)):rows.missing?null:rows.cents;
     const known=!!cost&&Number.isFinite(hours)&&(cost.hours!=null||auto>0)&&!mechHatLaufendeSession(a);
-    const labour=known?Math.round(posZwischensumme(hours,cost.rate,0)*100):null;
+    // Gestempelte Zeit direkt in Millisekunden runden, manuelle Dezimalstunden wie eine Preiszeile.
+    const labour=!known?null:cost.hours!=null?Math.round(posZwischensumme(hours,cost.rate,0)*100):
+      Math.round(ms*Math.round(cost.rate*100)/3600000);
     const total=known?labour+Math.round(cost.material*100)+Math.round(cost.external*100):null;
     const margin=known&&Number.isFinite(net)&&net>0?net-total:null;
     return {bill,auto,hours,net,labour,total,margin};
@@ -20271,7 +20273,11 @@ const ahCost=(()=>{
     const c=costs.get(a.id);
     if(!c||c.job!==a.id||[c.garage_id,c.garageId].some(g=>g!=null&&g!==AH_SYNC.garage)||
        ![c.material,c.external,c.rate].every(v=>Number.isFinite(v)&&v>=0)||!c.rate)return null;
-    return {material:Math.round(c.material*100),external:Math.round(c.external*100),labour:calc(a,c).labour};
+    const times=a.zeiterfassung??[],now=ahSyncNow();
+    const valid=(c.hours==null||(Number.isFinite(c.hours)&&c.hours>=0))&&Array.isArray(times)&&
+      times.every(t=>t?.start&&t.stop&&[t.garage_id,t.garageId].every(g=>g==null||g===AH_SYNC.garage)&&
+        (c.hours!=null||(Date.parse(t.stop)>Date.parse(t.start)&&Date.parse(t.stop)<=now)));
+    return {material:Math.round(c.material*100),external:Math.round(c.external*100),labour:valid?calc(a,c).labour:null};
   }
   return {open,close,refresh,render,reset,sheet,calc,checkInputs,intelligence:a=>admin()?sheetCaption(result(a)):'',
     overview,materialMargin,get version(){return sheetVersion+'-'+Number(available());},get costsReady(){return available();}};

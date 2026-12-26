@@ -8,7 +8,7 @@ const section=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)))
 const math=file('lib/margin-check.js').split('// AH-MARGIN-MATH-END')[0];
 const {amounts,category,decimal,margin,sale,minimum,costsMatch,calc}=new Function(
   section('function posZwischensumme(','function roundRp(')+
-  'const ahJobLines=()=>({}),mechCalcGesamtzeit=()=>0,mechHatLaufendeSession=()=>false;\n'+
+  'const ahJobLines=()=>({}),mechCalcGesamtzeit=a=>a.ms||0,mechHatLaufendeSession=()=>false;\n'+
   section('function calc(a,cost,bill){','  function result(a,inputs=costs.')+
   'return '+math.slice(math.indexOf('(() =>'))+'return {amounts,category,decimal,margin,sale,minimum,costsMatch,calc};})();'
 )();
@@ -21,6 +21,8 @@ test('Nettoerlös und Deckungsbeitrag nach Rabatt, separat vom Einkauf',()=>{
   assert.equal(margin(n.material,7500).delta,-309);
   assert.equal(margin(n.net,7500+9750+1000).delta,8107);
   assert.equal(calc({},{hours:0.5,rate:64.07,material:0,external:0},{subtotal:60}).labour,3204);
+  assert.equal(calc({ms:300000},{hours:null,rate:67.50,material:0,external:0},{subtotal:60}).labour,563);
+  assert.equal(calc({ms:600000},{hours:null,rate:63.75,material:0,external:0},{subtotal:60}).labour,1063);
   assert.equal(costsMatch([part],[{...part,rabatt:30,preis:50}]),true);
   for(const change of [{menge:2},{einheit:'l'},{typ:'arbeit'},{beschreibung:'Anderes'}]){
     assert.equal(costsMatch([part],[{...part,...change}]),false);
@@ -62,4 +64,18 @@ test('Fehlende und ungültige Werte sind kein Gratiseinkauf',()=>{
   assert.equal(category({...part,beschreibung:'Winterreifen 205/55 R16'}),'tyres');
   assert.equal(category({...part,beschreibung:'Motoröl 0W-20'}),'oil');
   assert.equal(category({...part,beschreibung:'Ölfilter'}),'parts');
+});
+
+test('Ungültige oder zukünftige Stempelungen lassen nur Arbeitskosten offen',()=>{
+  const start='2025-04-01T09:00:00Z',clock=Date.parse('2025-04-01T10:00:00Z');
+  const a={id:1,zeiterfassung:[{start,stop:'2025-04-01T16:00:00Z'}]};
+  const input=new Function('a','clock',
+    'const available=()=>true,ahSettings={manager:()=>true},CURRENT_PROFILE={aktiv:true},_mechMode=false,job=()=>a;'+
+    'const costs=new Map([[1,{job:1,rate:12,material:3,external:4}]]),ahSyncNow=()=>clock,calc=()=>({labour:1200});'+
+    section('  function checkInputs(a){','  return {open,close,refresh,render,reset,sheet,calc,checkInputs,')+'return checkInputs(a);');
+  assert.deepEqual(input(a,clock),{material:300,external:400,labour:null});
+  a.zeiterfassung[0].stop=start;
+  assert.equal(input(a,clock).labour,null);
+  a.zeiterfassung[0].stop=new Date(clock).toISOString();
+  assert.equal(input(a,clock).labour,1200);
 });
