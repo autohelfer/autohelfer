@@ -32,7 +32,8 @@ test('Speichern & umteilen übernimmt die frische Zuteilung vor dem laufenden Ab
       aeCanSave:()=>true,aeMerge:()=>true,aeDraft:()=>({...form}),
       aeUpdate:fields=>{if(unchanged)delete fields.mechanikerName;},
       nextId:()=>9,closeModal:noop,renderAuftraege:noop,renderDashboard:noop,
-      acPlan:{allow:()=>true,redistribute:a=>moved.push([a.id,a.mechanikerName,a.datum])},
+      _mechMode:false,planConfirm:()=>true,
+      acPlan:{admin:()=>true,allow:()=>true,redistribute:a=>moved.push([a.id,a.mechanikerName,a.datum])},
       // Vor der Antwort zeigt der Abgleich kurz wieder den letzten bestätigten Stand.
       saveDb:()=>{db.auftraege=[{...original}];return success;}
     };
