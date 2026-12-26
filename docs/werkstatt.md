@@ -50,6 +50,8 @@ Bei einem offenen oder geplanten Kundenauftrag mit Fahrzeug kann der Kundendiens
 
 ## Kunden- und Fahrzeugdaten ergänzen
 
+Auf schmalen Ansichten passen sich Kunden-, Fahrzeug-, Auftrags-/Offert-, Reifen- und Rechnungsformulare dem sichtbaren Bereich über der Bildschirmtastatur an. Kopf und Aktionen bleiben erreichbar; nur der Formularinhalt scrollt. Beim Feldwechsel wird das aktive Feld auch bei bereits offener Tastatur sichtbar gehalten. Ein Hintergrundabgleich ausserhalb des Formulars setzt bewusstes Scrollen nicht zurück. Entwürfe, Fehler und die bestehenden Rückfragen beim Verwerfen bleiben erhalten. Die [lokale Mobilprüfung](../tests/mobile-forms-browser.py) simuliert Tastaturfläche und Verschiebung; sie ersetzt keinen Test auf einem echten iPhone.
+
 Bei Kunde und Fahrzeug bleiben Identität, Kontakt beziehungsweise Halter und Werkstatthinweise direkt sichtbar. **Weitere Kundendaten** enthält Geburtsdatum, abweichende Rechnungs-E-Mail und Standardrabatt. **Weitere Fahrzeugdaten** enthält Stammnummer, Typengenehmigung und Versicherung. Die Zusammenfassung zeigt bereits erfasste Angaben, insbesondere einen gesetzten Rabatt. Auf- und Zuklappen ändert keine Werte; eine geprüfte OCR-Übernahme öffnet betroffene Details. Fehler bleiben zur Korrektur erreichbar. Die Öffnung wird innerhalb desselben Datensatzes und Zugriffsbereichs gemerkt.
 
 ## Schnelltermin mit Reifen

@@ -1,0 +1,28 @@
+/* Ausschliesslich markierte tägliche Dialoge auf schmalen Ansichten. */
+@media(max-width:600px){
+ [data-mobile-form="overlay"]{
+  top:var(--mf-top)!important;bottom:auto!important;height:var(--mf-height)!important;
+ }
+ :is(#modal-kunde,#modal-fahrzeug,#modal-auftrag,#modal-rechnung,#modal-reifenlager)[data-mobile-form="overlay"]>.modal{
+  display:flex;flex-direction:column;max-height:var(--mf-height)!important;overflow:hidden!important;
+ }
+ #modal-auftrag[data-mobile-form="overlay"]>.modal{
+  height:var(--mf-height)!important;max-height:var(--mf-height)!important;
+ }
+ #modal-auftrag[data-mobile-form="overlay"]>.modal>.job-jump{flex:none}
+ [data-mobile-form="overlay"]>.modal>.modal-header,
+ [data-mobile-form="overlay"]>.modal>.modal-actions{flex:none}
+ [data-mobile-form="overlay"]>.modal>.modal-body{
+  min-height:0;flex:1 1 auto;overflow-y:auto!important;overscroll-behavior:contain;scroll-padding-block:12px;
+ }
+ [data-mobile-form="overlay"]>.modal>.modal-actions{position:relative!important;bottom:auto}
+ [data-mobile-form="native"]{
+  position:fixed;top:var(--mf-top)!important;bottom:auto!important;margin-block:0!important;
+  max-height:var(--mf-height)!important;
+ }
+ #ah-sheet[data-mobile-form="native"]{height:var(--mf-height)!important}
+ [data-mobile-form] :is(button,[role="button"],summary){min-height:44px}
+ [data-mobile-form] .modal-header>button{min-width:44px}
+ [data-mobile-form] label:has(>input:is([type="checkbox"],[type="radio"])){min-height:44px}
+ [data-mobile-form] :is(input:not([type="checkbox"],[type="radio"]),textarea,select){font-size:16px!important}
+}
