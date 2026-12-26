@@ -89,14 +89,21 @@ try:
             ahToday.render();
             const buttons=()=>Array.from(document.querySelectorAll('[data-priority]'),e=>e.dataset.priority);
             const before=buttons(), text=el('at-today').textContent;
-            b.kundeInformiert={bestaetigt:true};b.gratisErledigt=true;
+            const invoice=document.querySelector('#at-today [data-priority=invoice][data-task="2"]');
+            if(invoice.closest('details'))invoice.closest('details').open=true;
+            invoice.focus({preventScroll:true});
+            b.kundeInformiert={bestaetigt:true};
             ahToday.render();
-            const after=buttons();
+            const kept=document.activeElement.dataset.task==='2'&&document.activeElement.dataset.priority==='invoice';
+            b.gratisErledigt=true;
+            ahToday.render();
+            const after=buttons(),neutral=document.activeElement===el('at-today').querySelector('h1');
             a.datum=ahToday.tomorrow().day;
-            return {before,text,after,tomorrow:ahToday.tomorrow(),sync:[!!ahApproval.pendingView(),rlTodayReady(),!ahShared.unreviewed,bmBoard.synced()]};
+            return {before,text,after,kept,neutral,tomorrow:ahToday.tomorrow(),sync:[!!ahApproval.pendingView(),rlTodayReady(),!ahShared.unreviewed,bmBoard.synced()]};
           }finally{db.auftraege=jobs;ahToday.render();}
         }""").json_value()
         assert all(v in sample['before'] for v in ['car','parts','invoice','contact']), sample
+        assert sample['kept'] and sample['neutral'], sample
         assert 'Jetzt erledigen' in sample['text'] and 'Fahrzeug' in sample['text']
         assert 'contact' not in sample['after'] and 'invoice' not in sample['after'], sample
         assert sample['tomorrow']['ready'] and any(r['id'] == 1 and len(r['issues']) >= 2

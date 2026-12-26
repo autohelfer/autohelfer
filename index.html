@@ -27437,9 +27437,16 @@ const ahToday=(()=>{
     if(node.innerHTML===html)return;
     const focused=node.contains(document.activeElement)?document.activeElement:null;
     const idx=focused?[...node.querySelectorAll('button')].indexOf(focused):-1;
-    const jobId=focused?.dataset.atJob;
+    const jobId=focused?.dataset.atJob,task=focused?.dataset.task,action=focused?.dataset.priority;
     node.innerHTML=html;
-    if(idx!==-1)(jobId?node.querySelector('[data-at-job="'+Number(jobId)+'"]'):node.querySelectorAll('button')[idx])?.focus({preventScroll:true});
+    if(task){
+      const same=[...node.querySelectorAll('[data-task]')].find(b=>b.dataset.task===task&&b.dataset.priority===action);
+      const details=same?.closest('details');
+      if(details)details.open=true;
+      const target=same||node.querySelector('h1');
+      if(target&&!same)target.tabIndex=-1;
+      target?.focus({preventScroll:true});
+    }else if(idx!==-1)(jobId?node.querySelector('[data-at-job="'+Number(jobId)+'"]'):node.querySelectorAll('button')[idx])?.focus({preventScroll:true});
   }
   function render(){
     if(!admin()){
@@ -27473,7 +27480,7 @@ const ahToday=(()=>{
     const summary=pending||!bmBoard.synced()?'Tagesplan · Abgleich offen':
       greeting+' · '+countCars+(countCars===1?' Fahrzeug':' Fahrzeuge')+(unclear?' · '+unclear+' ohne Zuordnung':'')+' · '+balance;
     paint('at-today',`<div class="at-day"><h1>Heute</h1><p>${esc(label)}</p></div>
-      <div class="at-tools"><button type="button" data-at-new><span aria-hidden="true">+</span> Termin</button><button type="button" data-at-call>${icon('call',19)} Notiz</button></div><p class="at-balance">${esc(summary)}</p>${nextLine}${taskList(day,time)}`);
+      <div class="at-tools"><button type="button" data-at-new><span aria-hidden="true">+</span> Termin</button><button type="button" data-at-call>${icon('call',19)} Notiz</button></div>${nextLine}<p class="at-balance">${esc(summary)}</p>${taskList(day,time)}`);
     workload(day);
     const n=today.length,byId=vehicles();
     const headline=(pic,text)=>`<h2>${icon(pic,20)}${text}</h2>`;
