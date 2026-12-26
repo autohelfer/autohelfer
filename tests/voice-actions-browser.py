@@ -174,12 +174,17 @@ try:
         expect(a.locator('#modal-auftrag')).to_be_hidden()
         a.evaluate('ahVoiceDraft.close();stClose()')
 
+        a.evaluate("""()=>{
+          ahStorage.removeItem('ah_mechaniker');window.testNameChecks=0;
+          const original=mechCheckName;mechCheckName=function(){testNameChecks++;return original.apply(this,arguments);};
+        }""")
         open_review(a, sentences['worker'])
         expect(a.locator('#avd-person')).to_be_visible()
         expect(a.locator('#avd-worker-rows')).to_contain_text('Synthetische offene Arbeit 1')
         expect(a.locator('#avd-worker-rows')).not_to_contain_text('Fremde Arbeit')
         a.locator('#avd-apply').click()
         expect(a.locator('#avd-dialog')).to_be_hidden()
+        a.wait_for_function('testNameChecks>0')
         assert a.evaluate("MECHANIC_SESSION.mechFilter==='Pascal Runser'&&MECHANIC_SESSION.activeTab==='heute'&&MECHANIC_SESSION.dayOffset===0")
         a.evaluate("showPage('dashboard')")
         a.evaluate("window.originalStaff=loadMitarbeiter;loadMitarbeiter=()=>[...originalStaff(),{id:99,vorname:'Pascal',nachname:'Prüfperson'}]")
@@ -188,9 +193,13 @@ try:
         expect(a.locator('#avd-apply')).to_be_disabled()
         a.evaluate('ahVoiceDraft.close();loadMitarbeiter=originalStaff')
         mechanic = session('pascal')
+        mechanic.evaluate("MECHANIC_SESSION.mechaniker.name='Ruben Costa'")
         open_review(mechanic, sentences['worker'])
         expect(mechanic.locator('#avd-worker-rows')).to_contain_text('Synthetische offene Arbeit 1')
-        mechanic.evaluate('ahVoiceDraft.close()')
+        mechanic.locator('#avd-apply').click()
+        expect(mechanic.locator('#avd-dialog')).to_be_hidden()
+        expect(mechanic.locator('#mech-card-list')).to_contain_text('Synthetische offene Arbeit 1')
+        expect(mechanic.locator('#mech-card-list')).not_to_contain_text('Fremde Arbeit')
         mechanic.evaluate("window.actualName=[CURRENT_PROFILE.vorname,CURRENT_PROFILE.nachname];CURRENT_PROFILE.vorname='';CURRENT_PROFILE.nachname='';MECHANIC_SESSION.mechaniker.name='Pascal Runser'")
         open_review(mechanic, sentences['worker'])
         expect(mechanic.locator('#avd-status')).to_contain_text('berechtigte Person')
