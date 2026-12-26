@@ -72,6 +72,14 @@ Dort Kunden auswählen, Fahrzeuge und Kaufwünsche prüfen und die Auswahl auf p
 
 «Zeig mir die offenen Rechnungen» öffnet nach Prüfung die bestehende gefilterte Ansicht, ausschliesslich für berechtigte Rollen. Ein diktierter Termin zeigt aufgelöstes Datum und Fahrzeug zur Prüfung; mehrere oder unsichere Treffer erfordern eine bewusste Auswahl. Radsatz, Dauer und Verfügbarkeit folgen im Schnelltermin. Sprache allein bucht nichts. Zusatzarbeiten erscheinen als Positionen mit Menge und Einheit. Unbekannte Preise bleiben leer; ein erneutes Übernehmen desselben Vorschlags verdoppelt keine Position. Änderungen an bereits übernommenen Vorschlägen werden ausdrücklich zur Bearbeitung der bestehenden Positionen zurückgehalten. Eine Gratisservice-Zusage bleibt ein geschützter, halterbezogener Entwurf bis zur Bestätigung in der Fahrzeughistorie.
 
+| Beispiel für die Spracheingabe | Nächster Schritt |
+| --- | --- |
+| «Verschiebe den Golf auf morgen Nachmittag.» | Wähle den vorhandenen Auftrag und die genaue Zeit. Prüfe im Entwurf auch Abholung, Kapazität und Ersatzwagen. |
+| «Welche Arbeiten hat Pascal heute noch offen?» | Bei mehreren gleichen Vornamen die Person klären. Als Mechaniker siehst Du nur die eigenen offenen Arbeiten über diese Abfrage. |
+| «Was fehlt uns für morgen?» | Öffne die gemeinsame Vorbereitung für den nächsten Kalendertag. Der Stand muss abgeglichen sein. |
+| «Zeig mir die Kunden, die seit einem Jahr nicht mehr hier waren.» | Die Kundenauswahl prüft den letzten abgeschlossenen Besuch über alle Fahrzeuge. Ohne belastbares Besuchsdatum erscheint kein Treffer. Niemand ist für eine Nachricht vorausgewählt. |
+| «Erstelle eine Offerte für diesen Reifenbefund.» | Prüfe Fahrzeug, Satz und dokumentierten Befund. Eine vorhandene Offerte wird weiterverwendet. Offene Preise bleiben zu klären. |
+
 Bei Rollen-, Garagen- oder Benutzerwechsel wird der Sprachentwurf geschlossen und verworfen. Bei geändertem Auftrag oder Fahrzeug wird die Übernahme gesperrt. Werkstattdiktate und anschliessende Korrekturen bleiben in der laufenden Sitzung beim ursprünglichen Auftrag, bis **Speichern** bestätigt wird; ein anderer Bearbeitungsstand wird nicht still überschrieben. Echte Mikrofone, Schweizer Dialekt sowie iPhone-/iPad-Geräte sind dadurch noch nicht nachgewiesen.
 
 | Ansicht | Was sie beantwortet | Worauf Du achten solltest |

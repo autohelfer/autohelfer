@@ -248,7 +248,11 @@ try:
         admin.evaluate("closeModal('auftrag');openModal('auftrag');aKundeComboboxSet(1);onAKundeSelected(1);el('a-fahrzeug').value='1'")
         assert admin.evaluate("el('modal-auftrag').dataset.avdGeneration")!=old_generation
         before=draft_lines()
-        admin.locator('#avd-apply').click()
+        # Der Hintergrundabgleich kann den Knopf schon gesperrt haben.
+        # Auch ein vor dem Wechsel erfasster Klick darf dann nichts übernehmen.
+        admin.locator('#avd-apply').dispatch_event('click')
+        expect(admin.locator('#avd-apply')).to_be_disabled()
+        expect(admin.locator('#avd-status')).to_contain_text('Auftrag oder Fahrzeug geändert')
         assert draft_lines()==before
         admin.evaluate("ahVoiceDraft.close();closeModal('auftrag')")
 
@@ -369,6 +373,27 @@ try:
         assert admin.evaluate('loadReifenlager()') == before_voice_stock
         admin.evaluate('stClose()')
         results.append('Bewusster Satz aus zwei Treffern und manuelle Dauer bleiben im selben Sprach-/Tastaturentwurf; Auswuchten ändert einmal, Fahrzeugwechsel löst die Satzwahl, keine Buchung')
+
+        # Echte Anbindung der Tagesprüfung und Kundenauswahl an die Textvorschau.
+        admin.evaluate("showPage('dashboard')")
+        admin.wait_for_function("ahToday.tomorrow().ready")
+        expected = admin.evaluate("ahToday.tomorrow()")
+        open_voice('Was fehlt uns für morgen?')
+        review()
+        expect(admin.locator('#avd-preview')).to_contain_text('Was fehlt')
+        accept()
+        expect(admin.locator('#ahd-prep > details')).to_have_js_property('open', True)
+        expect(admin.locator('#ahd-prep')).to_have_attribute('data-day', expected['day'])
+        open_voice('Zeig mir die Kunden, die seit einem Jahr nicht mehr hier waren.')
+        review()
+        expect(admin.locator('#avd-preview')).to_contain_text('Seit einem Jahr')
+        accept()
+        expect(admin.locator('#vs-year-label')).to_be_visible()
+        expect(admin.locator('#vs-legacy [name=visit]')).to_have_value('year')
+        expect(admin.locator('#vs-legacy .vs-tick input:checked')).to_have_count(0)
+        assert admin.evaluate('db.auftraege') == before_voice_jobs
+        results.append('Gemeinsame Morgenprüfung und Besuchsfilter ohne vorausgewählte Personen oder automatische Kontakte')
+        admin.evaluate("showPage('dashboard')")
 
         # Navigation nutzt den vorhandenen Rechnungsfilter und benötigt Rechte.
         open_voice(invoice_text)
