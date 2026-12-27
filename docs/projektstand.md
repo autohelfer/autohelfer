@@ -1,8 +1,10 @@
 # Projektstand und nächste Schritte
 
-**Reifenscanner · in Prüfung am 27. Dezember 2026**
+**Reifenscanner · zur Veröffentlichung freigegeben am 27. Dezember 2026**
 
 [Reifen scannen](werkstatt.md#reifen-scannen) ist im laufenden Auftrag und bei der Einlagerung integriert. Die Bilderkennung läuft auf dem Gerät. Der Mechaniker bestätigt die Beschriftung und misst das Profil separat. Echte iPhone-Kameras und der Werkstattbetrieb unter wechselnden Lichtverhältnissen sind noch zu erproben.
+
+[Gesamtlauf](https://github.com/autohelfer/autohelfer/actions/runs/52111192208) mit 988 bestandenen Tests, zehn weiteren SQL-Prüfungen und allen 70 Browserprogrammen. Der lokale Bildtest lief zusätzlich in [WebKit](https://github.com/autohelfer/autohelfer/actions/runs/52111366433) mit simulierter mobiler Ansicht. Migration `20261227131406_tire_scan` eingespielt. Zugriffsrechte, Einbindung in beide Abläufe und Auswertung eines synthetischen Radsatzes geprüft.
 
 **Offertennachverfolgung · zur Veröffentlichung freigegeben am 26. Dezember 2026**
 

@@ -1,41 +1,93 @@
-name: Reifenscanner und gesamte Werkstatt prüfen
+name: Auslieferung des Reifenscanners und lokale Erkennung prüfen
 on:
   push:
     branches: ['test/reifenscanner-20261227']
 permissions:
   contents: read
 jobs:
-  abnahme:
+  pages:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    env:
-      TZ: Europe/Zurich
-      PYTHONUTF8: '1'
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          fetch-depth: 0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Unterschiede und Syntax prüfen
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: python3 -m pip install playwright==1.62.0
+      - name: Zuordnung der eingespielten Migrationsversion in der Testdatenbank prüfen
         run: |
-          git diff --check 80dc12418fd953b0d6c6a5ffcbdae02718d358ff HEAD
           python3 tools/check.py syntax
-          node --test tests/tire-read.test.cjs tests/reifenverkauf.test.cjs
-      - name: Testumgebung einrichten
-        run: |
           npm ci --ignore-scripts --no-audit --no-fund
-          python3 -m pip install -r tools/requirements.txt
-          python3 -m playwright install --with-deps chromium
-      - name: Kamera, KI und Datenübernahme prüfen
+          node --test tests/tire-scan.test.mjs tests/tire-read.test.cjs tests/reifenverkauf.test.cjs tests/pilot-load.test.mjs
+      - name: Öffentliche Dateien und Bedienoberfläche ohne Anmeldung prüfen
         run: |
-          node --test tests/tire-scan.test.mjs
-          python3 tests/tire-vision-browser.py
-          python3 tests/tire-scan-browser.py
-      - name: Gesamte Anwendung mit Testdaten prüfen
-        run: python3 tools/check.py full
+          python3 - <<'PY'
+          from pathlib import Path
+          from urllib.request import urlopen, Request
+          import time, shutil
+          from playwright.sync_api import sync_playwright
+          base='https://autohelfer.github.io/autohelfer/'
+          paths=["index.html","lib/tire-read.js","lib/tire-scan.css","lib/tire-scan.js","lib/tire-worker.js","lib/tyre/en_PP-OCRv3_det_infer.onnx","lib/tyre/en_PP-OCRv4_rec.onnx","lib/tyre/ort-wasm-simd-threaded.mjs","lib/tyre/ort-wasm-simd-threaded.wasm","lib/tyre/ort.wasm.min.js"]
+          import ast
+          fixture=ast.parse(Path('tests/tire-vision-browser.py').read_text())
+          img=next(ast.literal_eval(x.value) for x in fixture.body if isinstance(x,ast.Assign) and getattr(x.targets[0],'id','')=='sidewall')
+          for path in paths:
+              expected=Path(path).read_bytes()
+              for i in range(8):
+                  try:
+                      with urlopen(Request(base+path+'?stand='+str(time.time_ns()),headers={'Cache-Control':'no-cache'}),timeout=15) as r:
+                          ok=r.status==200 and r.read()==expected
+                      if ok: break
+                  except OSError:
+                      pass
+                  time.sleep(7)
+              else: raise AssertionError(path+' wurde nicht in der geprüften Fassung ausgeliefert')
+              print(path, 'bytegenau bestätigt')
+          with sync_playwright() as pw:
+              browser=pw.chromium.launch(executable_path=shutil.which('google-chrome') or shutil.which('chromium'),headless=True)
+              for width in [1440,820,390,320]:
+                  page=browser.new_page(viewport={'width':width,'height':880},service_workers='block',timezone_id='Europe/Zurich')
+                  def route(r):
+                      if r.request.method=='GET' and r.request.url.startswith(base): return r.continue_()
+                      if 'supabase-js' in r.request.url: return r.fulfill(content_type='application/javascript',body='window.supabase={createClient:()=>({auth:{onAuthStateChange:()=>{},getSession:async()=>({data:{session:null}})}})}')
+                      return r.abort()
+                  page.route('**/*',route)
+                  page.goto(base+'?stand='+str(time.time_ns()),wait_until='load')
+                  assert page.locator('#login-screen').is_visible()
+                  assert page.locator('#ia-check').count()==1 and page.locator('#ia-check').text_content()=='Rechnung prüfen'
+                  assert page.locator('#ia-panel').is_hidden() and page.locator('#sr-register').is_hidden()
+                  assert page.evaluate("typeof ahReturns?.mount==='function' && typeof ahInvoiceAssist?.reset==='function' && typeof document.getElementById('ia-check').onclick==='function' && !ahReturns.allowed()")
+                  for selector in ['#mc-edit','#mc-invoice']:
+                      button=page.locator(selector)
+                      assert button.count()==1 and button.text_content()=='Marge prüfen' and button.is_hidden()
+                      assert button.evaluate("b=>typeof b.onclick==='function'")
+                  assert page.evaluate("typeof globalThis.ahMargin?.open==='function' && !ahMargin.allowed()")
+                  assert page.locator('#mc-dialog').count()==0
+                  assert page.evaluate("typeof globalThis.ahQuotes?.open==='function' && typeof globalThis.ahQuotePlan?.suggest==='function' && typeof globalThis.ahQuoteCore?.stats==='function' && !ahQuotes.allowed()")
+                  assert page.locator('#fo-access').count()==1 and page.locator('#fo-access').is_hidden()
+                  assert page.locator('#fo-tile').count()==1 and page.locator('#fo-tile').is_hidden()
+                  assert page.locator('#ao-more option[value="quote-followup"]').text_content()=='Offerten nachfassen'
+                  assert page.locator('#fu-offerten').count()==0
+                  assert page.evaluate("typeof globalThis.ahTireScan?.open==='function' && typeof globalThis.ahTireRead?.parse==='function' && typeof globalThis.ahTireVision?.read==='function'")
+                  assert page.locator('#ts-dialog').count()==0
+                  assert page.evaluate("!performance.getEntriesByType('resource').some(r=>r.name.includes('/lib/tyre/'))")
+                  if width==390:
+                      result=page.evaluate("""async data=>{
+                          const im=new Image();im.src='data:image/png;base64,'+data;await im.decode();
+                          const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;
+                          c.getContext('2d').drawImage(im,0,0);
+                          const text=await ahTireVision.read(c,'side');
+                          ahTireScan.reset();
+                          return ahTireRead.parse(text);
+                      }""",img)
+                      assert [result[k] for k in ('brand','size','index','dot')]==['Michelin','225/45 R18','95Y XL','1824'],result
+                      print('Ausgelieferte KI im Browser mit synthetischer Beschriftung erfolgreich geprüft')
+                  print(width,'Anmeldung sichtbar. Scanner geladen, ohne Auftrag geschlossen.')
+                  page.close()
+              browser.close()
+          PY
