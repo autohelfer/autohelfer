@@ -44,3 +44,8 @@
   #gap-dialog select{font-size:16px}
   #gap-tile .gap-link{margin-left:32px}
 }
+/* Die native Auswahl in WebKit bezieht die längste Terminzeile in die Scrollbreite ein. */
+#gap-dialog #gap-content,#gap-dialog article,#gap-dialog label:not(.gap-check){grid-template-columns:minmax(0,1fr)}
+#gap-dialog label:has(> #gap-choice){position:relative}
+#gap-dialog #gap-choice{display:block;min-width:0;max-width:100%;padding-right:30px;overflow:hidden;-webkit-appearance:none;appearance:none}
+#gap-dialog label:has(> #gap-choice)::after{content:"";position:absolute;bottom:19px;right:14px;pointer-events:none;width:7px;height:7px;border:solid currentColor;border-width:0 1.75px 1.75px 0;transform:rotate(45deg)}
