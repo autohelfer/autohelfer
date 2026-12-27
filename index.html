@@ -14349,7 +14349,7 @@ const ahSales = (() => {
   ];
   function matches(r,q) {
     const {f,p}=r;
-    return q.text.every(t=>r.search.includes(t))
+    return (q.text.every(t=>r.search.includes(t))||(r.key.startsWith('a:')&&q.identity?.has(r.k.id,f.id)))
       && q.signals.every(s=>r.signals[s])
       && (!q.minKm||(r.km!=null&&r.km>=+q.minKm))
       && (!q.year||(r.ez&&+r.ez.slice(0,4)<=+q.year))
@@ -14535,6 +14535,7 @@ const ahSales = (() => {
     const visits=q.visit==='year'?lastYear():null;
     $('#vs-year-label').hidden=!visits;
     if(visits)q.visit='';
+    if(q.text.length)q.identity=ahLookup(q.query);
     const filtered=rows.filter(r=>(!visits||visits.has(r.key))&&rule(r)&&matches(r,q))
       .map(r=>visits?{...r,visitDate:visits.get(r.key)}:r);
     if(segment==='recall')filtered.sort((a,b)=>a.recall.priority-b.recall.priority||a.recall.when.localeCompare(b.recall.when)||a.name.localeCompare(b.name,'de-CH'));
@@ -16009,8 +16010,8 @@ function ahLookup(query,source=db,archive=false){
     const names=[k.vorname,k.nachname,k.firma,k.ort].map(norm);
     const fields=names.concat([k.email,k.strasse,k.plz,'K-'+String(k.id).padStart(4,'0')].map(norm));
     const phones=[k.telefon,k.mobile].flatMap(p=>{
-      const s=compact(p),local=s.replace(/^(?:0041|41)0?(?=\d{9}$)/,'0');
-      return [s,local,local.replace(/^0/,'41')];
+      const s=String(p||'').replace(/\D/g,''),local=s.replace(/^(?:0041|41)0?(?=\d{9}$)/,'0');
+      return [s,local,local.replace(/^0/,'41'),local.replace(/^0/,'0041')];
     });
     const words=names.join(' ').split(/\s+/);
     const ks=terms.map(t=>score(fields,words,phones,t));
@@ -16864,7 +16865,7 @@ function aKundeComboboxInit() {
   if(voice&&Speech){
     voice.hidden=false;
     voice.onclick=()=>{
-      const initial=input.value,order=_editAuftragId,modal=el('modal-auftrag');
+      const initial=input.value,order=_editAuftragId,modal=el('modal-auftrag'),generation=modal.dataset.avdGeneration;
       const reset=()=>{voice.disabled=false;voice.textContent='Diktieren';};
       const fail=()=>{reset();showToast('Diktat nicht verfügbar. Bitte tippen.','warning');};
       try{
@@ -16872,7 +16873,7 @@ function aKundeComboboxInit() {
         mic.lang='de-CH';mic.onend=reset;mic.onerror=fail;
         mic.onresult=e=>{
           const text=e.results[0][0].transcript.trim();
-          if(!text||!input.offsetWidth||input.value!==initial||order!==_editAuftragId||!modal.classList.contains('open'))return;
+          if(!text||!input.offsetWidth||modal.dataset.avdGeneration!==generation||input.value!==initial||order!==_editAuftragId||!modal.classList.contains('open'))return;
           input.value=text;input.dispatchEvent(new Event('input',{bubbles:true}));
         };
         mic.start();voice.disabled=true;voice.textContent='Hört zu …';
@@ -17551,7 +17552,7 @@ function aposId(){ return ++_aposCounter; }
 function addApos(p={}){
   const kundeId = parseInt(val('a-kunde'))||0;
   const k = kundeId ? db.kunden.find(x=>x.id===kundeId) : null;
-  const defRab = (k && k.rabatt) ? parseFloat(k.rabatt) : 0;
+  const defRab = val('a-status')!=='offerte' && k?.rabatt ? parseFloat(k.rabatt) : 0;
   _apos.push({ _id:aposId(), _bmIndex:p._bmIndex, ...(p.voiceKey?{voiceKey:p.voiceKey,einheit:p.einheit,...(p.preisUnbekannt?{preisUnbekannt:true}:{})}:{}), typ:p.typ||'arbeit', beschreibung:p.beschreibung||'', menge:parseFloat(p.menge!=null?p.menge:1), preis:p.preisUnbekannt&&p.preis===''?'':parseFloat(p.preis!=null?p.preis:0), rabatt:p.rabatt!=null?p.rabatt:defRab });
   renderApos();
 }
@@ -27810,7 +27811,7 @@ const ahToday=(()=>{
     }
     const hits=s=>norm(s).includes(needle);
     const lookup=ahLookup(q.value);
-    const customers=[...lookup.owners.values()];
+    const customers=[...lookup.owners.values()].filter(k=>lookup.has(k.id,null));
     const cars=lookup.rows.map(row=>row.f).filter(Boolean);
     const jobs=db.auftraege.filter(a=>!a.geloescht&&(lookup.has(a.kundeId,a.fahrzeugId)||hits(auftragNr(a)))).sort((a,b)=>upcoming(b,a));
     const show=(detail,id)=>{
@@ -27821,7 +27822,7 @@ const ahToday=(()=>{
     const jobResult=a=>result([auftragNr(a),title(vehicle(a))].join(' · '),[a.datum&&formatDateDE(a.datum),a.beschreibung].filter(Boolean).join(' · '),()=>ahSheet.open(a.id));
     if(jobs.length)jobResult(jobs[0]);
     for(const k of customers.slice(0,4))result(name(k),'Kunde · '+(k.ort||k.mobile||''),()=>show(showKundeDetail,k.id),()=>stOpenFor(k.id));
-    for(const f of cars.slice(0,5))result(title(f),'Fahrzeug · '+(f.kennzeichen||''),()=>show(showFahrzeugDetail,f.id),db.kunden.some(k=>!k.geloescht&&k.status!=='inaktiv'&&k.id===f.kundeId)?()=>stOpenFor(f.kundeId,f.id):null);
+    for(const f of cars.slice(0,5))result(title(f),'Fahrzeug · '+[f.kennzeichen,name(lookup.owners.get(f.kundeId))].filter(Boolean).join(' · '),()=>show(showFahrzeugDetail,f.id),db.kunden.some(k=>!k.geloescht&&k.status!=='inaktiv'&&k.id===f.kundeId)?()=>stOpenFor(f.kundeId,f.id):null);
     jobs.slice(1,6).forEach(jobResult);
     if(!results.children.length)results.textContent='Keine Treffer';
   }

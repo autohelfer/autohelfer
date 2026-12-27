@@ -1,4 +1,4 @@
-import json, os, shutil, subprocess, urllib.request, re
+import json, os, subprocess, urllib.request
 from pathlib import Path
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -38,6 +38,11 @@ try:
 
         for width in (1440,768,390):
             ctx,p=session('admin',width)
+            p.evaluate("el('at-search').click()")
+            p.locator('#at-q').fill('Meier BL 123451')
+            p.locator('#at-results .at-hit button:last-child').first.click(timeout=6000)
+            expect(p.locator('#st-fz')).to_have_value('2')
+            p.evaluate('stClose()')
             before=p.evaluate("""() => {
               openModal('auftrag');
               el('a-status').value='offerte';
