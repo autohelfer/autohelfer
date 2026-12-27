@@ -6,6 +6,10 @@ allgemeinen Konventionen. Lies sie vor jeder Aenderung.
 Die [Projektdokumentation](README.md) führt zu den Handbüchern und zur Technik.
 Für Codex gelten zusätzlich die [Arbeitsregeln](AGENTS.md).
 
+Für parallele Arbeit gilt der [gemeinsame Ablauf](docs/parallel/README.md). Vor Beginn Register, Bereiche und aktuellen Stand prüfen. Aufträge in getrennten Arbeitskopien bearbeiten. Vorbereitungen bleiben ohne Veröffentlichungsfreigabe privat. Aktivierte Prüfungen und den gemeinsamen Freigabeweg einhalten.
+
+Bei neuen Aufträgen zuerst `git fetch --prune origin` und `python3 tools/parallel.py list` oder die entsprechenden GitHub-Abfragen durchführen. Für die Umsetzung `work/<kennung>` mit einem eigenen Registereintrag verwenden. Bei freigegebener Veröffentlichung nach der Gesamtprüfung `release/<kennung>` auf dieselbe Version stellen und den erfolgreichen Job `AH-Freigabe` abwarten. Nur den geprüften Stand mit Vergleich der erwarteten Basis vorwärts übernehmen und `AH-Auslieferung` bestätigen. Für bereits laufende ältere Aufträge gelten die vereinbarten Prüfungen und die zuletzt bestätigte Basis weiter.
+
 ## 1. Was ist autohelfer.ch
 
 - **autohelfer.ch** ist eine Schweizer Garagen-Software (Werkstatt-/Betriebssoftware).

@@ -96,6 +96,8 @@ Der [durchgehende Reifenbrowser](../tests/tire-flow-browser.py) ergänzt die vor
 
 ## Veröffentlichung
 
+[Parallele Aufträge und koordinierte Freigabe](parallel/README.md) beschreibt das Aufgabenregister, den Migrationsvergleich und die gesonderte Einrichtung der Schutzregeln. Nach Aktivierung ersetzt dieser Ablauf die direkte Aktualisierung von `main`. Die fachlichen Prüfungen und der Rückweg gelten weiter.
+
 Der verifizierte [Ausgangsstand](projektstand.md) wurde über GitHub Pages veröffentlicht. Vor einer Änderung das Ziel anhand des aktuellen Projekts und seiner letzten Auslieferung prüfen. Ein erfolgreicher Pages-Lauf belegt ausschliesslich die Auslieferung der statischen Seite.
 
 1. **Ausgangslage sichern.** Aktuellen Commit, Branch, Zielumgebung und freigegebenen Umfang festhalten. Bei Datenänderungen Sicherung, Wiederherstellbarkeit und Kompatibilität mit älteren Clients klären. Ein Geräteexport ist keine vollständige Datenbanksicherung.
