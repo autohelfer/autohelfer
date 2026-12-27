@@ -65,3 +65,15 @@ test('Sprachbefehle bleiben auf Kundenradar beschränkt',()=>{
  for(const t of ['Welche Stammkunden kommen nicht mehr zu uns?','Kundenradar','Wie viel Umsatz haben wir durch Kundenrückgewinnung erzielt?','Welche Kunden mit eingelagerten Reifen sind seit letztem Herbst nicht mehr gekommen?'])assert.ok(intent(t),t);
  assert.equal(intent('Welche Rechnungen sind noch offen?'),false);
 });
+
+test('Kurzer regelmässiger Dreiwochenrhythmus wird vor der Fälligkeit erkannt; fehlende Historie bleibt neutral',()=>{
+ const db=fixture(['2026-09-01','2026-09-22','2026-10-13']);
+ const r=run(db,{today:'2026-10-25'});assert.equal(r.early,1);assert.equal(r.rows[0].interval,21);assert.equal(r.rows[0].expected,'2026-11-03');
+ assert.equal(run(fixture([])).rows.length,0);assert.equal(run(fixture([])).insufficient,1);
+});
+test('Kontaktsperren aus Profil und zentraler Freigabe werden kanalübergreifend zusammengeführt',()=>{
+ const profiles={'a:1':{data:{wa:{state:'stop'}}}};
+ const consent={customer:1,channel:'mail',state:'stop'};
+ assert.equal(run(fixture(),{profiles,contacts:{proposals:[],dues:[],consents:[consent]}}).rows.length,0);
+ const r=run(fixture(),{contacts:{proposals:[],dues:[],consents:[consent]}});assert.equal(r.rows[0].mail,false);assert.equal(r.rows[0].wa,true);
+});

@@ -67,6 +67,9 @@ try:
                 radar.locator('[data-cr=save]').click()
                 expect(radar.locator('#cr-status')).to_contain_text('gespeichert',timeout=20000)
                 expect(radar.locator('[data-cr-row]')).to_have_count(0)
+                stored=p.evaluate("ahSyncRpc('ah_sales_read')")
+                assert stored['a:1']['data']['customerRadar']['status']=='later'
+                assert stored['a:1']['rev']>=1
             radar.locator('[data-cr=close]').click()
             ctx.close()
             print(f'Kundenradar {width}px geprüft',flush=True)
