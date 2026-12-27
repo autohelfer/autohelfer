@@ -33415,7 +33415,7 @@ const ixHub=(()=>{
   function memoryResults(){
     if(!scoped()||!current()||s.page!=='memory')return;
     const rows=memoryRows(s.gmQuery,s.gmSimilar);
-    one('.gm-private-results').replaceChildren();s.gmToken=null;
+    one('#gm-private-results').replaceChildren();
     s.gmRows=rows;
     const v=vehicle(),term=s.gmQuery.trim();
     one('.gm-results').innerHTML=(s.gmSimilar?hint('Abgeschlossene Vergleichsfälle, keine Diagnose. Auftragsbeschreibung ist keine Bestätigung jeder Einzelarbeit.'):'')+
@@ -33423,25 +33423,7 @@ const ixHub=(()=>{
       rows.map((r,i)=>`<article><strong>${esc(r.title)}</strong>${hint([r.date?date(r.date):'Datum nicht belegt',r.status].join(' · '))}
         <p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(r.text)}</p>${btn('gm-source','Quelle öffnen','ix-link',`data-index="${i}"`)}</article>`).join('')+
       (v&&!s.gmSimilar?btn('gm-private','Geschützte Notizen, Garantie & Zusagen','ix-link'):'');
-    if(v&&!s.gmSimilar)void memoryPrivate(v);
-  }
-  async function memoryPrivate(v){
-    const context=s,query=s.gmQuery,token=Symbol();s.gmToken=token;
-    const area=one('.gm-private-results');if(!area)return;
-    area.textContent='Geschützte Fahrzeugakte wird geladen …';
-    try{
-      const r=await globalThis.ahVehicleHistory?.memoryRead(v.id,v.kundeId);
-      if(!scoped()||!current()||s!==context||s.page!=='memory'||s.gmToken!==token||s.gmSimilar||vehicle()?.id!==v.id||vehicle()?.kundeId!==v.kundeId||!area.isConnected)return;
-      if(!r){area.textContent='Geschützte Fahrzeugakte nicht verfügbar.';return;}
-      const terms=globalThis.ahGarageMemoryCore.tokens(query),matches=t=>terms.every(w=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().includes(w));
-      const notes=r.notes.filter(n=>typeof n.text==='string'&&matches(n.text)).slice(0,10),
-        promises=r.promises.filter(p=>typeof p.text==='string'&&matches(p.text));
-      area.innerHTML='<h3>Geschützte Fahrzeugakte</h3>'+notes.map(n=>`<article><strong>Interne historische Notiz</strong><p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(n.text)}</p>${hint(String(n.at||'').slice(0,10)||'Datum nicht belegt')}</article>`).join('')+
-        promises.map(p=>`<article><strong>Erfasste Zusage · ${esc(p.remaining)} offen</strong><p>${esc(p.text)}</p>${hint([p.validFrom,p.validUntil].filter(Boolean).join(' – ')||'Gültigkeit in der Fahrzeugakte prüfen')}</article>`).join('')+
-        (!notes.length&&!promises.length?hint('Keine passenden Notizen oder offenen Zusagen.'):'')+
-        btn('gm-private','Original in Fahrzeugakte prüfen','ix-link');
-    }catch{if(area.isConnected&&s===context&&s.gmToken===token)area.textContent='Geschützte Fahrzeugakte nicht verfügbar. Bitte später neu laden.';}
-
+    if(v&&!s.gmSimilar)void globalThis.ahVehicleHistory?.renderMemory(v.id,v.kundeId,s.gmQuery);
   }
   function memory(query='',similar=false){
     if(!scoped()||!current())return blocked();
@@ -33450,7 +33432,7 @@ const ixHub=(()=>{
     view('memory',`<h2>Garagengedächtnis</h2>${hint(v?plate(v)+' · '+model(v):s.customer?'Ausgewählter Kunde':'Ganze Garage')}
       <label class="ix-search">${icon('search')}<input type="search" name="gm-search" maxlength="200" autocomplete="off" placeholder="Stichwort, Fehlerbild, Fahrzeug" value="${esc(query)}" aria-label="Gedächtnis durchsuchen"></label>
       <div class="ix-tools">${btn('gm-toggle',similar?'Alle dokumentierten Einträge':'Ähnliche Werkstattfälle','ix-link')}${v?btn('gm-note','Notiz merken','ix-link'):''}</div>
-      <div class="ix-lines gm-results"></div><div class="ix-lines gm-private-results"></div>`);
+      <div class="ix-lines gm-results"></div><div id="gm-private-results" class="ix-lines gm-private-results"></div>`);
     memoryResults();
   }
   function memoryQuery(raw){
@@ -33484,9 +33466,10 @@ const ixHub=(()=>{
     if(req.type==='promises'&&v)return {text:'Die bestätigten Zusagen und Garantien findest Du in der geschützten Fahrzeugakte von '+plate(v)+'.',
       label:'Fahrzeugakte öffnen',run:()=>{if(!scoped()||!current()||vehicle()?.id!==snapshot.fid||vehicle()?.kundeId!==snapshot.kid)return;aaToggle();void globalThis.ahVehicleHistory?.open(snapshot.fid);}};
     if(req.type==='promises'&&!v)return {text:'Bitte zuerst das betreffende Fahrzeug auswählen. Zusagen und Garantien werden in der geschützten Fahrzeugakte geführt.'};
-    const query=req.query;
-    return {text:'Ich kann die dokumentierten '+(req.type==='similar'?'vergleichbaren Werkstattfälle':'Einträge')+' durchsuchen. Es werden keine Erinnerungen erfunden.',
-      label:'Gedächtnis öffnen',run:()=>{if(scoped()&&current())memory(query,req.type==='similar');}};
+    const query=req.query,results=globalThis.ahGarageMemoryCore.tokens(query).length?memoryRows(query,req.type==='similar').slice(0,3):[];
+    const answer=results.length?'Dokumentierte Treffer (Original prüfen):\n'+results.map(r=>[r.date||'Datum nicht belegt',r.title,r.status,r.text.slice(0,350)].join(' · ')).join('\n\n'):
+      'Ich kann die dokumentierten '+(req.type==='similar'?'vergleichbaren Werkstattfälle':'Einträge')+' durchsuchen. Es werden keine Erinnerungen erfunden.';
+    return {text:answer,label:'Gedächtnis öffnen',run:()=>{if(scoped()&&current())memory(query,req.type==='similar');}};
   }
   function fleet(customer=null,filter=''){
     clearVehicle();s.customer=customer;s.filter=filter;s.limit=24;

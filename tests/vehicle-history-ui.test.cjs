@@ -22,11 +22,11 @@ function setup(){
   AH_SYNC:{phase:'ready',actor:'a',garage:'g',epoch:1,outbox:[],fetching:null,conflict:false,error:''},CURRENT_PROFILE:{id:'a',garage_id:'g',rolle:'admin'},CURRENT_USER:{id:'a'},ahStorage:{garage:'g',live:false},m51:{live:()=>false},db:{kunden:[{id:3,nachname:'Muster'}],fahrzeuge:[{id:7,kundeId:3,marke:'Test',kennzeichen:'TEST7'}],auftraege:[]},ahSyncUuid:()=>`request-${++serial}`,
   localStorage:new Proxy({}, {get(){throw Error('Private Gerätespeicherung verboten');}}),
   ahSyncRpc:async(name,args)=>{calls.push({name,args});return args.p_action==='hint'?{...state(1),summary:{soldByUs:'yes',lastSale:{date:'2026-12-12',warrantyLabel:'Quality1'},openServices:1}}:state(1);}};
- vm.runInNewContext(source.replace('return Object.freeze({mount,open,preparePromise,reset});','globalThis.__test={money,amount,formHTML,summaryText,startForm,save,refresh,active:()=>active};return Object.freeze({mount,open,preparePromise,reset});'),env);
+ vm.runInNewContext(source.replace('return Object.freeze({mount,open,preparePromise,prepareNote,renderMemory,reset});','globalThis.__test={money,amount,formHTML,summaryText,startForm,save,refresh,active:()=>active};return Object.freeze({mount,open,preparePromise,prepareNote,renderMemory,reset});'),env);
  return {env,nodes,api:env.ahVehicleHistory,t:env.__test,state,calls,events,poll:ms=>timers.filter(t=>t.ms===ms).forEach(t=>t.f())};
 }
-test('Öffentliche API gibt weder Vollzustand noch Lesezugriff preis; Header verwendet nur sicheren Hinweis',async()=>{
- const s=setup();assert.deepEqual(Object.keys(s.api).sort(),['mount','open','preparePromise','reset']);assert.equal(await s.api.mount(7),undefined);
+test('Öffentliche API gibt weder Vollzustand noch Notizdaten zurück; Header verwendet nur sicheren Hinweis',async()=>{
+ const s=setup();assert.deepEqual(Object.keys(s.api).sort(),['mount','open','prepareNote','preparePromise','renderMemory','reset']);assert.equal(await s.api.mount(7),undefined);
  assert.equal(s.calls[0].args.p_action,'hint');const text=s.nodes.get('fzd-private-history').textContent;assert.match(text,/Von uns verkauft.*Quality1.*1 Gratisservice offen/);assert.doesNotMatch(text,/purchaseCHF|internalCHF|Notiz/);
  s.env.CURRENT_PROFILE.rolle='mechaniker';s.poll(250);assert.equal(s.nodes.get('fzd-private-history').hidden,true);await s.api.open(7);assert.equal(s.calls.length,1);
 });
@@ -112,4 +112,22 @@ test('Verspäteter Workshopabgleich nach Rollen-/Epochenwechsel reaktiviert wede
   s.env.ahSyncRpc=async(name,args)=>{if(args.p_action==='sell'){server={...s.state(2),ownerRev:2};return {ok:true,state:server};}reads++;return server;};s.env.ahSyncRefresh=async()=>{started.resolve();await gate.promise;};
   await s.api.open(7);const a=ownershipDraft(s),saving=s.t.save(a);await started.promise;change(s);s.poll(250);gate.resolve();await saving;assert.equal(s.t.active(),null);assert.equal(s.nodes.get('avh-dialog').innerHTML,'');assert.equal(s.nodes.get('avh-dialog').open,false);assert.equal(reads,1,'Nach Scopewechsel keine weitere private Leseanfrage');
  }
+});
+
+test('Gedächtnisansicht ohne aktuelle Fahrzeugzuordnung gibt keinen privaten Zustand zurück',async()=>{
+ const s=setup();assert.equal(await s.api.renderMemory(7,3,'Test'),undefined);assert.equal(s.calls.length,0);
+ for(const change of [{actor:'b'},{garage:'andere'},{epoch:0},{fid:99},{kid:99}])await s.api.prepareNote({fid:7,kid:3,text:'Prüfen',garage:'g',actor:'a',epoch:1,...change});
+ assert.equal(s.calls.length,0);
+});
+
+test('Geschützte Gedächtnisanzeige rendert nur eigene Fahrzeugdaten, gibt nichts zurück und verwirft späte Antworten',async()=>{
+ const s=setup(),area=s.env.document.createElement('div');area.isConnected=true;s.nodes.set('gm-private-results',area);
+ const panel=s.env.document.createElement('div');panel.dataset.ixView='memory';s.nodes.set('aa-panel',panel);
+ s.env.ixHub={voiceContext:()=>({fid:7,kid:3})};s.env.ahGarageMemoryCore={tokens:()=>[]};
+ s.env.ahSyncRpc=async()=>({...s.state(1),notes:[{text:'Klimacheck',at:'2026-12-25'}],promises:[{buyer:3,text:'Eigene Zusage',remaining:1},{buyer:5,text:'Fremde Zusage',remaining:1}],documents:[{data:'Privater Beleg'}]});
+ assert.equal(await s.api.renderMemory(7,3,''),undefined);
+ assert.match(area.innerHTML,/Klimacheck/);assert.match(area.innerHTML,/Eigene Zusage/);assert.doesNotMatch(area.innerHTML,/Fremde Zusage|Privater Beleg/);
+ const late=deferred();s.env.ahSyncRpc=()=>late.promise;const pending=s.api.renderMemory(7,3,'');
+ s.env.AH_SYNC.epoch++;late.resolve({...s.state(2),notes:[{text:'VERALTET'}]});await pending;
+ assert.doesNotMatch(area.innerHTML,/VERALTET/);
 });
