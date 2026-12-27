@@ -45,6 +45,9 @@ try:
 
     def isolate(route):
         request = route.request
+        # WebKit meldet auch rein lokale Blob-Bilder an das Testnetz.
+        if request.url.startswith('blob:' + base):
+            return route.continue_()
         if request.url.startswith(base):
             if request.url.endswith('/__test/rpc'):
                 args = request.post_data_json
@@ -62,7 +65,7 @@ try:
         route.abort()
 
     with sync_playwright() as pw:
-        browser = (pw.webkit.launch() if os.getenv('REG_WEBKIT') else
+        browser = (pw.webkit.launch(executable_path=os.getenv('WEBKIT_PATH')) if os.getenv('REG_WEBKIT') else
                    pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium'),
                                       args=['--no-sandbox', '--disable-background-networking']))
 

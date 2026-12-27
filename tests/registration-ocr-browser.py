@@ -21,6 +21,8 @@ requests, errors = set(), []
 
 def local_only(route):
     url = route.request.url
+    if url.startswith('blob:https://autohelfer.invalid/'):
+        return route.continue_()
     if url == origin and route.request.method == 'GET':
         return route.fulfill(content_type='text/html; charset=utf-8', body='<script src="lib/registration-ocr.js"></script>')
     path = url.removeprefix(origin)
@@ -52,8 +54,9 @@ with fitz.open() as source, fitz.open() as scan:
 
 
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium'),
-                                 args=['--no-sandbox', '--disable-background-networking', '--disable-gpu'])
+    browser = (pw.webkit.launch(executable_path=os.getenv('WEBKIT_PATH')) if os.getenv('REG_WEBKIT') else
+               pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium'),
+                                  args=['--no-sandbox', '--disable-background-networking', '--disable-gpu']))
     ctx = browser.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, service_workers='block',
                               locale='de-CH', timezone_id='Europe/Zurich')
     ctx.route('**/*', local_only)
