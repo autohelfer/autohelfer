@@ -109,9 +109,10 @@ function jobMessage(options={}){
   const events=[],app=appWindow(events),go={disabled:false},done={hidden:true,disabled:false};
   const src={k:{id:1},a:{fahrzeugId:7,datum:'2026-12-31'},key:'a:1',sig:'same',dest:{wa:'41790000999',mail:'old@example.test'}};
   const env={go,done,src,handed:null,alive:()=>true,bill:options.bill||null,id:9,share:'',booking:false,
-    mode:{value:'appointment'},language:{value:'de'},ch:{value:'wa'},check:{checked:true},
+    delay:!!options.delay,ahDelay:{risk:()=>options.risk===false?null:{level:'red'},red:r=>r?.level==='red'||r?.level==='amber'},
+    mode:{value:options.delay?'question':'appointment'},language:{value:'de'},ch:{value:'wa'},check:{checked:true},
     body:{value:'Korrigierbarer Text'},subject:{value:'Mein Betreff'},status:{textContent:''},
-    modes:{appointment:'Termin bestätigen',ready:'Fahrzeug abholbereit'},
+    modes:{appointment:'Termin bestätigen',ready:'Fahrzeug abholbereit',question:'Rückfrage'},
     db:{fahrzeuge:[{id:7,kundeId:1}]},AH_SYNC:{outbox:[]},window:app.window,
     source:()=>src,address:()=>src.dest.wa,store:{'a:1':{rev:1}},ahAbholbereit:()=>false,
     ahSyncRefresh:async()=>{},ahSyncRpc:async name=>{events.push([name]);return {'a:1':{rev:1}};},
@@ -140,6 +141,14 @@ test('Auftragsnachricht blockiert Adapterfehler und verspätete Antworten auf ko
     const s=jobMessage(opts);await s.go.onclick();assert.ok(s.popup.closed);
     assert.ok(!s.events.some(x=>x[0]==='navigate'||x[0]==='confirm'));assert.equal(s.done.hidden,true);
   }
+});
+test('Verzögerungsvorlage bleibt im bestehenden Auftragskontakt und sperrt entfallene Warnung',async()=>{
+  const stale=jobMessage({delay:true,risk:false});await stale.go.onclick();
+  assert.ok(!stale.events.some(x=>x[0]==='claim'||x[0]==='navigate'));assert.ok(stale.popup.closed);
+  const s=jobMessage({delay:true});await s.go.onclick();
+  const input=s.events.find(x=>x[0]==='claim')[1];
+  assert.equal(input.topic,'question');assert.equal(input.purpose,'job_message');
+  assert.ok(!s.events.some(x=>x[0]==='confirm'));assert.equal(s.done.hidden,false);
 });
 test('Rechnungsnachrichten behalten ihren vorhandenen Finanzweg',async()=>{
   const s=jobMessage({bill:12});await s.go.onclick();await s.done.onclick();

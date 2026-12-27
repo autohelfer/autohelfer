@@ -226,6 +226,29 @@ Bei gleicher Fahrzeugkonfiguration und exakt gleicher Arbeitsbeschreibung schlä
 
 Die Kugel beantwortet für die Geschäftsleitung Fragen nach durchschnittlicher Arbeitszeit, wiederholt unterschätzter Planzeit und länger als verrechnet dauernden Arbeiten. Verrechnete Zeiten werden nur aus eindeutigen Stunden-/Minutenpositionen ermittelt, nicht aus Pauschalen oder Preisen. Es erfolgen keine Änderungen an alten Aufträgen, Zeiten, Rechnungen oder Preisen.
 
+### Frühwarnsystem für Abholtermine
+
+Im Tagesplan erscheint eine beschriftete Ampel für eindeutig zugeordnete Aufträge mit vereinbarter Abholzeit: grün (im Zeitplan/abholbereit), orange (gefährdet) oder rot (voraussichtlich verspätet). Im Kalender ist eine fehlende Prognose kein Grün. Auf der Startseite werden nur gefährdete Abholungen aufgeführt; in der Kugel beispielsweise «Welche Termine sind gefährdet?». Die Anzeige aktualisiert sich bei Abgleich und minutenweise während die Anwendung geöffnet ist.
+
+Die Schätzung berücksichtigt bestätigte Stempelungen, aktuelle und geplante Aufträge derselben Person, gelernte Zeiten bei eindeutig passendem Fahrzeug/Arbeitsumfang, bestehende Arbeitsfenster, Nettokapazität, Absenzen sowie zehn Minuten für den Abschluss. Die Prognose verwendet die längere von Plan- und gelerntem Zeitansatz; die gespeicherte Planzeit bleibt unverändert. Die Mittagspause wird ausgespart. Bei fehlender Dauer, offenen Freigaben, fehlendem Material, unklarer Stempelung oder Teilabsenz wird keine erfundene Fertigstellungszeit angezeigt. Bei möglicher freier Zuteilung erscheint ein Prüfhinweis, nicht eine automatische Umteilung.
+
+«Nachricht prüfen» verwendet den bestehenden Kontaktprozess mit einer bearbeitbaren Verzögerungsvorlage. Kein automatischer Versand, keine automatische Verschiebung oder Bestellung, keine Leistungsauswertung einzelner Mitarbeiter. Der Empfänger wird wie bisher vor der Übergabe geprüft. Auch bei zugewiesenen Ersatzwagen bleibt die Verfügbarkeit ein Prüfhinweis. Keine Hintergrundüberwachung bei geschlossener App.
+
+### Gemeinsame Kunden- und Fahrzeugsuche
+
+Im Auftrag oder in der Offerte Name, Firma, Ort, Telefon, Schild, VIN-Endung oder Modell kombinieren. Erst den passenden Treffer wählen. Bei mehreren Fahrzeugen das Kontrollschild prüfen. Ähnliche Namen und frühere abgeschlossene Arbeiten sind als Hinweise gekennzeichnet. Diktieren verwendet bei Verfügbarkeit die Spracherkennung des Browsers. Eine Offerte bleibt manuell. Bei fehlendem Treffer vor dem Wechsel ins Stammdatenformular den Hinweis zu ungespeicherten Änderungen beachten.
+
+
+## Garagengedächtnis
+
+In der Autohelfer-Kugel öffnet **Garagengedächtnis** die Suche über dokumentierte Kundenbemerkungen und Werkstattaufträge. Der aktuelle Kunde oder das aktuelle Fahrzeug begrenzt die Suche. «Ähnliche Werkstattfälle» nutzt abgeschlossene Aufträge und verzichtet auf die Anzeige der Kundenbemerkungen. Es handelt sich um dokumentierte Vergleichsfälle, nicht um Diagnosen. Ausgeführte Arbeiten müssen im Original geprüft werden. Die Suche verwendet Stichworte; sie ist keine freie semantische Analyse.
+
+In der Auftragsmaske werden die Kundenbemerkung und bis zu zwei frühere Aufträge zum aktuellen Fahrzeug als aufklappbarer Kontext angezeigt. Keine automatische Übernahme. Die geschützte Fahrzeugakte bietet weiterhin Notizen, Zusagen und Garantien; im Gedächtnis des ausgewählten Fahrzeugs werden passende interne Notizen und offene Zusagen angezeigt. Das Original kann geöffnet werden.
+
+«Merk dir: …» bereitet beim ausgewählten Fahrzeug eine Notiz bzw. bei einer erkennbaren Leistungszusage den vorhandenen Zusageentwurf vor. Beim ausgewählten Kunden wird die vorhandene Kundenbemerkung zur Bearbeitung geöffnet. Erst die bewusste Bestätigung im jeweiligen Formular speichert; bestehende Entwürfe bleiben geschützt. Über das Geschäftsführer-Gedächtnis werden weiterhin Ziele und Entscheide verwaltet. Keine neue Datensammlung, keine Bestellung, kein Nachrichtenversand.
+
+Die neue Suche ist für die Geschäftsleitung im abgeglichenen Garagen-/Betriebsartkontext verfügbar. Mechaniker erhalten keine neuen Zugriffsrechte; ihre bestehenden Auftragsinformationen bleiben unverändert. Lieferantenwissen und weitere automatische kontextbezogene Hinweise sind nicht Teil dieser ersten Version.
+
 
 ## Kundenradar – Früherkennung und persönliche Rückgewinnung
 

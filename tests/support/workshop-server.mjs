@@ -83,7 +83,7 @@ const server=http.createServer(async(request,response)=>{
         '/lib/gap-slots.js','/lib/gap-matches.js','/lib/gap-actions.js','/lib/gap-ui.js','/lib/gap-ui.css',
         '/lib/customer-radar.js','/lib/customer-radar-ui.js','/lib/customer-radar.css',
         '/lib/tire-read.js','/lib/tire-scan.js','/lib/tire-scan.css','/lib/tire-worker.js',
-        '/lib/vehicle-history-ui.js','/lib/vehicle-history.css','/lib/vehicle-billing-ui.js','/lib/vehicle-billing.css',
+        '/lib/garage-memory.js','/lib/vehicle-history-ui.js','/lib/vehicle-history.css','/lib/vehicle-billing-ui.js','/lib/vehicle-billing.css',
         '/lib/campaign-ui.js','/lib/campaign-ui.css','/lib/marketing-review-ui.js','/lib/marketing-review.css',
         '/lib/mobile-forms-ui.js','/lib/mobile-forms.css'].includes(url.pathname)){response.writeHead(200,{'content-type':url.pathname.endsWith('.css')?'text/css':'text/javascript'});response.end(await readFile(new URL('../..'+url.pathname,import.meta.url)));return;}
     if(/^\/lib\/registration\/[a-z0-9_.-]+\.(?:js|mjs|wasm|gz)$/.test(url.pathname)){

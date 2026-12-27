@@ -1,5 +1,9 @@
 # Projektstand und nächste Schritte
 
+**Garagengedächtnis · in Prüfung am 27. Dezember 2026**
+
+[Garagengedächtnis](werkstatt.md#garagengedächtnis) verbindet vorhandene Kundenbemerkungen, Aufträge und geschützte Fahrzeugakten in der Kugel. Bestätigte Einträge verwenden die bestehenden Schreibwege. Stichwortsuche und Auftragskontext sind umgesetzt; Veröffentlichung erst nach Fach-, Browser- und Gesamtprüfung.
+
 **Kundenradar · in Prüfung am 27. Dezember 2026**
 
 [Kundenradar](werkstatt.md#kundenradar--früherkennung-und-persönliche-rückgewinnung) erkennt Veränderungen des individuellen Besuchsrhythmus bereits vor dem erwarteten nächsten Besuch. Gemeinsame Kundenprofile, Kontaktprüfung und Werkstattauslastung werden weiterverwendet. Freigabe erst nach Fach-, SQL-, Browser- und Gesamtprüfung.
@@ -100,3 +104,11 @@ Die sieben Aufträge vom 25. Dezember 2026 liegen auf `codex/crm-garagenalltag-2
 ## Selbstlernende Arbeitszeiten · 27.12.2026
 
 Erweiterung des bestehenden L5-Werkstattlernmoduls auf Grundlage des getesteten Scanner-Commits `9995832308ea19df0bd7814f877889f640a2b946`. Gepufferter Vorschlag im Schnelltermin, optional mechanikerspezifisch, manuelle Dauer hat Vorrang; drei lokale Auswertungen in der Kugel. Keine neue Tabelle oder Migration. Neue automatisierte Tests: `learn-time.test.cjs` und `learn-time-browser.py`. Veröffentlichung erst nach vollständiger Abnahme.
+
+## Intelligentes Frühwarnsystem · 27.12.2026
+
+Auf Basis des produktiv bestätigten Arbeitszeiten-Commits `612bbc0ff7723c91a2649ac8867b8e648931c85c`: Abholprognose im Tagesplan und der klassischen Tagesansicht, Warnbereich auf der Startseite, Abfrage in der Kugel und bearbeitbarer Nachrichtenentwurf im bestehenden Kontaktprozess. Kein neuer Server-Schreibweg und keine Migration. Tests: `delay-warning.test.cjs` sowie `delay-warning-browser.py` mit synthetischen Daten. Veröffentlichung erst nach vollständiger Abnahme.
+
+### Kunden- und Fahrzeugsuche
+
+`ahLookup` arbeitet lokal mit dem geladenen Datenbestand. Kundennummer, Telefon, Kontrollschild und VIN werden ohne Tippfehlertoleranz geprüft. Die Zuordnung nutzt Kunden- und Fahrzeug-ID gemeinsam. Fachfilter und Rechnungsfreigabe bleiben separat. Keine neue Datenhaltung oder Migration. Tests in `tests/crm-lookup.test.cjs` und `tests/crm-lookup-browser.py`.
