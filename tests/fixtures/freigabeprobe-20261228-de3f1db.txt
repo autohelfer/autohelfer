@@ -1,0 +1,1 @@
+Isolierter Funktionstest der Freigabeprüfung. Keine Veröffentlichung auf main.

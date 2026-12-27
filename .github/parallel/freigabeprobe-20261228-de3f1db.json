@@ -1,0 +1,9 @@
+{
+  "areas": [
+    "freigabeprobe"
+  ],
+  "paths": [
+    "tests/fixtures/freigabeprobe-20261228-de3f1db.txt"
+  ],
+  "after": []
+}
