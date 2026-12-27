@@ -134,6 +134,18 @@ test('Gemischte Reifendimensionen ergeben getrennte, unbepreiste Materialpositio
   assert.ok(lines.every(p=>p.menge===2&&!p.preis));
 });
 
+test('Scan verwendet den Index der angebotenen Achse und erfindet keine fehlende Markierung',()=>{
+  const mixed={...row,scanVersion:1,breite:'225',quer:'45',rad:'R18',groesseSyncHinten:false,
+    lastindex:'95',speedindex:'Y',xl:true,lastindexH:'101',speedindexH:'W',xlH:false,
+    breiteH:'255',querH:'40',radH:'R18',ptVL:1,ptVR:1,ptHL:1,ptHR:1};
+  const [{lines}]=cases([mixed]);
+  assert.match(lines[0].beschreibung,/95Y XL/);
+  assert.match(lines[1].beschreibung,/101W/);
+  assert.doesNotMatch(lines[1].beschreibung,/95Y|XL/);
+  const [partial]=cases([{...mixed,lastindexH:'',speedindexH:''}]);
+  assert.doesNotMatch(partial.lines[1].beschreibung,/95Y|XL/);
+});
+
 test('Vorhandene Offerte nur für denselben Satz, Kunden und Wagen öffnen',()=>{
   const offer={...job,status:'offerte',reifenOfferte:cases()[0].key};
   assert.equal(cases([row],[offer])[0].offer?.id,offer.id);

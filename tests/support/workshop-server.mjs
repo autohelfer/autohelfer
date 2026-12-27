@@ -79,9 +79,14 @@ const server=http.createServer(async(request,response)=>{
         '/lib/supplier-returns.js','/lib/supplier-returns.css',
         '/lib/quote-followup-core.js','/lib/quote-followup.js','/lib/quote-followup.css','/lib/quote-planning.js',
         '/lib/margin-check.js','/lib/margin-check.css',
+        '/lib/tire-read.js','/lib/tire-scan.js','/lib/tire-scan.css','/lib/tire-worker.js',
         '/lib/vehicle-history-ui.js','/lib/vehicle-history.css','/lib/vehicle-billing-ui.js','/lib/vehicle-billing.css',
         '/lib/campaign-ui.js','/lib/campaign-ui.css','/lib/marketing-review-ui.js','/lib/marketing-review.css',
         '/lib/mobile-forms-ui.js','/lib/mobile-forms.css'].includes(url.pathname)){response.writeHead(200,{'content-type':url.pathname.endsWith('.css')?'text/css':'text/javascript'});response.end(await readFile(new URL('../..'+url.pathname,import.meta.url)));return;}
+    if(/^\/lib\/tyre\/(?:ort\.wasm\.min\.js|ort-wasm-simd-threaded\.(?:mjs|wasm)|en_PP-OCRv(?:3_det_infer|4_rec)\.onnx)$/.test(url.pathname)){
+      response.writeHead(200,{'content-type':url.pathname.endsWith('.wasm')?'application/wasm':url.pathname.endsWith('.onnx')?'application/octet-stream':'text/javascript'});
+      response.end(await readFile(new URL('../..'+url.pathname,import.meta.url)));return;
+    }
     if(url.pathname==='/pilot.html') {response.writeHead(200,{'content-type':'text/html'});response.end(await readFile(new URL('../../pilot.html',import.meta.url)));return;}
     if(url.pathname==='/termin.html') {response.writeHead(200,{'content-type':'text/html'});response.end(await readFile(new URL('../../termin.html',import.meta.url)));return;}
     if(url.pathname==='/freigabe.html') {response.writeHead(200,{'content-type':'text/html'});response.end(await readFile(new URL('../../freigabe.html',import.meta.url)));return;}

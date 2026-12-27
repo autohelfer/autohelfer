@@ -12838,7 +12838,8 @@ async function inspectMounted(id){
   const active=()=>d.open&&epoch===AH_SYNC.epoch&&_mfsAuftragId===id;
   const clean=()=>AH_SYNC.phase==='ready'&&!AH_SYNC.conflict&&!AH_SYNC.storageError&&!AH_SYNC.timeBusy&&!AH_SYNC.outbox.length;
   const rpc=(data,request)=>ahSyncRpc('ah_workshop_tire_change',{p_order_id:id,p_data:data,...(request?{p_request_id:request}:{})});
-  const error=e=>/AH_TIRE_REVIEW/.test(e.message)?'Kein eindeutiger Satz am Fahrzeug. Bitte den Kundendienst bitten, die Zuordnung im Reifenlager zu prüfen.':
+  const error=e=>/AH_TIRE_SCAN/.test(e.message)?'Beschriftung und DOT prüfen. Abweichende Reifen nicht über den bisherigen Satz speichern.':
+    /AH_TIRE_REVIEW/.test(e.message)?'Kein eindeutiger Satz am Fahrzeug. Bitte den Kundendienst bitten, die Zuordnung im Reifenlager zu prüfen.':
     /AH_TIRE_SPEC/.test(e.message)?'Bitte Marke und Reifengrösse prüfen.':/AH_TIRE_PROFILE/.test(e.message)?'Unter 3 mm bitte den Ersatzbedarf prüfen.':ahSyncMessage(e);
   d.onclose=()=>d.remove();d.oncancel=e=>{if(busy)e.preventDefault();};
   cancel.onclick=()=>{if(!busy)d.close();};
@@ -12870,6 +12871,44 @@ async function inspectMounted(id){
       };
       save.textContent='Speichern';
     }else head.textContent=[stRlName(r),r.einlagerungsNr&&'Nr. '+r.einlagerungsNr,rlSpec(r)||'Marke und Grösse fehlen'].filter(Boolean).join(' · ');
+    let scan=null;
+    const discard=()=>!scan||confirm('Die übernommenen Reifendaten verwerfen?');
+    d.oncancel=e=>{if(busy||!discard())e.preventDefault();};
+    cancel.onclick=()=>{if(!busy&&discard())d.close();};
+    if(globalThis.ahTireScan){
+      const box=document.createElement('div');
+      box.className='ts-bind';
+      box.innerHTML='<button type="button" id="ti-scan">Reifen scannen</button><p id="ti-captured" hidden></p>';
+      d.querySelector('#ti-fields').prepend(box);
+      const info=box.querySelector('p');
+      box.querySelector('button').onclick=()=>{
+        const need=f.grade.value==='ok'?'no':f.axle.value;
+        ahTireScan.open({parent:d,job:job(),record:r,scan,
+          context:'Am Fahrzeug · '+(r?.einlagerungsNr?'Nr. '+r.einlagerungsNr:'Reifenkontrolle'),
+          profiles:Array.from(f.depth,n=>n.value),need,valid:()=>active()&&!busy&&!!job(),
+          apply:(result,mm,value)=>{
+            scan=result;
+            if(view.createWheel){
+              f.same.checked=JSON.stringify(scan.front)===JSON.stringify(scan.rear);
+              f.same.onchange();
+              for(const side of ['front','rear']){
+                f[side+'Brand'].value=scan[side].brand;
+                f[side+'Size'].value=scan[side].size;
+                f[side+'Size'].readOnly=f[side+'Brand'].readOnly=true;
+              }
+              f.same.disabled=true;
+            }
+            mm.forEach((v,i)=>f.depth[i].value=v);
+            if(value)f.grade.value=value==='no'?'ok':f.grade.value==='recommend'?'recommend':'replace';
+            else for(const radio of f.grade)radio.checked=false;
+            f.axle.value=value==='no'?'':value;
+            form.onchange();
+            info.textContent=ahTireScan.brief(scan);info.hidden=false;
+            box.querySelector('button').textContent='Scan prüfen oder ändern';
+            message.textContent='';
+          }});
+      };
+    }
     f.km.value=view.km||job().kmEingang||'';
     d.querySelector('#ti-fields').hidden=save.hidden=false;
     form.onchange=()=>{
@@ -12886,6 +12925,7 @@ async function inspectMounted(id){
       if(f.grade.value==='ok'&&!rlProfilOk(profiles)){message.textContent='Unter 3 mm bitte den Ersatzbedarf prüfen.';return;}
       const data={action:'inspect_save',revision:view.revision,stockRev:view.stockRev,setId:r?.id??null,
         km:f.km.value,profiles,grade:f.grade.value,axle:f.grade.value==='ok'?'all':f.axle.value};
+      if(scan)data.scan=scan;
       if(view.createWheel){
         data.newWheel={season:f.season.value};
         for(const side of f.same.checked?['front']:['front','rear']){
@@ -13605,6 +13645,7 @@ const rwChange=(()=>{
   }
   function message(e){
     const code=String(e?.message||'');
+    if(/AH_TIRE_SCAN/.test(code))return 'Beschriftung und DOT des gewählten Rücklaufsatzes prüfen.';
     if(/AH_SHARED_SLOT/.test(code))return 'Dieser Lagerplatz ist belegt. Bitte einen anderen Platz wählen.';
     if(/AH_CONFLICT|AH_TIRE_REVIEW/.test(code))return 'Auftrag oder Lagerbestand hat sich geändert. Bitte die Zuordnung erneut prüfen.';
     if(/AH_TIRE_CHECK/.test(code))return 'Bitte Ankunft, Freigabe, Checkliste und eigene Zeiterfassung im Auftrag prüfen.';
@@ -13646,6 +13687,14 @@ const rwChange=(()=>{
       const replace=dialog().querySelector('[name="rw-replace"]:checked');
       if(!replace)return missing('rw-no','Bitte angeben, ob Ersatz notwendig ist.');
       data.replace=replace.value==='yes';
+      if(s.scan){
+        if(s.scanKey!==s.binding())return missing('rw-scan','Die Satzwahl hat sich geändert. Bitte neu prüfen.');
+        data.scan=s.scan;
+        if(data.replace){
+          data.axle=val('rw-axis');
+          if(!data.axle)return missing('rw-axis','Bitte die betroffene Achse wählen.');
+        }
+      }
       data.slot=val('rw-slot');
       if(!el('rw-return').hidden){
         const key=val('rw-id');
@@ -13655,6 +13704,7 @@ const rwChange=(()=>{
     }
     s.data=data;
     el('rw-summary').textContent=rwSummary({...data,newNr:s.view.returns?.find(x=>x.id===data.returnId)?.nr,issuedNr:r?.einlagerungsNr,issuedUmfang:r?.umfang});
+    if(data.scan)el('rw-summary').textContent+='\n'+ahTireScan.brief(data.scan)+(data.axle?'\nErsatz · '+({all:'alle vier',front:'vorne',rear:'hinten'})[data.axle]:'');
     el('rw-unchanged').hidden=!!data.setId||store!=='none'||data.mounted==='none';
     el('rw-fields').hidden=true;el('rw-receipt').hidden=false;
     el('rw-back').hidden=false;el('rw-confirm').hidden=false;el('rw-review').hidden=true;
@@ -13726,10 +13776,12 @@ const rwChange=(()=>{
         '<label>Welcher Satz kommt ins Lager?<select id="rw-store"><option value="">Bitte wählen</option>'+options+
         '<option value="none">Keine Einlagerung</option></select></label>'+
         '<div id="rw-extra" hidden><label id="rw-return" hidden>Radsatz<select id="rw-id"></select></label><label>Umfang<select id="rw-umfang"><option value="komplett">Kompletträder mit Felgen</option><option value="reifen">Reifen ohne Felgen</option></select></label>'+
+        '<div class="ts-bind" id="rw-scan-bind" hidden><button id="rw-scan" type="button">Reifen scannen</button><p id="rw-captured" hidden></p></div>'+
         '<fieldset><legend>Profiltiefe in mm</legend><div class="rw-profile">'+
           ['vl','vr','hl','hr'].map((pos,i)=>'<label>'+positions[i]+'<input type="text" inputmode="decimal" placeholder="–" maxlength="5" autocomplete="off" id="rw-'+pos+'"></label>').join('')+
         '</div><div class="rw-warning" id="rw-low" hidden>Profil unter 3 mm. Der Satz wird nicht als montagebereit angezeigt.</div></fieldset>'+
         '<fieldset><legend>Ist Ersatz notwendig?</legend><div class="rw-choice"><label><input id="rw-no" type="radio" name="rw-replace" value="no">Nein</label><label><input type="radio" name="rw-replace" value="yes">Ja</label></div></fieldset>'+
+        '<label id="rw-axis-box" hidden>Ersatz für<select id="rw-axis"><option value="">Achse wählen</option><option value="front">Vorne</option><option value="rear">Hinten</option><option value="all">Alle vier</option></select></label>'+
         '<label>Lagerplatz (auch später möglich)<input type="text" id="rw-slot" maxlength="20" placeholder="z. B. A-01" autocomplete="off"></label></div></div>'+
       '<div tabindex="-1" id="rw-receipt" hidden><strong>Angaben prüfen</strong><p id="rw-summary"></p>'+
       '<p id="rw-unchanged" class="rw-warning">Keine Ein- oder Auslagerung. Der Montagezustand wird abgeglichen.</p>'+
@@ -13740,6 +13792,39 @@ const rwChange=(()=>{
       if(x?.umfang)setVal('rw-umfang',x.umfang==='nur_reifen'?'reifen':x.umfang);
     }
     el('rw-id').onchange=chooseSet;
+    const profileInputs=['vl','vr','hl','hr'].map(k=>el('rw-'+k));
+    const replacement=()=>dialog().querySelector('[name="rw-replace"]:checked')?.value||'';
+    const target=()=>el('rw-return').hidden?'new':val('rw-id');
+    s.binding=()=>JSON.stringify([val('rw-mounted'),val('rw-store'),target()]);
+    el('rw-scan').onclick=async()=>{
+      if(!current(s)||s.busy||!globalThis.ahTireScan)return;
+      if(!target()){error('Zuerst den Radsatz oder einen neuen Satz wählen.');return;}
+      const binding=s.binding(),valid=()=>current(s)&&!s.busy&&binding===s.binding()&&!el('rw-fields').hidden&&!el('rw-extra').hidden;
+      let record=null;
+      if(target()!=='new'){
+        el('rw-scan').disabled=true;
+        try{
+          const state=await ahSyncRpc('ah_workshop_tire_change',{p_order_id:s.id,p_data:{action:'scan_view'}});
+          if(!valid())return;
+          record=state.returns?.find(r=>String(r.id)===target()&&r.saison===val('rw-store'));
+          if(!record||state.stockRev!==view.stockRev||state.revision!==view.revision)throw Error('AH_CONFLICT');
+        }catch(e){if(valid())error(message(e));return;}
+        finally{if(current(s))el('rw-scan').disabled=false;}
+      }
+      if(!valid())return;
+      ahTireScan.open({parent:dialog(),job,record,scan:s.scan,
+        context:'Ins Lager · '+el('rw-store').selectedOptions[0].textContent+(record?.nr?' · Nr. '+record.nr:''),
+        profiles:profileInputs.map(n=>n.value),need:replacement()==='no'?'no':val('rw-axis'),valid,
+        apply:(result,mm,value)=>{
+          s.scan=result;s.scanKey=binding;
+          profileInputs.forEach((n,i)=>n.value=mm[i]);
+          for(const b of dialog().querySelectorAll('[name="rw-replace"]'))b.checked=!!value&&b.value===(value==='no'?'no':'yes');
+          setVal('rw-axis',value==='no'?'':value);
+          el('rw-captured').textContent=ahTireScan.brief(result);el('rw-captured').hidden=false;
+          el('rw-scan').textContent='Scan prüfen oder ändern';
+          changed();
+        }});
+    };
     function changed(){
       error('');
       const source=val('rw-mounted'),external=source&&source!=='stock',skip=source==='none';
@@ -13763,8 +13848,28 @@ const rwChange=(()=>{
         const current=sets.filter(x=>x.mounted);
         if(current.length===1){pick.value=String(current[0].id);chooseSet();}
       }
+      el('rw-scan-bind').hidden=!globalThis.ahTireScan;
+      if(s.scan&&s.binding()!==s.scanKey){
+        s.scan=null;
+        for(const n of profileInputs)n.value='';
+        for(const b of dialog().querySelectorAll('[name="rw-replace"]'))b.checked=false;
+        setVal('rw-axis','');
+        el('rw-captured').hidden=true;el('rw-scan').textContent='Reifen scannen';
+        error('Satzwahl geändert · Messwerte und Reifenbeschriftung neu prüfen.');
+      }
+      el('rw-axis-box').hidden=!s.scan||replacement()!=='yes';
       el('rw-low').hidden=!['vl','vr','hl','hr'].some(p=>{const n=rlProfilwert(val('rw-'+p));return n!==null&&n<3;});
     }
+    function guardSelection(event){
+      if(!s.scan||!['rw-id','rw-mounted','rw-store'].includes(event.target.id)||s.binding()===s.scanKey)return;
+      if(window.confirm('Satzwahl ändern und die übernommenen Reifendaten verwerfen?'))return;
+      const [source,season,selection]=JSON.parse(s.scanKey);
+      setVal('rw-mounted',source);setVal('rw-store',season);
+      if(!el('rw-return').hidden)setVal('rw-id',selection);
+      event.stopImmediatePropagation();
+    }
+    el('rw-fields').addEventListener('input',guardSelection,true);
+    el('rw-fields').addEventListener('change',guardSelection,true);
     el('rw-fields').oninput=changed;
     el('rw-fields').onchange=changed;
     changed();edit();
@@ -13781,8 +13886,10 @@ const rwChange=(()=>{
       '<button type="button" id="rw-review" class="rw-primary" hidden>Weiter zur Prüfung</button>'+
       '<button type="button" id="rw-refresh" class="rw-primary" hidden>Neu laden</button>'+
       '<button type="button" id="rw-confirm" class="rw-primary" hidden>Bestätigen und abschliessen</button></footer>';
-    d.oncancel=e=>{e.preventDefault();if(!s.busy)close();};
-    el('rw-cancel').onclick=()=>{if(!s.busy)close();};
+    const cancel=()=>{if(!s.busy&&(!s.scan||confirmDiscard()))close();};
+    const confirmDiscard=()=>window.confirm('Die übernommenen Reifendaten verwerfen?');
+    d.oncancel=e=>{e.preventDefault();cancel();};
+    el('rw-cancel').onclick=cancel;
     el('rw-refresh').onclick=async()=>{
       el('rw-refresh').disabled=true;
       await ahSyncRefresh();
@@ -26079,8 +26186,10 @@ function stRlIcon(key) {
   return `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="${Object.hasOwn(paths,key)?paths[key]:paths.tyre}"/></svg>`;
 }
 function rlSpec(r){
-  const one=s=>[r['hersteller'+s],[r['breite'+s],r['quer'+s],r['rad'+s]].every(Boolean)?
-    r['breite'+s]+'/'+r['quer'+s]+' R'+String(r['rad'+s]).replace(/^R/i,''):''].filter(Boolean).join(' ');
+  const one=s=>[r['hersteller'+s],r['modell'+s],[r['breite'+s],r['quer'+s],r['rad'+s]].every(Boolean)?
+    r['breite'+s]+'/'+r['quer'+s]+' R'+String(r['rad'+s]).replace(/^R/i,''):'',
+    r.scanVersion&&r['lastindex'+s]&&r['speedindex'+s]?String(r['lastindex'+s])+r['speedindex'+s]:'',
+    r['xl'+s]===true?'XL':''].filter(Boolean).join(' ');
   const a=one(''),b=one('H');
   return b&&a!==b&&r.breiteH?'Vorne '+a+' · hinten '+b:a||r.reifenInfo||'';
 }
@@ -41462,9 +41571,11 @@ function rvCandidates(rows,orders,vehicles,customers,details,day){
     const key=stock?beforeStorage:legacyKey;
     const size=s=>rvDimension(r,s)||'';
     const front=size(''),rear=size('H')||(r.groesseSyncHinten===true?front:'');
-    const split=front!==rear||r.groesseSyncHinten===false;
-    const spec=[r.lastindex,r.speedindex].filter(Boolean).join('');
-    const line=(axis,dim,menge)=>({beschreibung:[label,axis,dim,dim&&spec,r.runflat?'Runflat':''].filter(Boolean).join(' '),menge,dimension:dim,achse:axis||'alle',preisUnbekannt:true});
+    const marking=s=>[r['lastindex'+s],r['speedindex'+s]].filter(Boolean).join('')+(r['xl'+s]===true?' XL':'');
+    const frontIndex=marking(''),rearIndex=r.scanVersion||r.lastindexH||r.speedindexH?marking('H'):frontIndex;
+    const split=front!==rear||r.groesseSyncHinten===false||frontIndex!==rearIndex;
+    const spec=axis=>axis==='hinten'?rearIndex:frontIndex;
+    const line=(axis,dim,menge)=>({beschreibung:[label,axis,dim,dim&&spec(axis),r.runflat?'Runflat':''].filter(Boolean).join(' '),menge,dimension:dim,achse:axis||'alle',preisUnbekannt:true});
     const inspection=stock?rlInspection(r,true):null;
     const measured=rlGueltigerTag(r.pruefDatum)&&r.pruefDatum<=day&&(!stock||!r.datumEin||rlGueltigerTag(r.datumEin)&&r.pruefDatum>=r.datumEin);
     const normalized=note.toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue');
@@ -45213,7 +45324,7 @@ function openRlModal(editId = null, mountedId = null) {
             <input class="form-input mono" id="rl-dot-hl" value="${esc(r?.dotHL||'')}" placeholder="2423" maxlength="4" style="text-align:center" />
             <input class="form-input mono" id="rl-dot-hr" value="${esc(r?.dotHR||'')}" placeholder="2423" maxlength="4" style="text-align:center" />
           </div>
-          <div style="font-size:10px;color:var(--text-muted)">VL+VR und HL+HR Profiltiefe werden synchronisiert &mdash; manuell &uuml;berschreibbar</div>
+          <div style="font-size:10px;color:var(--text-muted)">${r?.scanVersion?'Profiltiefe und DOT pro Rad getrennt erfassen.':'VL+VR und HL+HR Profiltiefe werden synchronisiert &mdash; manuell &uuml;berschreibbar'}</div>
         </div>
 
         <div class="rl-review">
@@ -45287,10 +45398,24 @@ function openRlModal(editId = null, mountedId = null) {
 
   overlay.classList.add('open');
 
+  if(r?.scanVersion){
+    for(const suffix of ['','H']){
+      for(const field of ['hersteller','breite','quer','rad','lastindex','speedindex']){
+        const pick=el('rl-'+field+(suffix?'-h':''));
+        const value=String(r[field+suffix]??'');
+        if(!pick||!value)continue;
+        if(!Array.from(pick.options).some(option=>option.value===value))pick.add(new Option(value,value));
+        pick.value=value;
+      }
+    }
+    const info=document.createElement('p');info.textContent=rlSpec(r);
+    el('rl-hersteller').parentElement.after(info);
+  }
   // Profiltiefe-Sync: VL↔VR, HL↔HR
   // Wert des einen wird automatisch ins andere gespiegelt
   // Manuell überschreibbar — bei direkter Änderung von VR/HR wird Sync nicht blockiert
   setTimeout(() => {
+    if(r?.scanVersion)return; // Jeder Messwert und jede DOT gehört zu einem Rad.
     // Profiltiefe-Sync: VL+VR, HL+HR
     const ptVL = el('rl-pt-vl'), ptVR = el('rl-pt-vr');
     const ptHL = el('rl-pt-hl'), ptHR = el('rl-pt-hr');
@@ -45563,6 +45688,20 @@ function openRlModal(editId = null, mountedId = null) {
     neu.amFahrzeug=locationField.value==='mounted';
     neu.pruefAnlass=neu.pruefDatum?val('rl-reason'):'';
     if(r?.erfasstAm)neu.erfasstAm=r.erfasstAm;
+    if(r?.scanVersion){
+      neu.scanVersion=r.scanVersion;
+      for(const suffix of ['','H']){
+        const from=sync?'':suffix;
+        if(!['hersteller','breite','quer','rad'].every(k=>r[k+from]===neu[k+suffix]))continue;
+        if(r['modell'+from])neu['modell'+suffix]=r['modell'+from];
+        if(suffix){
+          const data=sync?neu:r;
+          for(const k of ['lastindex','speedindex'])if(data[k+from])neu[k+suffix]=data[k+from];
+        }
+        if(neu['lastindex'+suffix]===r['lastindex'+from]&&neu['speedindex'+suffix]===r['speedindex'+from]&&
+           typeof r['xl'+from]==='boolean')neu['xl'+suffix]=r['xl'+from];
+      }
+    }
     if(r){
       const inspection=rlInspection(r,true);
       if(inspection&&neu.ersatzbedarf!==false&&(!['recommend','replace'].includes(inspection.grade)||neu.ersatzbedarf===true)&&neu.ersatzbedarf===replacement.ersatzbedarf&&neu.ersatzAchse===replacement.ersatzAchse&&neu.kundeId===r.kundeId&&neu.fahrzeugId===r.fahrzeugId&&neu.saison===r.saison&&
@@ -48687,6 +48826,9 @@ renderMitarbeiter();
 <script src="lib/quote-followup-core.js"></script>
 <script src="lib/quote-planning.js"></script>
 <script src="lib/quote-followup.js"></script>
+<link rel="stylesheet" href="lib/tire-scan.css">
+<script src="lib/tire-read.js"></script>
+<script src="lib/tire-scan.js"></script>
 
 <!-- Gemeinsamer Werkstattbestand: keine administrativen Zugangsdaten im Browser. -->
 <script id="ah-workshop-sync">
@@ -49111,6 +49253,7 @@ function ahSyncDisconnect(clearData=false) {
   globalThis.ahReturns?.reset();
   globalThis.ahMargin?.reset();
   globalThis.ahQuotes?.reset();
+  globalThis.ahTireScan?.reset();
   mfsSpeechStop();_mfsSpeechDrafts.clear();
   ahAuteonSetup.close();
   closeRlVerkauf();

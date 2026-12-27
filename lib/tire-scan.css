@@ -1,0 +1,32 @@
+#ts-dialog{box-sizing:border-box;width:min(465px,96vw);max-width:96vw;max-height:94vh;max-height:94dvh;padding:0;margin:auto;border:1px solid var(--border);border-radius:18px;background:var(--surface);color:var(--text);font:400 15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;overscroll-behavior:contain;overflow-wrap:anywhere}
+#ts-dialog::backdrop{background:#111c30a1}
+#ts-dialog [hidden],#rw-dialog .ts-bind[hidden],#ti-inspection .ts-bind[hidden]{display:none!important}
+#ts-dialog *{box-sizing:border-box;min-width:0}
+#ts-dialog header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px;padding:10px 15px;border-bottom:1px solid var(--border);background:var(--surface2)}
+#ts-dialog h2{font-size:19px;line-height:1.3;margin:2px 0;color:var(--text)}
+#ts-dialog #ts-car,#ts-dialog .ts-hint,#ts-dialog #ts-guide,#ts-dialog #ts-context{font-size:13px;color:var(--text-muted)}
+#ts-dialog #ts-body,#ts-dialog :is(#ts-capture,#ts-photo-box,#ts-saved,#ts-review,#ts-values,#ts-grid){display:grid;gap:10px}
+#ts-dialog #ts-body{padding:13px 16px 16px}
+#ts-dialog p{margin:0}
+#ts-dialog button,#ts-dialog input,#ts-dialog select,#rw-dialog #rw-scan,#ti-inspection #ti-scan{width:100%;border:1px solid var(--border);padding:10px 8px;color:var(--text);background:var(--surface);border-radius:10px;font:400 16px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;min-height:45px;max-width:100%}
+#ts-dialog button,#rw-dialog #rw-scan,#ti-inspection #ti-scan{cursor:pointer;font-size:14px;font-weight:600}
+#ts-dialog button.ts-main,#rw-dialog #rw-scan,#ti-inspection #ti-scan{background:#e8a020;color:#281e0c;border-color:#e8a020}
+#ts-dialog button:disabled{opacity:.55;cursor:wait}
+#ts-dialog #ts-close{width:auto;color:var(--accent-ink,var(--text));border:0;background:none}
+#ts-dialog label{display:grid;gap:4px;font-size:13px}
+#ts-dialog .ts-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#ts-dialog .ts-grid{display:grid;grid-template-columns:1.22fr 1fr 1.05fr minmax(51px,.85fr);gap:6px;align-items:center;font-size:13px}
+#ts-dialog .ts-grid :is(button,input){padding:8px 2px;text-align:center}
+#ts-dialog #ts-view{position:relative;border-radius:14px;overflow:hidden;background:#151c23}
+#ts-dialog video,#ts-dialog canvas{display:block;width:100%;max-height:36vh;max-height:36dvh;object-fit:contain;border-radius:12px}
+#ts-dialog .ts-frame{position:absolute;inset:30% 5%;border:2px solid #ffc356;border-radius:8px;box-shadow:0 0 0 500px #0003;pointer-events:none}
+#ts-dialog :is(#ts-result,#ts-saved,#ts-error,#ts-message){background:var(--surface2);padding:9px 11px;border-radius:10px;font-size:14px;white-space:pre-line}
+#ts-dialog #ts-error{border-left:3px solid #e8a020}
+#rw-dialog .ts-bind,#ti-inspection .ts-bind{display:grid;gap:6px;margin:9px 0}
+#rw-dialog .ts-bind p,#ti-inspection .ts-bind p{font-size:13px;white-space:pre-line;overflow-wrap:anywhere;margin:0}
+@media(max-width:380px){
+  #ts-dialog #ts-body{padding:10px}
+  #ts-dialog .ts-grid{gap:4px}
+  #ts-dialog header{padding:9px 10px}
+  #ts-dialog h2{font-size:17px}
+}

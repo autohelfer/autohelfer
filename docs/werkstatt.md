@@ -136,6 +136,17 @@ Die gespeicherte Satzwahl führt die Bereitstellung. Mitgebrachte Räder erzeuge
 
 «Montagebereit» beschreibt die dokumentierte Beurteilung. «Bereitgestellt» bestätigt, dass die Räder für den konkreten Termin vorbereitet wurden. Für eine grüne Beurteilung verlangt das CRM unter anderem vier gültige Messwerte von mindestens 3 mm, einen passenden Prüftag und einen positiven Zustandsentscheid. **3 mm ist hier die Schwelle des CRM-Filters.** Ein gemeldeter Handlungsbedarf hat Vorrang.
 
+### Reifen scannen
+
+Öffne im laufenden Werkstattauftrag **Reifenkontrolle → Reifen scannen**. Beim digitalen Radwechsel wählst Du zuerst den Satz für die Einlagerung. Der Scan gehört dort zu den abgenommenen Rädern. Prüfe Fahrzeug, Saison und vorhandene Einlagerungsnummer. Bei bekannter Bereifung kannst Du **Satz stimmt · Messwerte erfassen** wählen.
+
+1. Nimm die Flanke vorne links bei seitlichem Licht möglichst gerade und formatfüllend auf. **Foto wählen** und **Auslesen** funktionieren auch mit einem vorhandenen Bild. Mit **Weitere Beschriftung scannen** ergänzt Du Angaben aus einem zweiten Ausschnitt.
+2. Vergleiche Marke, Modell, Dimension, Tragfähigkeits- und Geschwindigkeitsindex sowie XL mit dem Reifen. Korrigiere Lesefehler von Hand. Wähle **Alle vier geprüft · gleich** erst nach dem Vergleich aller vier Räder. Bei Mischbereifung wähle **Nur vorne · hinten scannen**. Bei Unterschieden innerhalb einer Achse brich ab und dokumentiere den Sonderfall im Auftrag.
+3. Erfasse die vierstellige DOT-Datumsprägung pro Rad separat. Unlesbare Angaben kannst Du offen lassen. Bereits gespeicherte DOT bleiben bei leeren Feldern erhalten. Miss die Profiltiefe an jedem Rad mit einem Messgerät. Der Scanner beurteilt weder Profiltiefe noch Schäden.
+4. Wähle den Ersatzbedarf und die betroffene Achse. **Befund übernehmen** füllt den Entwurf aus. Erst die Bestätigung der Reifenkontrolle oder des Radwechsels speichert den Befund. Prüfe den Vorschlag unter **Reifenlager → Reifenverkauf**. Preise, Offerte und Kontakt bleiben separate Schritte.
+
+Der Browser lädt die Erkennung beim ersten Auslesen von der Autohelfer-Seite (rund 21 MB). Die Kamera benötigt Deine Freigabe. Die Auswertung läuft auf dem Gerät. Autohelfer speichert und überträgt kein Scannerfoto. Wenn die Kamera oder die Erkennung ausfällt, wähle **Manuell erfassen**.
+
 ### Bei der Kontrolle am Fahrzeug
 
 Wähle im laufenden Auftrag **Reifenkontrolle**. Ist noch kein Satz erfasst, gib Saison, Marke und Grösse ein. Berücksichtige abweichende Hinterreifen. Erfasse den Kilometerstand und das Profil vorne links, vorne rechts, hinten links und hinten rechts. Wähle «In Ordnung», «Ersatz empfehlen» oder «Ersatz notwendig» und bei Bedarf die betroffene Achse. Speichere die Kontrolle. Bei unklarer Zuordnung klärt der Kundendienst den montierten Satz im Lager.

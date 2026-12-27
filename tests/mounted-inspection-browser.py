@@ -135,7 +135,7 @@ try:
         dialog=mech.locator('#ti-inspection')
         expect(dialog.locator('#ti-new')).to_be_visible()
         expect(dialog).not_to_contain_text('Die Nummer wird beim Speichern vergeben')
-        dialog.locator('button[type=button]').click()
+        dialog.locator('footer button[type=button]').click()
         assert not admin.evaluate('loadReifenlager().length')
         launch.click()
         dialog.locator('[name=season]').select_option('winter')
@@ -167,7 +167,7 @@ try:
         expect(dialog).not_to_contain_text('Nr.')
         expect(dialog).not_to_contain_text('1001')
         expect(dialog.locator('#ti-new')).to_have_count(0)
-        dialog.locator('button[type=button]').click()
+        dialog.locator('footer button[type=button]').click()
         assert admin.evaluate('loadReifenlager().length')==1
         admin.reload()
         admin.wait_for_function(ready)

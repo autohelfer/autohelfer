@@ -64,6 +64,12 @@ Die Garageneinstellungen halten Planungsminuten in `data.d` mit `wheel`, `tyre`,
 
 Die lokale Migration [crm_tire_plan](../supabase/migrations/20261225221811_crm_tire_plan.sql) ergänzt diese Prüfungen, die Terminlink-/Wechselwege und die gemeinsame Kontaktprüfung. Sie füllt keine Altpläne, Befunde oder Zeiten nach und ändert keine bestehenden Dokumentrevisionen. Die Planbasis bestehender Kundenlinks ohne `reifenPlan` bleibt gleich; ein neuer oder geänderter Plan verlangt eine erneute Terminprüfung. [Upgrade und Fachfälle](../tests/tire-plan.test.mjs) verwenden ausschliesslich synthetische Daten. Eine produktive Migration ist damit nicht ausgeführt.
 
+### Reifenbeschriftung im Auftrag
+
+Der Scanner übergibt mit der vorhandenen Reifenkontrolle oder dem Radwechsel einen bestätigten Entwurf an `ah_workshop_tire_change`. `scan_view` liefert nur die benötigten zusätzlichen Reifenfelder der zugeordneten Rücklaufsätze. Der interne Helfer `ah_core.tire_scan_apply` validiert die Angaben im selben Schreibvorgang wie die Zuordnung, Revisionen und der Befund. Bei Widersprüchen wird die Buchung verworfen.
+
+`scanVersion=1` kennzeichnet den bestätigten Befund. Modell, Dimension, Last- und Geschwindigkeitsindex sowie XL gelten pro Achse (Suffix `H` für hinten), DOT und Messwerte pro Rad. Ein leeres DOT-Feld überschreibt keinen bestehenden Wert. Fotos, Kameradaten und Rohtext gehören nicht zur Nutzlast. Bisherige Radsätze brauchen keine Umwandlung.
+
 ## Was beim Speichern auf zwei Geräten passiert
 
 1. `ahSyncConnect()` lädt die offenen Änderungen für Garage und Konto sowie den Serverstand. Fehlt das gemeinsame Dokument, kann ein Admin ausserhalb des Echtbetriebs einmalig einen Gerätebestand übernehmen oder leer starten. Der Import ersetzt kein vorhandenes Dokument.
