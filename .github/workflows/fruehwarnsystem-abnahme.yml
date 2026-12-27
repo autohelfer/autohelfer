@@ -1,0 +1,56 @@
+name: Frühwarnsystem und gesamte Anwendung prüfen
+on:
+  push:
+    branches: ['test/fruehwarnsystem-20261227']
+permissions:
+  contents: read
+jobs:
+  abnahme:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      TZ: Europe/Zurich
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Änderungen prüfen
+        run: git diff --check 612bbc0ff7723c91a2649ac8867b8e648931c85c HEAD
+      - name: Testumgebung einrichten
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          python3 -m pip install -r tools/requirements.txt
+          python3 -m playwright install --with-deps chromium
+      - name: Gesamte Anwendung mit Testdaten prüfen
+        run: python3 tools/check.py full
+  webkit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      TZ: Europe/Zurich
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Testumgebung einrichten
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          python3 -m pip install -r tools/requirements.txt
+          python3 -m playwright install --with-deps webkit
+      - name: Frühwarnsystem im WebKit-Browser prüfen
+        run: DELAY_WEBKIT=1 python3 tests/delay-warning-browser.py
