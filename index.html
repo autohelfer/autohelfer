@@ -25327,6 +25327,15 @@ function stTireUpdate(suggestion){
     hint.hidden=!notice;
     hint.classList.toggle('st-tire-warn',!!plan.hint);
   }
+  const learned=!intent&&!_st.gast&&typeof ahLearnTime!=='undefined'?ahLearnTime.suggest(_st,work.description):null;
+  const learnedHint=el('st-learn-time'),learnedApply=el('st-learn-apply');
+  if(learned)proposed=String(Math.floor(learned.minutes/60*1e8)/1e8);
+  if(learnedHint){
+    learnedHint.hidden=!learned;
+    learnedHint.textContent=learned?'Gelernt: '+learned.minutes+' Min. · '+learned.n+' vergleichbare Aufträge'+
+      (learned.personal?' mit gewähltem Mechaniker':'')+(_st.durationEdited?' · Dauer manuell gewählt':''):'';
+  }
+  if(learnedApply)learnedApply.hidden=!learned||!_st.durationEdited;
   const hours=_st.durationEdited?_st.dauer:proposed;
   // Das normale Raster enthält über zwei Stunden nicht alle Viertelstunden.
   for(const opt of duration.querySelectorAll('[data-tire]'))if(opt.value!==hours)opt.remove();
@@ -25536,7 +25545,7 @@ el('st-content').addEventListener('click',e=>{
   const choice=e.target.closest('#st-team button[data-person],#st-clear-mech');
   if(!choice||choice.disabled||_st.saving||!acPlan.admin())return;
   _st.mechanikerName=choice.dataset.person||'';
-  stTeamRefresh();
+  if(_st.step===1){stTireUpdate();stBalance();}else stTeamRefresh();
 });
 function stOhneKunde(direct=false,move=false){
   const input=el('st-suche').value.trim(),quick=el('st-quick');
@@ -25862,7 +25871,7 @@ function stRender() {
     <div id="st-mp-slot"></div>
     ${stTireHTML()}
     <div class="st-hours"><label id="st-duration-label" for="st-duration">Dauer</label><select class="form-select" id="st-duration">${el('a-geplant').innerHTML}</select>
-      <output id="st-balance" for="st-duration" aria-live="polite"></output></div>
+      <output id="st-balance" for="st-duration" aria-live="polite"></output><small id="st-learn-time" class="st-optional" aria-live="polite" hidden></small><button type="button" class="st-link" id="st-learn-apply" hidden>Vorschlag übernehmen</button></div>
     <div id="st-slots" tabindex="-1" hidden></div>
     ${stTeamHTML()}
     <div class="st-dates">
@@ -25906,6 +25915,9 @@ function stRender() {
   el('st-duration').onchange=()=>{
     _st.durationEdited=true;_st.dauer=el('st-duration').value;
     stTireUpdate();stBalance();
+  };
+  el('st-learn-apply').onclick=()=>{
+    _st.durationEdited=false;stTireUpdate();stBalance();
   };
   const picks=el('st-picks');
   if(picks){
@@ -26394,7 +26406,7 @@ function stFzChanged(v) {
   _st.fahrzeugId=fz?.id??null;
   ahMPEdit.syncQuick(_st,stDefaults(el('st-work').value).description);
   _st.fzLabel=fz?[kz(fz.kennzeichen),fz.marke].filter(Boolean).join(' '):'';
-  stRlRefresh();stTeamRefresh();
+  stRlRefresh();stTireUpdate();stBalance();
   return true;
 }
 
@@ -32114,8 +32126,9 @@ const l5Work=(()=>{
       out.quoteBody={version:1,garageId:garage,rows:retained};
   }
   const pendingStatus=a=>['geplant','offen','offerte'].includes(a.status);
-  function build({db,garage,admin,today,billsReady,draft,now,quoteRecord}={}){
+  function build({db,garage,admin,today,billsReady,draft,now,quoteRecord,planning=false}={}){
     const cards=[],forecasts=[],actuals=[],notes=[],out={cards,forecasts,actuals,notes};
+    if(planning)out.planning=[];
     const local=x=>x&&typeof x==='object'&&!x.geloescht&&x.status!=='inaktiv'&&
       [x.garageId,x.garage_id].every(g=>g==null||g===garage)&&
       (x.garage==null||(typeof x.garage==='object'?x.garage.id:x.garage)===garage);
@@ -32215,6 +32228,24 @@ const l5Work=(()=>{
         if(last&&last.stop>t.start)last.row.actual=t.row.actual=0;
         if(!last||t.stop>last.stop)last=t;
       }
+    }
+    if(planning)for(const r of rows){
+      const a=r.a,stamps=list(a.zeiterfassung),people=new Set(stamps.map(t=>String(t.mechanikerId??'')));
+      const names=new Set(stamps.map(t=>key(t.mechanikerName)));
+      if(!r.actual||r.actual>600||people.size!==1||people.has('')||names.size!==1||names.has('')||
+        list(a.werkstattFragen).length||stamps.some(t=>t.manuell||localDay.format(instant(t.start))!==localDay.format(instant(t.stop))||
+          /automatisch|vergessen|korrig|konflikt|doppelt|legacy|entfernt/i.test(t.stopGrund||''))||
+        /zusatzarbeit|nacharbeit|festgerost|abgebrochen|garantie|kulanz|ersatzteil.*wart/i.test([a.beschreibung,a.notiz,a.notizen,...r.lines].filter(x=>typeof x==='string').join(' '))||
+        list(a.positionen).some(p=>p.typ==='arbeit'&&p.menge!=null&&!numeric(p.menge)))continue;
+      // Bei bekannten zusätzlichen Rechnungsarbeiten ist die Auftragsdauer nicht vergleichbar.
+      const billed=list(r.bill?.positionen).filter(p=>p.typ==='arbeit');
+      if(r.bill&&JSON.stringify(billed.map(p=>key(p.beschreibung)).sort())!==JSON.stringify(r.lines.map(key).sort()))continue;
+      if(a.status==='fakturiert'&&(!billsReady||!r.bill))continue;
+      // Nur ausdrücklich als Stunden/Minuten bezeichnete Rechnungspositionen zählen.
+      const billedMinutes=billed.length&&billsReady&&billed.every(p=>numeric(p.menge)&&/^(h|std\.?|stunden?|min\.?|minuten?)$/i.test(clean(p.einheit)))?
+        Math.round(billed.reduce((sum,p)=>sum+Number(p.menge)*(/^min/i.test(p.einheit)?1:60),0)):null;
+      out.planning.push({scope:r.scope,label:r.label,lines:r.lines,actual:r.actual,plan:r.plan||null,bill:billedMinutes,
+        date:r.date,id:a.id,person:[...people][0]});
     }
     quotedPlan({quoteRecord,garage,today,targets,rows,draft,vehicles,out,cutoff});
     const open=new Map(),offer=new Map();
@@ -32322,9 +32353,95 @@ const l5Work=(()=>{
     actuals.sort((a,b)=>a.date.localeCompare(b.date)||a.target.localeCompare(b.target));
     return out;
   }
-  return {build};
+  // Derselbe Fahrzeug-/Arbeitsumfang wie im bestehenden Lernmodul.
+  function scopeFor(v,description){
+    return JSON.stringify([['marke','modell','typ','motor','treibstoff','getriebe'].map(k=>key(v?.[k])),[key(description)]]);
+  }
+  function sample(rows){
+    const recent=rows.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id).slice(0,30);
+    const middle=xs=>(xs[Math.floor((xs.length-1)/2)]+xs[Math.floor(xs.length/2)])/2;
+    if(recent.length<5)return null;
+    const median=middle(recent.map(r=>r.actual).sort((a,b)=>a-b));
+    const valid=recent.filter(r=>r.actual>=median*.5&&r.actual<=median*2);
+    if(valid.length<5||valid.length<recent.length*.8)return null;
+    const values=valid.map(r=>r.actual).sort((a,b)=>a-b),n=values.length;
+    if(values[Math.ceil(.8*n)-1]>2*values[Math.floor(.2*n)])return null;
+    const mean=Math.round(values.reduce((a,b)=>a+b,0)/n);
+    return {rows:valid,n,mean,minutes:Math.ceil(Math.max(middle(values)*1.08,values[Math.ceil(.8*n)-1])/5)*5};
+  }
+  function estimate(rows,vehicle,description,person){
+    if(!vehicle||!key(description))return null;
+    const group=rows.filter(r=>r.scope===scopeFor(vehicle,description));
+    const own=person!=null&&person!==''?sample(group.filter(r=>r.person===String(person))):null;
+    return own?{...own,personal:true}:sample(group);
+  }
+  function report(rows,kind){
+    const groups=new Map();
+    for(const r of rows)add(groups,r.scope,r);
+    const result=[];
+    for(const all of groups.values()){
+      const s=sample(all);if(!s)continue;
+      const title=all[0].label+' · '+all[0].lines.join(' + ');
+      if(kind==='average'){result.push({title,n:s.n,mean:s.mean});continue;}
+      const pair=s.rows.filter(r=>Number.isFinite(r[kind])&&r[kind]>0);
+      if(pair.length<5)continue;
+      const misses=pair.filter(r=>r.actual-r[kind]>=15);
+      if(misses.length<Math.ceil(pair.length*.6))continue;
+      result.push({title,n:pair.length,mean:Math.round(misses.reduce((n,r)=>n+r.actual-r[kind],0)/misses.length),hits:misses.length});
+    }
+    return result.sort((a,b)=>b.mean-a.mean||a.title.localeCompare(b.title));
+  }
+  return {build,estimate,report};
 })();
 // L5-WORK-END
+// L5-TIME-START
+const ahLearnTime=(()=>{
+  let cache=null;
+  function source(){
+    if(!ahSales.allowed()||AH_SYNC.phase!=='ready'||AH_SYNC.actor!==CURRENT_USER?.id||
+      ahStorage.garage!==AH_SYNC.garage||!AH_SYNC.server||AH_SYNC.outbox.length||AH_SYNC.error||
+      AH_SYNC.storageError||AH_SYNC.conflict||navigator.onLine===false){cache=null;return null;}
+    const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Zurich'}).format(new Date(ahSyncNow()));
+    const billsReady=ahBills.revision>=0&&!ahBills.pending()&&!ahBills.busy;
+    const key=[AH_SYNC.epoch,AH_SYNC.garage,AH_SYNC.actor,AH_SYNC.revision,ahBills.revision,billsReady,today].join('|');
+    if(cache?.key===key&&cache.snapshot===AH_SYNC.server)return cache;
+    const snapshot={...AH_SYNC.server,rechnungen:billsReady?db.rechnungen:[]};
+    const rows=l5Work.build({db:snapshot,garage:AH_SYNC.garage,admin:true,today,now:ahSyncNow(),billsReady,planning:true}).planning;
+    return cache={key,snapshot:AH_SYNC.server,db:snapshot,rows,billsReady};
+  }
+  function suggest(d,description){
+    const c=source();if(!c||d.gast)return null;
+    const cars=c.db.fahrzeuge.filter(v=>v.id===d.fahrzeugId&&v.kundeId===d.kundeId&&!v.geloescht&&v.status!=='inaktiv'&&
+      [v.garageId,v.garage_id].every(g=>g==null||g===AH_SYNC.garage));
+    if(cars.length!==1||c.db.kunden.filter(k=>k.id===d.kundeId&&!k.geloescht&&k.status!=='inaktiv'&&
+      [k.garageId,k.garage_id].every(g=>g==null||g===AH_SYNC.garage)).length!==1)return null;
+    const people=AH_SYNC.people.filter(p=>!p.geloescht&&p.status!=='inaktiv'&&
+      [p.vorname,p.nachname].join(' ').trim()===d.mechanikerName);
+    return l5Work.estimate(c.rows,cars[0],description,people.length===1?people[0].id:null);
+  }
+  function answer(t){
+    const billed=/verrechenbare arbeitszeit|(?:arbeit|stunden|zeit).*verrechnet|verrechnet.*(?:arbeit|stunden|zeit)/.test(t);
+    const planned=/unterschaetz|unterschatz|(?:arbeit|stunden|zeit).*zu (?:kurz|knapp) geplant/.test(t);
+    const average=/wie lange.*(?:brauchen|dauert).*durchschnitt|(?:durchschnitt|im mittel).*(?:arbeit|wechsel|service|reparatur)|wie lange.*durchschnitt/.test(t);
+    if(!billed&&!planned&&!average)return null;
+    if(!ahSales.allowed())return 'Diese Abfrage ist nur für die Geschäftsleitung verfügbar.';
+    const c=source();if(!c)return 'Bitte zuerst den Datenabgleich abschliessen.';
+    if(billed&&!c.billsReady)return 'Bitte zuerst die Rechnungen abgleichen.';
+    const kind=billed?'bill':planned?'plan':'average';
+    let groups=l5Work.report(c.rows,kind);
+    if(average){
+      const plain=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+      const matches=groups.filter(g=>g.title.split(' · ').at(-1).split(' + ').some(line=>t.includes(plain(line))));
+      if(matches.length)groups=matches;
+      else return 'Für diese Arbeit noch keine eindeutig vergleichbaren, bestätigten Zeiten. Bitte die genaue Arbeitsbezeichnung nennen.';
+    }
+    if(!groups.length)return billed?'Noch keine belastbare Abweichung. Es zählen nur ausdrücklich in Stunden oder Minuten verrechnete Positionen (keine Pauschalen).':'Noch keine belastbare Auswertung aus mindestens fünf vergleichbaren Aufträgen.';
+    return groups.slice(0,5).map(g=>g.title+': '+(kind==='average'?g.mean+' Min. durchschnittlich ('+g.n+' Fälle)':g.hits+' von '+g.n+' Fällen, durchschnittlich '+g.mean+' Min. länger als '+(billed?'verrechnet':'geplant'))).join('\n')+
+      (billed?'\nZeitdifferenz, kein automatisch festgestellter Umsatzverlust.':'');
+  }
+  return {suggest,answer};
+})();
+// L5-TIME-END
 
 // L5-SALES-START
 // Effektive Occasionenabschlüsse bleiben beim Eigenbestand. Der Inseratpreis ist kein Verkaufserlös.
@@ -35377,6 +35494,13 @@ const ahDesk=(()=>{
       .replace(/\b(?:stund|stunde)\b/g,'stunden');
     const prior=last;
     last=null;
+    const learned=typeof ahLearnTime!=='undefined'?ahLearnTime.answer(t):null;
+    if(learned){
+      if(AA.history.at(-1)?.role==='user'&&AA.history.at(-1).content===raw)AA.history.pop();
+      const box=say(learned);box.dataset.dnaChat='answer';
+      if(box.previousElementSibling?.classList.contains('aa-user'))box.previousElementSibling.dataset.dnaChat='question';
+      return true;
+    }
     const briefing=ixHub.learnQuery(t)||ixHub.chiefQuery(t,text);
     if(briefing){
       const question=el('aa-messages').lastElementChild,token=session,epoch=AH_SYNC.epoch;
@@ -48414,7 +48538,10 @@ function ahSyncApply(snapshot) {
   if (active && active.id==='page-mitarbeiter' && personalGeaendert) renderMitarbeiter();
   if (active && active.id==='page-mechaniker') renderMechanik();
   calRefreshOpenDay();
-  if(el('schnelltermin-overlay')?.classList.contains('open'))stBalance();
+  if(el('schnelltermin-overlay')?.classList.contains('open')){
+    if(_st.step===1&&!_st.saving&&el('st-learn-time')&&!el('st-learn-time').hidden)stTireUpdate();
+    stBalance();
+  }
   ahSheet.render();
   ahMP.sync();ahIntake.sync();void ahContact.sync(true);
   if(revisionChanged)globalThis.ahGaps?.changed();
