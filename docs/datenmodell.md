@@ -70,6 +70,12 @@ Der Scanner übergibt mit der vorhandenen Reifenkontrolle oder dem Radwechsel ei
 
 `scanVersion=1` kennzeichnet den bestätigten Befund. Modell, Dimension, Last- und Geschwindigkeitsindex sowie XL gelten pro Achse (Suffix `H` für hinten), DOT und Messwerte pro Rad. Ein leeres DOT-Feld überschreibt keinen bestehenden Wert. Fotos, Kameradaten und Rohtext gehören nicht zur Nutzlast. Bisherige Radsätze brauchen keine Umwandlung.
 
+### Vorschläge für die Werkstattauslastung
+
+Die Auswertung verwendet Kalender, persönliche Arbeitspläne, Reifenbefund, Kontaktprüfung, Verkaufsprofile und die Nachverfolgung im aktiven Betrieb. Sie speichert keine Kandidatenlisten und keine zusätzliche Kopie der Preise oder Kosten. Die Vorprüfung und der erneute Abgleich vor einer Übergabe laufen im Browser. Die bestehenden Schreibwege der Terminformulare bleiben massgebend.
+
+**Später** speichert im gemeinsamen Kundenprofil unter `a:<Kundennummer>` das lokale Datum `gapPauseUntil` über `ah_sales_save` mit Versionsprüfung. Bis zu diesem Tag bleibt der Kunde aus den Vorschlägen ausgeblendet. Bestätigte Telefonate ergänzen den Kontaktverlauf. Für telefonische Nachfragen zu offenen Offerten zählt stattdessen der dokumentierte Kontakt in `ah_quote_followups`. WhatsApp verwendet die zentrale Kontaktprüfung. Für die Absagemeldung wird die lokal veranlasste Änderung erst nach erfolgreichem Abgleich ausgewertet.
+
 ## Was beim Speichern auf zwei Geräten passiert
 
 1. `ahSyncConnect()` lädt die offenen Änderungen für Garage und Konto sowie den Serverstand. Fehlt das gemeinsame Dokument, kann ein Admin ausserhalb des Echtbetriebs einmalig einen Gerätebestand übernehmen oder leer starten. Der Import ersetzt kein vorhandenes Dokument.

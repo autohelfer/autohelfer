@@ -1,0 +1,46 @@
+#gap-tile[hidden],#gap-access[hidden],#gap-dialog [hidden]{display:none!important}
+#gap-tile{margin:9px 0}
+#gap-tile button{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;width:100%;background:var(--surface);border:1px solid var(--border);border-radius:15px;text-align:left;color:var(--text);font:500 14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;cursor:pointer}
+#gap-tile .gap-clock{display:grid;place-items:center;color:#e8a020}
+#gap-tile button span:nth-child(2){flex:1 1 180px;overflow-wrap:anywhere}
+#gap-tile small{display:block;color:var(--text-muted);font-size:13px}
+#gap-tile .gap-link{font-weight:600;padding:6px 10px;background:var(--accent-dim);color:var(--accent-ink);border-radius:9px}
+#gap-dialog,#gap-cancel{box-sizing:border-box;max-width:96vw;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:18px;overflow-wrap:anywhere;font:400 15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;box-shadow:0 16px 54px #101c3726}
+#gap-dialog{margin:auto;padding:0;width:min(610px,96vw);max-height:94vh;max-height:94dvh;overflow-y:auto;overscroll-behavior:contain}
+#gap-dialog::backdrop{background:rgba(15,25,43,.56)}
+#gap-dialog *,#gap-cancel *{min-width:0;box-sizing:border-box}
+#gap-dialog header,#gap-dialog .gap-head,#gap-cancel div+div{display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap}
+#gap-dialog header{padding:10px 16px;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:2}
+#gap-dialog h2{font-size:20px;color:inherit;line-height:1.2;letter-spacing:-.45px;margin:0}
+#gap-dialog button,#gap-cancel button{font:600 14px/1.25 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;cursor:pointer;border:1px solid var(--border);border-radius:10px;padding:10px;background:var(--surface);min-height:44px;color:var(--text);white-space:normal}
+#gap-dialog .gap-primary,#gap-cancel .gap-primary{border-color:#e8a020;background:#e8a020;color:#211806}
+#gap-dialog button:disabled{opacity:.48;cursor:default}
+#gap-dialog button:hover:enabled,#gap-tile button:hover,#gap-cancel button:hover{filter:brightness(.96)}
+#gap-dialog #gap-content,#gap-dialog article{display:grid;gap:10px}
+#gap-dialog #gap-content{padding:15px 16px}
+#gap-dialog #gap-content[inert]{opacity:.66}
+#gap-dialog article{gap:5px;border:1px solid var(--border);padding:14px;border-radius:15px}
+#gap-dialog .gap-head{align-items:baseline;font-size:17px;line-height:1.3}
+#gap-dialog .gap-head span{font-size:14px;font-weight:600}
+#gap-dialog .gap-muted,#gap-cancel p{color:var(--text-muted);font-size:13px;margin:0}
+#gap-dialog .gap-job{font-weight:620;margin-top:6px}
+#gap-dialog .gap-money{font-size:13px;font-variant-numeric:tabular-nums}
+#gap-dialog .gap-buttons{display:grid;grid-template-columns:1fr 1fr 1.45fr .8fr;gap:6px;margin:6px 0 3px}
+#gap-dialog label{display:grid;gap:5px;color:var(--text);font-size:14px;font-weight:560}
+#gap-dialog select,#gap-dialog textarea{appearance:auto;font:400 16px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;border:1px solid var(--border);border-radius:10px;padding:10px;width:100%;min-height:44px;color:var(--text);background:var(--surface);text-overflow:ellipsis}
+#gap-dialog .gap-check{display:flex;align-items:center;gap:10px;cursor:pointer;min-height:44px}
+#gap-dialog input[type=checkbox]{width:21px;height:21px;flex-shrink:0;accent-color:#e8a020}
+#gap-dialog .gap-when,#gap-dialog #gap-feedback{background:var(--surface2);padding:11px 13px;border-radius:10px;border-left:3px solid #e8a020}
+#gap-dialog #gap-feedback{margin:0 16px 8px}
+#gap-dialog footer{text-align:right;padding:0 16px 13px}
+#gap-cancel{position:fixed;z-index:99999;bottom:max(16px,env(safe-area-inset-bottom));right:12px;padding:16px;width:min(390px,94vw)}
+#gap-cancel p{margin:3px 0 8px}
+#gap-cancel div+div{margin-top:12px}
+@media(max-width:570px){
+  #gap-dialog .gap-buttons{grid-template-columns:1fr 1fr}
+  #gap-dialog #gap-content,#gap-dialog header{padding:10px}
+  #gap-dialog article{padding:11px}
+  #gap-dialog h2{font-size:17px}
+  #gap-dialog select{font-size:16px}
+  #gap-tile .gap-link{margin-left:32px}
+}

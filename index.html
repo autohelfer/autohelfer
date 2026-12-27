@@ -9903,6 +9903,7 @@ body:has(#ah-sheet[open],#schnelltermin-overlay.open,#avd-dialog[open]) #aa-bubb
         </div>
         <section id="acr-today" hidden aria-label="Erinnerungen"></section>
         <section id="fo-tile" hidden aria-label="Fällige Offerten"></section>
+        <section id="gap-tile" hidden aria-label="Freie Werkstattzeit"></section>
         <div id="ahd-editor" hidden></div>
         <div id="ahd-status" role="status"></div>
         <div id="ahd-greeting"></div>
@@ -9931,6 +9932,7 @@ body:has(#ah-sheet[open],#schnelltermin-overlay.open,#avd-dialog[open]) #aa-bubb
           <button type="button" data-ahd-open="list">Tagesliste</button>
           <button type="button" data-ahd-open="approvals">Freigaben</button>
           <button type="button" id="fo-access" hidden>Offerten nachfassen</button>
+          <button type="button" id="gap-access" hidden>Werkstatt füllen</button>
           </div>
         </details>
       </div>
@@ -14721,7 +14723,7 @@ const ahSales = (() => {
       <div class="vs-pair">${btn('block','Beide Kanäle sperren','vs-link')}
       <button type="submit" class="vs-main">Profil speichern</button></div></form>
       ${channels.some(ch=>r.ok[ch])?`<div class="vs-pair">${channels.filter(ch=>r.ok[ch]).map(ch=>btn('one-'+ch,icon(ch)+' '+labels[ch])).join('')}</div>`:''}
-      ${p.log?.length?`<h3>Bestätigte Kontakte</h3>${p.log.slice(0,5).map(l=>`<small>${displayDate(l.at)} · ${esc(labels[l.ch])} · ${esc(l.topic)}</small>`).join('')}`:''}`);
+      ${p.log?.length?`<h3>Bestätigte Kontakte</h3>${p.log.slice(0,5).map(l=>`<small>${displayDate(l.at)} · ${esc(l.ch==='phone'?'Telefon':labels[l.ch])} · ${esc(l.topic)}</small>`).join('')}`:''}`);
     const form=$('.vs-profile');
     if(form.elements.car) form.elements.car.onchange=()=>{
       const next=others.find(o=>o.vkey===form.elements.car.value);
@@ -14776,7 +14778,7 @@ const ahSales = (() => {
     c.opened=false; c.personal=null;
     modal(labels[c.ch]+' · '+(c.i+1)+' von '+c.recipients.length,`<div class="vs-recipient">${icon(c.ch)}<div><strong>${esc(r.name)}</strong>
       <small>${esc((c.ch==='wa'?'+':'')+r.dest[c.ch])} · ${esc(r.car||'Ohne Fahrzeug')}</small></div></div>
-      ${r.last?`<small>Letzter bestätigter Kontakt am ${displayDate(r.last.at)} via ${esc(labels[r.last.ch])}</small>`:''}
+      ${r.last?`<small>Letzter bestätigter Kontakt am ${displayDate(r.last.at)} via ${esc(r.last.ch==='phone'?'Telefon':labels[r.last.ch])}</small>`:''}
       <form class="vs-compose" autocomplete="off">
         ${select('template','Textvorlage',Object.fromEntries(Object.entries(templates).filter(([k])=>k!=='recall'||c.recall).map(([k,v])=>[k,v[0]])),c.template)}
         ${field('offer','Angebot für alle Empfänger',c.offer,'maxlength="260" placeholder="z. B. einen Toyota Yaris Hybrid für CHF 15’500"')}
@@ -28495,7 +28497,7 @@ const ahDrawer=(()=>{
 
 function renderDashboard(){
   void ahApproval.overview();void ahCost.refresh();void ahCalls.refresh();if(typeof ahContact!=='undefined')void ahContact.sync();
-  void globalThis.ahQuotes?.sync();
+  void globalThis.ahQuotes?.sync();void globalThis.ahGaps?.sync();
   ahRenderMoney();
   renderDashboardWerkstatt();
   renderKalender();
@@ -31959,6 +31961,7 @@ const g4Brief=(()=>{
     if(/wo (?:verlieren|verliere|verschenken|verschenke|verbrennen|verbrenne).*(?:geld|marge)|was kostet (?:uns|mich) geld|wo (?:geht|bleibt).*geld/.test(t))return 'loss';
     if(/uberseh|ubersieh|geht.*\bunter\b|was (?:ist|ware).*dringend|was (?:darf|sollte) ich.*vergessen/.test(t))return 'urgent';
     if(/\b\d+(?:[.,]\d+)?\s*(?:stunden?|minuten?|h)\b/.test(t))return "";
+    if(/werkstatt (?:fullen|auslasten)|(?:lucke|lucken|freie werkstattzeit) (?:fullen|besetzen|suchen)|freie werkstatttermine/.test(t))return 'fill';
     if(/(?:nachste|kommende).*woche.*(?:full|auslast|frei|werkstatt)|werkstatt.*(?:full|nachste woche)|(?:freie|offene) (?:stunden|kapazitat).*nachste\w* woche/.test(t))return 'fill';
     if(/(?:wen|welche[nr]? kund|wer ).*(?:anruf|kontaktier)|(?:anruf|kontaktier).*welche[nr]? kund/.test(t))return 'calls';
     if(/wochenbriefing/.test(t))return 'week';
@@ -34013,7 +34016,7 @@ const ixHub=(()=>{
       return `<div class="g4-hero" data-g4-brief data-g4-level="${d.level}">
         <small>${c.caption} · ${date(c.today)} · ${c.now}</small>
         <h3>${esc(greeting(c))}</h3>
-        <div class="g4-actions">${badge(d.level)}${act('talk','Briefing besprechen')}</div>
+        <div class="g4-actions">${badge(d.level)}${act('talk','Briefing besprechen')}${globalThis.ahGaps?.allowed()?act('gaps','Werkstatt füllen'):''}</div>
         ${priority?act('memory','<span><small>'+esc(priority.title)+'</small>'+esc(shorten(priority.text,130))+'</span>','g4-focus'):''}
         ${c.due.map(t=>act('due',tabs[t]+(t==='week'?'n':'s')+'bericht öffnen','ix-link',`data-tab="${t}"`)).join('')}
       </div>${sections}
@@ -34161,6 +34164,7 @@ const ixHub=(()=>{
       if(k==='cash'){aaToggle();return showPage('debitoren');}
       if(k==='orders'){aaToggle();return showPage('auftraege');}
       if(k==='calendar'){aaToggle();return calJumpToDate(day());}
+      if(k==='gaps'&&globalThis.ahGaps?.allowed()){aaToggle();return void ahGaps.open();}
       if(k==='talk')return ahDesk.shortcut(({today:'Was muss ich heute wissen?',week:'Wochenbericht',month:'Monatsbericht',current:'Vergleich zum Vormonat'})[a.tab]);
       const row=a.data.cards.find(x=>x.ref===b.dataset.ref);
       if(!row)return;
@@ -34193,6 +34197,9 @@ const ixHub=(()=>{
         if(!data.entries&&out.tab==='memory')out.text='Gedächtnis nicht abgeglichen. Bitte die Verbindung prüfen.';
         const label=({week:'Wochenbericht öffnen',month:'Monatsbericht öffnen',current:'Vergleich öffnen',memory:'Gedächtnis öffnen'})[out.tab]||
           (out.area?labels[out.area]+' öffnen':'Briefing öffnen');
+        if(choice==='fill'&&globalThis.ahGaps?.allowed())return {text:out.text,label:'Passende Kunden anzeigen',run:()=>{
+          if(session===s&&scoped()&&current()){aaToggle();void ahGaps.open();}
+        }};
         return {text:out.text,label,run:()=>{
           if(session===s&&scoped()&&current())return open(out.tab,choice==='today'?'':out.area,out.kind,draft);
         }};
@@ -48829,6 +48836,11 @@ renderMitarbeiter();
 <link rel="stylesheet" href="lib/tire-scan.css">
 <script src="lib/tire-read.js"></script>
 <script src="lib/tire-scan.js"></script>
+<link rel="stylesheet" href="lib/gap-ui.css">
+<script src="lib/gap-slots.js"></script>
+<script src="lib/gap-matches.js"></script>
+<script src="lib/gap-actions.js"></script>
+<script src="lib/gap-ui.js"></script>
 
 <!-- Gemeinsamer Werkstattbestand: keine administrativen Zugangsdaten im Browser. -->
 <script id="ah-workshop-sync">
@@ -48994,6 +49006,7 @@ function ahSyncApply(snapshot) {
   if(el('schnelltermin-overlay')?.classList.contains('open'))stBalance();
   ahSheet.render();
   ahMP.sync();ahIntake.sync();void ahContact.sync(true);
+  if(revisionChanged)globalThis.ahGaps?.changed();
   ixHub.sync();
   ahQ.refresh();
   if(el('modal-rechnung')?.classList.contains('open'))ahCheckDraft();
@@ -49062,7 +49075,9 @@ function ahSyncSaveLocal(personnel=null) {
   ahSyncApply({revision:AH_SYNC.revision,data:AH_SYNC.server});
   if (!operations.length) void ahSyncCacheApp();
   document.dispatchEvent(new Event('ah-zeitstand-gespeichert'));
-  void ahSyncFlush().catch(()=>{});
+  const saved=ahSyncFlush();
+  void saved.catch(()=>{});
+  globalThis.ahGaps?.afterSave(operations,saved);
   return true;
 }
 async function ahSyncFlush() {
@@ -49194,7 +49209,7 @@ async function ahSyncFinishConnection(snapshot,keepLegacy=false) {
     if(epoch===AH_SYNC.epoch&&event.new?.actor===AH_SYNC.actor&&event.new.live===ahStorage.live)void ahSyncRefresh();
   });
   AH_SYNC.channel=channel.subscribe(status=>{if(epoch===AH_SYNC.epoch && status==='SUBSCRIBED')void ahSyncRefresh();});
-  AH_SYNC.poll=setInterval(()=>{if(!document.hidden){void checkWiederkehrendeAuftraege();void ahApproval.refresh();void ahCost.refresh();if(el('page-dashboard')?.classList.contains('active')){void ahApproval.overview();void ahCalls.refresh();void ahWidgets.refresh();void globalThis.ahQuotes?.sync();}else if(el('page-auftraege')?.classList.contains('active'))void ahApproval.overview();void ahSyncRefresh();void ahSyncFlush().catch(()=>{});}},10000);
+  AH_SYNC.poll=setInterval(()=>{if(!document.hidden){void checkWiederkehrendeAuftraege();void ahApproval.refresh();void ahCost.refresh();if(el('page-dashboard')?.classList.contains('active')){void ahApproval.overview();void ahCalls.refresh();void ahWidgets.refresh();void globalThis.ahQuotes?.sync();void globalThis.ahGaps?.sync();}else if(el('page-auftraege')?.classList.contains('active'))void ahApproval.overview();void ahSyncRefresh();void ahSyncFlush().catch(()=>{});}},10000);
   void ahSyncFlush().catch(()=>{});
   renderDashboard();
   ahSales.fromLink();
@@ -49253,6 +49268,7 @@ function ahSyncDisconnect(clearData=false) {
   globalThis.ahReturns?.reset();
   globalThis.ahMargin?.reset();
   globalThis.ahQuotes?.reset();
+  globalThis.ahGaps?.reset();
   globalThis.ahTireScan?.reset();
   mfsSpeechStop();_mfsSpeechDrafts.clear();
   ahAuteonSetup.close();
