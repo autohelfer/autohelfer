@@ -1,9 +1,10 @@
 {
   "areas": [
-    "freigabeprobe"
+    "freigabeprobe",
+    "kalender-test-datum"
   ],
   "paths": [
-    "tests/fixtures/freigabeprobe-20261228-de3f1db.txt"
+    "tests/appearance-browser.py"
   ],
   "after": []
 }
