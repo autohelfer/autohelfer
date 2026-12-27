@@ -81,6 +81,7 @@ const server=http.createServer(async(request,response)=>{
         '/lib/quote-followup-core.js','/lib/quote-followup.js','/lib/quote-followup.css','/lib/quote-planning.js',
         '/lib/margin-check.js','/lib/margin-check.css',
         '/lib/gap-slots.js','/lib/gap-matches.js','/lib/gap-actions.js','/lib/gap-ui.js','/lib/gap-ui.css',
+        '/lib/customer-radar.js','/lib/customer-radar-ui.js','/lib/customer-radar.css',
         '/lib/tire-read.js','/lib/tire-scan.js','/lib/tire-scan.css','/lib/tire-worker.js',
         '/lib/vehicle-history-ui.js','/lib/vehicle-history.css','/lib/vehicle-billing-ui.js','/lib/vehicle-billing.css',
         '/lib/campaign-ui.js','/lib/campaign-ui.css','/lib/marketing-review-ui.js','/lib/marketing-review.css',
