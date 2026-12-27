@@ -29,15 +29,26 @@ jobs:
           python3 -m playwright install --with-deps webkit
       - name: Zwei getrennte Sitzungen, Archiv und Erkennung im WebKit-Browser
         run: |
-          REG_WEBKIT=1 python3 tests/registration-browser.py
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('tests/registration-browser.py')
+          s=p.read_text().replace('        if request.url.startswith(base):',"        if request.url.startswith(('blob:', 'data:')): print('local resource',request.resource_type,request.url[:5],flush=True); return route.continue_()\n        if request.url.startswith(base):")
+          s=s.replace("            p.goto(base + suffix)", "            p.on('console',lambda msg: print('report',msg.text[:220],flush=True) if 'PREVIEW' in msg.text else None)\n            p.goto(base + suffix)")
+          p.write_text(s)
+          ui=Path('lib/registration-ui.js')
+          ui.write_text(ui.read_text().replace('}catch{if(s.file===f)',"}catch(e){console.log('PREVIEW',e.name,e.message,f.type,f.size);if(s.file===f)"))
+          PY
+          REG_WEBKIT=1 python3 tests/registration-browser.py &
+          pid=$!
           python3 - <<'PY'
           from pathlib import Path
           for test in ['registration-ocr-browser.py']:
               path=Path('tests')/test
-              script=path.read_text()
+              script=path.read_text().replace('    url = route.request.url', "    url = route.request.url\n    if url.startswith(('blob:', 'data:')): print('local',url[:5]); return route.continue_()")
               start=script.index('pw.chromium.launch(')
               end=script.index('])',start)+2
               script=script[:start]+'pw.webkit.launch(headless=True)'+script[end:]
               print('WebKit',test,flush=True)
               exec(compile(script,str(path),'exec'),{'__file__':str(path),'__name__':'__main__'})
           PY
+          wait "$pid"
