@@ -41,7 +41,7 @@ Die Funktionsnamen bezeichnen die Schnittstellen der Anwendung. Die Implementier
 
 ### Fahrzeugausweise
 
-Die lokale Erkennung liest JPEG, PNG, WebP und erste PDF-Seiten. Nur ausgewählte Felder aus der Positivliste gelangen über `ah_registration` in den üblichen Werkstattabgleich. Die Funktion prüft aktive Adminrolle, Konto und effektive Garage einschliesslich Betriebsart. Bei `save` werden beide Vorzustände unter Sperre verglichen. Stammdatenänderung über `ah_workshop_patch` und Archivierung erfolgen in derselben Transaktion mit Wiederholungsschutz. Treibstoff und Policennummer sind keine Scanwerte.
+Die lokale Erkennung liest JPEG, PNG, WebP und erste PDF-Seiten. Nur ausgewählte Felder aus der Positivliste gelangen über `ah_registration` in den üblichen Werkstattabgleich. Die Funktion prüft aktive Adminrolle, Konto und effektive Garage einschliesslich Betriebsart. Bei `save` werden beide Vorzustände unter Sperre verglichen. Stammdatenänderung über `ah_workshop_patch` und Archivierung erfolgen in derselben Transaktion mit Wiederholungsschutz. Treibstoff ist kein Scanwert, sondern ein explizit bestätigtes Listenfeld. Policennummer bleibt manuell.
 
 `ah_documents.archive` speichert Originale bis 8 MiB mit Garagen- und Fahrzeugbezug, Identifikationsmerkmalen, Erstellungszeit und Bearbeiter. Kein öffentlicher Link, kein Bild im Werkstattsnapshot, allgemeinen Archivexport oder lokalen Entwurf. Der Abruf erfolgt einzeln. Bei der Sicherungs- und Speicherplanung die Datenbank inklusive dieses Schemas berücksichtigen.
 

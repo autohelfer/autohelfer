@@ -10,7 +10,7 @@ function section(from,to){
   return html.slice(a,b);
 }
 // Dieselben Vergleichs- und Patchfunktionen, die der produktive Werkstattabgleich verwendet.
-const {fields,suggest,build}=new Function('globalThis',[
+const {fields,suggest,build,fuelSuggestion}=new Function('globalThis',[
   section('const AH_SYNC_KINDS =','function ahSyncUuid('),
   "const ahSyncNow=()=>Date.parse('2026-03-01T23:20:00Z');",
   section('function ahSyncStable(','function ahSyncOverlay('),
@@ -128,7 +128,7 @@ test('Die erste Zuordnung schliesst einen offenen Zeitraum ohne Halter',()=>{
 });
 test('Nur bestätigte Felder in den Werkstattpatch, kein Leeren, kein Ändern manueller Daten',()=>{
   const db=data();
-  const patch={customer:{ort:'Anderswo',mobile:'fremd'},vehicle:{versicherung:'Neu',treibstoff:'Benzin',marke:' ',km:'0',kundeId:99}};
+  const patch={customer:{ort:'Anderswo',mobile:'fremd'},vehicle:{versicherung:'Neu',marke:' ',km:'0',kundeId:99}};
   const {beforeVehicle,beforeCustomer,operations,customer,vehicle}=build(patch,db,shared);
   assert.deepEqual(operations,[
     {kind:'kunden',id:1,before:beforeCustomer,after:{...beforeCustomer,ort:'Anderswo'}},
@@ -186,4 +186,16 @@ test('Keine Änderung von Identitäten, keine unplausiblen Werte oder inaktiven 
   assert.throws(()=>build({},db,shared),/inaktiv/);
   db.kunden[0].geloescht=true;
   assert.throws(()=>build({},db,shared),/fehlt/);
+});
+
+test('Treibstoff bleibt ein kontrollierter Vorschlag, nie ein OCR-Feld',()=>{
+  const db=data();
+  for(const [modell,value] of [['Golf TDI','diesel'],['Golf TSI','benzin'],['Golf eTSI','hybrid'],['Golf',''],['TDI TSI',''],['Plug-in Hybrid','plug-in-hybrid']]){
+    assert.equal(fuelSuggestion({marke:'VW',modell},db).value,value);
+  }
+  db.fahrzeuge[0].typengenehmigung='1AB234';
+  assert.equal(fuelSuggestion({marke:'VW',typengenehmigung:'1AB234'},db).value,'diesel');
+  assert.equal(fuelSuggestion({marke:'VW',typengenehmigung:'1AB234',modell:'TSI'},db).value,'');
+  assert.equal(build({vehicle:{treibstoff:'benzin'}},db,shared).vehicle.treibstoff,'benzin');
+  assert.throws(()=>build({vehicle:{treibstoff:'unbekannt'}},db,shared),/Treibstoff/);
 });

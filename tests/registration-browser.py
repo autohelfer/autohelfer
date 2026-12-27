@@ -97,7 +97,7 @@ try:
                 for theme in ['dark', 'light']:
                     p.evaluate('theme=>document.documentElement.dataset.theme=theme', theme)
                     assert p.locator('#reg-dialog').evaluate("""d=>d.scrollWidth<=d.clientWidth+1 &&
-                        Array.from(d.querySelectorAll('button,input')).every(e=>{
+                        Array.from(d.querySelectorAll('button,input,select')).every(e=>{
                           const r=e.getBoundingClientRect();return !r.width || r.right<=innerWidth+1 && r.left>=-1
                         })"""), (width, theme)
                 shots = os.environ.get('REG_SHOTS')
@@ -125,7 +125,9 @@ try:
         expect(phone.locator('#reg-title')).to_have_text('Foto übergeben')
         phone.get_by_role('button', name='Fertig').click()
         expect(page.locator('#reg-field-versicherung')).to_have_value('Mobiliar', timeout=20000)
-        assert not saves and not dialog.locator('[id*="treibstoff"]').count()
+        assert not saves
+        expect(page.locator('#reg-field-treibstoff')).to_have_value('')
+        expect(dialog.get_by_role('checkbox', name='Treibstoff / Antrieb übernehmen')).not_to_be_checked()
         expect(dialog).to_contain_text('Bisher · AXA')
         layout()
         btn('zoom').click()
@@ -209,11 +211,12 @@ try:
         page.locator('[data-reg-entry="quick"]').click()
         page.evaluate('raw=>window.scanResult=raw', new)
         page.locator('#reg-camera').set_input_files(photo)
+        page.locator('#reg-field-treibstoff').select_option('benzin')
         btn('save').click()
         expect(dialog).not_to_be_visible()
         assert page.evaluate("""()=>_st.step===1&&db.auftraege.length===0&&db.kunden.length===2&&
           db.kunden.at(-1).id===_st.kundeId&&db.fahrzeuge.at(-1).id===_st.fahrzeugId&&
-          db.fahrzeuge.at(-1).versicherung==='Helvetia'&&!db.fahrzeuge.at(-1).treibstoff""")
+          db.fahrzeuge.at(-1).versicherung==='Helvetia'&&db.fahrzeuge.at(-1).treibstoff==='benzin'""")
         page.evaluate("stClose();openModal('kunde')")
         page.locator('#k-mobile').fill('790000000')
         page.locator('[data-reg-form="kunde"]').click()

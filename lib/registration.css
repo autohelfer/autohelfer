@@ -27,12 +27,12 @@
 #reg-dialog article,#reg-dialog .reg-fields,#reg-dialog .reg-results,#reg-dialog .reg-pair{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);align-items:start}
 #reg-dialog article{border:1px solid var(--border);border-radius:15px;padding:14px}
 #reg-dialog .reg-choices{gap:8px}
-#reg-dialog button,#reg-dialog input:not([type="checkbox"]){width:100%;border:1px solid var(--border);border-radius:11px;padding:10px;background:var(--surface);color:var(--text);font:inherit;min-height:44px}
+#reg-dialog button,#reg-dialog select,#reg-dialog input:not([type="checkbox"]){width:100%;border:1px solid var(--border);border-radius:11px;padding:10px;background:var(--surface);color:var(--text);font:inherit;min-height:44px}
 #reg-dialog button{width:auto;font-size:14px;font-weight:600;cursor:pointer;white-space:normal}
 #reg-dialog button:hover{filter:brightness(.96)}
 #reg-dialog .reg-primary{color:#211806;background:#e8a020;border-color:#e8a020}
 #reg-dialog header button{width:44px;padding:0;font-size:24px;line-height:1}
-#reg-dialog input:not([type="checkbox"]){font-size:16px;font-weight:450}
+#reg-dialog select,#reg-dialog input:not([type="checkbox"]){font-size:16px;font-weight:450}
 #reg-dialog .reg-pair{text-align:center;justify-items:center}
 #reg-dialog #reg-qr img{max-width:100%;border-radius:10px;display:block}
 #reg-dialog #reg-digits{font:650 28px/1.2 monospace;letter-spacing:.12em}

@@ -171,11 +171,12 @@ test('Fahrzeugausweis · geschütztes Archiv, Übergabe und gemeinsamer Schreibw
     const customer=res.k.next,vehicle=res.f.next;
     const c={id:customer,geburtsdatum:'1990-01-02',vorname:'Eva',nachname:'Beispiel',kundenArt:'privat',telefon:'',mobile:'',email:'',createdAt:new Date().toISOString()};
     const besitzHistory=[{kundeId:customer,von:'2026-01-01',bis:null}];
-    const f={id:vehicle,marke:'Test',modell:'Modell',kennzeichen:'BL101010',kundeId:customer,besitzHistory,createdAt:c.createdAt};
+    const f={id:vehicle,marke:'Test',modell:'Modell',kennzeichen:'BL101010',treibstoff:'diesel',kundeId:customer,besitzHistory,createdAt:c.createdAt};
     const d=await payload(vehicle,customer);
     d.operations=[change('kunden',null,c),change('fahrzeuge',null,f)];
     const orig=await save(d);
     assert.equal(orig.snapshot.data.fahrzeuge.at(-1).kundeId,customer);
+    assert.equal(orig.snapshot.data.fahrzeuge.at(-1).treibstoff,'diesel');
     const other=await payload(vehicle+1,customer+1);
     other.operations=[change('kunden',null,{...c,id:customer+1,vorname:'EVA'}),
       change('fahrzeuge',null,{...f,id:vehicle+1,kundeId:customer+1,besitzHistory:[{...besitzHistory[0],kundeId:customer+1}]})];

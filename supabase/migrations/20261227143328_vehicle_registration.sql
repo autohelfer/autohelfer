@@ -152,7 +152,7 @@ begin
       record_before:=nullif(d->'beforeVehicle','null'::jsonb);
       old_vehicle:=record_before;
       allowed:=array['kennzeichen','vin','marke','modell','typ','erstzulassung','leistung','stammnummer',
-        'typengenehmigung','versicherung','kundeId','besitzHistory','fahrerName','fahrerMobile'];
+        'typengenehmigung','versicherung','treibstoff','kundeId','besitzHistory','fahrerName','fahrerMobile'];
       if record_before is null then allowed:=allowed||array['id','createdAt','status'];end if;
     end if;
     if (select count(*) from jsonb_array_elements(doc->kind) x where x->>'id'=target::text)>1
@@ -170,8 +170,9 @@ begin
       or record_after->'id' is distinct from to_jsonb(target)
       or (nullif(op->'before','null'::jsonb)-'updatedAt') is distinct from (record_before-'updatedAt')
       then raise exception 'AH_CONFLICT_REGISTRATION';end if;
-    if kind='fahrzeuge' and record_before is null and record_after->>'treibstoff'='' then
-      allowed:=array_append(allowed,'treibstoff');end if;
+    if kind='fahrzeuge' and record_after->'treibstoff' is distinct from record_before->'treibstoff'
+      and not (coalesce(record_after->>'treibstoff','') in ('benzin','diesel','hybrid','plug-in-hybrid','elektro','gas','wasserstoff','andere')
+        or (record_before is null and record_after->>'treibstoff'='')) then raise exception 'AH_REG_FIELDS';end if;
     if (record_after-allowed-'updatedAt') is distinct from (coalesce(record_before,'{}'::jsonb)-allowed-'updatedAt')
       then raise exception 'AH_REG_FIELDS';end if;
     -- Keine verschachtelten oder übergrossen Nutzdaten in einem Textfeld.
