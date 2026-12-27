@@ -234,6 +234,10 @@ Die Schätzung berücksichtigt bestätigte Stempelungen, aktuelle und geplante A
 
 «Nachricht prüfen» verwendet den bestehenden Kontaktprozess mit einer bearbeitbaren Verzögerungsvorlage. Kein automatischer Versand, keine automatische Verschiebung oder Bestellung, keine Leistungsauswertung einzelner Mitarbeiter. Der Empfänger wird wie bisher vor der Übergabe geprüft. Auch bei zugewiesenen Ersatzwagen bleibt die Verfügbarkeit ein Prüfhinweis. Keine Hintergrundüberwachung bei geschlossener App.
 
+### Gemeinsame Kunden- und Fahrzeugsuche
+
+Im Auftrag oder in der Offerte Name, Firma, Ort, Telefon, Schild, VIN-Endung oder Modell kombinieren. Erst den passenden Treffer wählen. Bei mehreren Fahrzeugen das Kontrollschild prüfen. Ähnliche Namen und frühere abgeschlossene Arbeiten sind als Hinweise gekennzeichnet. Diktieren verwendet bei Verfügbarkeit die Spracherkennung des Browsers. Eine Offerte bleibt manuell. Bei fehlendem Treffer vor dem Wechsel ins Stammdatenformular den Hinweis zu ungespeicherten Änderungen beachten.
+
 
 ## Garagengedächtnis
 

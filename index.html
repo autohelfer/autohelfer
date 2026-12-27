@@ -10669,7 +10669,7 @@ body:has(#ah-sheet[open],#schnelltermin-overlay.open,#avd-dialog[open]) #aa-bubb
       <label>Eigent&#252;mer (Kunde)</label>
       <div class="kunde-search-wrap" id="f-kunde-wrap">
         <input class="kunde-search-input" id="f-kunde-search"
-               type="text" placeholder="Name oder Firma suchen..."
+               type="text" placeholder="Name, Telefon, Schild oder Fahrzeug"
                autocomplete="off" autocorrect="off" spellcheck="false" />
         <button class="kunde-search-clear" id="f-kunde-clear" tabindex="-1"><svg class="icon-svg" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
         <div class="kunde-search-dropdown" id="f-kunde-dropdown" role="listbox"></div>
@@ -10783,9 +10783,10 @@ body:has(#ah-sheet[open],#schnelltermin-overlay.open,#avd-dialog[open]) #aa-bubb
       <div class="form-group hide-for-mech">
         <div id="st-zuordnung" hidden style="padding:12px;background:var(--accent-dim);color:var(--accent-ink);font-size:16px;overflow-wrap:anywhere;margin-bottom:12px"></div>
         <label id="ae-client-label" for="a-kunde-search">Kunde *</label>
+        <button hidden type="button" id="a-lookup-voice" class="link-btn" title="Spracherkennung des Browsers verwenden">Diktieren</button>
         <div class="kunde-search-wrap" id="a-kunde-wrap">
           <input class="kunde-search-input" id="a-kunde-search" type="text"
-            placeholder="Name oder Firma tippen..." autocomplete="off" autocorrect="off" spellcheck="false" />
+            placeholder="Name, Telefon, Schild oder Fahrzeug" autocomplete="off" autocorrect="off" spellcheck="false" />
           <button class="kunde-search-clear" id="a-kunde-clear" style="display:none" tabindex="-1">&#215;</button>
           <div class="kunde-search-dropdown" id="a-kunde-dropdown" role="listbox"></div>
         </div>
@@ -11114,7 +11115,7 @@ body:has(#ah-sheet[open],#schnelltermin-overlay.open,#avd-dialog[open]) #aa-bubb
         <label>Auftrag *</label>
         <div class="kunde-search-wrap" id="r-auftrag-wrap">
           <input class="kunde-search-input" id="r-auftrag-search" type="text"
-            placeholder="Kunden-Name oder Auftragsnr. tippen..." autocomplete="off" autocorrect="off" spellcheck="false" />
+            placeholder="Name, Fahrzeug oder Auftragsnr." autocomplete="off" autocorrect="off" spellcheck="false" />
           <button class="kunde-search-clear" id="r-auftrag-clear" style="display:none" tabindex="-1" aria-label="Leeren">&#215;</button>
           <div class="kunde-search-dropdown" id="r-auftrag-dropdown" role="listbox"></div>
         </div>
@@ -14100,11 +14101,7 @@ function stKundeSearch(q) {
   q = q.toLowerCase().trim();
   if (!q) { res.style.display = 'none'; return; }
 
-  const matches = db.kunden.filter(k => {
-    const name = (k.vorname + ' ' + k.nachname + ' ' + (k.firma||'')).toLowerCase();
-    const fzKz = db.fahrzeuge.filter(f => f.kundeId===k.id).map(f=>f.kennzeichen.toLowerCase()).join(' ');
-    return name.includes(q) || fzKz.includes(q);
-  }).slice(0, 8);
+  const matches = [...ahLookup(q).owners.values()].slice(0,8);
 
   if (!matches.length) {
     res.style.display = 'none';
@@ -14364,7 +14361,7 @@ const ahSales = (() => {
   ];
   function matches(r,q) {
     const {f,p}=r;
-    return q.text.every(t=>r.search.includes(t))
+    return (q.text.every(t=>r.search.includes(t))||(r.key.startsWith('a:')&&q.identity?.has(r.k.id,f.id)))
       && q.signals.every(s=>r.signals[s])
       && (!q.minKm||(r.km!=null&&r.km>=+q.minKm))
       && (!q.year||(r.ez&&+r.ez.slice(0,4)<=+q.year))
@@ -14550,6 +14547,7 @@ const ahSales = (() => {
     const visits=q.visit==='year'?lastYear():null;
     $('#vs-year-label').hidden=!visits;
     if(visits)q.visit='';
+    if(q.text.length)q.identity=ahLookup(q.query);
     const filtered=rows.filter(r=>(!visits||visits.has(r.key))&&rule(r)&&matches(r,q))
       .map(r=>visits?{...r,visitDate:visits.get(r.key)}:r);
     if(segment==='recall')filtered.sort((a,b)=>a.recall.priority-b.recall.priority||a.recall.when.localeCompare(b.recall.when)||a.name.localeCompare(b.name,'de-CH'));
@@ -15983,6 +15981,93 @@ function openGeburtstagModal() {
 }
 
 // Generische Kunden-Suchbox für beliebige Wrap-IDs
+// Gemeinsame Suche. Kein persistenter Index über Betriebs- oder Kontowechsel hinweg.
+function ahLookup(query,source=db,archive=false){
+  const norm=x=>String(x??'').toLowerCase().replace(/ae/g,'ä').replace(/oe/g,'ö').replace(/ue/g,'ü')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss');
+  const compact=x=>String(x??'').toLowerCase().replace(/[^a-z0-9]/g,'');
+  const eligible=x=>!x.geloescht&&(archive||x.status!=='inaktiv');
+  const raw=String(query||'').trim().toLowerCase().replace(/\b([a-z]{2})[ .·-]+(?=\d{1,6}\b)/g,'$1')
+    .replace(/\+?\d[\d ().-]{5,}\d/g,n=>n.replace(/\D/g,'').replace(/^(?:0041|41)0?(?=\d{9}$)/,'0'));
+  const terms=raw.split(/\s+/).filter(Boolean);
+  const rows=[],owners=new Map(),vehicles=new Set(),pairs=new Set(),people=new Set(),history=new Map();
+  const has=(kid,fid)=>pairs.has(kid+'/'+(fid||0))||people.has(kid);
+  const result={rows,owners,vehicles,has};
+  const byOwner=new Map();
+  for(const f of source.fahrzeuge.filter(eligible)){
+    if(!byOwner.has(f.kundeId))byOwner.set(f.kundeId,[]);
+    byOwner.get(f.kundeId).push(f);
+  }
+  if(terms.some(t=>/[a-z]{4}/.test(t)))for(const a of source.auftraege||[]){
+    if(a.geloescht||!['erledigt','fakturiert'].includes(a.status)||a.auftragstyp==='intern'||a.typ==='intern')continue;
+    const key=a.kundeId+'/'+(a.fahrzeugId||0);
+    history.set(key,(history.get(key)||'')+' '+norm([a.beschreibung,...(a.positionen||[]).map(p=>p?.beschreibung)].join(' ')));
+  }
+  function near(a,b){
+    if(a.length<5||!/^([a-z]+)$/.test(a)||Math.abs(a.length-b.length)>1)return false;
+    let i=0;
+    while(i<a.length&&a[i]===b[i])i++;
+    if(a.length!==b.length)return a.slice(i+Number(a.length>b.length))===b.slice(i+Number(b.length>a.length));
+    return a.slice(i+1)===b.slice(i+1)||(a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2));
+  }
+  function score(fields,words,ids,t){
+    const token=norm(t),code=compact(t);
+    if(code&&ids.includes(code))return 100;
+    if(code&&ids.some(v=>v.includes(code)))return 65;
+    if(fields.includes(token))return 55;
+    if(fields.some(v=>v.includes(token)))return 40;
+    return words.some(v=>near(token,v))?10:0;
+  }
+  for(const k of source.kunden.filter(eligible)){
+    const names=[k.vorname,k.nachname,k.firma,k.ort].map(norm);
+    const fields=names.concat([k.email,k.strasse,k.plz,'K-'+String(k.id).padStart(4,'0')].map(norm));
+    const phones=[k.telefon,k.mobile].flatMap(p=>{
+      const s=String(p||'').replace(/\D/g,''),local=s.replace(/^(?:0041|41)0?(?=\d{9}$)/,'0');
+      return [s,local,local.replace(/^0/,'41'),local.replace(/^0/,'0041')];
+    });
+    const words=names.join(' ').split(/\s+/);
+    const ks=terms.map(t=>score(fields,words,phones,t));
+    if(ks.every(Boolean))people.add(k.id);
+    const cars=byOwner.get(k.id)||[];
+    for(const f of [...cars,null]){
+      if(!f&&cars.length&&(!terms.length||!history.has(k.id+'/0')))continue;
+      const key=k.id+'/'+(f?.id||0);
+      const model=f?[f.marke,f.modell,f.typ,f.motor,f.farbe,f.treibstoff].map(norm):[];
+      const parts=model.join(' ').split(/\s+/);
+      const ids=f?[f.kennzeichen,f.vin,f.stammnummer].map(compact):[];
+      const points=terms.map((t,i)=>Math.max(ks[i],score(model,parts,ids,t),
+        /^[a-zäöü]{4,}$/.test(t)&&history.get(key)?.includes(norm(t))?5:0));
+      if(points.every(Boolean))rows.push({k,f,score:points.reduce((a,b)=>a+b,0),historic:points.includes(5),similar:points.includes(10)});
+    }
+  }
+  rows.sort((a,b)=>b.score-a.score||String(a.k.firma||a.k.nachname).localeCompare(String(b.k.firma||b.k.nachname),'de'));
+  for(const {k,f} of rows){
+    owners.set(k.id,k);
+    if(f)vehicles.add(f.id);
+    pairs.add(k.id+'/'+(f?.id||0));
+  }
+  return result;
+}
+
+function ahLookupOptions(q,selected){
+  const hits=ahLookup(q);
+  const rows=q.trim()?hits.rows:Array.from(hits.owners.values(),k=>({k,f:null}));
+  if(!rows.length)return '<div class="kunde-search-empty">Kein Treffer · Schreibweise prüfen</div>';
+  return rows.slice(0,40).map(({k,f,historic,similar},i)=>{
+    const name=[k.firma,[k.vorname,k.nachname].filter(Boolean).join(' '),k.ort].filter(Boolean).join(' · ');
+    const car=f?[kz(f.kennzeichen),f.marke,f.modell,f.farbe,f.vin&&'…'+f.vin.slice(-6)].filter(Boolean).join(' · '):'';
+    return `<button type="button" class="kunde-search-item${k.id===selected?' selected':''}" role="option"
+      data-kid="${Number(k.id)}" data-fid="${Number(f?.id)||''}" data-idx="${i}" tabindex="-1">
+      <span style="white-space:normal;overflow-wrap:anywhere">${esc(name||kundeNr(k))}
+      <small style="display:block">${esc([car,historic?'Frühere Arbeit':'',similar?'Ähnlicher Treffer':''].filter(Boolean).join(' · '))}</small></span></button>`;
+  }).join('')+(rows.length>40?'<div class="kunde-search-empty">Weitere Treffer · Suche verfeinern</div>':'');
+}
+
+function ahLookupValid(k,fid){
+  return k&&!k.geloescht&&k.status!=='inaktiv'&&(!fid||db.fahrzeuge.some(f=>
+    f.id===fid&&f.kundeId===k.id&&!f.geloescht&&f.status!=='inaktiv'));
+}
+
 function initKundeSearch(opts) {
   // opts: { wrapId, inputId, dropId, clearId, hiddenId, onSelect }
   const input  = el(opts.inputId);
@@ -15994,26 +16079,11 @@ function initKundeSearch(opts) {
   let focusedIdx = -1;
 
   function renderDd(q) {
-    const tokens = (q||'').toLowerCase().trim().split(/\s+/).filter(Boolean);
-    let list = db.kunden;
-    if (tokens.length) list = list.filter(k => {
-      const f = [k.vorname,k.nachname,k.firma,k.plz,k.ort].map(v=>(v||'').toLowerCase());
-      return tokens.every(t => f.some(v => v.includes(t)));
-    });
-    if (!list.length) { dd.innerHTML='<div class="kunde-search-empty">Kein Treffer</div>'; return; }
-    dd.innerHTML = list.slice(0,30).map((k,i) => {
-      const isFirma = k.kundenArt==='firma' && k.firma;
-      const name = isFirma ? esc(k.firma) : esc(k.vorname+' '+k.nachname);
-      const sub  = isFirma && (k.vorname||k.nachname) ? `<span class="kunde-item-firma">${esc(k.vorname+' '+k.nachname)}</span>` : (k.firma?`<span class="kunde-item-firma">${esc(k.firma)}</span>`:'');
-      const sel  = k.id===_val?' selected':'';
-      let disp = name;
-      tokens.forEach(t => { disp = disp.replace(new RegExp('('+t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi'),'<mark>$1</mark>'); });
-      return `<button class="kunde-search-item${sel}" role="option" data-kid="${k.id}" tabindex="-1">${disp}${sub}</button>`;
-    }).join('');
+    dd.innerHTML=ahLookupOptions(q,_val);
     focusedIdx = -1;
   }
 
-  input.addEventListener('input', () => { dd.classList.add('open'); renderDd(input.value); if(clear) clear.style.display='block'; });
+  input.addEventListener('input', () => { if(_val){_val=null;if(hidden)hidden.value='';opts.onSelect?.(null,'');} dd.classList.add('open'); renderDd(input.value); if(clear) clear.style.display='block'; });
   input.addEventListener('focus', () => { dd.classList.add('open'); renderDd(input.value); });
   input.addEventListener('blur',  () => { setTimeout(()=>dd.classList.remove('open'),150); });
   if (clear) clear.addEventListener('click', () => {
@@ -16026,14 +16096,15 @@ function initKundeSearch(opts) {
     if (!btn) return;
     const kid = parseInt(btn.dataset.kid);
     const k = db.kunden.find(x=>x.id===kid);
-    if (!k) return;
+    const fid=Number(btn.dataset.fid)||null;
+    if(!ahLookupValid(k,fid))return renderDd(input.value);
     _val = kid;
     const n = k.kundenArt==='firma'&&k.firma ? k.firma : k.vorname+' '+k.nachname;
     input.value = n;
     if(hidden) hidden.value = kid;
     if(clear) clear.style.display='block';
     dd.classList.remove('open');
-    if(opts.onSelect) opts.onSelect(kid, n);
+    if(opts.onSelect) opts.onSelect(kid,n,fid);
   });
 
   return {
@@ -16483,56 +16554,9 @@ function renderKunden(){
     if (!nachKunde.has(f.kundeId)) nachKunde.set(f.kundeId,[]);
     nachKunde.get(f.kundeId).push(f);
   }
-  const kundeFelder = k => [kundeNr(k),k.vorname, k.nachname, k.firma, k.ort, k.plz, k.email, k.telefon, k.mobile,
-    ...[k.telefon,k.mobile].map(t=>String(t||'').replace(/\D/g,''))]
-    .map(v => String(v??'').toLowerCase());
-
-  // Alle Felder eines Fahrzeugs
-  const fzFelder = f => [f.kennzeichen, kz(f.kennzeichen), f.vin, f.marke, f.modell, f.typ, f.motor]
-    .map(v => String(v??'').toLowerCase());
-
-  // Prueft ob alle Tokens in einem kombinierten Feld-Array vorkommen
-  // Token kann in IRGENDEINEM Feld stecken (OR ueber Felder, AND ueber Tokens)
-  const alleTokensTreffen = (felder) =>
-    tokens.every(t => felder.some(v => v.includes(t)));
-
-  let list;
-  const fzTreffer = {}; // kundeId -> [Fahrzeuge die zum Treffer beigetragen haben]
-
-  if(tokens.length){
-    const kundenMatch = new Set();
-
-    db.kunden.forEach(k => {
-      const kf = kundeFelder(k);
-      const kFahrzeuge = nachKunde.get(k.id)||[];
-      const kfz = kFahrzeuge.flatMap(fzFelder);
-
-      // Kombination: Kunde-Felder + alle seine Fahrzeug-Felder zusammen pruefen
-      // -> "Keller VW" trifft Kunden Keller mit Fahrzeug VW
-      const alleFelder = [...kf, ...kfz];
-      if(alleTokensTreffen(alleFelder)){
-        kundenMatch.add(k.id);
-        // Welche Fahrzeuge haben zum Treffer beigetragen?
-        kFahrzeuge.forEach(f => {
-          const kombFelder = [...kf, ...fzFelder(f)];
-          if(alleTokensTreffen(kombFelder)){
-            if(!fzTreffer[k.id]) fzTreffer[k.id] = [];
-            // Nur anzeigen wenn Fahrzeug-Token benutzt wurde
-            const fzHatToken = tokens.some(t => fzFelder(f).some(v => v.includes(t)));
-            if(fzHatToken){
-              fzTreffer[k.id].push(f);
-            }
-          }
-        });
-      }
-    });
-
-    list = db.kunden.filter(k => kundenMatch.has(k.id));
-
-    // Enter öffnet einen eindeutigen Treffer. Beim Tippen bleibt die Liste sichtbar.
-  } else {
-    list = db.kunden;
-  }
+  const lookup=ahLookup(raw,db,true),list=[...lookup.owners.values()];
+  const fzTreffer={};
+  for(const {k,f} of lookup.rows)if(f)(fzTreffer[k.id]??=[]).push(f);
 
   if(!list.length){
     const qDisplay = tokens.map(t => '&laquo;'+esc(t)+'&raquo;').join(' + ');
@@ -16844,56 +16868,51 @@ function aKundeComboboxInit() {
   const hidden = el('a-kunde');
   if (!input || !dd) return;
 
+  dd.addEventListener('mousedown',e=>{if(e.target.closest('button'))e.preventDefault();});
+  dd.addEventListener('click',async e=>{
+    const create=e.target.closest('[data-create]')?.dataset.create;
+    if(['kunde','fahrzeug'].includes(create)&&!_mechMode&&await aeBackdrop.leave())openModal(create);
+  });
+  const voice=el('a-lookup-voice'),Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(voice&&Speech){
+    voice.hidden=false;
+    voice.onclick=()=>{
+      const initial=input.value,order=_editAuftragId,modal=el('modal-auftrag'),generation=modal.dataset.avdGeneration;
+      const reset=()=>{voice.disabled=false;voice.textContent='Diktieren';};
+      const fail=()=>{reset();showToast('Diktat nicht verfügbar. Bitte tippen.','warning');};
+      try{
+        const mic=new Speech();
+        mic.lang='de-CH';mic.onend=reset;mic.onerror=fail;
+        mic.onresult=e=>{
+          const text=e.results[0][0].transcript.trim();
+          if(!text||!input.offsetWidth||modal.dataset.avdGeneration!==generation||input.value!==initial||order!==_editAuftragId||!modal.classList.contains('open'))return;
+          input.value=text;input.dispatchEvent(new Event('input',{bubbles:true}));
+        };
+        mic.start();voice.disabled=true;voice.textContent='Hört zu …';
+      }catch{fail();}
+    };
+  }
   let focusedIdx = -1;
 
   function renderDD(q) {
-    const tokens = (q || '').toLowerCase().trim().split(/\s+/).filter(Boolean);
-    // Auftrag-Dropdown: inaktive Kunden ausblenden
-    let list = db.kunden.filter(k => k.status !== 'inaktiv');
-    if (tokens.length) {
-      list = list.filter(k => {
-        const felder = [k.vorname, k.nachname, k.firma, k.plz, k.ort, k.telefon, k.mobile]
-          .map(v => (v||'').toLowerCase());
-        return tokens.every(t => felder.some(v => v.includes(t)));
-      });
+    dd.innerHTML=ahLookupOptions(q,_aKundeVal);
+    if(!dd.querySelector('[data-kid]')&&q.trim()&&!_mechMode){
+      dd.insertAdjacentHTML('beforeend','<button type="button" class="btn btn-secondary" data-create="kunde">Neuer Kunde</button> <button type="button" class="btn btn-secondary" data-create="fahrzeug">Neues Fahrzeug</button> '+(globalThis.ahRegistration?.button('lookup')||''));
     }
-    // Sortierung: ausgewählter Kunde oben
-    list = [...list].sort((a,b) => {
-      if (a.id === _aKundeVal) return -1;
-      if (b.id === _aKundeVal) return 1;
-      return (a.nachname||'').localeCompare(b.nachname||'');
-    });
-    if (!list.length) {
-      dd.innerHTML = '<div class="kunde-search-empty">Kein Treffer</div>';
-      focusedIdx = -1; return;
-    }
-    dd.innerHTML = list.map((k, i) => {
-      let displayName = esc(k.vorname + ' ' + k.nachname);
-      const firma = k.firma ? `<span class="kunde-item-firma">${esc(k.firma)}</span>` : '';
-      const sel = k.id === _aKundeVal ? ' selected' : '';
-      tokens.forEach(t => {
-        displayName = displayName.replace(
-          new RegExp('(' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi'),
-          '<mark>$1</mark>'
-        );
-      });
-      return `<button class="kunde-search-item${sel}" role="option"
-        data-kid="${k.id}" data-idx="${i}" tabindex="-1">${displayName}${firma}</button>`;
-    }).join('');
     focusedIdx = -1;
   }
 
   function openDD() { renderDD(input.value); dd.classList.add('open'); }
   function closeDD() { dd.classList.remove('open'); focusedIdx = -1; }
 
-  function selectKunde(kid, name) {
+  function selectKunde(kid, name, fid=null) {
     _aKundeVal = kid;
     input.value = name;
     hidden.value = kid || '';
     if (clear) clear.style.display = kid ? 'block' : 'none';
     input.style.borderColor = '';
     closeDD();
-    onAKundeSelected(kid||null,null);
+    onAKundeSelected(kid||null,fid);
   }
 
   function moveFocus(dir) {
@@ -16923,7 +16942,9 @@ function aKundeComboboxInit() {
     if (!btn) return; e.preventDefault();
     const kid = parseInt(btn.dataset.kid);
     const k = db.kunden.find(x => x.id === kid);
-    if (k) selectKunde(kid, k.vorname + ' ' + k.nachname + (k.firma ? ' ('+k.firma+')' : ''));
+    const fid=Number(btn.dataset.fid)||null;
+    if(!ahLookupValid(k,fid))return renderDD(input.value);
+    selectKunde(kid,[k.vorname,k.nachname,k.firma].filter(Boolean).join(' '),fid);
   });
   if (clear) clear.addEventListener('mousedown', e => {
     e.preventDefault(); selectKunde(null, ''); input.value = ''; input.focus(); openDD();
@@ -16976,7 +16997,9 @@ function rAuftragComboboxInit() {
     const tokens = (q || '').toLowerCase().trim().split(/\s+/).filter(Boolean);
     let list = db.auftraege.filter(ahCanInvoice);
     if (tokens.length) {
+      const lookup=ahLookup(q);
       list = list.filter(a => {
+        if(lookup.has(a.kundeId,a.fahrzeugId))return true;
         const k = db.kunden.find(x => x.id === a.kundeId);
         const felder = [
           auftragNr(a),
@@ -17102,15 +17125,8 @@ function kundeComboboxInit() {
   let focusedIdx = -1;
 
   function renderDropdown(q) {
-    const tokens = (q || '').toLowerCase().trim().split(/\s+/).filter(Boolean);
-    let list = db.kunden;
-    if (tokens.length) {
-      list = list.filter(k => {
-        const felder = [k.vorname, k.nachname, k.firma, k.plz, k.ort]
-          .map(v => (v||'').toLowerCase());
-        return tokens.every(t => felder.some(v => v.includes(t)));
-      });
-    }
+    const tokens=(q||'').trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const list=[...ahLookup(q).owners.values()];
     if (!list.length) {
       dd.innerHTML = '<div class="kunde-search-empty">Kein Treffer</div>';
       focusedIdx = -1;
@@ -17437,11 +17453,12 @@ function renderFahrzeuge(){
   // KI-Filter
   if (_fzKiFilter !== null) list = list.filter(f => _fzKiFilter.includes(f.id));
   else if (q.trim()) {
+    const lookup=ahLookup(q,db,_fzZeigeInaktiv);
     const terms=q.trim().split(/\s+/);
     list=list.filter(f=>{
       const k=halter.get(f.kundeId);
       const fields=[f.kennzeichen,kz(f.kennzeichen),f.marke,f.modell,f.vin,k?.firma,k?.vorname,k?.nachname].filter(Boolean).join(' ').toLowerCase();
-      return terms.every(t=>fields.includes(t));
+      return lookup.vehicles.has(f.id)||terms.every(t=>fields.includes(t));
     });
   }
 
@@ -17547,7 +17564,7 @@ function aposId(){ return ++_aposCounter; }
 function addApos(p={}){
   const kundeId = parseInt(val('a-kunde'))||0;
   const k = kundeId ? db.kunden.find(x=>x.id===kundeId) : null;
-  const defRab = (k && k.rabatt) ? parseFloat(k.rabatt) : 0;
+  const defRab = val('a-status')!=='offerte' && k?.rabatt ? parseFloat(k.rabatt) : 0;
   _apos.push({ _id:aposId(), _bmIndex:p._bmIndex, ...(p.voiceKey?{voiceKey:p.voiceKey,einheit:p.einheit,...(p.preisUnbekannt?{preisUnbekannt:true}:{})}:{}), typ:p.typ||'arbeit', beschreibung:p.beschreibung||'', menge:parseFloat(p.menge!=null?p.menge:1), preis:p.preisUnbekannt&&p.preis===''?'':parseFloat(p.preis!=null?p.preis:0), rabatt:p.rabatt!=null?p.rabatt:defRab });
   renderApos();
 }
@@ -18899,7 +18916,7 @@ function renderFzInfo(fahrzeugId) {
       warnBox.style.display = 'flex';
       warnBox.innerHTML = '<span style="font-size:11px;color:#e67e22"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px;flex-shrink:0;display:inline-block;vertical-align:middle"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> <strong>' + offeneAuftraege.length + ' offene' + (offeneAuftraege.length > 1 ? 'r Auftrag' : ' Aufträge') + '</strong> für dieses Fahrzeug &mdash; </span>'
         + '<button onclick="showOffeneAuftraege(' + fz.id + ', null)" style="font-size:11px;color:var(--accent-ink);background:none;border:none;cursor:pointer;font-family:inherit;padding:0;font-weight:600">Anzeigen ›</button>';
-      setTimeout(function(){ if (_editAuftragId == null && !el('modal-auftrag')?.rvSource && el('modal-auftrag')?.classList.contains('open') && Number(val('a-fahrzeug'))===fz.id) showOffeneAuftraege(fz.id, null); }, 100);
+      setTimeout(function(){ if (val("a-status")!=="offerte" && _editAuftragId == null && !el('modal-auftrag')?.rvSource && el('modal-auftrag')?.classList.contains('open') && Number(val('a-fahrzeug'))===fz.id) showOffeneAuftraege(fz.id, null); }, 100);
     } else {
       warnBox.style.display = 'none';
     }
@@ -19015,7 +19032,8 @@ function onAKundeSelected(kundeId,selectedVehicle=undefined,loadingOrder=false) 
   buildFzDropdown(kundeId, currentFzId);
   const k = db.kunden.find(x=>x.id===parseInt(kundeId));
   const rab = k && k.rabatt ? parseFloat(k.rabatt) : 0;
-  if (rab > 0 && !loadingOrder) {
+  if (rab > 0 && !loadingOrder && val('a-status')!=='offerte' &&
+      !db.auftraege.some(a=>a.id===_editAuftragId&&a.status==='offerte')) {
     _apos.forEach(p => { p.rabatt = rab; });
     renderApos();
   }
@@ -23389,6 +23407,7 @@ function renderAuftraege(){
   const {day:today,time}=garageClock(),view=_auftrView,tbody=el('auftraege-tbody');
   tbody.dataset.day=today;
   const q=el('search-auftraege').value.toLocaleLowerCase('de-CH').trim().split(/\s+/).filter(Boolean);
+  const lookup=q.length?ahLookup(q.join(' ')):null;
   const customers=new Map(db.kunden.map(k=>[k.id,k])),cars=new Map(db.fahrzeuge.map(f=>[f.id,f]));
   const billed=new Set(db.rechnungen.filter(r=>!r.geloescht&&r.status!=='storniert').map(r=>r.auftragId));
   const index={billed,customers,cars,approvals:ahApproval.pendingView()};
@@ -23411,7 +23430,7 @@ function renderAuftraege(){
         a.mechanikerName,a.internMech,a.datum,formatDateDE(a.datum),status,stand.key,m?.label,m?.detail,m?.search,...parts]
         .filter(Boolean).join(' ').toLocaleLowerCase('de-CH');
       const compact=[f?.kennzeichen,...parts].filter(Boolean).map(v=>kz(String(v))).join(' ').toLocaleLowerCase('de-CH');
-      if(!q.every(term=>fields.includes(term)||(/\d/.test(term)&&compact.includes(kz(term).toLocaleLowerCase('de-CH')))))continue;
+      if(!lookup.has(a.kundeId,a.fahrzeugId)&&!q.every(term=>fields.includes(term)||(/\d/.test(term)&&compact.includes(kz(term).toLocaleLowerCase('de-CH')))))continue;
     }
     const tags=a.geloescht?['geloescht']:['all',closed?'closed':'aktiv'];
     if(m){
@@ -24543,7 +24562,7 @@ const ahRi=(()=>{
     const status=paid?'Bezahlt':r.status==='storniert'?'Storniert':
       mi.ueberfaellig?mi.tageUeberfaellig+(mi.tageUeberfaellig===1?' Tag':' Tage')+' überfällig':
       mi.offen?(mi.faellig?'Fällig '+formatDateDE(mi.faellig):'Offen'):R_STATUS[r.status]?.[1]||r.status||'–';
-    return {r,k,live,name,plate,work,sent,mi,total,balance,paid,status,nr:rechnungNr(r),local:ahBills.isLocal(r)};
+    return {r,k,vehicleId:job?.fahrzeugId,live,name,plate,work,sent,mi,total,balance,paid,status,nr:rechnungNr(r),local:ahBills.isLocal(r)};
   }
   function matches(x,f){
     switch(f){
@@ -24589,7 +24608,8 @@ const ahRi=(()=>{
     const all=db.rechnungen.filter(r=>!r.geloescht).map(r=>item(r,index));
     el('ri-balance').textContent='CHF '+amount(sum(all.filter(x=>x.mi.offen)));
     const q=compact(search.value.trim());
-    const list=all.filter(x=>matches(x,_reFilter)&&(!q||findText(x,q)));
+    const identityHits=q?ahLookup(search.value):null;
+    const list=all.filter(x=>matches(x,_reFilter)&&(!q||identityHits.has(x.r.kundeId,x.vehicleId)||findText(x,q)));
     const current=_reFilter==='ah-offen'?'ausstehend':_reFilter;
     for(const btn of tabs){
       const key=btn.dataset.riFilter;
@@ -25739,7 +25759,8 @@ function stBindCarPicker(id){
     filter.oninput=()=>{
       const q=normal(filter.value);
       const gear=id==='st-ew-fz'?ewGearCode(filter.value):'';
-      for(const b of buttons)b.hidden=gear?b.querySelector('.st-vgear').dataset.gear!==gear:!normal(b.textContent).includes(q);
+      const lookup=q&&id!=='st-ew-fz'?ahLookup(filter.value):null;
+      for(const b of buttons)b.hidden=gear?b.querySelector('.st-vgear').dataset.gear!==gear:!lookup?.vehicles.has(Number(value(b)))&&!normal(b.textContent).includes(q);
       group.querySelector('.st-vempty').hidden=buttons.some(b=>!b.hidden);
       list.scrollTop=0;
     };
@@ -26006,9 +26027,10 @@ function stFilterKunden() {
     if(plate&&p.includes(plate))found.add(f.kundeId);
     if(plate&&p===plate)exact.add(f.kundeId);
   }
+  const lookup=ahLookup(q);
   const people=db.kunden.filter(k=>{
     if(k.geloescht||k.status==='inaktiv')return false;
-    if(numbers.has(k.id)||found.has(k.id))return true;
+    if(lookup.owners.has(k.id)||numbers.has(k.id)||found.has(k.id))return true;
     const full=[k.vorname,k.nachname,k.firma].filter(Boolean).join(' ').toLowerCase();
     return names.every(part=>full.includes(part));
   }).sort((a,b)=>Number(numbers.has(b.id))-Number(numbers.has(a.id))||
@@ -26021,7 +26043,8 @@ function stFilterKunden() {
   }
   for(const k of people) {
     const cars=stCustomerCars(k.id);
-    const matching=plate?cars.filter(f=>norm(f.kennzeichen)===plate):[];
+    let matching=plate?cars.filter(f=>norm(f.kennzeichen)===plate):[];
+    if(!matching.length&&cars.length>1)matching=cars.filter(f=>lookup.vehicles.has(f.id));
     const car=matching.length===1?matching[0]:
       cars.length===1&&(!parsed.car||norm([cars[0].marke,cars[0].modell].join(' '))===plate)?cars[0]:null;
     const name=k.firma||[k.vorname,k.nachname].filter(Boolean).join(' ');
@@ -26036,6 +26059,7 @@ function stFilterKunden() {
       <span class="st-next-icon" aria-hidden="true">›</span>`;
     if(numbers.has(k.id))b.dataset.phoneHit='true';
     b.onclick=()=>{
+      if(!ahLookupValid(db.kunden.find(x=>x.id===k.id),car?.id))return stFilterKunden();
       if(parsed.phone&&parsed.work&&!_st.beschreibung)_st.beschreibung=parsed.work;
       stChooseCustomer(k,car);
     };
@@ -27804,11 +27828,10 @@ const ahToday=(()=>{
       line.append(b,shortcut);results.append(line);
     }
     const hits=s=>norm(s).includes(needle);
-    const customers=db.kunden.filter(k=>!k.geloescht&&k.status!=='inaktiv'&&hits([name(k),k.telefon,k.mobile].filter(Boolean).join(' ')));
-    const ids=new Set(customers.map(k=>k.id));
-    const cars=db.fahrzeuge.filter(f=>!f.geloescht&&f.status!=='inaktiv'&&(ids.has(f.kundeId)||hits([title(f),f.kennzeichen].join(' '))));
-    const carIds=new Set(cars.map(f=>f.id));
-    const jobs=db.auftraege.filter(a=>!a.geloescht&&(ids.has(a.kundeId)||carIds.has(a.fahrzeugId)||hits(auftragNr(a)))).sort((a,b)=>upcoming(b,a));
+    const lookup=ahLookup(q.value);
+    const customers=[...lookup.owners.values()].filter(k=>lookup.has(k.id,null));
+    const cars=lookup.rows.map(row=>row.f).filter(Boolean);
+    const jobs=db.auftraege.filter(a=>!a.geloescht&&(lookup.has(a.kundeId,a.fahrzeugId)||hits(auftragNr(a)))).sort((a,b)=>upcoming(b,a));
     const show=(detail,id)=>{
       document.querySelector('.main > .content')?.scrollTo(0,0);
       nav.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.id==='btn-mehr'));
@@ -27817,7 +27840,7 @@ const ahToday=(()=>{
     const jobResult=a=>result([auftragNr(a),title(vehicle(a))].join(' · '),[a.datum&&formatDateDE(a.datum),a.beschreibung].filter(Boolean).join(' · '),()=>ahSheet.open(a.id));
     if(jobs.length)jobResult(jobs[0]);
     for(const k of customers.slice(0,4))result(name(k),'Kunde · '+(k.ort||k.mobile||''),()=>show(showKundeDetail,k.id),()=>stOpenFor(k.id));
-    for(const f of cars.slice(0,5))result(title(f),'Fahrzeug · '+(f.kennzeichen||''),()=>show(showFahrzeugDetail,f.id),db.kunden.some(k=>!k.geloescht&&k.status!=='inaktiv'&&k.id===f.kundeId)?()=>stOpenFor(f.kundeId,f.id):null);
+    for(const f of cars.slice(0,5))result(title(f),'Fahrzeug · '+[f.kennzeichen,name(lookup.owners.get(f.kundeId))].filter(Boolean).join(' · '),()=>show(showFahrzeugDetail,f.id),db.kunden.some(k=>!k.geloescht&&k.status!=='inaktiv'&&k.id===f.kundeId)?()=>stOpenFor(f.kundeId,f.id):null);
     jobs.slice(1,6).forEach(jobResult);
     if(!results.children.length)results.textContent='Keine Treffer';
   }
@@ -33484,8 +33507,9 @@ const ixHub=(()=>{
   function search(){
     const query=compact(s.query);
     const actual=s.filter==='reifen'&&rlTodayReady()?new Set(loadReifenlager().filter(r=>r.status==='eingelagert').map(r=>r.fahrzeugId+'/'+r.kundeId)):null;
+    const lookup=query?ahLookup(s.query):null;
     const rows=list().filter(({v,k})=>(!s.customer||s.customer===v.kundeId)&&(!actual||actual.has(v.id+'/'+k.id))&&
-      (!query||[v.kennzeichen,model(v),name(k),v.vin].some(t=>compact(t).includes(query))));
+      (!query||lookup.vehicles.has(v.id)||[v.kennzeichen,model(v),name(k),v.vin].some(t=>compact(t).includes(query))));
     const box=one('.ix-list');
     box.innerHTML=(s.filter==='reifen'&&!actual?note('Reifenlager noch nicht bereit. Alle Fahrzeuge werden angezeigt.'):'')+
       hint(rows.length===1?'1 Fahrzeug':number(rows.length)+' Fahrzeuge')+
@@ -41704,7 +41728,7 @@ async function openReifenVerkaufsliste(){
   const $=s=>d.querySelector(s),info=$('.rv-info'),list=$('.rv-list'),filter=$('#rv-filter'),search=$('#rv-search');
   const states={open:'Offen',contacted:'Kontaktiert',sent:'Offerte gesendet',followup:'Nachfassen',ordered:'Bestellt',declined:'Kein Interesse'};
   const active=()=>d.open&&epoch===AH_SYNC.epoch&&ahSales.allowed();
-  let cases=[],busy=false;
+  let cases=[],busy=false,lookup=null;
   const current=c=>!c.tracked&&c.safe&&c.documented&&c.axleReady&&c.dimensionsReady&&!c.decisionReview&&!c.closedReview&&c.state!=='declined'&&c.state!=='ordered'&&!(c.profile.recallAfter>isoDate(0));
   const phoneFor=c=>String(c.k?.mobile||c.k?.telefon||'').replace(/[\s().-]/g,'');
   const when=c=>c.vehicleDay?'Fahrzeugtermin '+formatDateDE(c.vehicleDay)+' · Zuordnung prüfen':c.uncertain?'Zuordnung prüfen':c.appointment?
@@ -41731,7 +41755,7 @@ async function openReifenVerkaufsliste(){
   }
   function matches(c){
     const q=search.value.trim().toLowerCase().replace(/\s/g,'');
-    if(q&&![c.name,c.car,source(c),c.label,c.r.hersteller,...c.lines.map(p=>p.beschreibung)].join(' ').toLowerCase().replace(/\s/g,'').includes(q))return false;
+    if(q&&!lookup.has(c.k?.id,c.f?.id)&&![c.name,c.car,source(c),c.label,c.r.hersteller,...c.lines.map(p=>p.beschreibung)].join(' ').toLowerCase().replace(/\s/g,'').includes(q))return false;
     switch(filter.value){
       case 'all':return true;
       case 'open':return ['open','followup'].includes(c.state);
@@ -41782,6 +41806,7 @@ async function openReifenVerkaufsliste(){
   function draw(note=''){
     if(!active())return;
     const parts=[];
+    lookup=search.value.trim()?ahLookup(search.value):null;
     cases.forEach((c,i)=>{if(matches(c))parts.push(card(c,i));});
     info.classList.remove('rv-critical');
     info.textContent=note||parts.length+' von '+cases.length+' · Nachkaufliste';
@@ -44493,6 +44518,7 @@ function renderReifenlager() {
   function rlFilterRun() {
     el('rl-missing').setAttribute('aria-pressed',String(el('rl-filter-status').value==='missing'));
     const q = (el('rl-search')?.value||'').toLowerCase().trim();
+    const lookup=q?ahLookup(q):null;
     const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
     const fStatus = el('rl-filter-status')?.value || '';
     const fSaison = el('rl-filter-saison')?.value || '';
@@ -44518,7 +44544,7 @@ function renderReifenlager() {
         r.breite && r.quer && r.rad ? `${r.breite}/${r.quer} ${r.rad}` : '',
       ].map(v => String(v??'').toLowerCase());
 
-      const textOk = !tokens.length || tokens.every(t => suchfelder.some(f => f.includes(t)));
+      const textOk = !tokens.length || lookup.has(r.kundeId,r.fahrzeugId) || tokens.every(t => suchfelder.some(f => f.includes(t)));
 
       // Status-Filter
       const statusOk = fStatus==='missing'?r.status==='eingelagert'&&!(r.regal||r.regalManuell):
@@ -45082,7 +45108,7 @@ function openRlModal(editId = null, mountedId = null) {
           <div class="form-row" style="margin-bottom:10px">
             <div class="form-group" style="margin:0"><label>Kunde *</label>
               <div class="kunde-search-wrap" id="rl-kunde-wrap">
-                <input class="kunde-search-input" id="rl-kunde-search" type="text" placeholder="Name oder Firma..." autocomplete="off" spellcheck="false" />
+                <input class="kunde-search-input" id="rl-kunde-search" type="text" placeholder="Name, Telefon, Schild oder Fahrzeug" autocomplete="off" spellcheck="false" />
                 <button class="kunde-search-clear" id="rl-kunde-clear" tabindex="-1" style="display:none"><svg class="icon-svg" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
                 <div class="kunde-search-dropdown" id="rl-kunde-dropdown" role="listbox"></div>
               </div>
@@ -45410,19 +45436,32 @@ function openRlModal(editId = null, mountedId = null) {
     if (!inp||!dd) return;
     inp.value=''; if(hid) hid.value=''; if(clear) clear.style.display='none';
     let _fzVal=null;
-    const fzList=db.fahrzeuge.filter(f=>(!kundeId||f.kundeId===parseInt(kundeId))&&f.status!=='inaktiv');
+    const eligible=f=>!f.geloescht&&f.status!=='inaktiv'&&(!kundeId||f.kundeId===Number(kundeId));
     function renderFzDd(q){
-      const tok=(q||'').toLowerCase().trim().split(/\s+/).filter(Boolean);
-      let lst=fzList;
-      if(tok.length) lst=lst.filter(f=>{ const s=[f.kennzeichen,f.marke,f.modell].map(v=>(v||'').toLowerCase()); return tok.every(t=>s.some(v=>v.includes(t))); });
+      const hits=q.trim()?ahLookup(q):null;
+      const lst=db.fahrzeuge.filter(f=>eligible(f)&&(!hits||hits.vehicles.has(f.id)));
       if(!lst.length){dd.innerHTML='<div class="kunde-search-empty">Kein Treffer</div>';return;}
       dd.innerHTML=lst.slice(0,20).map(f=>`<button class="kunde-search-item${f.id===_fzVal?' selected':''}" data-fzid="${f.id}" tabindex="-1">${esc(f.kennzeichen+' – '+f.marke+(f.modell?' '+f.modell:''))}</button>`).join('');
     }
-    inp.addEventListener('input',()=>{ dd.classList.add('open'); renderFzDd(inp.value); clear.style.display='block'; });
-    inp.addEventListener('focus',()=>{ dd.classList.add('open'); renderFzDd(inp.value); });
-    inp.addEventListener('blur',()=>setTimeout(()=>dd.classList.remove('open'),150));
-    clear.addEventListener('click',()=>{ _fzVal=null; inp.value=''; hid.value=''; clear.style.display='none'; dd.classList.remove('open'); });
-    dd.addEventListener('mousedown',e=>{ const btn=e.target.closest('.kunde-search-item'); if(!btn)return; const fzid=parseInt(btn.dataset.fzid); const f=db.fahrzeuge.find(x=>x.id===fzid); if(!f)return; _fzVal=fzid; inp.value=f.kennzeichen+' – '+f.marke+(f.modell?' '+f.modell:''); hid.value=fzid; clear.style.display='block'; dd.classList.remove('open'); });
+    inp.oninput=()=>{_fzVal=null;hid.value='';dd.classList.add('open');renderFzDd(inp.value);clear.style.display='block';};
+    inp.onfocus=()=>{dd.classList.add('open');renderFzDd(inp.value);};
+    inp.onblur=()=>setTimeout(()=>dd.classList.remove('open'),150);
+    clear.onclick=()=>{_fzVal=null;inp.value='';hid.value='';clear.style.display='none';dd.classList.remove('open');};
+    dd.onmousedown=e=>{if(e.target.closest('[data-fzid]'))e.preventDefault();};
+    dd.onclick=e=>{
+      const id=Number(e.target.closest('[data-fzid]')?.dataset.fzid);
+      const f=db.fahrzeuge.find(v=>v.id===id&&eligible(v));
+      if(!f)return renderFzDd(inp.value);
+      if(!kundeId){
+        const k=db.kunden.find(x=>x.id===f.kundeId);
+        if(!ahLookupValid(k,id))return;
+        rlKundeSearch.setValue(k.id);
+        buildFzSearch(k.id,id);
+      }else{
+        _fzVal=id;hid.value=id;inp.value=[f.kennzeichen,f.marke,f.modell].filter(Boolean).join(' ');clear.style.display='block';
+      }
+      dd.classList.remove('open');
+    };
     if(selFzId){ const f=db.fahrzeuge.find(x=>x.id===selFzId); if(f){_fzVal=selFzId;inp.value=f.kennzeichen+' – '+f.marke+(f.modell?' '+f.modell:'');hid.value=selFzId;clear.style.display='block';} }
     _rlFzSearch={ getValue(){ return _fzVal; } };
   };
@@ -45430,7 +45469,7 @@ function openRlModal(editId = null, mountedId = null) {
   const rlKundeSearch = initKundeSearch({
     inputId:'rl-kunde-search', dropId:'rl-kunde-dropdown',
     clearId:'rl-kunde-clear', hiddenId:'rl-kunde',
-    onSelect:(kid)=>{ buildFzSearch(kid,null); }
+    onSelect:(kid,name,fid)=>{ buildFzSearch(kid,fid||null); }
   });
   if(r){ rlKundeSearch.setValue(r.kundeId); buildFzSearch(r.kundeId,r.fahrzeugId); }
   else if(vehicle){rlKundeSearch.setValue(vehicle.kundeId);buildFzSearch(vehicle.kundeId,vehicle.id);}
@@ -47150,8 +47189,8 @@ function renderDebitoren() {
 
   // Suche
   if (q) {
-    const ql = q.trim().toLowerCase();
-    kunden = kunden.filter(k =>
+    const ql = q.trim().toLowerCase(),hits=ahLookup(q,db,true);
+    kunden = kunden.filter(k => hits.owners.has(k.id) ||
       (k.vorname+' '+k.nachname+' '+(k.firma||'')).toLowerCase().includes(ql) ||
       db.rechnungen.some(r=>r.kundeId===k.id && rechnungNr(r).toLowerCase().includes(ql)) ||
       db.fahrzeuge.filter(f => f.kundeId===k.id).some(f => (f.kennzeichen||'').toLowerCase().includes(ql))
