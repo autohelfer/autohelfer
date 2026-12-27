@@ -9,6 +9,7 @@ export const users = {
 };
 export const garages = { own:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', other:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' };
 const signatures = {
+  ah_registration:{p_garage:'text',p_actor:'uuid',p_action:'text',p_data:'jsonb',p_request_id:'uuid'},
   ah_quote_followups:{p_garage:'text',p_actor:'uuid',p_action:'text',p_data:'jsonb',p_request_id:'uuid'},
   ah_margin_targets:{p_garage:'text',p_actor:'uuid',p_revision:'integer',p_targets:'jsonb'},
   ah_supplier_returns:{p_garage:'text',p_actor:'uuid',p_action:'text',p_data:'jsonb',p_request_id:'uuid'},

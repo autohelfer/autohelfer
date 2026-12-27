@@ -69,13 +69,14 @@ const server=http.createServer(async(request,response)=>{
             const msg={table:'ah_settings_signals',new:{actor:user,live:input.p_garage.startsWith('live-')}};
             for(const target of events)target.write('data: '+JSON.stringify(msg)+'\n\n');
           }
-        }else if(!(op==='ah_contact_manage'&&['state','read','daily'].includes(input.p_action))&&!(op==='ah_campaign_manage'&&['list','evaluate'].includes(input.p_action))&&!(op==='ah_vehicle_history'&&['read','hint'].includes(input.p_action))&&!(op==='ah_shared'&&!input.p_area)&&!(['ah_workshop_tire_change','ah_vehicle_intake'].includes(op)&&!input.p_data)&&
+        }else if(!(op==='ah_registration'&&input.p_action!=='save')&&!(op==='ah_contact_manage'&&['state','read','daily'].includes(input.p_action))&&!(op==='ah_campaign_manage'&&['list','evaluate'].includes(input.p_action))&&!(op==='ah_vehicle_history'&&['read','hint'].includes(input.p_action))&&!(op==='ah_shared'&&!input.p_area)&&!(['ah_workshop_tire_change','ah_vehicle_intake'].includes(op)&&!input.p_data)&&
            !['ah_operation_state','ah_operation_start','ah_dashboard_layout','ah_sales_read','ah_workshop_snapshot','ah_workshop_command_status','ah_invoice_state','ah_approval_manage','ah_approval_customer','ah_cost_sheet','ah_margin_targets','ah_quote_followups','ah_supplier_returns','ah_callbacks','ah_callbacks_v2','ah_subscriptions','ah_garage_archive','ah_book_manage'].includes(op))
           for(const target of events)target.write('data: {}\n\n');
       } catch(error) {response.writeHead(200,{'content-type':'application/json'});response.end(JSON.stringify({data:null,error:{message:error.message,code:error.code}}));}
       return;
     }
     if(['/lib/voice-draft.js','/lib/voice-draft-ui.js','/lib/contact-review-ui.js','/lib/contact-review.css',
+        '/lib/registration-ui.js','/lib/registration-match.js','/lib/registration-ocr.js','/lib/registration.css',
         '/lib/supplier-returns.js','/lib/supplier-returns.css',
         '/lib/quote-followup-core.js','/lib/quote-followup.js','/lib/quote-followup.css','/lib/quote-planning.js',
         '/lib/margin-check.js','/lib/margin-check.css',
@@ -84,6 +85,10 @@ const server=http.createServer(async(request,response)=>{
         '/lib/vehicle-history-ui.js','/lib/vehicle-history.css','/lib/vehicle-billing-ui.js','/lib/vehicle-billing.css',
         '/lib/campaign-ui.js','/lib/campaign-ui.css','/lib/marketing-review-ui.js','/lib/marketing-review.css',
         '/lib/mobile-forms-ui.js','/lib/mobile-forms.css'].includes(url.pathname)){response.writeHead(200,{'content-type':url.pathname.endsWith('.css')?'text/css':'text/javascript'});response.end(await readFile(new URL('../..'+url.pathname,import.meta.url)));return;}
+    if(/^\/lib\/registration\/[a-z0-9_.-]+\.(?:js|mjs|wasm|gz)$/.test(url.pathname)){
+      response.writeHead(200,{'content-type':url.pathname.endsWith('.wasm')?'application/wasm':url.pathname.endsWith('.gz')?'application/gzip':'text/javascript'});
+      response.end(await readFile(new URL('../..'+url.pathname,import.meta.url)));return;
+    }
     if(/^\/lib\/tyre\/(?:ort\.wasm\.min\.js|ort-wasm-simd-threaded\.(?:mjs|wasm)|en_PP-OCRv(?:3_det_infer|4_rec)\.onnx)$/.test(url.pathname)){
       response.writeHead(200,{'content-type':url.pathname.endsWith('.wasm')?'application/wasm':url.pathname.endsWith('.onnx')?'application/octet-stream':'text/javascript'});
       response.end(await readFile(new URL('../..'+url.pathname,import.meta.url)));return;

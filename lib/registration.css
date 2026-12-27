@@ -1,0 +1,80 @@
+:is(#modal-kunde,#modal-fahrzeug,#st-content) .reg-entry {
+  width:100%;margin:0 0 14px;min-height:44px;justify-content:center;white-space:normal;color:var(--accent-ink);
+  border-color:var(--border);background:var(--accent-dim)
+}
+#st-content .reg-entry{margin:9px 0 0}
+:is(#modal-kunde,#modal-fahrzeug) .reg-entry[hidden],#reg-dialog [hidden]{display:none!important}
+#reg-dialog {
+  width:min(480px,95vw);max-width:95vw;max-height:93vh;max-height:93dvh;overflow:hidden;box-sizing:border-box;
+  margin:auto;padding:0;background:var(--surface);color:var(--text);border:1px solid var(--border);
+  font:400 15px/1.42 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  border-radius:19px;box-shadow:0 16px 54px #101c3738;overflow-wrap:anywhere
+}
+#reg-dialog[open]{display:flex;flex-direction:column}
+#reg-dialog::backdrop{background:#0e182d85}
+#reg-dialog *{min-width:0;box-sizing:border-box}
+#reg-dialog header,#reg-dialog footer,#reg-dialog .reg-target,#reg-dialog .reg-tools{display:flex;justify-content:space-between;gap:9px;align-items:center}
+#reg-dialog header,#reg-dialog footer{flex:none;background:var(--surface);padding:11px 17px}
+#reg-dialog header{border-bottom:1px solid var(--border)}
+#reg-dialog footer{flex-wrap:wrap;border-top:1px solid var(--border);padding-bottom:max(12px,env(safe-area-inset-bottom))}
+#reg-dialog footer button{flex:1 1 auto}
+#reg-dialog h2,#reg-dialog h3,#reg-dialog p{margin:0;color:inherit;line-height:1.32;letter-spacing:normal}
+#reg-dialog h2{font-size:19px;font-weight:680}
+#reg-dialog h3{font-size:17px;font-weight:670}
+#reg-dialog small{color:var(--text-muted);display:block;font-size:13px}
+#reg-dialog #reg-body{overflow:auto;overscroll-behavior:contain;padding:16px;min-height:0}
+#reg-dialog #reg-body,#reg-dialog .reg-choices,#reg-dialog .reg-review,#reg-dialog .reg-right,#reg-dialog .reg-left,
+#reg-dialog article,#reg-dialog .reg-fields,#reg-dialog .reg-results,#reg-dialog .reg-pair{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);align-items:start}
+#reg-dialog article{border:1px solid var(--border);border-radius:15px;padding:14px}
+#reg-dialog .reg-choices{gap:8px}
+#reg-dialog button,#reg-dialog input:not([type="checkbox"]){width:100%;border:1px solid var(--border);border-radius:11px;padding:10px;background:var(--surface);color:var(--text);font:inherit;min-height:44px}
+#reg-dialog button{width:auto;font-size:14px;font-weight:600;cursor:pointer;white-space:normal}
+#reg-dialog button:hover{filter:brightness(.96)}
+#reg-dialog .reg-primary{color:#211806;background:#e8a020;border-color:#e8a020}
+#reg-dialog header button{width:44px;padding:0;font-size:24px;line-height:1}
+#reg-dialog input:not([type="checkbox"]){font-size:16px;font-weight:450}
+#reg-dialog .reg-pair{text-align:center;justify-items:center}
+#reg-dialog #reg-qr img{max-width:100%;border-radius:10px;display:block}
+#reg-dialog #reg-digits{font:650 28px/1.2 monospace;letter-spacing:.12em}
+#reg-dialog .reg-target{padding:9px;background:var(--surface2);border-radius:11px}
+#reg-dialog .reg-target button{flex-shrink:0}
+#reg-dialog .reg-results{padding-top:6px;gap:6px}
+#reg-dialog .reg-results>div{max-height:195px;overflow:auto}
+#reg-dialog .reg-row{display:block;width:100%;text-align:left;margin-bottom:4px}
+#reg-dialog .reg-check,#reg-dialog .reg-field>div{display:flex;align-items:center;gap:9px}
+#reg-dialog .reg-check{font-size:14px;cursor:pointer}
+#reg-dialog .reg-field label{font-size:13px;font-weight:600;display:block;margin-bottom:3px}
+#reg-dialog .reg-field small:not(:empty){margin:3px 0 0 29px}
+#reg-dialog input[type="checkbox"]{width:20px;height:20px;flex:none;accent-color:#e8a020;margin:0;cursor:pointer}
+#reg-dialog .reg-diff input:not([type="checkbox"]){border-color:#e8a020}
+#reg-dialog .reg-diff small,#reg-dialog summary{color:var(--accent-ink);font-weight:600}
+#reg-dialog summary{font-size:14px;padding:8px 0;cursor:pointer}
+#reg-dialog .reg-fields details{grid-column:1/-1}
+#reg-dialog .reg-note,#reg-dialog #reg-alert{font-size:14px;padding:11px;background:var(--accent-dim);color:var(--accent-ink);border-radius:11px}
+#reg-dialog #reg-alert{border-radius:0;flex:none}
+#reg-dialog #reg-owner:empty{display:none}
+#reg-dialog .reg-photo{display:block;max-height:48vh;padding:2px;overflow:hidden;cursor:zoom-in;background:var(--surface2)}
+#reg-dialog .reg-photo img{display:block;width:100%;max-height:46vh;object-fit:contain}
+#reg-dialog .reg-print{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+#reg-dialog.reg-wide{width:min(970px,96vw)}
+#reg-dialog.reg-enlarged{width:min(1100px,96vw)}
+#reg-dialog .reg-zoom{cursor:zoom-out;overflow:auto;max-height:67vh}
+#reg-dialog .reg-zoom img{width:auto;min-width:100%;max-width:none;max-height:none}
+#reg-dialog.reg-enlarged .reg-review{grid-template-columns:minmax(0,1fr)}
+#reg-dialog.reg-enlarged .reg-left{position:static}
+#reg-dialog.reg-enlarged .reg-right{display:none}
+@media(min-width:740px){
+  #reg-dialog .reg-review{grid-template-columns:minmax(0,4fr) minmax(0,6fr);gap:18px}
+  #reg-dialog .reg-left{position:sticky;top:0}
+  #reg-dialog .reg-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #reg-dialog .reg-field:has(#reg-field-vin){grid-column:1/-1}
+  #reg-dialog .reg-tools button{flex:1}
+  #reg-dialog.reg-wide footer button{flex:0 0 215px}
+}
+@media(max-width:739px){
+  #reg-dialog header,#reg-dialog footer{padding:8px 12px}
+  #reg-dialog #reg-body,#reg-dialog article{padding:11px}
+  #reg-dialog .reg-review .reg-photo:not(.reg-zoom) img{max-height:26vh}
+  #reg-dialog .reg-tools button{font-size:13px;flex:1;padding:7px}
+  #reg-dialog footer .reg-check{width:100%}
+}

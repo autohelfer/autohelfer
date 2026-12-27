@@ -1,5 +1,9 @@
 # Projektstand und nächste Schritte
 
+**Fahrzeugausweis · in Prüfung am 27. Dezember 2026**
+
+[Ausweis scannen](werkstatt.md#fahrzeugausweis-scannen) ergänzt den Datenabgleich, die Haftpflichtversicherung, das Originalarchiv und die Übergabe vom iPhone an den PC. Treibstoff und Policennummer bleiben manuell.
+
 **Intelligente Werkstattauslastung · zur Veröffentlichung freigegeben am 27. Dezember 2026**
 
 [Werkstatt füllen](werkstatt.md#werkstatt-füllen) verbindet freie Zeit pro Mechaniker mit Service, MFK, Reifenersatz und Offerten. Startseite, Geschäftsführer in der Kugel und Absagehinweis öffnen dieselbe Auswahl. Neue Kontakte und Terminübernahmen erfordern eine manuelle Entscheidung.

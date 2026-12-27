@@ -4,6 +4,7 @@ Dieses Handbuch folgt einem normalen Werkstatttag. Die Bezeichnungen entsprechen
 
 | Situation | Einstieg | Nächster Schritt |
 | --- | --- | --- |
+| Ein Fahrzeugausweis liegt vor | [Ausweis scannen](#fahrzeugausweis-scannen) | Zuordnung und Abweichungen prüfen, Original archivieren |
 | Das Telefon klingelt | [Kunden und Fahrzeuge](#kunden-und-fahrzeuge) | Person und Fahrzeug suchen oder einen Gasttermin erfassen |
 | Ein Radwechsel ist gewünscht | [Schnelltermin mit Reifen](#schnelltermin-mit-reifen) | Satz, Montageart und Zeit prüfen |
 | Der gewünschte Tag ist voll | [Kapazität und Ersatzwagen](#kapazität-und-ersatzwagen) | Konflikt prüfen, bei Bedarf umteilen |
@@ -26,6 +27,18 @@ Für eine Aufgabe im Dashboard bei **To-Dos** auf **+** tippen. In der aufgeklap
 Unter **Heute** siehst Du als Admin die Anzahl eindeutig zugeordneter Fahrzeuge und die verbleibende Kapazität. Zwei Aufträge am gleichen Fahrzeug ergeben ein Fahrzeug. Offene Zuordnungen stehen separat. **Jetzt erledigen** führt Dich zum betroffenen Auftrag, zur Materialprüfung, Ersatzwagenzuteilung, Freigabe, Nachricht oder Rechnung. Rückfragen der Werkstatt und bereitzustellende Räder behalten ihre eigenen Listen. Die Auswahl einer Aufgabe bestätigt weder Kundenkontakt noch Zahlung. Ein bestätigter Kontakt entfällt aus dieser Liste.
 
 **Bereit für morgen?** zeigt den nächsten Arbeitstag mit Datum, Zeit, Zuständigkeit und offenen Punkten. Die ausdrückliche Sprachfrage nach morgen meint den nächsten Kalendertag in der Schweiz, auch am Wochenende. Ein ausstehender Abgleich bedeutet, dass die Bereitschaft noch unklar ist.
+
+## Fahrzeugausweis scannen
+
+Die Funktion steht angemeldeten, aktiven Admins zur Verfügung. Öffne **Fahrzeugausweis scannen** beim Kunden, beim Fahrzeug oder im ersten Schritt des Schnelltermins. In der Fahrzeugakte führt **Fahrzeugausweis** zum Archiv und zu **Neuen Ausweis scannen**.
+
+1. Fotografiere den aufgeklappten Ausweis möglichst gerade und ohne Reflexe. Du kannst auch ein bestehendes Bild oder ein PDF bis 8 MB wählen. Die lokale Erkennung liest bei PDF die erste Seite. Das Foto oder das vollständige PDF bleibt standardmässig als Original erhalten.
+2. Für die Übergabe an den PC wählst Du dort **Mit iPhone scannen**. Öffne den QR-Code mit der iPhone-Kamera. Melde Dich auf beiden Geräten mit demselben Konto in derselben Betriebsart an. Vergleiche die Ziffern und tippe nach dem Fotografieren auf **An PC übergeben**. Alternativ öffnest Du auf dem Handy den Ausweisscanner und wählst **PC-Code eingeben**. Der Code gilt fünf Minuten. Die Übergabe allein legt noch keine Akte an.
+3. Prüfe Fahrzeug und Halter. Fahrgestellnummer und Stammnummer dienen der Identifikation. Ein Kontrollschild allein reicht dafür bei einem Wechselschild nicht aus. Bei Bedarf über **Ändern** einen bestehenden Eintrag wählen. Einen Halterwechsel ausdrücklich bestätigen. Die bisherigen Fahrerangaben werden dabei entfernt.
+4. Vergleiche die Werte mit dem Bild. Ein Tipp vergrössert es. Ergänze fehlende Angaben und markiere die gewünschten Änderungen. Bei bestehenden Werten bleiben Abweichungen zunächst abgewählt. Das Versicherungsfeld bezieht sich auf den Versicherer in Feld 09. Policennummer und Treibstoff bleiben manuell. Prüfe insbesondere Ziffern und Namen, auch bei guter Bildqualität.
+5. **Auswahl speichern** sichert die bestätigten Daten und bei gesetztem Haken das Original. Für ein bekanntes Fahrzeug kannst Du auch bei nicht lesbaren Daten nur das Original ablegen. Bei einer Neuanlage zuerst die Pflichtangaben ausfüllen. Im Schnelltermin sind Kunde und Fahrzeug anschliessend ausgewählt. Der Termin wird getrennt gespeichert.
+
+Das Archiv zeigt den neuesten und frühere Ausweise mit Datum. Dort kannst Du eine Version ansehen, herunterladen und drucken. Für PDF öffnet **Drucken** die PDF-Ansicht. Bei einer unterbrochenen Verbindung über **Bestätigung erneut abrufen** denselben Vorgang prüfen.
 
 ## Termin im Kalender
 

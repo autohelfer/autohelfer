@@ -107,19 +107,6 @@
     }
   } catch {} // Ohne lokalen Speicher bleibt die Auswahl für diese Sitzung gültig.
 
-  // Tesseract.js: lazy laden beim ersten Scan
-  var _tLoaded = false;
-  function loadTesseractScript() {
-    return new Promise(function(resolve, reject) {
-      if (_tLoaded && typeof Tesseract !== 'undefined') { resolve(); return; }
-      var s = document.createElement('script');
-      s.crossOrigin = 'anonymous';
-      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.0.4/tesseract.min.js';
-      s.onload = function() { _tLoaded = true; resolve(); };
-      s.onerror = function() { reject(new Error('Bitte Internetverbindung prüfen und nochmals tippen.')); };
-      document.head.appendChild(s);
-    });
-  }
   </script>
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <style>
@@ -925,45 +912,6 @@
       margin-top:2px;
     }
 
-    /* ============================================================
-       OCR SCANNER
-    ============================================================ */
-    .ocr-zone {
-      border: 2px dashed var(--accent);
-      border-radius: var(--radius);
-      padding: 16px;
-      text-align: center;
-      cursor: pointer;
-      position: relative;
-      background: rgba(232,160,32,.04);
-      transition: background .15s, border-color .15s;
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      margin-bottom: 16px;
-    }
-    .ocr-zone:hover, .ocr-zone.dragover {
-      border-color:var(--accent);
-      background:var(--accent-dim);
-    }
-    .ocr-zone input[type="file"] { position:absolute; inset:0; opacity:0; cursor:pointer; width:100%; height:100%; }
-    .ocr-icon { font-size:24px; margin-bottom:5px; display:block; }
-    .ocr-label { font-size:12px; color:var(--text-muted); line-height:1.4; }
-    .ocr-label strong { color:var(--accent-ink); }
-    .ocr-preview { max-width:100%; max-height:120px; border-radius:var(--radius-sm); margin-top:8px; border:1px solid var(--border); display:none; }
-    .ocr-status {
-      display:none;
-      align-items:center;
-      gap:9px;
-      border-radius:var(--radius-sm);
-      padding:8px 12px;
-      margin-bottom:12px;
-      font-size:12px;
-      border:1px solid;
-    }
-    .ocr-status.loading { background:rgba(232,160,32,0.07); border-color:rgba(232,160,32,0.25); }
-    .ocr-status.success { background:rgba(39,174,96,0.07);  border-color:rgba(39,174,96,0.25); }
-    .ocr-status.error   { background:rgba(192,57,43,0.07);  border-color:rgba(192,57,43,0.25); }
     .spinner { width:14px; height:14px; border:2px solid rgba(232,160,32,0.2); border-top-color:var(--accent); border-radius:50%; animation:spin .7s linear infinite; flex-shrink:0; }
     @keyframes spin { to { transform:rotate(360deg); } }
 
@@ -4298,8 +4246,6 @@
     .mech-timer-btn .icon-svg { width: 18px; height: 18px; stroke-width: 1.6; }
     /* Foto-Add-Icon */
     .mech-foto-add-icon .icon-svg { width: 22px; height: 22px; stroke-width: 1.5; }
-    /* OCR-Zone */
-    .ocr-icon .icon-svg { width: 28px; height: 28px; stroke-width: 1.4; opacity: 0.6; }
     /* Action-Tiles */
     .action-icon .icon-svg { width: 22px; height: 22px; stroke-width: 1.5; }
     /* Mob-Icon bleibt wie bisher (hat eigene Regeln) */
@@ -10580,22 +10526,9 @@ body:has(#ah-sheet[open],#schnelltermin-overlay.open,#avd-dialog[open]) #aa-bubb
   <div class="modal">
     <div class="modal-header" style="display:flex;align-items:center;justify-content:space-between"><h2 id="modal-kunde-title">Neuer Kunde</h2><button class="btn-close-x" id="btn-close-kunde-x">×</button></div>
     <div class="modal-body">
-    <!-- OCR Scanner -->
-    <div id="k-ocr-section" style="margin-bottom:16px">
-      <div class="ocr-zone" id="k-ocr-dropzone" style="padding:10px 14px">
-        <input type="file" accept="image/*,application/pdf" id="k-ocr-file-input" />
-        <span class="ocr-icon" style="flex-shrink:0"><svg class="icon-svg" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span>
-        <div>
-          <div style="font-size:12px;font-weight:700;color:var(--accent-ink)">Fahrzeugausweis scannen</div>
-          <div class="ocr-label" style="font-size:11px">Kunden- und Fahrzeugdaten werden automatisch erkannt</div>
-        </div>
-      </div>
-      <div id="k-ocr-status" class="ocr-status" style="display:none">
-        <div class="spinner" id="k-ocr-spinner"></div>
-        <span id="k-ocr-status-text"></span>
-      </div>
-      <img id="k-ocr-preview" class="ocr-preview" alt="Vorschau" />
-    </div>
+    <button type="button" hidden class="btn btn-secondary reg-entry" data-reg-form="kunde" onclick="ahRegistration.open('kunde')">
+      <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h10M7 14h6"/></svg>Fahrzeugausweis scannen
+    </button>
     <!-- Kundenart-Toggle -->
     <div style="display:flex;gap:8px;margin-bottom:16px">
       <button type="button" class="btn btn-primary" id="k-art-privat" onclick="kundeArtWechseln('privat')" style="flex:1"><svg class="icon-svg" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> Privatkunde</button>
@@ -10697,26 +10630,9 @@ body:has(#ah-sheet[open],#schnelltermin-overlay.open,#avd-dialog[open]) #aa-bubb
     <div class="modal-body">
     <!-- Kunden-Kontakt-Banner (nur beim Bearbeiten) -->
     <div id="fz-kunde-banner" style="display:none;align-items:center;gap:12px;padding:10px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:14px"></div>
-    <div id="ocr-section">
-      <div class="ocr-zone" id="ocr-dropzone">
-        <input type="file" accept="image/*,application/pdf" id="ocr-file-input" />
-        <span class="ocr-icon" style="flex-shrink:0">
-          <svg class="icon-svg" viewBox="0 0 24 24" style="width:28px;height:28px;color:var(--accent-ink)">
-            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
-            <circle cx="12" cy="13" r="4"/>
-          </svg>
-        </span>
-        <div style="flex:1;text-align:left">
-          <div style="font-size:13px;font-weight:700;color:var(--accent-ink)">Fahrzeugausweis scannen oder hochladen</div>
-          <div style="font-size:11px;color:var(--text-muted);margin-top:2px">Foto, Galerie oder PDF &mdash; Felder werden automatisch ausgef&#252;llt</div>
-          <img id="ocr-preview-img" class="ocr-preview" alt="Vorschau" style="margin-top:8px" />
-        </div>
-      </div>
-      <div id="ocr-status" class="ocr-status">
-        <div class="spinner" id="ocr-spinner"></div>
-        <span id="ocr-status-text"></span>
-      </div>
-    </div>
+    <button type="button" hidden class="btn btn-secondary reg-entry" data-reg-form="fahrzeug" onclick="ahRegistration.open('fahrzeug')">
+      <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h10M7 14h6"/></svg>Fahrzeugausweis scannen
+    </button>
     <div class="form-section-label">Fahrzeugdaten</div>
     <div class="form-row">
       <div class="form-group"><label>Kontrollschild *</label><input class="form-input" id="f-kennzeichen" placeholder="BS123456" maxlength="20" /></div>
@@ -11445,7 +11361,7 @@ function icnSvg(key, size, color) {
 //     - SECTION: AUFTRAEGE
 //     - SECTION: RECHNUNGEN
 //     - SECTION: DASHBOARD
-//     - SECTION: OCR
+//     - Fahrzeugausweis: lib/registration-*.js
 //     - SECTION: MECHANIKER-DASHBOARD (State, Render, Drawer, Aktionen, Menue, Init)
 //     - SECTION: TEAM-INFO
 //     - SECTION: FAHRZEUG-PUNKTE
@@ -11464,12 +11380,7 @@ function icnSvg(key, size, color) {
 //   db.rechnungen[] { id, auftragId, kundeId, positionen[], subtotal,
 //                     mwst, mwstBetrag, total, datum, status }
 //
-// PROTOTYP-HINWEISE:
-//   - Daten liegen lokal im Browser (localStorage), kein Server
-//   - OCR-Scan direkt im Browser (nur Prototyp, API-Key noetig)
-//   - Fotos als base64 gespeichert (max. 5 pro Auftrag)
-//   - Fuer Produktion: OCR via eigenem Server, Fotos via Cloud-Storage
-//
+// Fahrzeugausweise bleiben ausserhalb des gemeinsamen Werkstattdokuments.
 // ================================================================
 
 
@@ -15298,6 +15209,7 @@ function openModal(type, editId=null, mechMode=false, preselectedDatum=null){
 
   const modalEl = document.getElementById('modal-'+type);
   modalEl.classList.add('open');
+  if(type==='kunde'||type==='fahrzeug')globalThis.ahRegistration?.form(type,editId);
 
   // Unterschrift-Canvas initialisieren wenn Auftrag-Modal öffnet
   if (type === 'auftrag') {
@@ -16484,18 +16396,7 @@ async function saveKunde(){
   saveDb(); closeModal('kunde'); renderKunden(); renderDashboard();
   if(_currentKundeId!=null){renderKundeDetailHeader();renderKundeDetailFahrzeuge();}
 
-  // ── Nach OCR-Scan: Fahrzeug-Modal automatisch öffnen ──
-  // Uebernahme der Scan-Daten macht prepFahrzeugModal (liest
-  // window._ocrFahrzeugData einmalig); dritter openModal-Parameter
-  // ist beim Fahrzeug-Modal die Kunden-Vorauswahl.
-  if (!fromGuest && _editId.kunde == null && window._ocrFahrzeugData) {
-    var neuerKunde = db.kunden[db.kunden.length - 1];
-    if (neuerKunde) {
-      setTimeout(function() {
-        openModal('fahrzeug', null, neuerKunde.id);
-      }, 200);
-    }
-  }
+
 }
 
 function inaktivSetzenKunde(id){
@@ -17340,7 +17241,6 @@ function vehicleFormFields(){
 function prepFahrzeugModal(editId, preselectedKundeId=null){
   const isEdit=editId!=null;
   el('modal-fahrzeug-title').textContent=isEdit?'Fahrzeug bearbeiten':'Neues Fahrzeug';
-  el('ocr-section').style.display='block'; // immer sichtbar
   const flds=['kennzeichen','vin','typengenehmigung','marke','modell','typ','erstzulassung','stammnummer','leistung','treibstoff','getriebe','km','motor','versicherung','policenNr','bemerkungen'];
   const f=isEdit?db.fahrzeuge.find(x=>x.id===editId):null;
   flds.forEach(fld=>setVal(fld==='policenNr'?'f-policen-nr':'f-'+fld, f?f[fld]:''));
@@ -17366,10 +17266,7 @@ function prepFahrzeugModal(editId, preselectedKundeId=null){
   const fzKunde = fzKundeId ? db.kunden.find(x => x.id === fzKundeId) : null;
   fahrerSektionUpdate(fzKunde);
   if(!isEdit){
-    // OCR-Bereich frisch: Status verbergen, Dateiauswahl leeren
-    // (frueher ocrReset() — die Funktion existiert seit dem OCR-Umbau nicht mehr)
-    var ocrStat = el('ocr-status'); if (ocrStat) ocrStat.style.display = 'none';
-    var ocrInp = el('ocr-file-input'); if (ocrInp) ocrInp.value = '';
+    // Kompatibilität mit bestehenden Formularvorlagen. Der Scanner speichert separat.
     // Liegt ein gescannter Fahrzeugausweis vom Kunden-Scan bereit:
     // Daten uebernehmen und dem Nutzer zum Pruefen anzeigen
     if (window._ocrFahrzeugData) {
@@ -17377,14 +17274,12 @@ function prepFahrzeugModal(editId, preselectedKundeId=null){
       window._ocrFahrzeugData = null; // einmalig verwenden
       var ofzMap = { kennzeichen:'f-kennzeichen', vin:'f-vin', typengenehmigung:'f-typengenehmigung',
         marke:'f-marke', modell:'f-modell', typ:'f-typ',
-        stammnummer:'f-stammnummer', leistung:'f-leistung', treibstoff:'f-treibstoff', versicherung:'f-versicherung' };
+        stammnummer:'f-stammnummer', leistung:'f-leistung', versicherung:'f-versicherung' };
       Object.keys(ofzMap).forEach(function(pk){ if (ofz[pk]) setVal(ofzMap[pk], ofz[pk]); });
       if (ofz.erstzulassung) {
         setVal('f-erstzulassung', ofz.erstzulassung.includes('-')
           ? ofz.erstzulassung.split('-').reverse().join('.') : ofz.erstzulassung);
       }
-      ocrSetStatusCtx('fahrzeug', 'success', 'Fahrzeugdaten aus Ausweis-Scan übernommen — bitte prüfen.');
-      el('ocr-section').style.display = 'none'; // schon gescannt
     }
   }
 
@@ -25719,6 +25614,7 @@ function stErgaenzen(a){
       if(_editId.auftrag!==a.id||CURRENT_PROFILE?.garage_id!==garage||!db.auftraege.some(x=>x.id===a.id&&!x.geloescht))return;
       parent.classList.add('open');
       if(!saved){window._ocrFahrzeugData=null;return;}
+      if(saved.regPair){choose(saved.kundeId,saved.fahrzeugId);return;}
       if(kind==='kunde'){
         choose(saved.id);
         capture('fahrzeug',saved.id);
@@ -25931,6 +25827,7 @@ function stRender() {
         <div class="st-fields"><label for="st-ankunft">Ankunft · ${esc(formatDateDE(_st.datum))}</label>${stTimeField('ankunft','Ankunftszeit')}</div>
         ${stTeamHTML()}
       </div>
+      ${globalThis.ahRegistration?.button('quick')||''}
       <button type="button" id="st-guest" class="btn btn-secondary" style="width:100%;min-height:46px;margin-top:8px" onclick="stOhneKunde()">Ohne Kundendaten fortfahren</button>
       <div class="st-kunde-list" id="st-kunde-list"></div>`;
     const inp=el('st-suche');
@@ -28859,13 +28756,6 @@ function renderDashboardHeute(){
 
 
 // ============================================================
-// SECTION: OCR (Fahrzeugausweis-Scan — nur Prototyp)
-// ============================================================
-// ============================================================
-// API-KEY (nur Prototyp)
-// Produktiv: Browser -> POST /api/ocr (eigener Server) -> Anthropic API
-// ============================================================
-
 // AI SERVICE — zentrale KI-Schnittstelle
 // ============================================================
 const AI_CONFIG = {
@@ -35736,489 +35626,6 @@ function aaQuickAction(action) {
 function getApiKey(){ return ahStorage.getItem('ah_ocr_key')||''; }
 
 // ============================================================
-// OCR
-// ============================================================
-
-
-// ── OCR: Tesseract.js (kein API-Key, läuft lokal im Browser) ──
-
-// Bildvorverarbeitung fuer bessere Erkennung: Graustufen + Kontrast-Stretch
-// (2%-Perzentile), Skalierung auf 1600px Zielbreite (hoch wie runter —
-// kleine/komprimierte Fotos, z.B. via WhatsApp, profitieren vom Upscaling).
-// Liefert ein Canvas oder null (dann wird das Originalbild verwendet).
-function ocrPreprocess(imgUrl) {
-  return new Promise(function(resolve) {
-    var img = new Image();
-    img.onload = function() {
-      try {
-        // 2400px: die klein gedruckten Halterdaten (links im Ausweis) sind
-        // bei 1600px nur ~19px hoch — unter Tesseracts Lesbarkeitsschwelle.
-        var ZIEL_W = 2400;
-        var scale = ZIEL_W / Math.max(1, img.width);
-        var w = Math.max(1, Math.round(img.width * scale));
-        var h = Math.max(1, Math.round(img.height * scale));
-        var c = document.createElement('canvas');
-        c.width = w; c.height = h;
-        var ctx = c.getContext('2d');
-        ctx.drawImage(img, 0, 0, w, h);
-        var d = ctx.getImageData(0, 0, w, h), p = d.data;
-        // Graustufen (Luminanz) + Histogramm aufbauen
-        var hist = new Uint32Array(256);
-        for (var i = 0; i < p.length; i += 4) {
-          var g = (p[i] * 0.299 + p[i+1] * 0.587 + p[i+2] * 0.114) | 0;
-          p[i] = g;
-          hist[g]++;
-        }
-        // Kontrast-Stretch: 2%-Perzentile auf 0/255 spreizen
-        var total = w * h, cut = total * 0.02, lo = 0, hi = 255, cum = 0, v;
-        for (v = 0; v < 256; v++) { cum += hist[v]; if (cum >= cut) { lo = v; break; } }
-        cum = 0;
-        for (v = 255; v >= 0; v--) { cum += hist[v]; if (cum >= cut) { hi = v; break; } }
-        var range = Math.max(1, hi - lo);
-        for (var j = 0; j < p.length; j += 4) {
-          var s = Math.round((p[j] - lo) * 255 / range);
-          if (s < 0) s = 0; else if (s > 255) s = 255;
-          p[j] = p[j+1] = p[j+2] = s;
-        }
-        ctx.putImageData(d, 0, 0);
-        resolve(c);
-      } catch (e) { resolve(null); }
-    };
-    img.onerror = function() { resolve(null); };
-    img.src = imgUrl;
-  });
-}
-
-function ocrParseText(text) {
-  var result = { kennzeichen:'', stammnummer:'', typengenehmigung:'', vin:'', marke:'', modell:'', typ:'',
-    erstzulassung:'', leistung:'', treibstoff:'', versicherung:'',
-    halter_vorname:'', halter_nachname:'', halter_strasse:'', halter_plz:'', halter_ort:'',
-    halter_geburtsdatum:'' };
-
-  var lines = text.split(/\n/).map(function(l){ return l.trim(); }).filter(Boolean);
-  var all = text.replace(/\n/g,' ');
-
-  // ── Kennzeichen: CH-Kanton + Ziffern ──
-  var plateRx = /\b(AG|AI|AR|BE|BL|BS|FR|GE|GL|GR|JU|LU|NE|NW|OW|SG|SH|SO|SZ|TG|TI|UR|VD|VS|ZG|ZH)\s*(\d{3,6})\b/;
-  var pm = all.match(plateRx);
-  if (pm) {
-    result.kennzeichen = pm[1] + pm[2];
-  } else {
-    // Auf Handyfotos zerfaellt das Schild oft in getrennte OCR-Zeilen
-    // ('BL' / '223701 we;'). Anker: die Schildnummer steht im Ausweis
-    // direkt vor der Farbe ('weiss'/'blanc'). Kanton-Kuerzel aus den
-    // Nachbarzeilen — nur uebernehmen, wenn genau EIN Kanton vorkommt.
-    var kantonTokRx = /^(AG|AI|AR|BE|BL|BS|FR|GE|GL|GR|JU|LU|NE|NW|OW|SG|SH|SO|SZ|TG|TI|UR|VD|VS|ZG|ZH)$/;
-    for (var kli = 0; kli < lines.length && !result.kennzeichen; kli++) {
-      var farbM = lines[kli].match(/\b(\d{4,6})\b\s*[^A-Za-z0-9]{0,3}(weiss|we[i1l]s?\b|we\b|blanc\w*|bianc\w*)/i);
-      if (!farbM) continue;
-      var kantone = {};
-      for (var kni = Math.max(0, kli - 3); kni <= Math.min(lines.length - 1, kli + 3); kni++) {
-        var kToks = lines[kni].split(/[^A-Z]+/);
-        for (var kti = 0; kti < kToks.length; kti++) {
-          if (kantonTokRx.test(kToks[kti])) kantone[kToks[kti]] = true;
-        }
-      }
-      var kk = Object.keys(kantone);
-      if (kk.length === 1) result.kennzeichen = kk[0] + farbM[1];
-    }
-  }
-
-  // ── Stammnummer: Format NNN.NNN.NNN oder nach Label ──
-  // OCR liest den Punkt oft als Leerzeichen ('530.246 807') —
-  // beide Trenner zulassen und auf Punkte normalisieren.
-  var stamDot = all.match(/\b(\d{3})[.\s](\d{3})[.\s](\d{3})\b/);
-  if (stamDot) {
-    result.stammnummer = stamDot[1] + '.' + stamDot[2] + '.' + stamDot[3];
-  } else {
-    var stamM = all.match(/(?:Stamm(?:nummer)?)[^\d]*(\d{6,12})/i);
-    if (stamM) result.stammnummer = stamM[1];
-  }
-
-  // ── Typengenehmigung: label-verankert, sonst CH-Format 'NLLN NN' ──
-  var tgM = all.match(/typengenehmigung[^A-Z0-9]{0,15}([A-Z0-9]{4,8})/i)
-         || all.match(/\b(\d[A-Z]{2}\d)\s?(\d{2})\b/);
-  if (tgM) result.typengenehmigung = tgM[2] ? tgM[1] + ' ' + tgM[2] : tgM[1];
-
-  // ── VIN: exakt 17 Zeichen, OCR-Normalisierung, Wortfolgen verwerfen ──
-  // O/I/Q kommen in echten VINs nie vor -> vor der Pruefung O->0, I->1, Q->0.
-  // Kandidaten verwerfen, die erkennbar Text sind (Vermerke, Vokalfolgen,
-  // zu wenige Ziffern).
-  var vinClean = all.toUpperCase().replace(/\s+/g,'');
-  var vinVermerk = /HALTERWECHSEL|VERBOTEN|EINSCHRAENK|BENUTZERHANDBUCH|PRUEFBERICHT|PRUEFSTELLE|HERSTELLER|ANHAENGELAST|STUETZLAST/;
-  // Datums-Spannen (TT.MM.JJJJ) merken — VIN-Fenster, die ein Datum
-  // anschneiden, sind verschobene Fehltreffer (z.B. Geburtsdatum-Ziffern).
-  var vinDaten = [], vinDm, vinDateRx = /\d{2}\.\d{2}\.\d{4}/g;
-  while ((vinDm = vinDateRx.exec(vinClean)) !== null) {
-    vinDaten.push([vinDm.index, vinDm.index + vinDm[0].length]);
-  }
-  // Besten Kandidaten waehlen: VINs enden nach Norm auf 4 Ziffern und sind
-  // ziffernreich — Textfenster (Wortfolgen) sind es nicht.
-  var vinBester = null, vinBestScore = -1;
-  for (var vi = 0; vi + 17 <= vinClean.length; vi++) {
-    var vinRoh = vinClean.substr(vi, 17);
-    if (!/^[A-Z0-9]{17}$/.test(vinRoh)) continue;
-    if (/[AEIOU]{3}/.test(vinRoh)) continue;                    // Wortfolge (Vokale)
-    if (vinVermerk.test(vinRoh)) continue;                       // Vermerk-Zeile
-    var vinImDatum = vinDaten.some(function(sp){ return vi < sp[1] && vi + 17 > sp[0]; });
-    if (vinImDatum) continue;                                    // schneidet Datum an
-    var vinKand = vinRoh.replace(/O/g,'0').replace(/I/g,'1').replace(/Q/g,'0');
-    if (!/^[A-HJ-NPR-Z0-9]{17}$/.test(vinKand)) continue;        // VIN-Alphabet
-    var vinZiffern = (vinKand.match(/\d/g) || []).length;
-    if (vinZiffern < 4) continue;                                // Woerter haben kaum Ziffern
-    var vinScore = vinZiffern + (/\d{4}$/.test(vinKand) ? 10 : 0);
-    if (vinScore > vinBestScore) { vinBestScore = vinScore; vinBester = vinKand; }
-  }
-  if (vinBester) result.vin = vinBester;
-
-  // ── Erstzulassung: label-verankert (Feld 36 '1. Inverkehrsetzung' /
-  // franz. '1ère mise en circulation'); Fallback nur ohne Label-Treffer ──
-  var dateM = all.match(/nverkehrsetzung[\s\S]{0,80}?(\d{2})\.(\d{2})\.(\d{4})/i)
-           || all.match(/mise\s*en\s*circulation[\s\S]{0,80}?(\d{2})\.(\d{2})\.(\d{4})/i)
-           || all.match(/(\d{2})\.(\d{2})\.(\d{4})/);
-  if (dateM) result.erstzulassung = dateM[3] + '-' + dateM[2] + '-' + dateM[1];
-
-  // ── Leistung: kW ──
-  var kwM = all.match(/(\d{2,4})[.,]?\d{0,2}\s*kW/i);
-  if (kwM) result.leistung = kwM[1] + ' kW';
-
-  // ── Treibstoff: aus Marke/Typ-Zeile oder Volltext ──
-  var textLow = all.toLowerCase();
-  if (/\b(220d|320d|520d|tdi|cdi|dci|bluet?di|jtd|\sd\s|\sd4|\sd5)\b/i.test(all)) {
-    result.treibstoff = 'diesel';
-  } else if (/elektro|electric|bev|ev\b/i.test(all)) {
-    result.treibstoff = 'elektro';
-  } else if (/hybrid|phev|hev/i.test(all)) {
-    result.treibstoff = 'hybrid';
-  } else if (/erdgas|cng|lpg/i.test(all)) {
-    result.treibstoff = 'gas';
-  } else if (/benzin|essence|petrol/i.test(all)) {
-    result.treibstoff = 'benzin';
-  }
-
-  // ── Marke + Modell: nach "Marke und Typ" Label ──
-  var markeIdx = -1;
-  for (var mi=0; mi<lines.length; mi++) {
-    if (/marke und typ|marque et type|marca e tipo|Marke/i.test(lines[mi])) {
-      markeIdx = mi; break;
-    }
-  }
-  var markenListe = [
-    ['MERCEDES-BENZ','Mercedes-Benz'], ['MERCEDES','Mercedes-Benz'],
-    ['VOLKSWAGEN','VW'], ['VW','VW'], ['BMW','BMW'], ['AUDI','Audi'],
-    ['OPEL','Opel'], ['FORD','Ford'], ['TOYOTA','Toyota'], ['RENAULT','Renault'],
-    ['PEUGEOT','Peugeot'], ['FIAT','Fiat'], ['HYUNDAI','Hyundai'], ['KIA','Kia'],
-    ['VOLVO','Volvo'], ['MAZDA','Mazda'], ['NISSAN','Nissan'], ['SUZUKI','Suzuki'],
-    ['SUBARU','Subaru'], ['MITSUBISHI','Mitsubishi'], ['PORSCHE','Porsche'],
-    ['SKODA','Skoda'], ['SEAT','Seat'], ['MINI','Mini'], ['JEEP','Jeep'],
-    ['LAND ROVER','Land Rover'], ['DACIA','Dacia'], ['CUPRA','Cupra']
-  ];
-  if (markeIdx >= 0 && markeIdx+1 < lines.length) {
-    // Label lesbar: Marke + Modell aus der Folgezeile
-    var searchText = lines[markeIdx+1];
-    for (var bi=0; bi<markenListe.length; bi++) {
-      if (searchText.toUpperCase().includes(markenListe[bi][0])) {
-        result.marke = markenListe[bi][1];
-        result.modell = searchText
-          .replace(new RegExp(markenListe[bi][0],'i'),'')
-          .replace(/^[-\s]+/,'').trim();
-        break;
-      }
-    }
-  }
-  if (!result.marke) {
-    // Kein Label lesbar: Zeile mit Markennamen suchen. Nur uebernehmen,
-    // wenn hinter der Marke auch ein Modell-Rest steht — ein einzelnes
-    // Markenwort irgendwo im Formulartext ist zu oft ein Fehltreffer.
-    for (var mli = 0; mli < lines.length && !result.marke; mli++) {
-      var mlUp = lines[mli].toUpperCase();
-      for (var mbi = 0; mbi < markenListe.length; mbi++) {
-        var mPos = mlUp.indexOf(markenListe[mbi][0]);
-        if (mPos === -1) continue;
-        var mRest = lines[mli].slice(mPos + markenListe[mbi][0].length)
-          .replace(/[^A-Za-z0-9 .-]/g, ' ').replace(/\s+/g, ' ').trim();
-        if (mRest.length >= 2) {
-          result.marke = markenListe[mbi][1];
-          result.modell = mRest.slice(0, 40);
-          break;
-        }
-      }
-    }
-  }
-
-  // ── Versicherung ──
-  var insurers = ['AXA','Zürich','Zurich','Helvetia','Allianz','Mobiliar',
-    'Basler','Generali','Vaudoise','Baloise','TCS','CAP'];
-  for (var ii=0; ii<insurers.length; ii++) {
-    if (all.toLowerCase().includes(insurers[ii].toLowerCase())) {
-      result.versicherung = insurers[ii]; break;
-    }
-  }
-
-  // ── Halter: CH-Fahrzeugausweis Layout ──
-  // Handyfotos liefern Zeilen mit Formular-Schrott davor/dahinter
-  // ('| N 4059 Base] " 1', 'Nom zrenoms pPasserini Sarah {7 Uw').
-  // Deshalb: PLZ+Ort MITTEN in der Zeile suchen, Namens-Tokens einzeln
-  // saeubern, Name/Vorname entweder in EINER Zeile ('Tomicevic Admira')
-  // oder in ZWEI benachbarten Zeilen ('Barron' / 'Rahul').
-  var plzIdx = -1;
-  for (var pi = 0; pi < lines.length; pi++) {
-    if (/stamm|fahrgestell|achse|gesamtgewicht|hubraum/i.test(lines[pi])) continue;
-    // vierstellige Zahl 1000-9999 + grossgeschriebenes Wort; kein Match
-    // auf Datum (Punkt davor) oder laengere Zahlen (Ziffer davor).
-    var pm2 = lines[pi].match(/(?:^|[^\d.,])([1-9]\d{3})\s+([A-ZÀ-Ý][A-Za-zà-ÿÀ-Ý\]\)|-]{2,})/);
-    if (pm2) {
-      plzIdx = pi;
-      result.halter_plz = pm2[1];
-      // OCR liest 'l' am Wortende oft als ']' oder ')' — 'Base]' -> 'Basel'
-      result.halter_ort = pm2[2].replace(/[\]\)|]/g, 'l');
-      break;
-    }
-  }
-  if (plzIdx >= 1) {
-    // Geburtsdatum: steht im Ausweis direkt UNTER der Adresse — erstes
-    // Datum bis 6 Zeilen nach der PLZ-Zeile mit plausiblem Geburtsjahr
-    // (1920 bis heute-16); Fahrzeugdaten (EZ, Pruefdatum) fallen raus.
-    var gebMaxJahr = new Date().getFullYear() - 16;
-    for (var gi = plzIdx + 1; gi <= plzIdx + 6 && gi < lines.length; gi++) {
-      var gm = lines[gi].match(/(\d{2})\.(\d{2})\.(\d{4})/);
-      if (!gm) continue;
-      var gJahr = parseInt(gm[3], 10), gTag = parseInt(gm[1], 10), gMon = parseInt(gm[2], 10);
-      if (gJahr < 1920 || gJahr > gebMaxJahr) continue;
-      if (gTag < 1 || gTag > 31 || gMon < 1 || gMon > 12) continue;
-      result.halter_geburtsdatum = gm[3] + '-' + gm[2] + '-' + gm[1];
-      break;
-    }
-    // Strasse: bis 3 Zeilen oberhalb — Strassen-Wort mit grossem Anfangs-
-    // buchstaben, optional Hausnummer. Nur das saubere Fragment
-    // uebernehmen, nie die ganze (verschmutzte) Zeile.
-    var strasseIdx = -1;
-    var strRx = /([A-ZÀ-Ý][A-Za-zà-ÿ-]*(?:strasse|str\.|weg|gasse|platz|allee))\s*[<>«»]?\s*(\d{1,3}[a-z]?\b)?/;
-    for (var si = plzIdx - 1, s = 0; s < 3 && si >= 0; s++, si--) {
-      var sm = lines[si].match(strRx);
-      if (sm) {
-        strasseIdx = si;
-        result.halter_strasse = sm[1] + (sm[2] ? ' ' + sm[2] : '');
-        break;
-      }
-    }
-    // Name/Vorname: Fenster von 5 Zeilen oberhalb von Strasse (bzw. PLZ).
-    // Pro Zeile den laengsten Lauf aufeinanderfolgender Namens-Tokens
-    // bilden; Label-Woerter ('Nom', 'Vornamen') zaehlen nicht als Name.
-    var labelTokRx = /^(nom|noms|name|namen|vorname|vornamen|prenom|prenoms|prénom|prénoms|cognome|nome|wohnort|domicile|indirizzo|via)$/i;
-    function nameRun(line) {
-      var toks = line.split(/\s+/), best = [], cur = [];
-      for (var ti = 0; ti < toks.length; ti++) {
-        var t = toks[ti]
-          .replace(/^[^A-Za-zÀ-ÿ]+|[^A-Za-zà-ÿÀ-Ý'’.-]+$/g, '')
-          .replace(/^[a-z]{1,2}(?=[A-ZÀ-Ý])/, '')
-          .replace(/\.$/, '');
-        var mixed = /^[A-ZÀ-Ý][a-zà-ÿ'’-]{2,}$/.test(t) && !labelTokRx.test(t);
-        // Nachname kann in GROSSBUCHSTABEN gedruckt sein ('AMSLER') —
-        // als Lauf-START zulassen, sofern keine Automarke/Fahrzeugwort
-        // (die rechte Ausweisspalte ist ebenfalls GROSS: 'CUPRA LEON').
-        var caps = cur.length === 0 && /^[A-ZÀ-Ý]{3,15}$/.test(t) &&
-          !markenListe.some(function(m){ return m[0] === t; }) &&
-          !/WAGEN|LIMOUSINE|KOMBI|DIESEL|BENZIN|HALTER|CHANGE|COC|LEON/.test(t);
-        if (mixed || caps) {
-          cur.push(t);
-        } else {
-          if (cur.length > best.length) best = cur;
-          cur = [];
-        }
-      }
-      if (cur.length > best.length) best = cur;
-      return best;
-    }
-    // 'AMSLER' -> 'Amsler' fuer die Uebernahme ins Kundenfeld
-    function nameTitel(t) { return /^[A-ZÀ-Ý]{3,}$/.test(t) ? t.charAt(0) + t.slice(1).toLowerCase() : t; }
-    var anchor = (strasseIdx >= 0 ? strasseIdx : plzIdx);
-    var runs = [];
-    for (var ni = anchor - 1, n = 0; n < 5 && ni >= 0; n++, ni--) {
-      if (strRx.test(lines[ni])) continue;   // weitere Adresszeile, kein Name
-      var r = nameRun(lines[ni]);
-      if (r.length >= 1 && r.length <= 4) runs.push({ idx: ni, run: r });
-    }
-    var mehrTok = runs.filter(function(x){ return x.run.length >= 2; });
-    if (mehrTok.length) {
-      // Lauf von 2-4 Tokens = 'Nachname Vorname(n)' in EINER Zeile;
-      // laengster Lauf gewinnt, bei Gleichstand der naechste an der Adresse.
-      mehrTok.sort(function(a,b){ return b.run.length - a.run.length || b.idx - a.idx; });
-      result.halter_nachname = nameTitel(mehrTok[0].run[0]);
-      result.halter_vorname  = mehrTok[0].run.slice(1).join(' ');
-    } else {
-      // zwei benachbarte Einzel-Token-Zeilen: oben Nachname, unten Vorname
-      runs.sort(function(a,b){ return a.idx - b.idx; });
-      for (var ri = 0; ri + 1 < runs.length; ri++) {
-        if (runs[ri + 1].idx - runs[ri].idx === 1) {
-          result.halter_nachname = nameTitel(runs[ri].run[0]);
-          result.halter_vorname  = runs[ri + 1].run[0];
-          break;
-        }
-      }
-    }
-  }
-
-  return result;
-}
-
-async function callOcrApi(base64Data, mimeType, ctx) {
-  function setMsg(msg) {
-    var txt = el((ctx === 'kunde' ? 'k-' : '') + 'ocr-status-text');
-    if (!txt) return;
-    txt.innerHTML = msg + ' <button onclick="window._ocrAbort=true" ' +
-      'style="margin-left:10px;background:none;border:1px solid var(--border);border-radius:4px;' +
-      'padding:2px 8px;font-size:11px;color:var(--text-muted);cursor:pointer;font-family:inherit">Abbrechen</button>';
-  }
-
-  window._ocrAbort = false;
-
-  // Tesseract lazy laden
-  setMsg('Bibliothek wird geladen...');
-  await loadTesseractScript();
-  if (window._ocrAbort) throw new Error('Abgebrochen.');
-
-  // Bild → Blob URL
-  var byteStr = atob(base64Data);
-  var ab = new ArrayBuffer(byteStr.length);
-  var ia = new Uint8Array(ab);
-  for (var i = 0; i < byteStr.length; i++) ia[i] = byteStr.charCodeAt(i);
-  var imgUrl = URL.createObjectURL(new Blob([ab], { type: mimeType }));
-
-  // Timeout 60s
-  var didTimeout = false;
-  var timeoutId = setTimeout(function() {
-    didTimeout = true;
-    setMsg('Dauert länger als erwartet — bitte warten oder Abbrechen tippen.');
-  }, 60000);
-
-  try {
-    // Bild aufbereiten (Graustufen, Kontrast, ggf. verkleinern)
-    setMsg('Bild wird aufbereitet...');
-    var vorverarbeitet = await ocrPreprocess(imgUrl);
-    if (window._ocrAbort) throw new Error('Abgebrochen.');
-
-    setMsg('Scan läuft...');
-
-    // Tesseract v5: einfachste API, kein manueller Worker.
-    // deu+eng: deutsche Umlaute (Namen/Orte) + englische Fachbegriffe
-    var result = await Tesseract.recognize(vorverarbeitet || imgUrl, 'deu+eng', {
-      logger: function(m) {
-        if (window._ocrAbort || didTimeout) return;
-        if (m.status === 'loading tesseract core') {
-          setMsg('Core lädt... ' + Math.round((m.progress||0)*100) + '%');
-        } else if (m.status === 'loading language traineddata') {
-          setMsg('Sprachdaten... ' + Math.round((m.progress||0)*100) + '%');
-        } else if (m.status === 'recognizing text') {
-          setMsg('Scan ' + Math.round((m.progress||0)*100) + '%');
-        }
-      },
-      workerPath:  'https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.0.4/worker.min.js',
-      langPath:    'https://tessdata.projectnaptha.com/4.0.0_fast',
-      // Verzeichnis (kein Einzelfile): Tesseract waehlt selbst den passenden
-      // Core-Build (SIMD wo verfuegbar). cdnjs hostet tesseract.js-core NICHT
-      // (404 — deshalb schlug jede Erkennung fehl), jsDelivr schon.
-      corePath:    'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.0.0'
-    });
-
-    clearTimeout(timeoutId);
-    if (window._ocrAbort) throw new Error('Abgebrochen.');
-    return ocrParseText(result.data.text);
-
-  } finally {
-    clearTimeout(timeoutId);
-    URL.revokeObjectURL(imgUrl);
-  }
-}
-
-
-// Status-Anzeige des OCR-Scans — ctx 'kunde' nutzt die k-ocr-*-Elemente
-// im Kunden-Modal, sonst die ocr-*-Elemente im Fahrzeug-Modal.
-function ocrSetStatusCtx(ctx, type, msg) {
-  var prefix = (ctx === 'kunde') ? 'k-ocr' : 'ocr';
-  var box = el(prefix + '-status');
-  if (!box) return;
-  box.style.display = 'flex'; box.className = 'ocr-status ' + type;
-  var spinner = el(prefix + '-spinner');
-  if (spinner) spinner.style.display = (type === 'loading') ? 'block' : 'none';
-  if(type==='success')ahFormDetails.ocr(ctx);
-  var txt = el(prefix + '-status-text');
-  if (txt) txt.textContent = msg;
-}
-
-async function handleOcrFile(file, ctx) {
-  if (!file) return;
-  if (!ctx) ctx = 'fahrzeug';
-  var previewId = (ctx === 'kunde') ? 'k-ocr-preview' : 'ocr-preview-img';
-  var preview = el(previewId);
-  if (preview) {
-    var pr = new FileReader();
-    pr.onload = function(e){ preview.src = e.target.result; preview.style.display = 'block'; };
-    pr.readAsDataURL(file);
-  }
-  ocrSetStatusCtx(ctx, 'loading', 'Fahrzeugausweis wird erkannt...');
-  try {
-    var b64 = await new Promise(function(res, rej){
-      var r = new FileReader();
-      r.onload = function(){ res(r.result.split(',')[1]); };
-      r.onerror = rej;
-      r.readAsDataURL(file);
-    });
-    var parsed = await callOcrApi(b64, file.type || 'image/jpeg', ctx);
-
-    if (ctx === 'fahrzeug') {
-      var fzMap = { kennzeichen:'f-kennzeichen', vin:'f-vin', typengenehmigung:'f-typengenehmigung',
-        marke:'f-marke', modell:'f-modell', typ:'f-typ', erstzulassung:'f-erstzulassung',
-        stammnummer:'f-stammnummer', leistung:'f-leistung', treibstoff:'f-treibstoff', versicherung:'f-versicherung' };
-      Object.entries(fzMap).forEach(function(kv){ if(parsed[kv[0]]) setVal(kv[1], parsed[kv[0]]); });
-      ocrSetStatusCtx('fahrzeug', 'success', 'Fahrzeugdaten erkannt — bitte prüfen.');
-
-    } else if (ctx === 'kunde') {
-      if (parsed.halter_vorname)  setVal('k-vorname',  parsed.halter_vorname);
-      if (parsed.halter_nachname) setVal('k-nachname', parsed.halter_nachname);
-      if (parsed.halter_strasse)  setVal('k-strasse',  parsed.halter_strasse);
-      if (parsed.halter_plz)      setVal('k-plz',      parsed.halter_plz);
-      if (parsed.halter_ort)      setVal('k-ort',      parsed.halter_ort);
-      if (parsed.halter_geburtsdatum) setVal('k-geburtsdatum', parsed.halter_geburtsdatum);
-      window._ocrFahrzeugData = parsed;
-      var kAnz = ['halter_vorname','halter_nachname','halter_strasse','halter_plz','halter_ort','halter_geburtsdatum']
-        .filter(function(k) { return parsed[k]; }).length;
-      var fzHint = (parsed.kennzeichen || parsed.marke)
-        ? ' • Fahrzeug: ' + [parsed.kennzeichen, parsed.marke, parsed.modell].filter(Boolean).join(' ') : '';
-      var kText = kAnz > 0
-        ? 'Kundendaten erkannt'
-        : 'Keine Halterdaten lesbar (Ausweis gerade und formatfüllend fotografieren)';
-      ocrSetStatusCtx('kunde', 'success', kText + fzHint + ' — bitte prüfen.');
-      // setVal feuert kein input-Event — Dublettenpruefung explizit anstossen
-      if (kAnz > 0 && typeof kundeDubletteCheck === 'function') kundeDubletteCheck();
-    }
-  } catch(err) {
-    // Tesseract-Worker-Fehler haben teils keine .message — nutzbare Meldung sicherstellen
-    var emsg = (err && err.message) ? err.message : 'Erkennung fehlgeschlagen — bitte nochmals versuchen.';
-    ocrSetStatusCtx(ctx, 'error', 'Fehler: ' + emsg);
-    console.error('[OCR]', err);
-  }
-}
-
-// Fahrzeug-Modal Events
-el('ocr-file-input')?.addEventListener('change', function(){ handleOcrFile(this.files[0], 'fahrzeug'); });
-var dz = el('ocr-dropzone');
-if (dz) {
-  dz.addEventListener('dragover', function(e){ e.preventDefault(); dz.classList.add('dragover'); });
-  dz.addEventListener('dragleave', function(){ dz.classList.remove('dragover'); });
-  dz.addEventListener('drop', function(e){ e.preventDefault(); dz.classList.remove('dragover'); handleOcrFile(e.dataTransfer.files[0], 'fahrzeug'); });
-}
-// Kunden-Modal Events
-el('k-ocr-file-input')?.addEventListener('change', function(){ handleOcrFile(this.files[0], 'kunde'); });
-var kDz = el('k-ocr-dropzone');
-if (kDz) {
-  kDz.addEventListener('dragover', function(e){ e.preventDefault(); kDz.classList.add('dragover'); });
-  kDz.addEventListener('dragleave', function(){ kDz.classList.remove('dragover'); });
-  kDz.addEventListener('drop', function(e){ e.preventDefault(); kDz.classList.remove('dragover'); handleOcrFile(e.dataTransfer.files[0], 'kunde'); });
-}
-
-
-// ============================================================
 // SECTION: MECHANIKER-DASHBOARD — State & Filter
 // ============================================================
 // ============================================================
@@ -41057,7 +40464,7 @@ function showFahrzeugDetail(fzId, openTab) {
           </div>
         </div>
       </div>
-      <div class="kf-options">${ahKfTermin(k,fz)}</div>`;
+      <div class="kf-options">${ahKfTermin(k,fz)}${globalThis.ahRegistration?.button('archive',fzId)||''}</div>`;
   }
 
   // Header Badges: MFK/Service klickbar → Tab Kontakte
@@ -48841,6 +48248,10 @@ renderMitarbeiter();
 <script src="lib/gap-matches.js"></script>
 <script src="lib/gap-actions.js"></script>
 <script src="lib/gap-ui.js"></script>
+<link rel="stylesheet" href="lib/registration.css">
+<script src="lib/registration-ocr.js"></script>
+<script src="lib/registration-match.js"></script>
+<script src="lib/registration-ui.js"></script>
 
 <!-- Gemeinsamer Werkstattbestand: keine administrativen Zugangsdaten im Browser. -->
 <script id="ah-workshop-sync">
@@ -49269,6 +48680,7 @@ function ahSyncDisconnect(clearData=false) {
   globalThis.ahMargin?.reset();
   globalThis.ahQuotes?.reset();
   globalThis.ahGaps?.reset();
+  globalThis.ahRegistration?.reset();
   globalThis.ahTireScan?.reset();
   mfsSpeechStop();_mfsSpeechDrafts.clear();
   ahAuteonSetup.close();
@@ -50306,6 +49718,7 @@ async function startApp() {
   // Dashboard rendern
   if (typeof renderDashboard === 'function') renderDashboard();
   ahSales.fromLink();
+  globalThis.ahRegistration?.fromLink();
 }
 
 // ── Mechaniker-Ansicht ───────────────────────────────────────

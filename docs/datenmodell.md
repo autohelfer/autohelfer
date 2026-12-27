@@ -39,6 +39,14 @@ Die Funktionsnamen bezeichnen die Schnittstellen der Anwendung. Die Implementier
 | Pilot und Abos | `ah_billing.pilots`, `subscription_terms`, `subscription_months`, `subscription_log` | `ah_pilot_manage`, `ah_pilot_check`, `ah_pilot_accept`, `ah_subscriptions` |
 | AUTEON | `ah_core.auteon_connections` für die Kontoverknüpfung, `auteon_claims` als Nachweis externer Vorgänge | [Serverseitige Anbindung](../supabase/functions/auteon/README.md) mit eigener Prüfung von Konto, Garage und Betriebsart |
 
+### Fahrzeugausweise
+
+Die lokale Erkennung liest JPEG, PNG, WebP und erste PDF-Seiten. Nur ausgewählte Felder aus der Positivliste gelangen über `ah_registration` in den üblichen Werkstattabgleich. Die Funktion prüft aktive Adminrolle, Konto und effektive Garage einschliesslich Betriebsart. Bei `save` werden beide Vorzustände unter Sperre verglichen. Stammdatenänderung über `ah_workshop_patch` und Archivierung erfolgen in derselben Transaktion mit Wiederholungsschutz. Treibstoff und Policennummer sind keine Scanwerte.
+
+`ah_documents.archive` speichert Originale bis 8 MiB mit Garagen- und Fahrzeugbezug, Identifikationsmerkmalen, Erstellungszeit und Bearbeiter. Kein öffentlicher Link, kein Bild im Werkstattsnapshot, allgemeinen Archivexport oder lokalen Entwurf. Der Abruf erfolgt einzeln. Bei der Sicherungs- und Speicherplanung die Datenbank inklusive dieses Schemas berücksichtigen.
+
+`ah_documents.transfers` enthält zeitlich begrenzte Übergaben. Der QR-Code trägt nur Kurzcode und Betriebsart im URL-Fragment. Die zweite Sitzung benötigt denselben angemeldeten Admin und denselben Betrieb. Der PC ruft das Bild ab und fordert die Löschung der Übergabe an. Nach fünf Minuten ist der Zugriff gesperrt. Der minütliche Auftrag `autohelfer-registration-expiry` räumt bei installiertem pg_cron abgelaufene Übergaben auf. Lokale Tests verwenden eine isolierte Datenbank ohne Scheduler.
+
 ### Beziehungen im Werkstattdokument
 
 - `kunden[].id` wird von `fahrzeuge[].kundeId` und `auftraege[].kundeId` referenziert. `auftraege[].fahrzeugId` verweist auf `fahrzeuge[].id`. Interne Arbeiten und Gasttermine gesondert behandeln. Vor Annahme oder Fakturierung die Zuordnung erneut prüfen.
