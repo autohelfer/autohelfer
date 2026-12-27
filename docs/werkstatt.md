@@ -46,6 +46,18 @@ Bei einer eindeutigen Fahrzeugauswahl genügt auf dem iPhone die Zeile mit Kontr
 
 In der Tagesliste stehen Ankunft und Abholung für die Anwesenheit des Fahrzeugs. **Plan** bezeichnet die vorgesehene Arbeitsdauer. **Ist** zeigt bereits gestempelte Zeit beim Laden der Liste. Hinweise zu Radsatz, Material und Montiermaschine stehen direkt bei der Arbeit.
 
+### Werkstatt füllen
+
+Die Geschäftsleitung sieht auf der Startseite eine Kachel, sobald ein passender Kunde für eine freie Zeit gefunden wird. **Weitere Bereiche → Werkstatt füllen** und **Autohelfer-Kugel → Geschäftsführer → Werkstatt füllen** öffnen dieselbe Auswahl. In der Kugel funktioniert auch die Frage «Wie kann ich die Werkstatt füllen?».
+
+1. Wähle oben das Zeitfenster. Die Suche umfasst heute und die folgenden 13 Kalendertage in Schweizer Zeit. Sie zeigt zusammenhängende Zeit pro Mechaniker anhand der Arbeitspläne, Kapazität, Abwesenheiten, bestehenden Termine, Mittagspause und bei Bedarf der Montiermaschine. Unklare Zuteilungen und fehlende Planzeiten schränken die Auswahl ein. Alle Vorschläge sind Alternativen. Keiner reserviert den Zeitraum.
+2. Vergleiche höchstens fünf Kunden je Zeitfenster. Berücksichtigt werden fällige Services, kommende MFK-Vorbereitungen, bestätigter Reifenersatz sowie fällige versandte oder zugesagte Offerten. Offerten verwenden die Planzeit, Reifen die hinterlegten Richtzeiten. Service und MFK-Vorbereitung starten mit je zwei Stunden als Schätzung. Prüfe den konkreten Arbeitsumfang. Bei vorhandener Kalkulation siehst Du Offertbetrag und Marge. Eine angekündigte Lieferung zählt frühestens ab dem Folgetag. Unklaren Materialbedarf einer Offerte kannst Du zuerst im Auftrag prüfen.
+3. **WhatsApp** öffnet den persönlichen Entwurf. Prüfe Empfänger, Text und Material. Sende selbst in WhatsApp und bestätige anschliessend nur den tatsächlichen Versand. Bestehende Kontaktsperren, Freigaben, Nachfassfristen und zuletzt bestätigte Kontakte werden berücksichtigt. **Anrufen** verlangt Deine Bestätigung der Telefonfreigabe. Bestätige das Gespräch erst nach erfolgreichem Kontakt. Eine telefonische Nachfrage zu einer offenen Offerte zählt in deren Nachverfolgung.
+4. **Termin vereinbaren** öffnet den vorausgefüllten Schnelltermin oder die zugehörige Offerte. Die Belegung wird vor der Übergabe neu geprüft. Prüfe Zeit, Mechaniker, Kundenentscheid und Material und speichere erst dann. Es wird nichts bestellt.
+5. **Später** verschiebt den Kunden in dieser Liste für die ganze Garage bis morgen oder um eine Woche. Die eigenständigen Fristen für Offerten bleiben erhalten. Nach einem bestätigten Kontakt greift für die Vorschläge ein Abstand von mindestens sieben Kalendertagen.
+
+Wenn ein geplantes Zeitfenster durch Stornierung, Terminaufhebung oder Verschieben in den Papierkorb frei wird, erscheint bei eindeutiger Zuordnung ein kurzer Hinweis. **Kunden suchen** öffnet die Auswahl für diese Zeit. Der Kunde des abgesagten Termins bleibt dabei ausgeklammert.
+
 ### Kunde wählt die Zeit selbst
 
 Bei einem offenen oder geplanten Kundenauftrag mit Fahrzeug kann der Kundendienst **Termine anbieten**. Mehrtagestermine, Ersatzwagen, ein gesetzter MFK-Termin, erfasste Arbeitszeit oder eine bereits erfolgte Ankunft schliessen diese Auswahl aus.

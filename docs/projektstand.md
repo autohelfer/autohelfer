@@ -1,5 +1,9 @@
 # Projektstand und nächste Schritte
 
+**Intelligente Werkstattauslastung · in Prüfung am 27. Dezember 2026**
+
+[Werkstatt füllen](werkstatt.md#werkstatt-füllen) verbindet freie Zeit pro Mechaniker mit Service, MFK, Reifenersatz und Offerten. Startseite, Geschäftsführer in der Kugel und Absagehinweis öffnen dieselbe Auswahl. Neue Kontakte und Terminübernahmen erfordern eine manuelle Entscheidung.
+
 **Reifenscanner · zur Veröffentlichung freigegeben am 27. Dezember 2026**
 
 [Reifen scannen](werkstatt.md#reifen-scannen) ist im laufenden Auftrag und bei der Einlagerung integriert. Die Bilderkennung läuft auf dem Gerät. Der Mechaniker bestätigt die Beschriftung und misst das Profil separat. Echte iPhone-Kameras und der Werkstattbetrieb unter wechselnden Lichtverhältnissen sind noch zu erproben.
