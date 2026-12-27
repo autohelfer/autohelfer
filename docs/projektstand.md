@@ -1,8 +1,10 @@
 # Projektstand und nächste Schritte
 
-**Intelligente Werkstattauslastung · in Prüfung am 27. Dezember 2026**
+**Intelligente Werkstattauslastung · zur Veröffentlichung freigegeben am 27. Dezember 2026**
 
 [Werkstatt füllen](werkstatt.md#werkstatt-füllen) verbindet freie Zeit pro Mechaniker mit Service, MFK, Reifenersatz und Offerten. Startseite, Geschäftsführer in der Kugel und Absagehinweis öffnen dieselbe Auswahl. Neue Kontakte und Terminübernahmen erfordern eine manuelle Entscheidung.
+
+[Gesamtlauf](https://github.com/autohelfer/autohelfer/actions/runs/52117639289) mit 1’015 bestandenen Tests, zehn zusätzlichen SQL-Prüfungen und 73 Browserprogrammen. Nach Korrektur der Terminauswahl hat [WebKit](https://github.com/autohelfer/autohelfer/actions/runs/52117653781) die Simulation in vier Breiten sowie den Absagetest bestanden. Keine echte Kundenübergabe oder Terminbuchung. Die Bedienung auf einem physischen iPhone bleibt zu erproben.
 
 **Reifenscanner · zur Veröffentlichung freigegeben am 27. Dezember 2026**
 
