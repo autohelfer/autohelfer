@@ -226,6 +226,14 @@ Bei gleicher Fahrzeugkonfiguration und exakt gleicher Arbeitsbeschreibung schlä
 
 Die Kugel beantwortet für die Geschäftsleitung Fragen nach durchschnittlicher Arbeitszeit, wiederholt unterschätzter Planzeit und länger als verrechnet dauernden Arbeiten. Verrechnete Zeiten werden nur aus eindeutigen Stunden-/Minutenpositionen ermittelt, nicht aus Pauschalen oder Preisen. Es erfolgen keine Änderungen an alten Aufträgen, Zeiten, Rechnungen oder Preisen.
 
+### Frühwarnsystem für Abholtermine
+
+Im Tagesplan erscheint eine beschriftete Ampel für eindeutig zugeordnete Aufträge mit vereinbarter Abholzeit: grün (im Zeitplan/abholbereit), orange (gefährdet) oder rot (voraussichtlich verspätet). Im Kalender ist eine fehlende Prognose kein Grün. Auf der Startseite werden nur gefährdete Abholungen aufgeführt; in der Kugel beispielsweise «Welche Termine sind gefährdet?». Die Anzeige aktualisiert sich bei Abgleich und minutenweise während die Anwendung geöffnet ist.
+
+Die Schätzung berücksichtigt bestätigte Stempelungen, aktuelle und geplante Aufträge derselben Person, gelernte Zeiten bei eindeutig passendem Fahrzeug/Arbeitsumfang, bestehende Arbeitsfenster, Nettokapazität, Absenzen sowie zehn Minuten für den Abschluss. Die Prognose verwendet die längere von Plan- und gelerntem Zeitansatz; die gespeicherte Planzeit bleibt unverändert. Die Mittagspause wird ausgespart. Bei fehlender Dauer, offenen Freigaben, fehlendem Material, unklarer Stempelung oder Teilabsenz wird keine erfundene Fertigstellungszeit angezeigt. Bei möglicher freier Zuteilung erscheint ein Prüfhinweis, nicht eine automatische Umteilung.
+
+«Nachricht prüfen» verwendet den bestehenden Kontaktprozess mit einer bearbeitbaren Verzögerungsvorlage. Kein automatischer Versand, keine automatische Verschiebung oder Bestellung, keine Leistungsauswertung einzelner Mitarbeiter. Der Empfänger wird wie bisher vor der Übergabe geprüft. Auch bei zugewiesenen Ersatzwagen bleibt die Verfügbarkeit ein Prüfhinweis. Keine Hintergrundüberwachung bei geschlossener App.
+
 ### Gemeinsame Kunden- und Fahrzeugsuche
 
 Im Auftrag oder in der Offerte Name, Firma, Ort, Telefon, Schild, VIN-Endung oder Modell kombinieren. Erst den passenden Treffer wählen. Bei mehreren Fahrzeugen das Kontrollschild prüfen. Ähnliche Namen und frühere abgeschlossene Arbeiten sind als Hinweise gekennzeichnet. Diktieren verwendet bei Verfügbarkeit die Spracherkennung des Browsers. Eine Offerte bleibt manuell. Bei fehlendem Treffer vor dem Wechsel ins Stammdatenformular den Hinweis zu ungespeicherten Änderungen beachten.
