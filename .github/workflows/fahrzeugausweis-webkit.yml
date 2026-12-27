@@ -1,0 +1,43 @@
+name: Fahrzeugausweise im WebKit-Browser prüfen
+on:
+  push:
+    branches: ['test/fahrzeugausweis-webkit-20261227']
+permissions:
+  contents: read
+jobs:
+  abnahme:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      TZ: Europe/Zurich
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Testumgebung einrichten
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          python3 -m pip install -r tools/requirements.txt
+          python3 -m playwright install --with-deps webkit
+      - name: Zwei getrennte Sitzungen, Archiv und Erkennung im WebKit-Browser
+        run: |
+          REG_WEBKIT=1 python3 tests/registration-browser.py
+          python3 - <<'PY'
+          from pathlib import Path
+          for test in ['registration-ocr-browser.py']:
+              path=Path('tests')/test
+              script=path.read_text()
+              start=script.index('pw.chromium.launch(')
+              end=script.index('])',start)+2
+              script=script[:start]+'pw.webkit.launch(headless=True)'+script[end:]
+              print('WebKit',test,flush=True)
+              exec(compile(script,str(path),'exec'),{'__file__':str(path),'__name__':'__main__'})
+          PY
