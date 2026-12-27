@@ -1,0 +1,41 @@
+name: Werkstattauslastung und gesamte Anwendung prüfen
+on:
+  push:
+    branches: ['test/werkstattauslastung-20261227']
+permissions:
+  contents: read
+jobs:
+  abnahme:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      TZ: Europe/Zurich
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Unterschiede und Syntax prüfen
+        run: |
+          git diff --check 3dc6f55728b8e0f5118d512ae620f71babf2e243 HEAD
+          python3 tools/check.py syntax
+          node --test tests/gap-*.test.cjs tests/quote-planning.test.cjs
+      - name: Testumgebung einrichten
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          python3 -m pip install -r tools/requirements.txt
+          python3 -m playwright install --with-deps chromium
+      - name: Terminangebote, Sperren und Stornierungen prüfen
+        run: |
+          python3 tests/gap-browser.py
+          python3 tests/gap-actions-browser.py
+          python3 tests/gap-cancel-browser.py
+      - name: Gesamte Anwendung mit Testdaten prüfen
+        run: python3 tools/check.py full
