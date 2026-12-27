@@ -1,0 +1,104 @@
+name: Autohelfer · Auftragsprüfung
+on:
+  push:
+    branches: ['work/*', 'test/parallelbetrieb-*']
+permissions:
+  contents: read
+concurrency:
+  group: autohelfer-check-${{ github.ref }}
+  queue: max
+
+jobs:
+  scope:
+    name: AH-Koordination
+    if: github.event.deleted != true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    outputs:
+      plan: ${{ steps.guard.outputs.plan }}
+      head: ${{ steps.guard.outputs.head }}
+      task: ${{ steps.guard.outputs.task }}
+      base: ${{ steps.guard.outputs.base }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ startsWith(github.ref, 'refs/heads/test/parallelbetrieb-') && github.sha || 'main' }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Nur die Steuerung aus main verwenden
+        id: guard
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=$(git rev-parse origin/main)
+          HEAD_ID=$GITHUB_SHA
+          [[ "$HEAD_ID" =~ ^[a-f0-9]{40}$ ]]
+          if [[ "$GITHUB_REF" == refs/heads/test/parallelbetrieb-* ]]; then
+            TASK=infrastruktur
+            [[ "$(git rev-parse HEAD)" == "$HEAD_ID" ]]
+            # Ein separat geprüfter Vorgänger kann noch auf seine Auslieferung warten.
+            # Jede Infrastruktur-Prüfung umfasst einen einzelnen eigenen Commit.
+            git merge-base --is-ancestor "$base" "$HEAD_ID^"
+            base=$(git rev-parse "$HEAD_ID^")
+            [[ "$(git rev-list --parents -n 1 "$HEAD_ID" | wc -w)" == 2 ]]
+            git diff --check "$base" "$HEAD_ID"
+            git diff --exit-code --quiet "$base" "$HEAD_ID" -- . \
+              ':(exclude)AGENTS.md' ':(exclude)CLAUDE.md' ':(exclude)docs/betrieb.md' \
+              ':(exclude)docs/parallel/*' ':(exclude)tools/parallel*.py' \
+              ':(exclude)tests/test_parallel*.py' ':(exclude).github/workflows/parallel-*.yml'
+            python3 tools/parallel.py list
+          else
+            [[ "$GITHUB_REF" == refs/heads/work/* && "$(git rev-parse HEAD)" == "$base" ]]
+            TASK=${GITHUB_REF#refs/heads/work/}
+            [[ "$TASK" =~ ^[a-z][a-z0-9-]*$ ]]
+            python3 tools/parallel.py check "$TASK" --base "$base" --head "$HEAD_ID" --allow-plan
+            if git diff --quiet "$base" "$HEAD_ID" -- . ":(exclude).github/parallel/$TASK.json"; then
+              echo 'plan=true' >> "$GITHUB_OUTPUT"
+            fi
+          fi
+          printf 'task=%s\nhead=%s\nbase=%s\n' "$TASK" "$HEAD_ID" "$base" >> "$GITHUB_OUTPUT"
+
+  test:
+    name: AH-Kandidat
+    if: needs.scope.outputs.plan != 'true'
+    needs: scope
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    env:
+      TZ: Europe/Zurich
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ needs.scope.outputs.head }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Exakten Stand mit synthetischen Daten prüfen
+        env:
+          BASE_ID: ${{ needs.scope.outputs.base }}
+          HEAD_ID: ${{ needs.scope.outputs.head }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$(git rev-parse HEAD)" == "$HEAD_ID" ]]
+          git diff --check "$BASE_ID" "$HEAD_ID"
+          python3 -m unittest discover -s tests -p 'test_parallel*.py'
+          npm ci --ignore-scripts --no-audit --no-fund
+          python3 -m pip install -r tools/requirements.txt
+          python3 -m playwright install --with-deps chromium webkit
+          python3 tools/check.py full
+          LEARN_WEBKIT=1 python3 tests/learn-time-browser.py
+          REG_WEBKIT=1 python3 tests/registration-browser.py
+          REG_WEBKIT=1 python3 tests/registration-ocr-browser.py
+          if [[ -f tests/delay-warning-browser.py ]]; then DELAY_WEBKIT=1 python3 tests/delay-warning-browser.py; fi
+          if [[ -f tests/garage-memory-browser.py ]]; then MEMORY_WEBKIT=1 python3 tests/garage-memory-browser.py; fi
+          if [[ -f tests/customer-radar-browser.py ]]; then RADAR_WEBKIT=1 python3 tests/customer-radar-browser.py; fi
+          if [[ -f tests/crm-lookup-browser.py ]]; then LOOKUP_WEBKIT=1 python3 tests/crm-lookup-browser.py; fi
+          git diff --exit-code --quiet HEAD

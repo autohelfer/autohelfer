@@ -4,10 +4,14 @@ Du arbeitest an einer produktiv genutzten Schweizer Garagenanwendung. Erkläre �
 
 ## Auftrag beginnen
 
+Lies vor paralleler Arbeit den [gemeinsamen Ablauf](docs/parallel/README.md). Prüfe das aktuelle Aufgabenregister, auch übernommene ältere Arbeitszweige, und die tatsächliche Aktivierung der Schutzregeln. Verwende je Auftrag eine eigene Arbeitskopie und Kennung. Keine Änderung an fremden Zweigen oder laufenden Freigaben. Eine reine Vorbereitung bleibt privat. Nach Aktivierung nur den koordinierten Freigabeweg verwenden.
+
 1. Lies [CLAUDE.md](CLAUDE.md), [Projektstand](docs/projektstand.md) und den passenden Abschnitt im [Handbuch](README.md). Der alte Kampfplan ist historisch. Prüfe Annahmen im aktuellen Code und in den Tests. Ein offener Wunsch ist kein Arbeitsauftrag.
 2. Prüfe `git status --short --branch`, `git log -1 --oneline` und das Ziel-Repository. Erhalte fremde Änderungen. Isoliere parallele Bearbeitungen mit eigenen Branches oder Worktrees. Vor dem Zusammenführen den neuesten Stand prüfen.
 3. Erkläre vor dem Edit knapp die betroffenen Dateien, Stellen und erwarteten Effekte. Bei einem Fehler zuerst ein reproduzierbares Beispiel ermitteln. Bei Oberflächen zuerst HTML, aktive Aufrufe und CSS-Kontext lesen. Suche nach Funktionsnamen statt nach alten Zeilennummern.
 4. Kläre eine offene Geschäftsentscheidung nur, wenn sie die Umsetzung tatsächlich verändert. Bereits erteilte Freigaben im vereinbarten Umfang beachten. Aus einem Beispiel, einer früheren Veröffentlichung oder dieser Datei folgt keine neue Freigabe.
+
+Bei neuen Aufträgen zuerst `git fetch --prune origin` und `python3 tools/parallel.py list` oder die entsprechenden GitHub-Abfragen durchführen. Für die Umsetzung `work/<kennung>` mit einem eigenen Registereintrag verwenden. Bei freigegebener Veröffentlichung nach der Gesamtprüfung `release/<kennung>` auf dieselbe Version stellen und den erfolgreichen Job `AH-Freigabe` abwarten. Nur den geprüften Stand mit Vergleich der erwarteten Basis vorwärts übernehmen und `AH-Auslieferung` bestätigen. Für bereits laufende ältere Aufträge gelten die vereinbarten Prüfungen und die zuletzt bestätigte Basis weiter.
 
 ## Gezielt ändern
 

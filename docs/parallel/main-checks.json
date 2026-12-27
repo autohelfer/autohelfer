@@ -1,0 +1,42 @@
+{
+  "name": "Autohelfer – geprüfte Versionen",
+  "target": "branch",
+  "enforcement": "disabled",
+  "bypass_actors": [],
+  "conditions": {
+    "ref_name": {
+      "include": [
+        "refs/heads/main"
+      ],
+      "exclude": []
+    }
+  },
+  "rules": [
+    {
+      "type": "deletion"
+    },
+    {
+      "type": "non_fast_forward"
+    },
+    {
+      "type": "required_status_checks",
+      "parameters": {
+        "strict_required_status_checks_policy": true,
+        "required_status_checks": [
+          {
+            "context": "AH-Koordination",
+            "integration_id": 15368
+          },
+          {
+            "context": "AH-Kandidat",
+            "integration_id": 15368
+          },
+          {
+            "context": "AH-Freigabe",
+            "integration_id": 15368
+          }
+        ]
+      }
+    }
+  ]
+}
