@@ -124,9 +124,9 @@ test('Geschützte Gedächtnisanzeige rendert nur eigene Fahrzeugdaten, gibt nich
  const s=setup(),area=s.env.document.createElement('div');area.isConnected=true;s.nodes.set('gm-private-results',area);
  const panel=s.env.document.createElement('div');panel.dataset.ixView='memory';s.nodes.set('aa-panel',panel);
  s.env.ixHub={voiceContext:()=>({fid:7,kid:3})};s.env.ahGarageMemoryCore={tokens:()=>[]};
- s.env.ahSyncRpc=async()=>({...s.state(1),notes:[{text:'Klimacheck',at:'2026-12-25'}],promises:[{buyer:3,text:'Eigene Zusage',remaining:1},{buyer:5,text:'Fremde Zusage',remaining:1}],documents:[{data:'Privater Beleg'}]});
+ s.env.ahSyncRpc=async()=>({...s.state(1),notes:[{text:'Klimacheck',at:'2026-12-25'}],promises:[{buyer:3,text:'Eigene Zusage',remaining:1,eligible:true},{buyer:5,text:'Fremde Zusage',remaining:1,eligible:true},{buyer:3,text:'Abgelaufene Zusage',remaining:1,eligible:false},{buyer:3,text:'Ungeprüfte Zusage',remaining:1},{buyer:3,text:'Eingelöste Zusage',remaining:0,eligible:true}],documents:[{data:'Privater Beleg'}]});
  assert.equal(await s.api.renderMemory(7,3,''),undefined);
- assert.match(area.innerHTML,/Klimacheck/);assert.match(area.innerHTML,/Eigene Zusage/);assert.doesNotMatch(area.innerHTML,/Fremde Zusage|Privater Beleg/);
+ assert.match(area.innerHTML,/Klimacheck/);assert.match(area.innerHTML,/Eigene Zusage/);assert.doesNotMatch(area.innerHTML,/Fremde Zusage|Privater Beleg|Abgelaufene Zusage|Ungeprüfte Zusage|Eingelöste Zusage/);
  const late=deferred();s.env.ahSyncRpc=()=>late.promise;const pending=s.api.renderMemory(7,3,'');
  s.env.AH_SYNC.epoch++;late.resolve({...s.state(2),notes:[{text:'VERALTET'}]});await pending;
  assert.doesNotMatch(area.innerHTML,/VERALTET/);
