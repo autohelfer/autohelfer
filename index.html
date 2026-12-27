@@ -41352,7 +41352,7 @@ async function openReifenVerkaufsliste(){
   const $=s=>d.querySelector(s),info=$('.rv-info'),list=$('.rv-list'),filter=$('#rv-filter'),search=$('#rv-search');
   const states={open:'Offen',contacted:'Kontaktiert',sent:'Offerte gesendet',followup:'Nachfassen',ordered:'Bestellt',declined:'Kein Interesse'};
   const active=()=>d.open&&epoch===AH_SYNC.epoch&&ahSales.allowed();
-  let cases=[],busy=false;
+  let cases=[],busy=false,lookup=null;
   const current=c=>!c.tracked&&c.safe&&c.documented&&c.axleReady&&c.dimensionsReady&&!c.decisionReview&&!c.closedReview&&c.state!=='declined'&&c.state!=='ordered'&&!(c.profile.recallAfter>isoDate(0));
   const phoneFor=c=>String(c.k?.mobile||c.k?.telefon||'').replace(/[\s().-]/g,'');
   const when=c=>c.vehicleDay?'Fahrzeugtermin '+formatDateDE(c.vehicleDay)+' · Zuordnung prüfen':c.uncertain?'Zuordnung prüfen':c.appointment?
@@ -41377,7 +41377,7 @@ async function openReifenVerkaufsliste(){
       return {...c,state,step,tracked,decisionReview:decision.review,closedReview,uncertain:c.uncertain||!c.documented||!c.axleReady||!c.dimensionsReady||decision.review||closedReview,at:status?.at,profile,rev,dest,block,identity:rvIdentity(c)};
     });
   }
-  function matches(c,lookup){
+  function matches(c){
     const q=search.value.trim().toLowerCase().replace(/\s/g,'');
     if(q&&!lookup.has(c.k?.id,c.f?.id)&&![c.name,c.car,source(c),c.label,c.r.hersteller,...c.lines.map(p=>p.beschreibung)].join(' ').toLowerCase().replace(/\s/g,'').includes(q))return false;
     switch(filter.value){
@@ -41430,8 +41430,8 @@ async function openReifenVerkaufsliste(){
   function draw(note=''){
     if(!active())return;
     const parts=[];
-    const lookup=search.value.trim()?ahLookup(search.value):null;
-    cases.forEach((c,i)=>{if(matches(c,lookup))parts.push(card(c,i));});
+    lookup=search.value.trim()?ahLookup(search.value):null;
+    cases.forEach((c,i)=>{if(matches(c))parts.push(card(c,i));});
     info.classList.remove('rv-critical');
     info.textContent=note||parts.length+' von '+cases.length+' · Nachkaufliste';
     list.innerHTML=parts.join('')||`<p>${cases.length?'Keine Treffer in dieser Auswahl.':'Kein aktueller Hinweis auf Reifenbedarf.'}</p>`;
@@ -45057,19 +45057,32 @@ function openRlModal(editId = null, mountedId = null) {
     if (!inp||!dd) return;
     inp.value=''; if(hid) hid.value=''; if(clear) clear.style.display='none';
     let _fzVal=null;
-    const fzList=db.fahrzeuge.filter(f=>(!kundeId||f.kundeId===parseInt(kundeId))&&f.status!=='inaktiv');
+    const eligible=f=>!f.geloescht&&f.status!=='inaktiv'&&(!kundeId||f.kundeId===Number(kundeId));
     function renderFzDd(q){
-      const tok=(q||'').toLowerCase().trim().split(/\s+/).filter(Boolean);
-      let lst=fzList;
-      if(tok.length) lst=lst.filter(f=>{ const s=[f.kennzeichen,f.marke,f.modell].map(v=>(v||'').toLowerCase()); return tok.every(t=>s.some(v=>v.includes(t))); });
+      const hits=q.trim()?ahLookup(q):null;
+      const lst=db.fahrzeuge.filter(f=>eligible(f)&&(!hits||hits.vehicles.has(f.id)));
       if(!lst.length){dd.innerHTML='<div class="kunde-search-empty">Kein Treffer</div>';return;}
       dd.innerHTML=lst.slice(0,20).map(f=>`<button class="kunde-search-item${f.id===_fzVal?' selected':''}" data-fzid="${f.id}" tabindex="-1">${esc(f.kennzeichen+' – '+f.marke+(f.modell?' '+f.modell:''))}</button>`).join('');
     }
-    inp.addEventListener('input',()=>{ dd.classList.add('open'); renderFzDd(inp.value); clear.style.display='block'; });
-    inp.addEventListener('focus',()=>{ dd.classList.add('open'); renderFzDd(inp.value); });
-    inp.addEventListener('blur',()=>setTimeout(()=>dd.classList.remove('open'),150));
-    clear.addEventListener('click',()=>{ _fzVal=null; inp.value=''; hid.value=''; clear.style.display='none'; dd.classList.remove('open'); });
-    dd.addEventListener('mousedown',e=>{ const btn=e.target.closest('.kunde-search-item'); if(!btn)return; const fzid=parseInt(btn.dataset.fzid); const f=db.fahrzeuge.find(x=>x.id===fzid); if(!f)return; _fzVal=fzid; inp.value=f.kennzeichen+' – '+f.marke+(f.modell?' '+f.modell:''); hid.value=fzid; clear.style.display='block'; dd.classList.remove('open'); });
+    inp.oninput=()=>{_fzVal=null;hid.value='';dd.classList.add('open');renderFzDd(inp.value);clear.style.display='block';};
+    inp.onfocus=()=>{dd.classList.add('open');renderFzDd(inp.value);};
+    inp.onblur=()=>setTimeout(()=>dd.classList.remove('open'),150);
+    clear.onclick=()=>{_fzVal=null;inp.value='';hid.value='';clear.style.display='none';dd.classList.remove('open');};
+    dd.onmousedown=e=>{if(e.target.closest('[data-fzid]'))e.preventDefault();};
+    dd.onclick=e=>{
+      const id=Number(e.target.closest('[data-fzid]')?.dataset.fzid);
+      const f=db.fahrzeuge.find(v=>v.id===id&&eligible(v));
+      if(!f)return renderFzDd(inp.value);
+      if(!kundeId){
+        const k=db.kunden.find(x=>x.id===f.kundeId);
+        if(!ahLookupValid(k,id))return;
+        rlKundeSearch.setValue(k.id);
+        buildFzSearch(k.id,id);
+      }else{
+        _fzVal=id;hid.value=id;inp.value=[f.kennzeichen,f.marke,f.modell].filter(Boolean).join(' ');clear.style.display='block';
+      }
+      dd.classList.remove('open');
+    };
     if(selFzId){ const f=db.fahrzeuge.find(x=>x.id===selFzId); if(f){_fzVal=selFzId;inp.value=f.kennzeichen+' – '+f.marke+(f.modell?' '+f.modell:'');hid.value=selFzId;clear.style.display='block';} }
     _rlFzSearch={ getValue(){ return _fzVal; } };
   };
