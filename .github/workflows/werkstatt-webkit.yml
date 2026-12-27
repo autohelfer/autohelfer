@@ -1,0 +1,43 @@
+name: Werkstattauslastung im WebKit-Browser prüfen
+on:
+  push:
+    branches: ['test/werkstatt-webkit-20261227']
+permissions:
+  contents: read
+jobs:
+  abnahme:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      TZ: Europe/Zurich
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Testumgebung einrichten
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          python3 -m pip install -r tools/requirements.txt
+          python3 -m playwright install --with-deps webkit
+      - name: Freie Zeiten und Kontakte mit lokalen Testdaten prüfen
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          for test in ['gap-browser.py','gap-cancel-browser.py']:
+              path=Path('tests')/test
+              script=path.read_text()
+              start=script.index('pw.chromium.launch(')
+              end=script.index('])',start)+2
+              script=script[:start]+'pw.webkit.launch(headless=True)'+script[end:]
+              script=script.replace("viewport={'width': 390, 'height': 844}", "viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True")
+              print('WebKit',test,flush=True)
+              exec(compile(script,str(path),'exec'),{'__file__':str(path),'__name__':'__main__'})
+          PY
