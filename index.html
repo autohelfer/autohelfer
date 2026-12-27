@@ -9850,6 +9850,7 @@ body:has(#ah-sheet[open],#schnelltermin-overlay.open,#avd-dialog[open]) #aa-bubb
         <section id="acr-today" hidden aria-label="Erinnerungen"></section>
         <section id="fo-tile" hidden aria-label="Fällige Offerten"></section>
         <section id="gap-tile" hidden aria-label="Freie Werkstattzeit"></section>
+        <section id="cr-tile" hidden aria-label="Kundenradar"></section>
         <div id="ahd-editor" hidden></div>
         <div id="ahd-status" role="status"></div>
         <div id="ahd-greeting"></div>
@@ -9879,6 +9880,7 @@ body:has(#ah-sheet[open],#schnelltermin-overlay.open,#avd-dialog[open]) #aa-bubb
           <button type="button" data-ahd-open="approvals">Freigaben</button>
           <button type="button" id="fo-access" hidden>Offerten nachfassen</button>
           <button type="button" id="gap-access" hidden>Werkstatt füllen</button>
+          <button type="button" id="cr-access" hidden>Kundenradar</button>
           </div>
         </details>
       </div>
@@ -14226,7 +14228,7 @@ const ahSales = (() => {
     campaign=null; editing=null; importing=null; segment='all'; page=0;
   }
   function reset() {
-    globalThis.ahCampaign?.reset();
+    globalThis.ahCampaign?.reset();globalThis.ahCustomerRadar?.reset();
     offer=null;leave();
     document.querySelectorAll('[data-page="verkauf"]').forEach(b=>b.style.display='none');
     if(root.classList.contains('active')) showPage('dashboard');
@@ -14675,12 +14677,21 @@ const ahSales = (() => {
     search:['Suchwunsch aufnehmen','Fahrzeugwechsel bei {Garage}','{Anrede}\n\nIst ein Fahrzeugwechsel in nächster Zeit ein Thema? Gerne halte ich bei unseren Occasionen nach einem passenden Auto Ausschau. Welche Modelle und welches Budget kommen infrage?'],
     trade:['Eintausch anbieten','Eintausch bei {Garage}','{Anrede}\n\nWir suchen gepflegte Occasionen aus der Region. Falls ein Wechsel infrage kommt, schätze ich den Eintauschwert von {Fahrzeug} gerne unverbindlich ein.'],
     recall:['Werkstatt · Wiederkontakt','Werkstatttermin für {Fahrzeug}','{Anrede}\n\n{Werkstatt}'],
+    radar:['Kundenradar · persönlicher Kontakt','Grüsse von {Garage}','{Anrede}\n\nWir haben uns schon länger nicht mehr gesehen und wollten nachfragen, ob mit Ihrem Fahrzeug alles in Ordnung ist. Falls Sie etwas brauchen, sind wir gerne für Sie da.'],
     free:['Eigener Text','Grüsse von {Garage}','{Anrede}\n\n']
   };
-  function compose(ch,recipients) {
+  function compose(ch,recipients,radar=null) {
     if(!recipients.length) return;
-    const recall=segment==='recall',template=recall?'recall':'offer';
-    campaign={ch,recipients,i:0,opened:false,recall,template,subject:templates[template][1],body:templates[template][2],offer:'',seen:new Set()};
+    const recall=!radar&&segment==='recall',template=radar?'radar':recall?'recall':'offer';
+    let body=templates[template][2],subject=templates[template][1];
+    if(radar){
+      const r=recipients[0],du=r.p.tone==='du'&&r.k.vorname&&!r.k.firma;
+      if(r.p.messageLang==='it'){subject='Un saluto da {Garage}';body=du?'Ciao {Vorname}\n\nÈ da un po’ che non ci vediamo. Va tutto bene con la tua auto? Se hai bisogno, siamo volentieri a disposizione.':'Buongiorno\n\nÈ da un po’ che non ci vediamo. Va tutto bene con la Sua auto? Restiamo volentieri a disposizione.';}
+      else if(r.p.messageLang==='fr'){subject='Un bonjour de {Garage}';body=du?'Bonjour {Vorname}\n\nCela fait un moment que nous ne nous sommes pas vus. Tout va bien avec ta voiture ? Nous restons à ta disposition.':'Bonjour\n\nCela fait un moment que nous ne nous sommes pas vus. Tout va bien avec votre véhicule ? Nous restons à votre disposition.';}
+      else if(du)body='{Anrede}\n\nWir haben uns schon länger nicht mehr gesehen und wollten nachfragen, ob mit Deinem Fahrzeug alles in Ordnung ist. Falls Du etwas brauchst, sind wir gerne für Dich da.';
+      if(radar.level==='early'&&!['it','fr'].includes(r.p.messageLang))body=du?'{Anrede}\n\nIch wollte kurz nachfragen, ob mit Deinem Fahrzeug alles in Ordnung ist und ob demnächst etwas ansteht. Wir sind gerne für Dich da.':'{Anrede}\n\nIch wollte kurz nachfragen, ob mit Ihrem Fahrzeug alles in Ordnung ist und ob demnächst etwas ansteht. Wir sind gerne für Sie da.';
+    }
+    campaign={ch,recipients,i:0,opened:false,recall,radar,template,subject,body,offer:'',seen:new Set()};
     editing=null;
     draft();
   }
@@ -14691,7 +14702,7 @@ const ahSales = (() => {
       <small>${esc((c.ch==='wa'?'+':'')+r.dest[c.ch])} · ${esc(r.car||'Ohne Fahrzeug')}</small></div></div>
       ${r.last?`<small>Letzter bestätigter Kontakt am ${displayDate(r.last.at)} via ${esc(r.last.ch==='phone'?'Telefon':labels[r.last.ch])}</small>`:''}
       <form class="vs-compose" autocomplete="off">
-        ${select('template','Textvorlage',Object.fromEntries(Object.entries(templates).filter(([k])=>k!=='recall'||c.recall).map(([k,v])=>[k,v[0]])),c.template)}
+        ${select('template','Textvorlage',Object.fromEntries(Object.entries(templates).filter(([k])=>c.radar?['radar','free'].includes(k):k!=='radar'&&(k!=='recall'||c.recall)).map(([k,v])=>[k,v[0]])),c.template)}
         ${field('offer','Angebot für alle Empfänger',c.offer,'maxlength="260" placeholder="z. B. einen Toyota Yaris Hybrid für CHF 15’500"')}
         ${c.ch==='mail'?field('subject','Betreff',c.subject,'maxlength="140"'):''}
         <label>Text für die Auswahl<textarea name="body" rows="5" maxlength="1100">${esc(c.body)}</textarea></label>
@@ -14775,12 +14786,13 @@ const ahSales = (() => {
       if(!same()||AH_SYNC.error||AH_SYNC.conflict||AH_SYNC.outbox.length)throw Error('stale');
       const fresh=buildRows(latest).find(o=>o.key===r.key&&o.vkey===r.vkey);
       if(c.recall&&(!fresh?.recall||!ahSyncEqual(fresh.recall,r.recall)))throw Error('stale');
+      if(c.radar&&!globalThis.ahCustomerRadar?.eligible(c.radar,latest))throw Error('stale');
       if(!fresh||!permitted(fresh,channel,c.template==='recall')||fresh.dest[channel]!==dest||fresh.name!==r.name||fresh.car!==r.car||
         fresh.k.vorname!==r.k.vorname||fresh.k.firma!==r.k.firma||
         latest[r.key]?.rev!==data[r.key]?.rev||c.seen.has(dest))throw Error('stale');
       const invite=c.template==='recall'&&['Service','MFK'].includes(fresh.recall?.kind);
       const ticket=await ahContact.handoff({purpose:invite?'appointment_invite':'marketing',customer:r.k.id,
-        vehicle:r.f.id||null,topic:invite?fresh.recall.kind.toLowerCase():'campaign',
+        vehicle:r.f.id||null,topic:invite?fresh.recall.kind.toLowerCase():c.radar?'customer_radar':'campaign',
         ...(invite?{dueId:fresh.recall.dueId,due:fresh.recall.when}:{}),channel,text:expected,
         subject:title,language:['fr','it'].includes(r.p.messageLang)?r.p.messageLang:'de',profileKey:r.key},{reviewed:true,expectedDest:dest});
       if(!same()||ticket?.channel!==channel||!ticket.dest||typeof ticket.text!=='string'||!ticket.text||
@@ -14962,6 +14974,13 @@ const ahSales = (() => {
     return true;
   }
 
+  function radarContact(row,channel){
+    if(!canSell()||!row||!channels.includes(channel)||!Number.isSafeInteger(row.kid)||!Number.isSafeInteger(row.fid))return false;
+    if(offer||campaign||editing||importing||selection.size||$('dialog[open]')){showToast('Bitte zuerst offene Kundenauswahl abschliessen.','warning');return false;}
+    requestedProfile={key:'a:'+row.kid,vkey:'v:'+row.fid,radar:{...row},channel};
+    try{showPage('verkauf');}finally{requestedProfile=null;}
+    return true;
+  }
   function focusProfile(key,vkey){
     if(!canSell())return;
     requestedProfile={key,vkey};
@@ -14985,7 +15004,11 @@ const ahSales = (() => {
       }else if(target){
         const legacy=$('#vs-legacy');if(legacy)legacy.open=true;
         const r=rows.find(x=>x.key===target.key&&x.vkey===target.vkey);
-        if(r)profile(r);
+        if(r&&target.radar){
+          if(!globalThis.ahCustomerRadar?.eligible(target.radar,data))return showToast('Kundenradar: Besuchsstand geändert. Bitte neu prüfen.','warning');
+          if(!permitted(r,target.channel)){profile(r);return showToast('Kontaktberechtigung für diesen Kanal zuerst prüfen.','warning');}
+          compose(target.channel,[r],target.radar);
+        }else if(r)profile(r);
       }
     } catch(err) {
       if(token===seq) root.innerHTML=`<div class="vs-empty">${esc(problem(err))} ${btn('reload','Neu laden')}</div>`;
@@ -15065,7 +15088,7 @@ const ahSales = (() => {
     }
   });
   return {allowed:canSell,nav,reset,leave,open,sync,fromLink,contact,csv,columns,importedRows,
-    focusProfile,inactiveYear,radarRows:(store,details)=>canSell()?buildRows(store,details):[]};
+    focusProfile,inactiveYear,radarContact,radarRows:(store,details)=>canSell()?buildRows(store,details):[]};
 })();
 
 // ============================================================
@@ -28406,7 +28429,7 @@ const ahDrawer=(()=>{
 
 function renderDashboard(){
   void ahApproval.overview();void ahCost.refresh();void ahCalls.refresh();if(typeof ahContact!=='undefined')void ahContact.sync();
-  void globalThis.ahQuotes?.sync();void globalThis.ahGaps?.sync();
+  void globalThis.ahQuotes?.sync();void globalThis.ahGaps?.sync();void globalThis.ahCustomerRadar?.sync();
   ahRenderMoney();
   renderDashboardWerkstatt();
   renderKalender();
@@ -33106,7 +33129,8 @@ const ixHub=(()=>{
     const finance=bills()?ahFinanceData(db):null;
     const open=finance?.unbilled.rows.length;
     view('home',`${chief.launch()}
-      ${btn('learn',icon('ki')+'<span>Was ich gelernt habe</span>'+icon('forward'),'l5-entry')}${suggestion?btn(suggestion[0],icon(suggestion[1])+esc(suggestion[2]),'ix-context'):''}
+      ${btn('learn',icon('ki')+'<span>Was ich gelernt habe</span>'+icon('forward'),'l5-entry')}
+      ${btn('customer-radar',icon('kunden')+'<span>Kundenradar</span>'+icon('forward'),'l5-entry')}${suggestion?btn(suggestion[0],icon(suggestion[1])+esc(suggestion[2]),'ix-context'):''}
       <div class="ix-grid">
         ${tile('fleet','fahrzeuge','Fahrzeuge',number(n)+' aktiv · 3D-Zwilling')}
         ${tile('radar','kunden','Verkaufsradar','Kaufwünsche & Bestand')}
@@ -34679,6 +34703,7 @@ const ixHub=(()=>{
     if(['health','history','future'].includes(key))return show(key);
     if(key==='business')return business('overview');
     if(key.startsWith('dna-'))return businessClick(key.slice(4),button);
+    if(key==='customer-radar'){aaToggle();return void globalThis.ahCustomerRadar?.open();}
     if(key==='learn')return learn.open();
     if(key.startsWith('l5-'))return learn.click(key.slice(3),button);
     if(key==='chief')return chief.open();
@@ -35499,6 +35524,14 @@ const ahDesk=(()=>{
       if(AA.history.at(-1)?.role==='user'&&AA.history.at(-1).content===raw)AA.history.pop();
       const box=say(learned);box.dataset.dnaChat='answer';
       if(box.previousElementSibling?.classList.contains('aa-user'))box.previousElementSibling.dataset.dnaChat='question';
+      return true;
+    }
+    const customerRadar=globalThis.ahCustomerRadar?.answer(t);
+    if(customerRadar){
+      if(AA.history.at(-1)?.role==='user'&&AA.history.at(-1).content===raw)AA.history.pop();
+      const box=say(customerRadar.text);box.dataset.dnaChat='answer';
+      if(box.previousElementSibling?.classList.contains('aa-user'))box.previousElementSibling.dataset.dnaChat='question';
+      if(customerRadar.options)action(box,'Kundenradar öffnen',()=>{if(!AA.isOpen||!manager())return;aaToggle();void globalThis.ahCustomerRadar?.open(customerRadar.options);});
       return true;
     }
     const briefing=ixHub.learnQuery(t)||ixHub.chiefQuery(t,text);
@@ -48372,6 +48405,9 @@ renderMitarbeiter();
 <script src="lib/gap-matches.js"></script>
 <script src="lib/gap-actions.js"></script>
 <script src="lib/gap-ui.js"></script>
+<link rel="stylesheet" href="lib/customer-radar.css">
+<script src="lib/customer-radar.js"></script>
+<script src="lib/customer-radar-ui.js"></script>
 <link rel="stylesheet" href="lib/registration.css">
 <script src="lib/registration-ocr.js"></script>
 <script src="lib/registration-match.js"></script>
@@ -48747,7 +48783,7 @@ async function ahSyncFinishConnection(snapshot,keepLegacy=false) {
     if(epoch===AH_SYNC.epoch&&event.new?.actor===AH_SYNC.actor&&event.new.live===ahStorage.live)void ahSyncRefresh();
   });
   AH_SYNC.channel=channel.subscribe(status=>{if(epoch===AH_SYNC.epoch && status==='SUBSCRIBED')void ahSyncRefresh();});
-  AH_SYNC.poll=setInterval(()=>{if(!document.hidden){void checkWiederkehrendeAuftraege();void ahApproval.refresh();void ahCost.refresh();if(el('page-dashboard')?.classList.contains('active')){void ahApproval.overview();void ahCalls.refresh();void ahWidgets.refresh();void globalThis.ahQuotes?.sync();void globalThis.ahGaps?.sync();}else if(el('page-auftraege')?.classList.contains('active'))void ahApproval.overview();void ahSyncRefresh();void ahSyncFlush().catch(()=>{});}},10000);
+  AH_SYNC.poll=setInterval(()=>{if(!document.hidden){void checkWiederkehrendeAuftraege();void ahApproval.refresh();void ahCost.refresh();if(el('page-dashboard')?.classList.contains('active')){void ahApproval.overview();void ahCalls.refresh();void ahWidgets.refresh();void globalThis.ahQuotes?.sync();void globalThis.ahGaps?.sync();void globalThis.ahCustomerRadar?.sync();}else if(el('page-auftraege')?.classList.contains('active'))void ahApproval.overview();void ahSyncRefresh();void ahSyncFlush().catch(()=>{});}},10000);
   void ahSyncFlush().catch(()=>{});
   renderDashboard();
   ahSales.fromLink();

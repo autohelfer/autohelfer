@@ -1,5 +1,9 @@
 # Projektstand und nächste Schritte
 
+**Kundenradar · in Prüfung am 27. Dezember 2026**
+
+[Kundenradar](werkstatt.md#kundenradar--früherkennung-und-persönliche-rückgewinnung) erkennt Veränderungen des individuellen Besuchsrhythmus bereits vor dem erwarteten nächsten Besuch. Gemeinsame Kundenprofile, Kontaktprüfung und Werkstattauslastung werden weiterverwendet. Freigabe erst nach Fach-, SQL-, Browser- und Gesamtprüfung.
+
 **Fahrzeugausweis · in Prüfung am 27. Dezember 2026**
 
 [Ausweis scannen](werkstatt.md#fahrzeugausweis-scannen) ergänzt den Datenabgleich, die Haftpflichtversicherung, das Originalarchiv und die Übergabe vom iPhone an den PC. Treibstoff: bestätigter Vorschlag aus Typbezeichnung oder gleicher Typengenehmigung im CRM; bei Zweifeln manuelle Auswahl. Policennummer bleibt manuell.
