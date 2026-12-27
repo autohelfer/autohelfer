@@ -96,3 +96,7 @@ Die sieben Aufträge vom 25. Dezember 2026 liegen auf `codex/crm-garagenalltag-2
 ## Selbstlernende Arbeitszeiten · 27.12.2026
 
 Erweiterung des bestehenden L5-Werkstattlernmoduls auf Grundlage des getesteten Scanner-Commits `9995832308ea19df0bd7814f877889f640a2b946`. Gepufferter Vorschlag im Schnelltermin, optional mechanikerspezifisch, manuelle Dauer hat Vorrang; drei lokale Auswertungen in der Kugel. Keine neue Tabelle oder Migration. Neue automatisierte Tests: `learn-time.test.cjs` und `learn-time-browser.py`. Veröffentlichung erst nach vollständiger Abnahme.
+
+### Kunden- und Fahrzeugsuche
+
+`ahLookup` arbeitet lokal mit dem geladenen Datenbestand. Kundennummer, Telefon, Kontrollschild und VIN werden ohne Tippfehlertoleranz geprüft. Die Zuordnung nutzt Kunden- und Fahrzeug-ID gemeinsam. Fachfilter und Rechnungsfreigabe bleiben separat. Keine neue Datenhaltung oder Migration. Tests in `tests/crm-lookup.test.cjs` und `tests/crm-lookup-browser.py`.
