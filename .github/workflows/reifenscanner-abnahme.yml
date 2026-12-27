@@ -1,0 +1,41 @@
+name: Reifenscanner und gesamte Werkstatt prüfen
+on:
+  push:
+    branches: ['test/reifenscanner-20261227']
+permissions:
+  contents: read
+jobs:
+  abnahme:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      TZ: Europe/Zurich
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Unterschiede und Syntax prüfen
+        run: |
+          git diff --check 80dc12418fd953b0d6c6a5ffcbdae02718d358ff HEAD
+          python3 tools/check.py syntax
+          node --test tests/tire-read.test.cjs tests/reifenverkauf.test.cjs
+      - name: Testumgebung einrichten
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          python3 -m pip install -r tools/requirements.txt
+          python3 -m playwright install --with-deps chromium
+      - name: Kamera, KI und Datenübernahme prüfen
+        run: |
+          node --test tests/tire-scan.test.mjs
+          python3 tests/tire-vision-browser.py
+          python3 tests/tire-scan-browser.py
+      - name: Gesamte Anwendung mit Testdaten prüfen
+        run: python3 tools/check.py full
