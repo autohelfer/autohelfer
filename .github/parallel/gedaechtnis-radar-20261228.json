@@ -20,14 +20,22 @@
     "tests/customer-radar-browser.py",
     "tests/customer-radar-db.test.mjs",
     "tests/customer-radar.test.cjs",
+    "tests/fahrzeugannahme-browser.py",
+    "tests/garage-day-browser.py",
     "tests/garage-memory-browser.py",
     "tests/garage-memory.test.cjs",
+    "tests/mounted-inspection-browser.py",
     "tests/parts-browser.py",
+    "tests/parts-fit-browser.py",
+    "tests/reifenwechsel-browser.py",
     "tests/reifenwechsel.test.mjs",
     "tests/supabase-sync.test.mjs",
     "tests/support/workshop-db.mjs",
     "tests/support/workshop-server.mjs",
-    "tests/vehicle-history-ui.test.cjs"
+    "tests/tire-scan-browser.py",
+    "tests/vehicle-history-ui.test.cjs",
+    "tests/werkstattcheck-browser.py",
+    "tests/workshop-voice-browser.py"
   ],
   "after": []
 }

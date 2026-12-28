@@ -294,6 +294,9 @@ try:
             # Lieferantenaufruf und kein Bestellstatus aus einer Sprachübernahme.
             admin.evaluate("""async()=>{const a=db.auftraege.find(a=>a.id===1);
               Object.assign(a,{status:'offen',eingetroffenAm:new Date().toISOString()});
+              // Zusätzlich ein eigener offener Auftrag für den Wechsel und eine geschützte Teambelegung.
+              Object.assign(db.auftraege.find(j=>j.id===2),{status:'offen',eingetroffenAm:new Date().toISOString()});
+              Object.assign(db.auftraege.find(j=>j.id===3),{status:'offen',mechanikerName:'Ruben Costa'});
               a.material[0].bestellStatus='eingetroffen';
               if(saveDb()===false)throw Error('Lokaler Eingang nicht gespeichert');await ahSyncFlush();
             }""")
@@ -309,11 +312,34 @@ try:
             mechanic.locator('#mfs-zeit-manuell').fill('15')
             mechanic.evaluate("window.obsoleteTimeButton=el('mfs-zeit-ok');mfsOpen(2)")
             expect(mechanic.locator('[data-mfs-cancel=zeit]')).to_have_count(0)
+            assert mechanic.evaluate("_mfsAuftragId===2 && el('mfs-body').dataset.mfJob==='2'")
             mechanic.evaluate('obsoleteTimeButton.click()')
             mechanic.evaluate('ahSyncRefresh()')
             mechanic.wait_for_function(ready)
             assert mechanic.evaluate('db.auftraege.map(a=>({id:a.id,sessions:a.zeiterfassung}))') == before_time_switch
             checks.append('Auftragswechsel schliesst den alten Zeitdialog; auch dessen verspäteter Klick bucht weder beim alten noch beim neuen Auftrag Zeit.')
+            # Auch bei einem gesperrten Wechsel darf der alte Zeitentwurf nicht mehr auslösen.
+            assert mechanic.evaluate("db.auftraege.find(a=>a.id===3).nurPlanung===true")
+            mechanic.locator('[data-mf-section=time] > summary').click()
+            mechanic.locator('#mfs-add-time').click()
+            mechanic.locator('#mfs-zeit-manuell').fill('20')
+            mechanic.evaluate("""()=>{
+              window.obsoleteTimeButton=el('mfs-zeit-ok');
+              mfsAddPos('material');el('mfp-desc').value='Alter Entwurf';window.oldPosition=el('mfp-save');
+              mfsDocsAdd({files:[new File(['Beispiel'],'Beispiel.pdf')]});
+              window.oldLabel=document.querySelector('.mfs-doc-lbl-btn');
+              mfsOpen(3)
+            }""")
+            expect(mechanic.locator('[data-mfs-cancel=doc],#mfs-add-panel')).to_have_count(0)
+            expect(mechanic.locator('[data-mfs-cancel=zeit]')).to_have_count(0)
+            assert mechanic.evaluate("_mfsAuftragId===null && !el('mech-fullscreen').classList.contains('open') && !el('mfs-body').childElementCount")
+            mechanic.evaluate('obsoleteTimeButton.click();oldPosition.click();oldLabel.click()')
+            mechanic.evaluate('ahSyncRefresh()')
+            mechanic.wait_for_function(ready)
+            assert mechanic.evaluate('db.auftraege.map(a=>({id:a.id,sessions:a.zeiterfassung}))') == before_time_switch
+            assert mechanic.evaluate("db.auftraege.some(a=>a.id===2 && !a.material.length && !a.dokumente.length)")
+            assert all(not a['zeiterfassung'] for a in rpc('ah_workshop_snapshot', {})['data']['auftraege'])
+            checks.append('Bei einer fremden Teambelegung bleiben Details gesperrt. Der alte Zeitdialog kann keine Buchung mehr auslösen.')
             mechanic.evaluate('mfsOpen(1)')
             mechanic.locator('.mfs-btn-start').click()
             fit = mechanic.locator('.mf-fit')

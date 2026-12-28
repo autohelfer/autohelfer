@@ -48,6 +48,7 @@ def session(user, mobile=False):
     init = "sessionStorage.setItem('test-user'," + json.dumps(fixture['users'][user]) + ");"
     if user == 'admin':
         init += "if(!localStorage.getItem('autohelfer_v4'))localStorage.setItem('autohelfer_v4'," + json.dumps(json.dumps(source)) + ");"
+        init += "if(!localStorage.getItem('ah_mitarbeiter'))localStorage.setItem('ah_mitarbeiter'," + json.dumps(json.dumps(source['mitarbeiter'])) + ");"
     context.add_init_script(init)
     page = context.new_page()
     page.set_default_timeout(10000)

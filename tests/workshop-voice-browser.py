@@ -87,7 +87,11 @@ try:
         assert job_note(mechanic)=='Befund vom zweiten Gerät'
         assert mechanic.evaluate('AH_SYNC.outbox.length')==0
         # Falsche Zuteilung, verweigertes Mikrofon und fehlende Erkennung.
-        open_job(3);count=mechanic.evaluate('records.length');mic.click()
+        count=mechanic.evaluate('records.length')
+        mechanic.evaluate('window.oldMic=el("mfs-mic-btn");mfsOpen(3)')
+        expect(mic).to_have_count(0)
+        assert mechanic.evaluate("db.auftraege[2].nurPlanung && !mfsSpeechScope(db.auftraege[2]) && _mfsAuftragId===null")
+        mechanic.evaluate("oldMic.click();mfsMicToggle()")
         assert mechanic.evaluate('records.length')==count
         open_job(2);mic.click()
         mechanic.evaluate("records.at(-1).onerror({error:'not-allowed'})")

@@ -11711,11 +11711,27 @@ let _mfsSpeechObj  = null;
 const _mfsSpeechDrafts = new Map();
 let _mfsSpeechDraftEpoch = null;
 
+// Diese Dialoge liegen ausserhalb des Auftrags und bleiben sonst beim Wechsel erhalten.
+function mfsClearDialogs() {
+  if (el('mfs-add-panel')) { acHide(); closeMfsAddPanel(); }
+  document.querySelectorAll('[data-mfs-cancel],[data-mfs-preview]').forEach(node=>node.remove());
+}
+// Ein bestätigter Upload bleibt beim ursprünglichen Auftrag, solange dessen Zuordnung gilt.
+function mfsAssignmentGuard(a) {
+  const scope=()=>ahSyncUsesCloud()?mfsSpeechScope(a):'local';
+  const initial=scope(),mechanic=a.mechanikerId,internal=a.internFahrzeugId;
+  return ()=>!!initial&&!a.nurPlanung&&!a.geloescht&&db.auftraege.includes(a)&&
+    a.mechanikerId===mechanic&&a.internFahrzeugId===internal&&scope()===initial;
+}
 function mfsOpen(auftragId) {
   mfsSpeechStop();
   rwChange.close();
   const auftrag = db.auftraege.find(a => a.id === auftragId);
-  if (!auftrag || auftrag.nurPlanung) return;
+  if (!auftrag || auftrag.nurPlanung) {
+    if (_mfsAuftragId!=null) mfsClose(true);
+    return;
+  }
+  if (_mfsAuftragId!==auftragId) mfsClearDialogs();
   _mfsAuftragId = auftragId;
   MECHANIC_SESSION.detailAuftragId = auftragId;
 
@@ -11736,13 +11752,19 @@ function mfsOpen(auftragId) {
   // Details oeffnen veraendert weder Arbeitsstatus noch Stempelung.
 }
 
-function mfsClose() {
+function mfsClose(clearDetails=false) {
+  mfsClearDialogs();
   rwChange.close();
   const fs = document.getElementById('mech-fullscreen');
   if (fs) fs.classList.remove('open');
   if (_mfsTimer) { clearInterval(_mfsTimer); _mfsTimer = null; }
   mfsSpeechStop();
   _mfsAuftragId = null;
+  if (clearDetails===true) {
+    MECHANIC_SESSION.detailAuftragId=null;
+    el('mfs-body').replaceChildren();
+    for (const key of ['mfs-title-main','mfs-title-sub','mfs-status-badge']) el(key).textContent='';
+  }
   renderMechanik();
 }
 
@@ -11910,12 +11932,7 @@ function mfsRender(auftragId) {
   mfsSpeechStop();
   const auftrag = db.auftraege.find(a => a.id === auftragId);
   if (!auftrag || auftrag.nurPlanung) {
-    if (_mfsAuftragId===auftragId) {
-      mfsClose();
-      MECHANIC_SESSION.detailAuftragId=null;
-      el('mfs-body').replaceChildren();
-      for (const key of ['mfs-title-main','mfs-title-sub','mfs-status-badge']) el(key).textContent='';
-    }
+    if (_mfsAuftragId===auftragId) mfsClose(true);
     return;
   }
   if (!auftrag.zeiterfassung) auftrag.zeiterfassung = [];
@@ -12426,6 +12443,7 @@ function mfsAddPos(typ) {
   const a = db.auftraege.find(x => x.id === _mfsAuftragId);
   if (!a) return;
 
+  if (a.nurPlanung||a.geloescht) return;
   // Bestehende Panel entfernen
   const existing = document.getElementById('mfs-add-panel');
   if (existing) { existing.remove(); return; } // Toggle
@@ -12483,7 +12501,9 @@ function mfsAddPos(typ) {
   setTimeout(() => { descEl.focus(); }, 100);
 
   // Speichern
+  const assigned=mfsAssignmentGuard(a);
   document.getElementById('mfp-save')?.addEventListener('click', () => {
+    if (!overlay.isConnected || _mfsAuftragId!==a.id || !assigned()) return;
     acHide();
     const desc  = descEl.value.trim();
     const qty=el('mfp-menge');
@@ -12572,19 +12592,21 @@ function fotoKomprimieren(file) {
 // ── Fotos hinzufügen ──
 function mfsAddFotos(input) {
   const a = db.auftraege.find(x => x.id === _mfsAuftragId);
-  if (!a || !input.files.length) return;
+  if (!a || a.nurPlanung || !input.files.length) return;
+  const assigned=mfsAssignmentGuard(a);
   if (!a.mechFotos) a.mechFotos = [];
   const files = Array.from(input.files);
   let done = 0;
   files.forEach(file => {
     const reader = new FileReader();
     reader.onload = e => {
+      if (!assigned()) return;
       a.mechFotos.push(e.target.result);
       done++;
       if (done === files.length) {
         a.updatedAt = new Date().toISOString();
         saveDb();
-        mfsRender(_mfsAuftragId);
+        if (_mfsAuftragId===a.id) mfsRender(a.id);
       }
     };
     fotoKomprimieren(file).then(dataUrl => { if (dataUrl) reader.onload({ target: { result: dataUrl } }); });
@@ -12596,6 +12618,7 @@ function mfsFotoVoll(idx) {
   const a = db.auftraege.find(x => x.id === _mfsAuftragId);
   if (!a || !a.mechFotos[idx]) return;
   const ov = document.createElement('div');
+  ov.dataset.mfsPreview='photo';
   ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.95);z-index:9999;display:flex;align-items:center;justify-content:center';
   ov.innerHTML = '<img src="' + a.mechFotos[idx] + '" style="max-width:100%;max-height:100%;object-fit:contain">';
   ov.addEventListener('click', () => ov.remove());
@@ -12616,7 +12639,8 @@ function mfsDelFoto(idx) {
 // ── Dokumente: Hinzufügen ──
 function mfsDocsAdd(input) {
   var a = db.auftraege.find(function(x){ return x.id === _mfsAuftragId; });
-  if (!a || !input.files || !input.files.length) return;
+  if (!a || a.nurPlanung || !input.files || !input.files.length) return;
+  const assigned=mfsAssignmentGuard(a);
   if (!a.dokumente) a.dokumente = [];
   var LABELS = ['Lieferschein','Fehlerspeicher','Lenkgeometrie-Rapport','Service-Eintrag','Andere Bezeichnung'];
   var MAX_MB = 4;
@@ -12655,12 +12679,14 @@ function mfsDocsAdd(input) {
     ov.appendChild(pnl);
     document.body.appendChild(ov);
     function saveDoc(label, typ) {
+      if (!ov.isConnected || _mfsAuftragId!==a.id || !assigned()) return;
       var reader = new FileReader();
       reader.onload = function(e) {
+        if (!assigned()) return;
         a.dokumente.push({ id: Date.now()+Math.random(), label: label, typ: typ, mimeType: file.type, data: e.target.result, addedAt: new Date().toISOString() });
         a.updatedAt = new Date().toISOString();
         pending--;
-        if (pending === 0) { saveDb(); mfsRender(_mfsAuftragId); }
+        if (pending === 0) { saveDb(); if (_mfsAuftragId===a.id) mfsRender(a.id); }
       };
       fotoKomprimieren(file).then(function(dataUrl) { if (dataUrl) reader.onload({ target: { result: dataUrl } }); });
       ov.remove();
@@ -12685,7 +12711,8 @@ function mfsDocsAdd(input) {
     });
     var cnBtn = pnl.querySelector('#mfs-doc-cancel');
     if (cnBtn) cnBtn.addEventListener('click', function() {
-      ov.remove(); pending--; if (pending === 0) mfsRender(_mfsAuftragId);
+      if (!ov.isConnected) return;
+      ov.remove(); pending--; if (pending === 0 && _mfsAuftragId===a.id) mfsRender(a.id);
     });
   });
 }
@@ -12729,6 +12756,7 @@ function mfsDocsView(idx) {
     if (w) w.document.write('<html><body style="margin:0;background:#222"><embed src="' + doc.data + '" width="100%" height="100%" type="application/pdf"></body></html>');
   } else {
     var ov = document.createElement('div');
+    ov.dataset.mfsPreview='doc';
     ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.95);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px';
     ov.innerHTML = '<div style="font-size:12px;color:#fff;opacity:.6;margin-bottom:10px">' + esc(doc.label) + '</div><img src="' + doc.data + '" style="max-width:100%;max-height:85vh;object-fit:contain;border-radius:6px">';
     ov.addEventListener('click', function(){ ov.remove(); });
@@ -13900,7 +13928,7 @@ function mfsMicToggle() {
 
 function mfsSpeechScope(a) {
   const role=CURRENT_PROFILE?.rolle;
-  if(!a||a.geloescht||!['admin','mechaniker'].includes(role)||
+  if(!a||a.nurPlanung||a.geloescht||!['admin','mechaniker'].includes(role)||
       (role==='mechaniker'&&!mechGleicherMechaniker(mechArbeitsIdentitaet(a),mechIdentitaet(a.mechanikerName||a.internMech))))return null;
   return JSON.stringify([AH_SYNC.epoch,AH_SYNC.garage,AH_SYNC.actor,role,a.id,
     a.kundeId??null,a.fahrzeugId??null,a.mechanikerName||a.internMech||'']);
@@ -49361,7 +49389,7 @@ function ahSyncDisconnect(clearData=false) {
   globalThis.ahGaps?.reset();
   globalThis.ahRegistration?.reset();
   globalThis.ahTireScan?.reset();
-  mfsSpeechStop();_mfsSpeechDrafts.clear();
+  mfsClearDialogs();mfsSpeechStop();_mfsSpeechDrafts.clear();
   ahAuteonSetup.close();
   closeRlVerkauf();
   delete el('modal-auftrag').rvSource;

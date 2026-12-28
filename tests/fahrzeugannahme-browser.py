@@ -19,6 +19,7 @@ def session(user, size, seed=False):
     if seed:
         source = dict(fixture['data'], rechnungen=[], verbrauchsmaterial=[])
         init += "if(!localStorage.getItem('autohelfer_v4'))localStorage.setItem('autohelfer_v4'," + json.dumps(json.dumps(source)) + ");"
+        init += "if(!localStorage.getItem('ah_mitarbeiter'))localStorage.setItem('ah_mitarbeiter'," + json.dumps(json.dumps(source['mitarbeiter'])) + ");"
     ctx.add_init_script(init + """
       window.SpeechRecognition=window.webkitSpeechRecognition=class {
         start(){window.dictation=this;this.onstart?.()}

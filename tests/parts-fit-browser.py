@@ -63,7 +63,11 @@ try:
         assert office.evaluate("db.auftraege[0].teileEinbau['material:0'].von==='Pascal Runser'")
         assert office.evaluate("db.auftraege[0].material[0].preis===43&&db.auftraege[0].material[0].bestellStatus==='verbaut'")
         mech.evaluate('mfsOpen(3)')
-        expect(mech.locator('[data-fit=verbaut]')).to_be_disabled()
+        # Fremde Belegung enthält bereits im Abgleich weder Teile noch Bedienelemente.
+        assert mech.evaluate("db.auftraege[2].nurPlanung===true && !db.auftraege[2].material && _mfsAuftragId===null")
+        expect(mech.locator('#mech-fullscreen')).to_be_hidden()
+        expect(mech.locator('[data-fit=verbaut]')).to_have_count(0)
+        assert office.evaluate("db.auftraege[2].material[0].beschreibung==='Filter' && !db.auftraege[2].teileEinbau")
         assert not errors,errors
         print('OK – Einbau mobil und PC, Rollen, vollständiger Abschluss und Synchronisation')
         browser.close()

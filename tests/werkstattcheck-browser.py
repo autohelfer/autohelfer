@@ -17,6 +17,7 @@ def session(user, seed=False, touch=True):
     init = "sessionStorage.setItem('test-user'," + json.dumps(fixture['users'][user]) + ");"
     if seed:
         init += "if(!localStorage.getItem('autohelfer_v4')) localStorage.setItem('autohelfer_v4'," + json.dumps(json.dumps(source)) + ");"
+        init += "if(!localStorage.getItem('ah_mitarbeiter')) localStorage.setItem('ah_mitarbeiter'," + json.dumps(json.dumps(source['mitarbeiter'])) + ");"
     ctx.add_init_script(init)
 
     def local_only(route):
