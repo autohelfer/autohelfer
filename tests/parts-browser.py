@@ -94,7 +94,9 @@ try:
         }""")
         assert mechanic.evaluate("db.auftraege[0].material[0].artNr==='001258' && db.auftraege[0].material[0].lieferant==='Testlieferant'")
         admin.evaluate("openModal('auftrag');aKundeComboboxSet(1);onAKundeSelected(1);setVal('a-notizen','Test Neubuchung');saveAuftrag()")
-        mechanic.wait_for_function("db.auftraege.length===5 && db.auftraege.some(a=>a.notizen==='Test Neubuchung' && a.kundeId===1)")
+        admin.wait_for_function("!AH_SYNC.outbox.length && db.auftraege.length===5 && db.auftraege.some(a=>a.notizen==='Test Neubuchung' && a.kundeId===1)")
+        mechanic.wait_for_function("db.auftraege.length===5")
+        assert mechanic.evaluate("db.auftraege.every(a=>a.notizen!=='Test Neubuchung')")
         admin.evaluate("openModal('auftrag',1);renderFzInfo(1);closeModal('auftrag');openModal('auftrag');renderFzInfo(null)")
         # Alte Formularaktionen dürfen die neue Auswahl auch nach dem früheren 200-ms-Timer nicht überschreiben.
         admin.wait_for_timeout(320)

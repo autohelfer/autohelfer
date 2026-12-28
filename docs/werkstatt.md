@@ -144,6 +144,8 @@ Bei der Schlüsselübergabe kannst Du **Fahrzeug da** beziehungsweise **Fahrzeug
 
 ## Arbeit und Zeit
 
+Unter **Gesamtes Team** erkennst du als Mechaniker die Belegung der anderen Mitarbeitenden mit Name und Zeit. Die Einträge «Teambelegung» haben keine Auftragsaktionen. Sobald ein Kollege den Auftrag übernimmt und die Weitergabe abgeglichen ist, schliesst sich die bisherige Detailansicht. Prüfe vor dem Weitergeben, dass deine eigenen Eingaben gespeichert sind.
+
 1. Öffne den zugeteilten Auftrag und kontrolliere Fahrzeug, Arbeitsumfang und Hinweise aus der Annahme. Bei «Fahrzeug noch nicht da» muss der Kundendienst die Ankunft bestätigen. Interne und undatierte Arbeiten können direkt begonnen werden.
 2. Prüfe die Uhr. Die Arbeitsaktion auf der Auftragskarte kann die Zeit bereits starten. Falls die Uhr noch steht, wähle im Auftrag **Start**. **Pause** unterbricht die Buchung. Ergänze bei Bedarf den Grund, etwa «Warten auf Ersatzteil». Mit **Fortsetzen** läuft die Zeit weiter. Wechselt derselbe Mechaniker die Arbeit, pausiert die bisherige Uhr. Frühere Zeitbuchungen bleiben auch nach einer Übergabe beim ausführenden Mechaniker.
 3. Erfasse bei einer Unklarheit über **Rückfrage** den Sachverhalt. Der Kundendienst bearbeitet offene Rückfragen. Prüfe die Antwort und die Freigabe vor Zusatzarbeiten.

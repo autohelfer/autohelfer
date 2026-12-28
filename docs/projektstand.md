@@ -1,10 +1,14 @@
 # Projektstand und nächste Schritte
 
-**Garagengedächtnis · in Prüfung am 28. Dezember 2026**
+**Gemeinsame Abnahme vom 28. Dezember 2026**
+
+Die [Zugriffsmatrix](zugriffsmatrix.md) beschreibt die geltenden Rollen, den Wechsel von Zuständigkeiten und die Prüfung alter Anmeldungen. Die beiden Funktionen verwenden den bestehenden Werkstattbestand. Die jeweils laufende Version lässt sich über den bestätigten Auslieferungsstand auf GitHub prüfen.
+
+**Garagengedächtnis**
 
 [Garagengedächtnis](werkstatt.md#garagengedächtnis) verbindet vorhandene Kundenbemerkungen, Aufträge und geschützte Fahrzeugakten in der Kugel. Bestätigte Einträge verwenden die bestehenden Schreibwege. Ergänzt sind technische Hinweise für eigene Werkstattaufträge, belegte Lieferantenbemerkungen, offene Empfehlungen mit Erledigungsabgleich und Sprachfragen mit Quellen. Die Veröffentlichung setzt die vollständige Fach-, Rechte- und Browserprüfung voraus.
 
-**Kundenradar · in Prüfung am 28. Dezember 2026**
+**Kundenradar**
 
 [Kundenradar](werkstatt.md#kundenradar--früherkennung-und-persönliche-rückgewinnung) erkennt Veränderungen des individuellen Besuchsrhythmus bereits vor dem erwarteten nächsten Besuch. Das Radar berücksichtigt vorgezogene Services, längere Unterbrüche, reservierte Gasttermine und Kontaktsperren. Offene Eingaben bleiben bei einem parallelen Profilwechsel zur Prüfung erhalten. Freigabe erst nach Fach-, SQL-, Browser- und Gesamtprüfung.
 

@@ -63,6 +63,13 @@ export async function workshopDatabase({legacyHelpers=false,stopBefore=null}={})
   await db.exec(`create role anon;create role authenticated;create schema auth;
     create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
     create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz);
+    -- Künstliche Anmeldungen. Als eingeloggte Person ist kein Zugriff auf die Sitzungstabellen möglich.
+    create table auth.sessions(id uuid primary key default gen_random_uuid(),user_id uuid not null,not_after timestamptz);
+    create table auth.refresh_tokens(id bigint generated always as identity,user_id text,session_id uuid references auth.sessions(id) on delete cascade);
+    create function auth.jwt() returns jsonb language sql stable as $$
+      select coalesce(nullif(current_setting('request.jwt.claims',true),'')::jsonb,
+        jsonb_build_object('session_id',auth.uid(),'sub',auth.uid(),'is_anonymous',false))
+    $$;
     create table public.garagen(id uuid primary key default gen_random_uuid(),name text not null,email text);
     create table public.profile(id uuid primary key,garage_id uuid,rolle text,vorname text,nachname text,aktiv boolean default true);
     alter table public.profile enable row level security;
@@ -71,6 +78,7 @@ export async function workshopDatabase({legacyHelpers=false,stopBefore=null}={})
     create policy own_profile_update on public.profile for update to authenticated using(id=auth.uid());
     grant usage on schema auth to authenticated;`);
   await db.query(`insert into public.profile(id,garage_id,rolle,vorname,nachname) values ($1,$5,'admin','Test','Leitung'),($2,$5,'mechaniker','Pascal','Runser'),($3,$5,'mechaniker','Ruben','Costa'),($4,$6,'admin','Andere','Garage')`,[...Object.values(users),garages.own,garages.other]);
+  await db.exec('insert into auth.sessions(id,user_id) select id,id from public.profile');
   if(legacyHelpers)await db.exec(`
     create function public.meine_garage_id() returns uuid language sql stable security definer set search_path=public as $$ SELECT garage_id FROM profile WHERE id = auth.uid(); $$;
     create function public.meine_rolle() returns text language sql stable security definer set search_path=public as $$ SELECT rolle FROM profile WHERE id = auth.uid(); $$;
@@ -80,6 +88,7 @@ export async function workshopDatabase({legacyHelpers=false,stopBefore=null}={})
   async function authenticated(user,fn) {
     return db.transaction(async tx=>{
       await tx.query("select set_config('request.jwt.claim.sub',$1,true)",[user||'']);
+      if(user)await tx.query("insert into auth.sessions(id,user_id) values($1::uuid,$1::uuid) on conflict do nothing",[user]);
       await tx.exec('set local role authenticated');
       return fn(tx);
     });

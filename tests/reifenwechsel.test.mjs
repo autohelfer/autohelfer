@@ -142,7 +142,7 @@ test('Digitaler Reifenwechsel in der Werkstatt',async t=>{
   });
 
   await t.test('Abschluss tauscht genau einen Satz, erhält Notizen und stoppt nur die eigene Uhr',async()=>{
-    const before=await state(),request=randomUUID(),data=change(await preview());
+    const before=await state(),own=await snapshot(users.pascal),request=randomUUID(),data=change(await preview());
     const run=()=>confirm(data,1,users.pascal,request);
     const [first,retry]=await Promise.all([run(),run()]);
     assert.equal(first.revision,before.revision+1);
@@ -157,7 +157,8 @@ test('Digitaler Reifenwechsel in der Werkstatt',async t=>{
     assert.equal(job.zeiterfassung.length,1);
     assert.ok(job.zeiterfassung[0].stop);
     assert.ok(!job.zeitPause);
-    assert.deepEqual(others,before.data.auftraege.slice(1));
+    assert.deepEqual(others,own.data.auftraege.slice(1));
+    assert.deepEqual((await snapshot()).data.auftraege.slice(1),before.data.auftraege.slice(1));
     const after=await state(),{rows:stored,max}=after.tires.value;
     assert.equal(after.tires.rev,before.tires.rev+1);
     assert.equal(max,70);

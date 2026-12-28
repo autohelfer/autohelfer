@@ -217,7 +217,8 @@ try:
         admin.locator('#st-save').click()
         admin.wait_for_function("!AH_SYNC.outbox.length&&db.auftraege.length===5&&!AH_SYNC.error")
         mechanic.wait_for_function("db.auftraege.length===5")
-        assert mechanic.evaluate("db.auftraege.some(a=>a.beschreibung==='Testtermin'&&a.datum===isoDate(3)&&a.ankunft==='09:15'&&a.abholung==='11:00')")
+        assert mechanic.evaluate("db.auftraege.some(a=>a.nurPlanung===true&&!a.beschreibung&&!a.kundeId&&a.datum===isoDate(3)&&a.ankunft==='09:15'&&a.abholung==='11:00')")
+        assert admin.evaluate("db.auftraege.some(a=>a.beschreibung==='Testtermin'&&a.datum===isoDate(3)&&a.ankunft==='09:15'&&a.abholung==='11:00')")
         mechanic.locator('#mech-tabs [data-tab=morgen]').click()
         assert mechanic.locator('.mech-card').count()==0
         mechanic.locator('#at-nav-dashboard').click()

@@ -11715,7 +11715,7 @@ function mfsOpen(auftragId) {
   mfsSpeechStop();
   rwChange.close();
   const auftrag = db.auftraege.find(a => a.id === auftragId);
-  if (!auftrag) return;
+  if (!auftrag || auftrag.nurPlanung) return;
   _mfsAuftragId = auftragId;
   MECHANIC_SESSION.detailAuftragId = auftragId;
 
@@ -11909,7 +11909,15 @@ function ahFitSet(button){
 function mfsRender(auftragId) {
   mfsSpeechStop();
   const auftrag = db.auftraege.find(a => a.id === auftragId);
-  if (!auftrag) return;
+  if (!auftrag || auftrag.nurPlanung) {
+    if (_mfsAuftragId===auftragId) {
+      mfsClose();
+      MECHANIC_SESSION.detailAuftragId=null;
+      el('mfs-body').replaceChildren();
+      for (const key of ['mfs-title-main','mfs-title-sub','mfs-status-badge']) el(key).textContent='';
+    }
+    return;
+  }
   if (!auftrag.zeiterfassung) auftrag.zeiterfassung = [];
   if (!auftrag.checkliste)    auftrag.checkliste    = [];
   if (!auftrag.mechFotos)     auftrag.mechFotos     = [];
@@ -36456,6 +36464,14 @@ function mechStatusBadge(status) {
 
 // ---- Einzelne Auftragskarte (v2: nach Referenz-UI) ----
 function mechCardHTML(auftrag,first=false) {
+  if (auftrag.nurPlanung) {
+    const person=auftrag.mechanikerName||auftrag.internMech||'Noch nicht zugeteilt';
+    const when=[auftrag.datum&&formatDateDE(auftrag.datum),auftrag.ankunft,
+      Number(auftrag.geplantH)>0&&mechFormatGeplant(Number(auftrag.geplantH))].filter(Boolean).join(' · ');
+    return `<div class="mech-card" data-team-slot style="cursor:default">
+      <div class="mech-card-inner"><div class="mech-card-vehicle">${esc(person)}</div>
+      <div class="mech-meta-item">Teambelegung${when?' · '+esc(when):''}</div></div></div>`;
+  }
   const kunde  = db.kunden.find(k  => k.id === auftrag.kundeId);
   const fz     = ahWorkVehicle(auftrag);
   const istAbgeschlossen = ['fertig','freigegeben','erledigt','fakturiert'].includes(auftrag.status);
@@ -36725,6 +36741,7 @@ function renderMechanik() {
   const aktiv    = sortiert.filter(a => !erledigtStatus.includes(a.status));
   const erledigt = sortiert.filter(a =>  erledigtStatus.includes(a.status));
   const alle     = [...aktiv, ...erledigt];
+  const first=aktiv.find(a=>!a.nurPlanung);
 
   const liste = el('mech-card-list');
   if (!liste) return;
@@ -36737,7 +36754,7 @@ function renderMechanik() {
 
   liste.innerHTML = alle.map(a => {
     const done = erledigtStatus.includes(a.status);
-    const cardHtml = mechCardHTML(a,tab!=='offen'&&a===aktiv[0]&&mechIstArbeitsauftrag(a));
+    const cardHtml = mechCardHTML(a,tab!=='offen'&&a===first&&mechIstArbeitsauftrag(a));
     // Grüner Rand + leicht gedimmt für erledigte
     if (done) return cardHtml.replace('class="mech-card', 'class="mech-card mech-card-done');
     return cardHtml;
@@ -36767,7 +36784,7 @@ function renderMechanik() {
   }
 
   // Event-Delegation für Karten (Tap öffnet Drawer)
-  liste.querySelectorAll('.mech-card').forEach(card => {
+  liste.querySelectorAll('.mech-card:not([data-team-slot])').forEach(card => {
     card.addEventListener('click', e => {
       // Menü-Button abfangen — nicht Drawer öffnen
       if (e.target.closest('button,a,input,select')) return;
@@ -36959,7 +36976,7 @@ let MECH_LIST_TIMER = null;
 // Eine aktive Stempelung je Mechaniker; Auftragsstatus und Zeitstatus
 // bleiben getrennt. Die Buchungen behalten ihren Mechaniker auch bei Uebergaben.
 function mechIstArbeitsauftrag(a) {
-  return !!a && !a.geloescht && ['offen','geplant','in_arbeit'].includes(a.status);
+  return !!a && !a.nurPlanung && !a.geloescht && ['offen','geplant','in_arbeit'].includes(a.status);
 }
 
 
@@ -37133,6 +37150,7 @@ function mechPausiereArbeit(id) {
 }
 
 function mechUebergebeAuftrag(a, name) {
+  if (!a || a.nurPlanung) return false;
   if (typeof ahSyncUsesCloud==='function' && ahSyncUsesCloud()) return ahSyncTime('transfer',a.id,{p_mechanic_name:mechZeitEigentuemer(a).mechanikerName,p_reason:name});
   return mechZeitTransaktion(merken => {
     merken(a);
@@ -37210,7 +37228,7 @@ function mechOpenDrawer(id) {
 // ---- Originaler Drawer (fuer interne Nutzung beibehalten) ----
 function mechOpenDrawerLegacy(id) {
   const auftrag = db.auftraege.find(a => a.id === id);
-  if (!auftrag) return;
+  if (!auftrag || auftrag.nurPlanung) return;
   MECHANIC_SESSION.detailAuftragId = id;
   mechRenderDrawerContent(id);
   el('mech-drawer-overlay').classList.add('open');
@@ -37220,7 +37238,7 @@ function mechOpenDrawerLegacy(id) {
 // ---- Drawer-Inhalt vollständig rendern ----
 function mechRenderDrawerContent(id) {
   const auftrag = db.auftraege.find(a => a.id === id);
-  if (!auftrag) return;
+  if (!auftrag || auftrag.nurPlanung) return;
 
   const kunde = db.kunden.find(k => k.id === auftrag.kundeId);
   const fz    = ahWorkVehicle(auftrag);
@@ -38464,7 +38482,7 @@ function mechOpenMenu(auftragId, event) {
 
   MECHANIC_SESSION.menuAuftragId = auftragId;
   const auftrag = db.auftraege.find(a => a.id === auftragId);
-  if (!auftrag) return;
+  if (!auftrag || auftrag.nurPlanung) return;
 
   const dropdown = el('mech-dropdown');
 
@@ -38548,7 +38566,7 @@ function mechSetStatus(id, newStatus) {
 function mechDuplicate(id) {
   mechCloseMenu();
   const src = db.auftraege.find(a => a.id === id);
-  if (!src) return;
+  if (!src || src.nurPlanung) return;
   const now = new Date().toISOString();
   const kopie = {
     ...src,
@@ -38595,9 +38613,10 @@ function mechDuplicate(id) {
 // Auftrag löschen (Soft Delete)
 function mechDelete(id) {
   mechCloseMenu();
+  if (db.auftraege.find(a=>a.id===id)?.nurPlanung) return;
   appConfirm('Auftrag löschen','Auftrag in den Papierkorb verschieben?','Löschen',true).then(function(ok){if(!ok)return;
   const a = db.auftraege.find(x => x.id === id);
-  if (!a) return;
+  if (!a || a.nurPlanung) return;
   a.geloescht    = true;
   a.geloeschtAm  = new Date().toISOString();
   a.geloeschtVon = 'Benutzer';
@@ -49016,6 +49035,8 @@ function ahSyncOverlay(snapshot,requests) {
     const rows=result[op.kind];
     const index=rows.findIndex(row=>String(row.id)===String(op.id));
     const current=index>=0?rows[index]:null;
+    // Lokale Entwürfe dürfen nach der Weitergabe keine Auftragsdetails zurückblenden.
+    if (op.kind==='auftraege' && current?.nurPlanung) continue;
     if (!op.after) {
       // Laufende Arbeit bleibt bis zur bestaetigten Serverantwort sichtbar.
       if (current && !(op.kind==='auftraege' && (current.zeiterfassung||[]).some(s=>!s.stop))) rows.splice(index,1);
@@ -49046,7 +49067,10 @@ function ahSyncApply(snapshot) {
   if (!snapshot) return;
   if (snapshot.revision<AH_SYNC.revision) snapshot={revision:AH_SYNC.revision,data:AH_SYNC.server};
   const key=snapshot.revision+':'+AH_SYNC.outbox.map(r=>r.id).join(',');
-  if (key===AH_SYNC.appliedKey) {ahSyncRenderStatus();return;}
+  // Bei Tageswechsel ändert die Datenbank den sichtbaren Verlauf auch ohne neue Auftragsrevision.
+  if (key===AH_SYNC.appliedKey && (CURRENT_PROFILE?.rolle!=='mechaniker' || ahSyncEqual(snapshot.data,AH_SYNC.server))) {
+    ahSyncRenderStatus();return;
+  }
   AH_SYNC.appliedKey=key;
   AH_SYNC.server=ahSyncCopy(snapshot.data);
   const revisionChanged=AH_SYNC.revision!==snapshot.revision;
@@ -49084,7 +49108,7 @@ function ahSyncApply(snapshot) {
   if(_currentFzId&&el('fz-punkte-list')?.offsetParent)renderFzPunkte(_currentFzId);
   if (_mfsAuftragId!=null && previousTime!==JSON.stringify(db.auftraege.find(a=>a.id===_mfsAuftragId))) {
     const focused=document.activeElement;
-    if (!focused || !focused.closest('#mech-fullscreen input,#mech-fullscreen textarea,#mech-fullscreen select')) mfsRender(_mfsAuftragId);
+    if (!db.auftraege.some(a=>a.id===_mfsAuftragId&&!a.nurPlanung) || !focused || !focused.closest('#mech-fullscreen input,#mech-fullscreen textarea,#mech-fullscreen select')) mfsRender(_mfsAuftragId);
     else AH_SYNC.pendingMfsId=_mfsAuftragId;
   }
   ahSyncRenderStatus();

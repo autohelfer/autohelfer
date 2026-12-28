@@ -73,7 +73,8 @@ test('Ein Geraete-Snapshot kann serverseitige Stempelzeiten nicht ueberschreiben
 
 test('Eine Garage kann weder den Bestand noch die Zeiten einer anderen Garage lesen',async()=>{
   assert.equal(await rpc('ah_workshop_snapshot',{},users.other),null);
-  const rows=await database.authenticated(users.other,async tx=>(await tx.query('select * from public.ah_workshops')).rows);
+  await assert.rejects(database.authenticated(users.other,tx=>tx.query('select * from public.ah_workshops')),/permission denied/);
+  const rows=await database.authenticated(users.other,async tx=>(await tx.query('select garage_id, revision from public.ah_workshops')).rows);
   assert.equal(rows.length,0);
   const sessions=await database.authenticated(users.other,async tx=>(await tx.query('select * from public.ah_workshop_sessions')).rows);
   assert.equal(sessions.length,0);

@@ -1,4 +1,4 @@
-"""Frühwarnsystem: echte lokale SQL-Funktionen, synthetische Aufträge, keine Nachrichtenübergabe."""
+"""Garagengedächtnis: echte lokale SQL-Funktionen, synthetische Aufträge, keine Nachrichtenübergabe."""
 import json, os, shutil, subprocess, urllib.request, re
 from pathlib import Path
 from datetime import datetime
@@ -21,7 +21,10 @@ try:
     data['auftraege'][1].update(mechanikerName='Pascal Runser')
     data['fahrzeuge'][0]['offenePunkte']=[dict(id=10,text='Bremsbeläge vorne ersetzen',prio='dringend',
         auftragId=1,datum='2026-12-01',erledigt=False)]
-    data['_c']['a']=2
+    data['auftraege'].append(dict(id=3,kundeId=1,fahrzeugId=2,datum='2026-12-21',status='geplant',
+        ankunft='09:00',geplantH=2,mechanikerName='Ruben Costa',beschreibung='Vertrauliche Fremdarbeit',
+        positionen=[],material=[],mechMaterial=[],zeiterfassung=[]))
+    data['_c']['a']=3
     req=urllib.request.Request(base+'__test/rpc',headers={'content-type':'application/json','x-test-user':seed['users']['admin']},
         data=json.dumps(dict(name='ah_workshop_import',args=dict(p_data=data,p_request_id=str(uuid4())))).encode())
     assert not json.load(urllib.request.urlopen(req)).get('error')
@@ -112,6 +115,18 @@ try:
         assert p.evaluate("!ahSales.allowed()")
         assert p.evaluate("el('gm-order').hidden")
         assert p.evaluate("!loadLieferanten().length")
+        p.evaluate("MECHANIC_SESSION.mechFilter='team';renderMechanik()")
+        slot=p.locator('#mech-card-list [data-team-slot]')
+        expect(slot).to_have_count(1)
+        expect(slot).to_contain_text('Ruben Costa')
+        expect(slot).to_contain_text('09:00')
+        expect(slot.locator('button,a,input,[tabindex]')).to_have_count(0)
+        assert p.evaluate("!JSON.stringify(db.auftraege).includes('Vertrauliche Fremdarbeit')")
+        slot.click()
+        p.evaluate("mfsOpen(3)")
+        expect(p.locator('#mech-fullscreen')).not_to_have_class(re.compile(r'\bopen\b'))
+        assert p.evaluate("!mechIstArbeitsauftrag(db.auftraege.find(a=>a.id===3))")
+        assert p.evaluate("!JSON.stringify(AH_SYNC.server).includes('Wasserpumpe ersetzt') && !JSON.stringify(AH_SYNC.server).includes('Rücksprache')")
         p.evaluate("mfsOpen(2)")
         history=p.locator('#gm-workshop')
         expect(history).to_be_visible()
@@ -120,9 +135,23 @@ try:
         expect(history).to_contain_text('Batterie')
         expect(history).not_to_contain_text('Wasserpumpe')
         expect(history).not_to_contain_text('Rücksprache')
-        p.evaluate("db.auftraege.find(a=>a.id===2).mechanikerName='Andere Person'")
+        # Auch bei gleicher Revision muss eine reduzierte Serverantwort sofort übernommen werden.
+        assert p.evaluate("""()=>{const next=structuredClone(AH_SYNC.server);
+          const current=next.auftraege.find(a=>a.id===2);
+          current.mechanikerName='Andere Person';
+          ahSyncApply({revision:AH_SYNC.revision,data:next});
+          return db.auftraege.find(a=>a.id===2).mechanikerName==='Andere Person'}""")
         expect(history).to_be_hidden()
         expect(history).to_be_empty()
+        # Eine Weitergabe auf einem zweiten Gerät muss auch ein geöffnetes Detail schliessen.
+        transfer=urllib.request.Request(base+'__test/rpc',headers={'content-type':'application/json','x-test-user':seed['users']['admin']},
+            data=json.dumps(dict(name='ah_workshop_time',args=dict(p_action='transfer',p_order_id=2,
+                p_request_id=str(uuid4()),p_mechanic_name='Pascal Runser',p_reason='Ruben Costa'))).encode())
+        assert not json.load(urllib.request.urlopen(transfer)).get('error')
+        p.wait_for_function("db.auftraege.find(a=>a.id===2)?.nurPlanung===true")
+        expect(p.locator('#mech-fullscreen')).not_to_have_class(re.compile(r'\bopen\b'))
+        expect(p.locator('#mfs-body')).to_be_empty()
+        assert p.evaluate("!JSON.stringify(AH_SYNC.server.auftraege).includes('Batterie')")
         ctx.close();browser.close()
     assert not errors,errors
     assert not external,external
