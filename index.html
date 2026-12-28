@@ -15171,7 +15171,7 @@ function showPage(key){
   // Mechaniker-Vollbild schliessen falls offen
   const fs = document.getElementById('mech-fullscreen');
   if (fs && fs.classList.contains('open')) {
-    mfsSpeechStop();
+    mfsClearDialogs();mfsSpeechStop();
     fs.classList.remove('open');
     if (_mfsTimer) { clearInterval(_mfsTimer); _mfsTimer = null; }
     _mfsAuftragId = null;
@@ -49423,7 +49423,7 @@ function ahSyncDisconnect(clearData=false) {
     m51.reset();
     db=ahSyncCopy(EMPTY_DB);
     el('ah-sync-setup')?.remove();
-    for(const id of ['rechnungen-tbody','kunden-tbody','fahrzeuge-tbody','auftraege-tbody','deb-list','deb-detail','pdf-print-area','aa-messages','mech-fullscreen-body','einstellungen-content']){
+    for(const id of ['rechnungen-tbody','kunden-tbody','fahrzeuge-tbody','auftraege-tbody','deb-list','deb-detail','pdf-print-area','aa-messages','mfs-body','mfs-title-main','mfs-title-sub','mfs-status-badge','einstellungen-content']){
       el(id)?.replaceChildren();
     }
     document.querySelectorAll('.page.active').forEach(p=>p.classList.remove('active'));

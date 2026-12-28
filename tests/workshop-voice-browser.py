@@ -103,6 +103,13 @@ try:
         if dest:=os.environ.get('TEST_ARTIFACT_DIR'):
             Path(dest).mkdir(parents=True,exist_ok=True)
             mechanic.screenshot(path=str(Path(dest)/'werkstatt-diktat-textmodus.png'))
+        mechanic.evaluate("mfsAddPos('material')")
+        expect(mechanic.locator('#mfs-add-panel')).to_have_count(1)
+        mechanic.evaluate("showPage('mechaniker')")
+        expect(mechanic.locator('#mfs-add-panel')).to_have_count(0)
+        mechanic.evaluate("mfsOpen(1);ahSyncDisconnect(true)")
+        expect(mechanic.locator('#mfs-body')).to_be_empty()
+        expect(mechanic.locator('#mfs-title-main')).to_be_empty()
         assert not errors,errors
         browser.close()
         print('OK · Werkstattdiktat als Entwurf, Korrektur, Abbruch, Auftragswechsel, verspätete Antwort, zwei Geräte und Textmodus; Erkennung simuliert')
