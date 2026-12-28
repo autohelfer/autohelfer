@@ -1,0 +1,25 @@
+{
+  "areas": [
+    "garagengedaechtnis",
+    "kundenradar",
+    "crm-berechtigungen"
+  ],
+  "paths": [
+    "docs/projektstand.md",
+    "docs/werkstatt.md",
+    "index.html",
+    "lib/customer-radar-ui.js",
+    "lib/customer-radar.css",
+    "lib/customer-radar.js",
+    "lib/garage-memory.js",
+    "lib/vehicle-history-ui.js",
+    "tests/customer-radar-browser.py",
+    "tests/customer-radar-db.test.mjs",
+    "tests/customer-radar.test.cjs",
+    "tests/garage-memory-browser.py",
+    "tests/garage-memory.test.cjs",
+    "tests/support/workshop-server.mjs",
+    "tests/vehicle-history-ui.test.cjs"
+  ],
+  "after": []
+}
