@@ -301,6 +301,10 @@ begin
   if (c->>'admin')::boolean is not true then
     perform pg_advisory_xact_lock(hashtextextended(g,0));
     select document into doc from public.ah_workshops where garage_id=g for update;
+    -- Nach Antwortverlust eines abgeschlossenen Befehls nur den aktuellen, gefilterten Stand liefern.
+    if exists(select from public.ah_workshop_requests r where r.garage_id=g and r.request_id=p_request_id
+        and r.actor_id=auth.uid() and r.arguments=jsonb_build_object('action','patch','operations',p_operations))
+      then return public._ah_snapshot(g);end if;
     if jsonb_typeof(p_operations) is distinct from 'array' or jsonb_array_length(p_operations)>200 then
       raise exception 'AH_INVALID_PATCH';end if;
     for op in select value from jsonb_array_elements(p_operations) loop

@@ -167,8 +167,34 @@ test('Aktivität, Sitzungswiderruf und Werkstattrechte beim Upgrade',async t=>{
     await patch(null,copy);
     const row=(await snap()).data.auftraege.at(-1);
     assert.equal(row.id,id);
-    await patch(row,{...row,geloescht:true});
+    const drop={p_request_id:randomUUID(),p_operations:[{kind:'auftraege',id,before:row,after:{...row,geloescht:true}}]};
+    const stored=await rpc('ah_workshop_patch',drop,pascal);
+    const retry=await rpc('ah_workshop_patch',drop,pascal);
+    assert.equal(retry.revision,stored.revision);
+    assert.deepEqual(retry.data,stored.data);
+    await assert.rejects(rpc('ah_workshop_patch',{...drop,p_request_id:randomUUID()},pascal),denied);
+    await assert.rejects(rpc('ah_workshop_patch',drop,users.ruben),denied);
     assert.equal((await snap()).data.auftraege.at(-1).nurPlanung,true);
+  });
+  await t.test('Antwortverlust und Übergabe erlauben nur die identische Bestätigung in der aktuellen Sicht',async()=>{
+    const before=(await snap()).data.auftraege[0],after={...before,mechNotizen:'Nur für die Werkstatt'};
+    const payload={p_request_id:randomUUID(),p_operations:[{kind:'auftraege',id:1,before,after}]};
+    const saved=await rpc('ah_workshop_patch',payload,pascal);
+    const changed=structuredClone(payload);
+    changed.p_operations[0].after.mechNotizen='Abweichende Eingabe';
+    await assert.rejects(rpc('ah_workshop_patch',changed,pascal),/AH_REQUEST_REUSED/);
+    assert.equal((await snap()).revision,saved.revision);
+    const transferred=await rpc('ah_workshop_time',{p_action:'transfer',p_order_id:1,p_reason:'Ruben Costa',p_request_id:randomUUID()},pascal);
+    const replay=await rpc('ah_workshop_patch',payload,pascal);
+    assert.equal(replay.revision,transferred.revision);
+    assert.deepEqual(replay.data,transferred.data);
+    assert.equal(replay.data.auftraege[0].nurPlanung,true);
+    assert.equal(replay.data.auftraege[0].mechNotizen,undefined);
+    await assert.rejects(rpc('ah_workshop_patch',changed,pascal),denied);
+    await assert.rejects(rpc('ah_workshop_patch',{...payload,p_request_id:randomUUID()},pascal),denied);
+    const now=(await rpc('ah_workshop_snapshot',{},users.ruben)).data.auftraege[0];
+    assert.equal(now.mechanikerId,2);
+    assert.equal(now.mechNotizen,after.mechNotizen);
   });
   await t.test('Rollen- und Garagenwechsel sowie unbekannter Aktivstatus sperren alle früheren Sitzungen',async()=>{
     await db.query("update public.profile set rolle='admin' where id=$1",[pascal]);
