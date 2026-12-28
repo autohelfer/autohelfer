@@ -13,6 +13,7 @@
     "lib/customer-radar.js",
     "lib/garage-memory.js",
     "lib/vehicle-history-ui.js",
+    "tests/appearance-browser.py",
     "tests/customer-radar-browser.py",
     "tests/customer-radar-db.test.mjs",
     "tests/customer-radar.test.cjs",

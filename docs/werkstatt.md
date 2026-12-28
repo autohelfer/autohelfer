@@ -237,3 +237,34 @@ Die Schätzung berücksichtigt bestätigte Stempelungen, aktuelle und geplante A
 ### Gemeinsame Kunden- und Fahrzeugsuche
 
 Im Auftrag oder in der Offerte Name, Firma, Ort, Telefon, Schild, VIN-Endung oder Modell kombinieren. Erst den passenden Treffer wählen. Bei mehreren Fahrzeugen das Kontrollschild prüfen. Ähnliche Namen und frühere abgeschlossene Arbeiten sind als Hinweise gekennzeichnet. Diktieren verwendet bei Verfügbarkeit die Spracherkennung des Browsers. Eine Offerte bleibt manuell. Bei fehlendem Treffer vor dem Wechsel ins Stammdatenformular den Hinweis zu ungespeicherten Änderungen beachten.
+
+
+## Garagengedächtnis
+
+In der Autohelfer-Kugel öffnet **Garagengedächtnis** die Suche über dokumentierte Kundenbemerkungen und Werkstattaufträge. Der aktuelle Kunde oder das aktuelle Fahrzeug begrenzt die Suche. «Ähnliche Werkstattfälle» nutzt abgeschlossene Aufträge und verzichtet auf die Anzeige der Kundenbemerkungen. Es handelt sich um dokumentierte Vergleichsfälle, nicht um Diagnosen. Ausgeführte Arbeiten müssen im Original geprüft werden. Die Suche verwendet Stichworte; sie ist keine freie semantische Analyse.
+
+In der Auftragsmaske werden die Kundenbemerkung und bis zu zwei frühere Aufträge zum aktuellen Fahrzeug als aufklappbarer Kontext angezeigt. Keine automatische Übernahme. Die geschützte Fahrzeugakte bietet weiterhin Notizen, Zusagen und Garantien; im Gedächtnis des ausgewählten Fahrzeugs werden passende interne Notizen und offene Zusagen angezeigt. Das Original kann geöffnet werden.
+
+«Merk dir: …» bereitet beim ausgewählten Fahrzeug eine Notiz bzw. bei einer erkennbaren Leistungszusage den vorhandenen Zusageentwurf vor. Beim ausgewählten Kunden wird die vorhandene Kundenbemerkung zur Bearbeitung geöffnet. Erst die bewusste Bestätigung im jeweiligen Formular speichert; bestehende Entwürfe bleiben geschützt. Über das Geschäftsführer-Gedächtnis werden weiterhin Ziele und Entscheide verwaltet. Keine neue Datensammlung, keine Bestellung, kein Nachrichtenversand.
+
+Die Geschäftsleitung kann mit abgeglichenen Daten **Offene Empfehlungen** am ausgewählten Fahrzeug nachschlagen. In der Auftragsmaske erscheinen bis zu drei Hinweise, dringende zuerst. Die Quelle ist der aktuelle Punkt in der Fahrzeugakte. Ein Mangel aus einem früheren Auftrag muss dort noch gleichlautend dokumentiert sein. Bei unklarem Halter, geändertem Befund, gelöschtem Eintrag oder künftigem Datum wird keine Erinnerung ausgegeben. Die Erinnerung entfällt für einen erledigten Punkt, einen passenden abgehakten Checklistenpunkt oder einen eindeutig bestätigten Einbau des benannten Teils in einem späteren abgeschlossenen Auftrag. Eine Bestellung oder eine ähnliche Beschreibung genügt dafür nicht. Die Originale bleiben unverändert. Bei anderen Formulierungen muss das Team die Erledigung in der Fahrzeugakte bestätigen.
+
+**Lieferantenwissen** zeigt die internen Bemerkungen aus dem abgeglichenen Lieferantenstamm. Die Trefferdarstellung enthält weder Kontaktdatenfelder noch Anhänge. Mit «Quelle öffnen» lässt sich der Eintrag im Original überprüfen. Bei unklarem Abgleich bleibt diese Suche gesperrt.
+
+Die Kugel versteht auch «Was haben wir beim letzten Mal gemacht?», «Welche Empfehlungen sind noch offen?» und «Was wissen wir über den Lieferanten Musterteile?». Bei einer einzelnen Quelle führt die Antwort direkt zum Original. Bei mehreren Treffern lässt sich die Quelle in der Trefferliste auswählen. Das angewählte Fahrzeug bestimmt den Bezug des letzten Auftrags und der Empfehlungen.
+
+Mechaniker sehen im zugewiesenen offenen Werkstattauftrag unter **Frühere eigene Aufträge am Fahrzeug** bis zu drei ältere, abgeschlossene eigene Aufträge am selben Fahrzeug für dieselbe Kundschaft. Der Hinweis enthält nur Datum und technische Kategorien aus abgehakten Checklisten und damaligen Befunden. Bei Umteilung, unklarer Zuordnung oder fehlendem Abgleich entfällt die Anzeige. Freitexte, Lieferantenbemerkungen, Kundennotizen und Geldbeträge sind kein Bestandteil dieser Hinweise.
+
+## Kundenradar – Früherkennung und persönliche Rückgewinnung
+
+Die Geschäftsleitung öffnet **Kundenradar** über die Startseite, weitere Bereiche oder die Autohelfer-Kugel. Die priorisierte Wochenansicht zeigt zunächst höchstens fünf Kunden; bei Bedarf alle Kandidaten und nur Fahrzeuge mit eingelagerten Rädern. Die Liste wird aus dem gemeinsamen Datenbestand beim Öffnen und im laufenden Betrieb aktualisiert, nicht als zweiter Kundenbestand gespeichert.
+
+Die Früherkennung nutzt mindestens zwei vergleichbare Abstände zwischen drei belegten abgeschlossenen Besuchen. Mehrere Aufträge innerhalb von 14 Tagen zählen als ein Besuch. Der Median und die beobachtete Streuung ergeben den erwarteten Wiederbesuch, bei einem stabilen Rhythmus frühestens 14 bis 30 Tage davor einen Hinweis. Jährliche bzw. zweijährige Kunden bleiben vor ihrem individuellen Zeitfenster unauffällig. Saisonwechsel benötigen zwei dokumentierte gleichsaisonale Wechsel und einen aktuell eingelagerten Satz. Bestätigte Servicefälligkeiten ergänzen den Besuchsrhythmus. Unklare Daten, Halterwechsel, offene Aufträge, künftige Termine, zurückgestellte Kunden und kürzliche Kontakte unterdrücken Vorschläge. Der Hinweis ist keine Feststellung, dass jemand die Garage gewechselt hat.
+
+**WhatsApp/E-Mail** öffnen ausschliesslich den bestehenden persönlichen Entwurf der Verkaufs- und Kontaktprüfung. Empfänger, Text und Kontaktfreigabe prüfen und selbst senden. **Anrufen** setzt eine bewusst bestätigte Telefonberechtigung voraus; das Öffnen der Nummer ist kein Gesprächsnachweis. Ein für denselben Kunden passend belegtes Zeitfenster aus **Werkstatt füllen** lässt sich im bestehenden Planungsvorgang prüfen. Es wird kein Termin automatisch reserviert.
+
+Wenn jemand das Profil gleichzeitig bearbeitet, bleibt die offene Rückmeldung sichtbar. Prüfe den aktuellen Stand vor dem erneuten Speichern. Bereits erledigte Services und reservierte Gasttermine mit passendem Kontrollschild werden beim Erstellen der Vorschläge berücksichtigt.
+
+Rückmeldungen werden mit aktueller Revision im bestehenden gemeinsamen Kundenprofil unter `customerRadar` gespeichert. Die Kontaktpause und der Verzicht auf weitere Radar-Ansprache wirken geräteübergreifend. Für umfassende Änderungen der Kontaktberechtigungen dient weiterhin die zentrale Kontaktprüfung. Eine bestätigte telefonische Rückmeldung ergänzt den vorhandenen Kontaktverlauf; eine WhatsApp-/Mail-Übergabe zählt erst nach separater Versandbestätigung. Dokumentierte Rückkehr innerhalb von 90 Tagen nach bestätigtem Kontakt und zugeordneten fakturierten Beträgen wird separat ausgewiesen. Sie belegt keine Kausalität oder Gewinnprognose. Historischer Umsatz ist der belegte Umsatz der 12 Monate vor dem letzten Besuch.
+
+Keine neuen externen Datenquellen, kein automatischer Versand, keine gespeicherte Liste vermeintlich verlorener Kunden.

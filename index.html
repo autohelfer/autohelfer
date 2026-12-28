@@ -9860,6 +9860,7 @@ body:has(#ah-sheet[open],#schnelltermin-overlay.open,#avd-dialog[open]) #aa-bubb
         <section id="acr-today" hidden aria-label="Erinnerungen"></section>
         <section id="fo-tile" hidden aria-label="Fällige Offerten"></section>
         <section id="gap-tile" hidden aria-label="Freie Werkstattzeit"></section>
+        <section id="cr-tile" hidden aria-label="Kundenradar"></section>
         <div id="ahd-editor" hidden></div>
         <div id="ahd-status" role="status"></div>
         <div id="ahd-greeting"></div>
@@ -9890,6 +9891,7 @@ body:has(#ah-sheet[open],#schnelltermin-overlay.open,#avd-dialog[open]) #aa-bubb
           <button type="button" data-ahd-open="approvals">Freigaben</button>
           <button type="button" id="fo-access" hidden>Offerten nachfassen</button>
           <button type="button" id="gap-access" hidden>Werkstatt füllen</button>
+          <button type="button" id="cr-access" hidden>Kundenradar</button>
           </div>
         </details>
       </div>
@@ -10823,6 +10825,7 @@ body:has(#ah-sheet[open],#schnelltermin-overlay.open,#avd-dialog[open]) #aa-bubb
           <textarea rows="2" class="form-textarea" id="a-notizen" placeholder="Optional"></textarea>
         </div>
       </div>
+      <details id="gm-order" class="hide-for-intern hide-for-mech" hidden></details>
       <details id="l5-draft" class="hide-for-intern hide-for-mech" hidden></details>
       <details id="ae-quote-planning" class="crm-form-extra" open>
         <summary>Termin und Werkstattplanung<span id="ae-quote-plan-summary"></span></summary>
@@ -11964,6 +11967,7 @@ function mfsRender(auftragId) {
   if(auftrag.reifenwechsel)h+='<div class="mf-hint">'+esc(rwSummary(auftrag.reifenwechsel)).replaceAll('\n','<br>')+'</div>';
   else h+=mechReifenInfo(auftrag);
   h+='<div data-ah-feedback="'+Number(auftragId)+'">'+ahWorkshopFeedback(auftrag)+'</div>';
+  if(CURRENT_PROFILE?.rolle==='mechaniker'&&open)h+='<details id="gm-workshop" hidden></details>';
   if(auftrag.checkliste.length) {
     h+='<div class="mf-checks"><strong>Checkliste'+(pending?' · '+pending+' offen':'')+'</strong>';
     auftrag.checkliste.forEach((item,i)=>{
@@ -14234,7 +14238,7 @@ const ahSales = (() => {
     campaign=null; editing=null; importing=null; segment='all'; page=0;
   }
   function reset() {
-    globalThis.ahCampaign?.reset();
+    globalThis.ahCampaign?.reset();globalThis.ahCustomerRadar?.reset();
     offer=null;leave();
     document.querySelectorAll('[data-page="verkauf"]').forEach(b=>b.style.display='none');
     if(root.classList.contains('active')) showPage('dashboard');
@@ -14684,12 +14688,21 @@ const ahSales = (() => {
     search:['Suchwunsch aufnehmen','Fahrzeugwechsel bei {Garage}','{Anrede}\n\nIst ein Fahrzeugwechsel in nächster Zeit ein Thema? Gerne halte ich bei unseren Occasionen nach einem passenden Auto Ausschau. Welche Modelle und welches Budget kommen infrage?'],
     trade:['Eintausch anbieten','Eintausch bei {Garage}','{Anrede}\n\nWir suchen gepflegte Occasionen aus der Region. Falls ein Wechsel infrage kommt, schätze ich den Eintauschwert von {Fahrzeug} gerne unverbindlich ein.'],
     recall:['Werkstatt · Wiederkontakt','Werkstatttermin für {Fahrzeug}','{Anrede}\n\n{Werkstatt}'],
+    radar:['Kundenradar · persönlicher Kontakt','Grüsse von {Garage}','{Anrede}\n\nWir haben uns schon länger nicht mehr gesehen und wollten nachfragen, ob mit Ihrem Fahrzeug alles in Ordnung ist. Falls Sie etwas brauchen, sind wir gerne für Sie da.'],
     free:['Eigener Text','Grüsse von {Garage}','{Anrede}\n\n']
   };
-  function compose(ch,recipients) {
+  function compose(ch,recipients,radar=null) {
     if(!recipients.length) return;
-    const recall=segment==='recall',template=recall?'recall':'offer';
-    campaign={ch,recipients,i:0,opened:false,recall,template,subject:templates[template][1],body:templates[template][2],offer:'',seen:new Set()};
+    const recall=!radar&&segment==='recall',template=radar?'radar':recall?'recall':'offer';
+    let body=templates[template][2],subject=templates[template][1];
+    if(radar){
+      const r=recipients[0],du=r.p.tone==='du'&&r.k.vorname&&!r.k.firma;
+      if(r.p.messageLang==='it'){subject='Un saluto da {Garage}';body=du?'Ciao {Vorname}\n\nÈ da un po’ che non ci vediamo. Va tutto bene con la tua auto? Se hai bisogno, siamo volentieri a disposizione.':'Buongiorno\n\nÈ da un po’ che non ci vediamo. Va tutto bene con la Sua auto? Restiamo volentieri a disposizione.';}
+      else if(r.p.messageLang==='fr'){subject='Un bonjour de {Garage}';body=du?'Bonjour {Vorname}\n\nCela fait un moment que nous ne nous sommes pas vus. Tout va bien avec ta voiture ? Nous restons à ta disposition.':'Bonjour\n\nCela fait un moment que nous ne nous sommes pas vus. Tout va bien avec votre véhicule ? Nous restons à votre disposition.';}
+      else if(du)body='{Anrede}\n\nWir haben uns schon länger nicht mehr gesehen und wollten nachfragen, ob mit Deinem Fahrzeug alles in Ordnung ist. Falls Du etwas brauchst, sind wir gerne für Dich da.';
+      if(radar.level==='early'&&!['it','fr'].includes(r.p.messageLang))body=du?'{Anrede}\n\nIch wollte kurz nachfragen, ob mit Deinem Fahrzeug alles in Ordnung ist und ob demnächst etwas ansteht. Wir sind gerne für Dich da.':'{Anrede}\n\nIch wollte kurz nachfragen, ob mit Ihrem Fahrzeug alles in Ordnung ist und ob demnächst etwas ansteht. Wir sind gerne für Sie da.';
+    }
+    campaign={ch,recipients,i:0,opened:false,recall,radar,template,subject,body,offer:'',seen:new Set()};
     editing=null;
     draft();
   }
@@ -14700,7 +14713,7 @@ const ahSales = (() => {
       <small>${esc((c.ch==='wa'?'+':'')+r.dest[c.ch])} · ${esc(r.car||'Ohne Fahrzeug')}</small></div></div>
       ${r.last?`<small>Letzter bestätigter Kontakt am ${displayDate(r.last.at)} via ${esc(r.last.ch==='phone'?'Telefon':labels[r.last.ch])}</small>`:''}
       <form class="vs-compose" autocomplete="off">
-        ${select('template','Textvorlage',Object.fromEntries(Object.entries(templates).filter(([k])=>k!=='recall'||c.recall).map(([k,v])=>[k,v[0]])),c.template)}
+        ${select('template','Textvorlage',Object.fromEntries(Object.entries(templates).filter(([k])=>c.radar?['radar','free'].includes(k):k!=='radar'&&(k!=='recall'||c.recall)).map(([k,v])=>[k,v[0]])),c.template)}
         ${field('offer','Angebot für alle Empfänger',c.offer,'maxlength="260" placeholder="z. B. einen Toyota Yaris Hybrid für CHF 15’500"')}
         ${c.ch==='mail'?field('subject','Betreff',c.subject,'maxlength="140"'):''}
         <label>Text für die Auswahl<textarea name="body" rows="5" maxlength="1100">${esc(c.body)}</textarea></label>
@@ -14784,12 +14797,13 @@ const ahSales = (() => {
       if(!same()||AH_SYNC.error||AH_SYNC.conflict||AH_SYNC.outbox.length)throw Error('stale');
       const fresh=buildRows(latest).find(o=>o.key===r.key&&o.vkey===r.vkey);
       if(c.recall&&(!fresh?.recall||!ahSyncEqual(fresh.recall,r.recall)))throw Error('stale');
+      if(c.radar&&!globalThis.ahCustomerRadar?.eligible(c.radar,latest))throw Error('stale');
       if(!fresh||!permitted(fresh,channel,c.template==='recall')||fresh.dest[channel]!==dest||fresh.name!==r.name||fresh.car!==r.car||
         fresh.k.vorname!==r.k.vorname||fresh.k.firma!==r.k.firma||
         latest[r.key]?.rev!==data[r.key]?.rev||c.seen.has(dest))throw Error('stale');
       const invite=c.template==='recall'&&['Service','MFK'].includes(fresh.recall?.kind);
       const ticket=await ahContact.handoff({purpose:invite?'appointment_invite':'marketing',customer:r.k.id,
-        vehicle:r.f.id||null,topic:invite?fresh.recall.kind.toLowerCase():'campaign',
+        vehicle:r.f.id||null,topic:invite?fresh.recall.kind.toLowerCase():c.radar?'customer_radar':'campaign',
         ...(invite?{dueId:fresh.recall.dueId,due:fresh.recall.when}:{}),channel,text:expected,
         subject:title,language:['fr','it'].includes(r.p.messageLang)?r.p.messageLang:'de',profileKey:r.key},{reviewed:true,expectedDest:dest});
       if(!same()||ticket?.channel!==channel||!ticket.dest||typeof ticket.text!=='string'||!ticket.text||
@@ -14971,6 +14985,13 @@ const ahSales = (() => {
     return true;
   }
 
+  function radarContact(row,channel){
+    if(!canSell()||!row||!channels.includes(channel)||!Number.isSafeInteger(row.kid)||!Number.isSafeInteger(row.fid))return false;
+    if(offer||campaign||editing||importing||selection.size||$('dialog[open]')){showToast('Bitte zuerst offene Kundenauswahl abschliessen.','warning');return false;}
+    requestedProfile={key:'a:'+row.kid,vkey:'v:'+row.fid,radar:{...row},channel};
+    try{showPage('verkauf');}finally{requestedProfile=null;}
+    return true;
+  }
   function focusProfile(key,vkey){
     if(!canSell())return;
     requestedProfile={key,vkey};
@@ -14994,7 +15015,11 @@ const ahSales = (() => {
       }else if(target){
         const legacy=$('#vs-legacy');if(legacy)legacy.open=true;
         const r=rows.find(x=>x.key===target.key&&x.vkey===target.vkey);
-        if(r)profile(r);
+        if(r&&target.radar){
+          if(!globalThis.ahCustomerRadar?.eligible(target.radar,data))return showToast('Kundenradar: Besuchsstand geändert. Bitte neu prüfen.','warning');
+          if(!permitted(r,target.channel)){profile(r);return showToast('Kontaktberechtigung für diesen Kanal zuerst prüfen.','warning');}
+          compose(target.channel,[r],target.radar);
+        }else if(r)profile(r);
       }
     } catch(err) {
       if(token===seq) root.innerHTML=`<div class="vs-empty">${esc(problem(err))} ${btn('reload','Neu laden')}</div>`;
@@ -15074,7 +15099,7 @@ const ahSales = (() => {
     }
   });
   return {allowed:canSell,nav,reset,leave,open,sync,fromLink,contact,csv,columns,importedRows,
-    focusProfile,inactiveYear,radarRows:(store,details)=>canSell()?buildRows(store,details):[]};
+    focusProfile,inactiveYear,radarContact,radarRows:(store,details)=>canSell()?buildRows(store,details):[]};
 })();
 
 // ============================================================
@@ -28446,7 +28471,7 @@ const ahDrawer=(()=>{
 
 function renderDashboard(){
   void ahApproval.overview();void ahCost.refresh();void ahCalls.refresh();if(typeof ahContact!=='undefined')void ahContact.sync();
-  void globalThis.ahQuotes?.sync();void globalThis.ahGaps?.sync();
+  void globalThis.ahQuotes?.sync();void globalThis.ahGaps?.sync();void globalThis.ahCustomerRadar?.sync();
   ahRenderMoney();
   renderDashboardWerkstatt();
   renderKalender();
@@ -33262,6 +33287,71 @@ const l5Draft=(()=>{
   return {render,clear};
 })();
 // L5-DRAFT-END
+const gmDay=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Zurich'}).format(new Date());
+// Fit confirmation for the exact part and current order version, never a stock reservation.
+function gmPoints(fid,kid,exclude,query=''){
+  if(!ahSales.allowed()||!gmIdentity()||AH_SYNC.error||AH_SYNC.storageError||AH_SYNC.conflict||AH_SYNC.outbox.length)return [];
+  return globalThis.ahGarageMemoryCore?.recommendations({db,garage:AH_SYNC.garage,today:gmDay(),
+    fid,kid,exclude,query,admin:true,fitted:ahFitRows})||[];
+}
+function gmIdentity(){
+  return AH_SYNC.phase==='ready'&&CURRENT_PROFILE?.aktiv===true&&!!AH_SYNC.actor&&
+    CURRENT_PROFILE.id===AH_SYNC.actor&&CURRENT_USER?.id===AH_SYNC.actor&&
+    CURRENT_PROFILE.garage_id===AH_SYNC.garage&&ahStorage.garage===AH_SYNC.garage&&m51.live()===ahStorage.live;
+}
+// Only the existing workshop profile and its own, unambiguous assignments can see technical labels.
+function gmWorkshop(){
+  const box=el('gm-workshop');
+  if(!box)return;
+  const job=_mfsAuftragId;
+  const allowed=job&&el('mfs-body')?.dataset.mfJob===String(job)&&el('mech-fullscreen')?.classList.contains('open')&&
+    gmIdentity()&&CURRENT_PROFILE.rolle==='mechaniker'&&!AH_SYNC.error&&!AH_SYNC.storageError&&!AH_SYNC.conflict&&!AH_SYNC.outbox.length;
+  const hints=allowed?globalThis.ahGarageMemoryCore?.mechanicHints({db,job,garage:AH_SYNC.garage,actor:AH_SYNC.actor,
+    profile:CURRENT_PROFILE,employees:AH_SYNC.people,today:gmDay()}):[];
+  if(!hints?.length){
+    box.hidden=true;box.open=false;box.replaceChildren();delete box.dataset.source;return;
+  }
+  const key=JSON.stringify([job,hints]);
+  if(box.dataset.source===key)return;
+  box.dataset.source=key;box.open=false;
+  box.innerHTML='<summary>Frühere eigene Aufträge am Fahrzeug</summary>'+hints.map(r=>
+    '<div class="mf-hint"><strong>'+esc(formatDateDE(r.date))+'</strong>'+
+    (r.checks.length?'<br>Auf Checkliste abgehakt · '+esc(r.checks.join(', ')):'')+
+    (r.findings.length?'<br>Damals vermerkt · '+esc(r.findings.join(', ')):'')+'</div>').join('');
+  box.hidden=false;
+}
+// Read-only context from the same source for the order editor.
+const gmOrder=(()=>{
+  const modal=el('modal-auftrag'),box=el('gm-order');
+  let signature='',account='';
+  const scope=()=>JSON.stringify([AH_SYNC.epoch,AH_SYNC.actor,AH_SYNC.garage,ahStorage.live]);
+  function clear(){signature='';box.hidden=true;box.open=false;box.replaceChildren();}
+  function refresh(){
+    gmWorkshop();
+    if(!modal.classList.contains('open')||!ahSales.allowed()||!gmIdentity()||_mechMode||AH_SYNC.error||AH_SYNC.conflict||AH_SYNC.storageError||AH_SYNC.outbox.length||val('a-auftragstyp')!=='kunde'||val('a-status')==='offerte'){
+      account='';if(signature||box.childElementCount)clear();return;
+    }
+    if(account&&account!==scope()){clear();return;}
+    if(!account)account=scope();
+    const fid=Number(val('a-fahrzeug')),kid=Number(val('a-kunde'));
+    if(!fid||!kid){if(signature)clear();return;}
+    const rows=globalThis.ahGarageMemoryCore?.build({db,admin:true,garage:AH_SYNC.garage,today:new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Zurich'}).format(new Date()),fid,kid,exclude:_editAuftragId||null})||[];
+    const items=gmPoints(fid,kid,_editAuftragId).slice(0,3).concat(rows.filter(r=>r.kind==='customer').slice(0,1),
+      rows.filter(r=>r.kind==='job').slice(0,2));
+    if(!items.length){if(signature)clear();return;}
+    const next=JSON.stringify([account,fid,kid,items]);if(next===signature)return;
+    signature=next;box.open=false;
+    box.innerHTML='<summary>Garagengedächtnis · '+items.length+' Hinweise</summary>'+
+      items.map(r=>`<div style="padding:8px 0;overflow-wrap:anywhere"><strong>${esc(r.kind==='customer'?'Kundenbemerkung':(r.kind==='point'?'Offene Empfehlung':'Früherer Auftrag')+' · '+r.date)}</strong><small style="display:block">${esc(r.status)}</small><p style="white-space:pre-wrap">${esc(r.text)}</p></div>`).join('')+
+      '<small>Historische Angaben prüfen. Keine automatische Übernahme.</small>';
+    box.hidden=false;
+  }
+  new MutationObserver(refresh).observe(modal,{attributes:true,attributeFilter:['class']});
+  modal.addEventListener('change',refresh);
+  setInterval(refresh,500);
+  return {refresh,clear};
+})();
+
 
 // IX-HUB-START
 // Die Kugel verwendet ausschliesslich den bereits angemeldeten Werkstattbestand.
@@ -33296,7 +33386,8 @@ const ixHub=(()=>{
   const identity=v=>JSON.stringify([v.id,v.kundeId,v.vin||'',v.kennzeichen||'']);
   let s=null,car=null;
   const revision=()=>[day(),AH_SYNC.appliedKey,bills(),ahBills.revision,rlTodayReady(),ahShared.rev('tires'),
-    s?.page==='business'&&s.businessTab!=='sim'?businessKey():''].join('|');
+    s?.page==='business'&&s.businessTab!=='sim'?businessKey():'',
+    s?.page==='memory'&&s.gmMode==='vendors'?[ahShared.ready,ahShared.busy,ahShared.rev('vendors')].join('/'):''].join('|');
   function scoped(){
     return s&&AA.isOpen&&allowed()&&s.epoch===AH_SYNC.epoch&&s.garage===AH_SYNC.garage&&s.actor===AH_SYNC.actor;
   }
@@ -33384,7 +33475,9 @@ const ixHub=(()=>{
     const finance=bills()?ahFinanceData(db):null;
     const open=finance?.unbilled.rows.length;
     view('home',`${chief.launch()}
-      ${btn('learn',icon('ki')+'<span>Was ich gelernt habe</span>'+icon('forward'),'l5-entry')}${suggestion?btn(suggestion[0],icon(suggestion[1])+esc(suggestion[2]),'ix-context'):''}
+      ${btn('learn',icon('ki')+'<span>Was ich gelernt habe</span>'+icon('forward'),'l5-entry')}
+      ${btn('gm-open',icon('ki')+'<span>Garagengedächtnis</span>'+icon('forward'),'l5-entry')}
+      ${btn('customer-radar',icon('kunden')+'<span>Kundenradar</span>'+icon('forward'),'l5-entry')}${suggestion?btn(suggestion[0],icon(suggestion[1])+esc(suggestion[2]),'ix-context'):''}
       <div class="ix-grid">
         ${tile('fleet','fahrzeuge','Fahrzeuge',number(n)+' aktiv · 3D-Zwilling')}
         ${tile('radar','kunden','Verkaufsradar','Kaufwünsche & Bestand')}
@@ -33395,6 +33488,111 @@ const ixHub=(()=>{
       ${hint('Kugel ziehen zum Verschieben. Gedrückt halten für eine Sprachfrage.')}`);
     el('av-notice').textContent=done?done+(done===1?' Auftrag wartet':' Aufträge warten')+' auf Deine Abnahme.':'Was möchtest Du prüfen?';
     chief.watch();
+  }
+  // Gemeinsame Datenbasis; Textsuche bleibt in der aktuellen Garage.
+  function gmVendorsReady(){
+    return gmIdentity()&&ahShared.ready&&!ahShared.busy&&!ahShared.checkLocal('vendors');
+  }
+  function memoryRows(query='',similar=false,mode='all'){
+    if(!scoped()||!current()||!gmIdentity()||s.id&&!vehicle())return [];
+    const v=vehicle(),core=globalThis.ahGarageMemoryCore;
+    if(!core)return [];
+    if(mode==='vendors')return gmVendorsReady()?core.vendorNotes({admin:true,garage:s.garage,
+      vendors:ahShared.get('vendors'),ready:true,query}):[];
+    const points=!similar&&v&&mode!=='last'?gmPoints(v.id,v.kundeId,s.job,query):[];
+    if(mode==='points')return points;
+    const list=core.build({db,admin:true,garage:s.garage,today:day(),fid:v?.id??null,
+      kid:v?.kundeId??s.customer??null,exclude:s.job??null,query,similar});
+    if(mode==='last')return list.filter(r=>r.kind==='job'&&r.completed).slice(0,1);
+    return points.concat(list).slice(0,40);
+  }
+  function memorySource(last,query,similar,mode){
+    if(!last||!scoped()||!current()||!gmIdentity())return;
+    const fresh=memoryRows(query,similar,mode).find(r=>JSON.stringify(r)===JSON.stringify(last));
+    if(!fresh){memoryResults();showToast('Quelle geändert. Bitte erneut prüfen.','warning');return;}
+    if(fresh.kind==='vendor'&&el('modal-lief-edit')?.classList.contains('open'))return;
+    aaToggle();
+    if(fresh.kind==='vendor')openLieferantDetail(fresh.vendor);
+    else if(fresh.kind==='point')showFahrzeugDetail(fresh.fid,'punkte');
+    else if(fresh.kind==='job')ahSheet.open(fresh.job);
+    else showKundeDetail(fresh.kid);
+  }
+  function memoryResults(){
+    if(!scoped()||!current()||s.page!=='memory'||!gmIdentity())return reset();
+    const rows=memoryRows(s.gmQuery,s.gmSimilar,s.gmMode);
+    one('#gm-private-results').replaceChildren();
+    s.gmRows=rows;
+    const v=vehicle(),term=s.gmQuery.trim(),personal=v&&!s.gmSimilar&&s.gmMode==='all';
+    const message=s.gmMode==='vendors'&&!gmVendorsReady()?'Bitte Lieferantenabgleich prüfen.':
+      term?'Keine passenden Einträge. Mit einem kürzeren Stichwort versuchen.':'Keine passenden dokumentierten Einträge.';
+    one('.gm-results').innerHTML=(s.gmSimilar?hint('Abgeschlossene Vergleichsfälle, keine Diagnose. Auftragsbeschreibung ist keine Bestätigung jeder Einzelarbeit.'):'')+
+      hint(rows.length?rows.length+(rows.length===40?'+':'')+' dokumentierte Treffer':message)+
+      rows.map((r,i)=>`<article><strong>${esc(r.title)}</strong>${hint([r.date?date(r.date):'Datum nicht belegt',r.status].join(' · '))}
+        <p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(r.text)}</p>${btn('gm-source','Quelle öffnen','ix-link',`data-index="${i}"`)}</article>`).join('')+
+      (personal?btn('gm-private','Geschützte Notizen, Garantie & Zusagen','ix-link'):'');
+    if(personal)void globalThis.ahVehicleHistory?.renderMemory(v.id,v.kundeId,s.gmQuery);
+  }
+  function memory(query='',similar=false,mode='all'){
+    if(!scoped()||!current()||!gmIdentity())return blocked();
+    const v=vehicle();
+    s.gmQuery=query;s.gmSimilar=similar;s.gmMode=mode;
+    const heading={vendors:'Lieferantenwissen',points:'Offene Empfehlungen',last:'Letzter abgeschlossener Auftrag'}[mode]||'Garagengedächtnis';
+    const context=mode==='vendors'?'Interne Bemerkungen im Lieferantenstamm':v?plate(v)+' · '+model(v):s.customer?'Ausgewählter Kunde':'Ganze Garage';
+    const tools=mode!=='all'?btn('gm-open','Zum Garagengedächtnis','ix-link'):
+      btn('gm-toggle',similar?'Alle dokumentierten Einträge':'Ähnliche Werkstattfälle','ix-link')+
+      (v?btn('gm-note','Notiz merken','ix-link')+btn('gm-points','Offene Empfehlungen','ix-link'):'')+
+      btn('gm-vendors','Lieferantenwissen','ix-link');
+    view('memory',`<h2>${heading}</h2>${hint(context)}
+      <label class="ix-search">${icon('search')}<input type="search" name="gm-search" maxlength="200" autocomplete="off" placeholder="${mode==='vendors'?'Lieferant oder Stichwort':'Stichwort, Fehlerbild, Fahrzeug'}" value="${esc(query)}" aria-label="Gedächtnis durchsuchen"></label>
+      <div class="ix-tools" style="flex-wrap:wrap">${tools}</div>
+      <div class="ix-lines gm-results"></div><div id="gm-private-results" class="ix-lines gm-private-results"></div>`);
+    memoryResults();
+  }
+  function memoryQuery(raw){
+    const req=globalThis.ahGarageMemoryCore?.intent(raw);
+    if(!req)return false;
+    if(!scoped()||!current()||!gmIdentity())return {text:'Das Garagengedächtnis benötigt einen abgeglichenen Geschäftsleitungszugang. Bitte Verbindung und Berechtigung prüfen.'};
+    const v=vehicle(),snapshot=v&&{fid:v.id,kid:v.kundeId,actor:s.actor,garage:s.garage,epoch:s.epoch};
+    if(req.type==='remember'){
+      // Existing management commands stay with the digital managing director.
+      if(!v){
+        const kid=s.customer;
+        if(!kid)return false;
+        const k=db.kunden.filter(k=>k.id===kid&&!k.geloescht);
+        if(k.length!==1)return false;
+        const original=String(k[0].bemerkungen||''),msg=req.query.trim(),context=s;
+        return {text:'Kundennotiz als Entwurf: '+msg+'\nBitte prüfen und im Kundenstamm speichern.',label:'Kundennotiz prüfen',run:()=>{
+          if(!scoped()||!current()||s!==context||s.customer!==kid||db.kunden.filter(x=>x.id===kid&&!x.geloescht&&String(x.bemerkungen||'')===original).length!==1)return;
+          if(el('modal-kunde').classList.contains('open'))return;
+          aaToggle();openModal('kunde',kid);
+          const field=el('k-bemerkungen');if(field&&!original.includes(msg)){field.value=[original,day()+' · '+msg].filter(Boolean).join('\n');field.dispatchEvent(new Event('input',{bubbles:true}));field.focus();}
+        }};
+      }
+      const msg=req.query.trim();
+      if(!msg||msg.length>2000)return {text:'Bitte eine kurze Notiz zum ausgewählten Fahrzeug eingeben.'};
+      const promise=/versprochen|zugesagt|gratis|kostenlos|kulanz/i.test(msg);
+      return {text:'Entwurf für '+plate(v)+' · '+model(v)+': '+msg+'\nNoch nichts gespeichert. Bitte die Zuordnung und Angaben bestätigen.',
+        label:promise?'Leistungszusage prüfen':'Notiz prüfen',
+        run:()=>{if(!scoped()||!current()||vehicle()?.id!==snapshot.fid||vehicle()?.kundeId!==snapshot.kid)return;
+          aaToggle();void globalThis.ahVehicleHistory?.[promise?'preparePromise':'prepareNote']({...snapshot,text:msg});}};
+    }
+    if(req.type==='promises'&&v)return {text:'Die bestätigten Zusagen und Garantien findest Du in der geschützten Fahrzeugakte von '+plate(v)+'.',
+      label:'Fahrzeugakte öffnen',run:()=>{if(!scoped()||!current()||vehicle()?.id!==snapshot.fid||vehicle()?.kundeId!==snapshot.kid)return;aaToggle();void globalThis.ahVehicleHistory?.open(snapshot.fid);}};
+    if(req.type==='promises'&&!v)return {text:'Bitte zuerst das betreffende Fahrzeug auswählen. Zusagen und Garantien werden in der geschützten Fahrzeugakte geführt.'};
+    const mode=req.lastVisit?'last':['vendors','points'].includes(req.type)?req.type:'all';
+    if((mode==='last'||mode==='points')&&!v)return {text:'Bitte zuerst das zugehörige Fahrzeug öffnen.'};
+    if(mode==='vendors'&&!gmVendorsReady())return {text:'Bitte zuerst den gemeinsamen Lieferantenstamm abgleichen.'};
+    const query=req.query,similar=req.type==='similar',context=s,ownerKey=s.key,customer=s.customer;
+    const results=mode!=='all'||globalThis.ahGarageMemoryCore.tokens(query).length?memoryRows(query,similar,mode).slice(0,3):[];
+    const answer=results.length?'Dokumentierte Treffer (Original prüfen):\n'+results.map(r=>[r.date||'Datum nicht belegt',r.title,r.status,r.text.slice(0,350)].join(' · ')).join('\n\n'):
+      mode==='points'?'Keine offenen Empfehlungen mit aktueller Quelle gefunden.':
+      mode==='vendors'?'Keine passende Bemerkung im Lieferantenstamm gefunden.':
+      'Keine eindeutige Quelle gefunden. Bitte mit einem Stichwort suchen.';
+    return {text:answer,label:results.length===1?'Quelle öffnen':'Gedächtnis öffnen',run:()=>{
+      if(!scoped()||!current()||s!==context||s.key!==ownerKey||s.customer!==customer)return;
+      if(results.length===1)return memorySource(results[0],query,similar,mode);
+      memory(query,similar,mode);
+    }};
   }
   function fleet(customer=null,filter=''){
     clearVehicle();s.customer=customer;s.filter=filter;s.limit=24;
@@ -33494,7 +33692,7 @@ const ixHub=(()=>{
       <div class="ix-lines">${p.parts.map(x=>btn('part',`<b>${esc(x.title)}</b>${badge(x)}`,'ix-row',`data-key="${x.id}"`)).join('')}</div>
       ${hint('Die Anzeige beruht auf dokumentierten Angaben. Grau bedeutet, dass eine aktuelle Prüfung fehlt.')}`;
     const back=s.job?btn('order','Zurück zum Auftrag','ix-link',`data-job="${s.job}"`):'';
-    view(tab,title+tabs+(d.conflict?note('Zuordnung prüfen. Uneindeutige Daten sind ausgeblendet.'):'')+
+    view(tab,title+tabs+btn('gm-open','Garagengedächtnis','ix-link')+(d.conflict?note('Zuordnung prüfen. Uneindeutige Daten sind ausgeblendet.'):'')+
       (tab==='health'?overview():tab==='history'?history(d):future(p))+
       d.warnings.filter(w=>!d.conflict||!w.includes('Zuordnung')).map(hint).join('')+back+
       (d.conflict?'':btn('radar-context','Verkaufsradar','ix-link')));
@@ -34854,6 +35052,7 @@ const ixHub=(()=>{
       if(s.page!=='notice')blocked('Daten geändert. Bitte Zuordnung und Abgleich prüfen.');
       return;
     }
+    if(s.page==='memory'){if(!gmIdentity())return reset();if(s.revision!==revision()){s.revision=revision();memoryResults();}return;}
     if(s.page==='learn')return learn.tick();
     if(s.page==='chief')return chief.tick();
     if(s.page==='radar')return radar.tick();
@@ -34939,6 +35138,7 @@ const ixHub=(()=>{
   root.oninput=e=>{
     if(!scoped()||!current())return reset();
     if(e.target.name==='ix-search'){s.query=e.target.value;s.limit=24;search();}
+    else if(e.target.name==='gm-search'){s.gmQuery=e.target.value;memoryResults();}
     else if(e.target.closest('.ix-compare'))compare();
   };
   root.onclick=e=>{
@@ -34947,6 +35147,16 @@ const ixHub=(()=>{
     const key=button.dataset.ix;
     if(key==='home')return welcome();
     if(!current())return blocked('Abgleich ausstehend. Bitte erneut öffnen.');
+    if(key==='gm-open')return memory();
+    if(key==='gm-toggle')return memory(s.gmQuery,!s.gmSimilar);
+    if(key==='gm-vendors')return memory('',false,'vendors');
+    if(key==='gm-points'&&vehicle())return memory('',false,'points');
+    if(key==='gm-source')return memorySource(s.gmRows?.[Number(button.dataset.index)],s.gmQuery,s.gmSimilar,s.gmMode);
+    if(key==='gm-private'||key==='gm-note'){
+      const v=vehicle();if(!v)return blocked();
+      if(key==='gm-note'){el('aa-input').value='Merk dir: ';chat();el('aa-input').focus();return;}
+      aaToggle();void globalThis.ahVehicleHistory?.open(v.id);return;
+    }
     if(key==='fleet'||key==='all'){s.query='';return fleet();}
     if(key==='list')return fleet(s.customer,s.filter);
     if(key==='reifen')return fleet(null,'reifen');
@@ -34958,6 +35168,7 @@ const ixHub=(()=>{
     if(['health','history','future'].includes(key))return show(key);
     if(key==='business')return business('overview');
     if(key.startsWith('dna-'))return businessClick(key.slice(4),button);
+    if(key==='customer-radar'){aaToggle();return void globalThis.ahCustomerRadar?.open();}
     if(key==='learn')return learn.open();
     if(key.startsWith('l5-'))return learn.click(key.slice(3),button);
     if(key==='chief')return chief.open();
@@ -34996,7 +35207,7 @@ const ixHub=(()=>{
     try{refresh();}catch{reset();ixOrb.signal('idle');}
   }
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync();});
-  return {open,reset,ask,sync,voiceContext(){const v=vehicle();return scoped()&&v?{surface:'assistant',job:s.job||null,kid:v.kundeId,fid:v.id}:null;},businessQuery,radarQuery:radar.query,chiefQuery:chief.query,learnQuery:learn.query,learnDraft:learn.draft,clearChief(){chief.clear();learn.clear();},voice(){
+  return {open,reset,ask,sync,memoryQuery,voiceContext(){const v=vehicle();return scoped()&&v?{surface:'assistant',job:s.job||null,kid:v.kundeId,fid:v.id}:null;},businessQuery,radarQuery:radar.query,chiefQuery:chief.query,learnQuery:learn.query,learnDraft:learn.draft,clearChief(){chief.clear();learn.clear();},voice(){
     if(scoped()&&s.page!=='chat'){
       if(['health','history','future'].includes(s.page))s.lastTab=s.page;
       chat();
@@ -35780,6 +35991,21 @@ const ahDesk=(()=>{
       const box=say(learned);box.dataset.dnaChat='answer';
       if(box.previousElementSibling?.classList.contains('aa-user'))box.previousElementSibling.dataset.dnaChat='question';
       return true;
+    }
+    const customerRadar=globalThis.ahCustomerRadar?.answer(t);
+    if(customerRadar){
+      if(AA.history.at(-1)?.role==='user'&&AA.history.at(-1).content===raw)AA.history.pop();
+      const box=say(customerRadar.text);box.dataset.dnaChat='answer';
+      if(box.previousElementSibling?.classList.contains('aa-user'))box.previousElementSibling.dataset.dnaChat='question';
+      if(customerRadar.options)action(box,'Kundenradar öffnen',()=>{if(!AA.isOpen||!manager())return;aaToggle();void globalThis.ahCustomerRadar?.open(customerRadar.options);});
+      return true;
+    }
+    const memory=ixHub.memoryQuery(text);
+    if(memory){
+      if(AA.history.at(-1)?.role==='user'&&AA.history.at(-1).content===raw)AA.history.pop();
+      const box=say(memory.text);box.dataset.dnaChat='answer';
+      if(box.previousElementSibling?.classList.contains('aa-user'))box.previousElementSibling.dataset.dnaChat='question';
+      if(memory.run)action(box,memory.label,memory.run);return true;
     }
     const briefing=ixHub.learnQuery(t)||ixHub.chiefQuery(t,text);
     if(briefing){
@@ -48650,6 +48876,7 @@ renderMitarbeiter();
 <script src="lib/campaign-ui.js"></script>
 <link rel="stylesheet" href="lib/vehicle-history.css">
 <script src="lib/vehicle-history-ui.js"></script>
+<script src="lib/garage-memory.js"></script>
 <link rel="stylesheet" href="lib/marketing-review.css">
 <script src="lib/marketing-review-ui.js"></script>
 <link rel="stylesheet" href="lib/mobile-forms.css">
@@ -48670,6 +48897,9 @@ renderMitarbeiter();
 <script src="lib/gap-matches.js"></script>
 <script src="lib/gap-actions.js"></script>
 <script src="lib/gap-ui.js"></script>
+<link rel="stylesheet" href="lib/customer-radar.css">
+<script src="lib/customer-radar.js"></script>
+<script src="lib/customer-radar-ui.js"></script>
 <link rel="stylesheet" href="lib/registration.css">
 <script src="lib/registration-ocr.js"></script>
 <script src="lib/registration-match.js"></script>
@@ -49045,7 +49275,7 @@ async function ahSyncFinishConnection(snapshot,keepLegacy=false) {
     if(epoch===AH_SYNC.epoch&&event.new?.actor===AH_SYNC.actor&&event.new.live===ahStorage.live)void ahSyncRefresh();
   });
   AH_SYNC.channel=channel.subscribe(status=>{if(epoch===AH_SYNC.epoch && status==='SUBSCRIBED')void ahSyncRefresh();});
-  AH_SYNC.poll=setInterval(()=>{if(!document.hidden){void checkWiederkehrendeAuftraege();void ahApproval.refresh();void ahCost.refresh();if(el('page-dashboard')?.classList.contains('active')){void ahApproval.overview();void ahCalls.refresh();void ahWidgets.refresh();void globalThis.ahQuotes?.sync();void globalThis.ahGaps?.sync();}else if(el('page-auftraege')?.classList.contains('active'))void ahApproval.overview();void ahSyncRefresh();void ahSyncFlush().catch(()=>{});}},10000);
+  AH_SYNC.poll=setInterval(()=>{if(!document.hidden){void checkWiederkehrendeAuftraege();void ahApproval.refresh();void ahCost.refresh();if(el('page-dashboard')?.classList.contains('active')){void ahApproval.overview();void ahCalls.refresh();void ahWidgets.refresh();void globalThis.ahQuotes?.sync();void globalThis.ahGaps?.sync();void globalThis.ahCustomerRadar?.sync();}else if(el('page-auftraege')?.classList.contains('active'))void ahApproval.overview();void ahSyncRefresh();void ahSyncFlush().catch(()=>{});}},10000);
   void ahSyncFlush().catch(()=>{});
   renderDashboard();
   ahSales.fromLink();

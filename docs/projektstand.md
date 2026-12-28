@@ -1,5 +1,13 @@
 # Projektstand und nächste Schritte
 
+**Garagengedächtnis · in Prüfung am 28. Dezember 2026**
+
+[Garagengedächtnis](werkstatt.md#garagengedächtnis) verbindet vorhandene Kundenbemerkungen, Aufträge und geschützte Fahrzeugakten in der Kugel. Bestätigte Einträge verwenden die bestehenden Schreibwege. Ergänzt sind technische Hinweise für eigene Werkstattaufträge, belegte Lieferantenbemerkungen, offene Empfehlungen mit Erledigungsabgleich und Sprachfragen mit Quellen. Die Veröffentlichung setzt die vollständige Fach-, Rechte- und Browserprüfung voraus.
+
+**Kundenradar · in Prüfung am 28. Dezember 2026**
+
+[Kundenradar](werkstatt.md#kundenradar--früherkennung-und-persönliche-rückgewinnung) erkennt Veränderungen des individuellen Besuchsrhythmus bereits vor dem erwarteten nächsten Besuch. Das Radar berücksichtigt vorgezogene Services, längere Unterbrüche, reservierte Gasttermine und Kontaktsperren. Offene Eingaben bleiben bei einem parallelen Profilwechsel zur Prüfung erhalten. Freigabe erst nach Fach-, SQL-, Browser- und Gesamtprüfung.
+
 **Fahrzeugausweis · in Prüfung am 27. Dezember 2026**
 
 [Ausweis scannen](werkstatt.md#fahrzeugausweis-scannen) ergänzt den Datenabgleich, die Haftpflichtversicherung, das Originalarchiv und die Übergabe vom iPhone an den PC. Treibstoff: bestätigter Vorschlag aus Typbezeichnung oder gleicher Typengenehmigung im CRM; bei Zweifeln manuelle Auswahl. Policennummer bleibt manuell.

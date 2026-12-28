@@ -1,0 +1,24 @@
+#cr-tile[hidden],#cr-access[hidden]{display:none!important}
+#cr-tile button{width:100%;display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 15px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:12px;text-align:left;cursor:pointer}
+#cr-tile small{display:block;color:var(--text-muted);margin-top:3px}
+#cr-dialog{width:min(660px,calc(100% - 20px));max-height:90dvh;overflow:auto;padding:16px;border:1px solid var(--border);border-radius:16px;background:var(--surface);color:var(--text);font:inherit}
+#cr-dialog::backdrop{background:rgba(0,0,0,.35)}
+#cr-dialog header,.cr-line{display:flex;justify-content:space-between;gap:8px;align-items:center}
+#cr-dialog h2{font-size:20px;margin:0}
+#cr-dialog h3{margin-top:12px}
+#cr-dialog p,#cr-dialog small{overflow-wrap:anywhere}
+#cr-dialog p{margin:6px 0}
+#cr-dialog small{display:block;color:var(--text-muted);margin:4px 0}
+#cr-dialog article{border:1px solid var(--border);border-radius:12px;padding:12px;margin:10px 0}
+#cr-dialog .cr-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+#cr-dialog button,#cr-dialog select{border:1px solid var(--border);border-radius:8px;padding:9px 10px;color:var(--text);background:var(--surface);font:inherit;cursor:pointer}
+#cr-dialog button:focus-visible{outline:2px solid #e8a020}
+#cr-dialog .cr-level{padding:5px 8px;border:1px solid #e8a020;border-radius:7px;font-size:11px;font-weight:700;white-space:nowrap}
+#cr-dialog .cr-level[data-level=high]{border-color:#c74a42}
+#cr-dialog .cr-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#cr-dialog .cr-stats>div{border:1px solid var(--border);padding:8px;border-radius:9px}
+#cr-dialog .cr-stats b{font-size:24px}
+#cr-dialog .cr-outcome{display:grid;gap:8px;padding:10px;border-top:1px solid var(--border);margin-top:9px}
+#cr-dialog .cr-outcome label{display:grid;gap:4px}
+#cr-dialog .cr-gap{padding:5px;border-top:1px solid var(--border)}
+#cr-dialog #cr-status{color:var(--text-muted);font-size:12px}
