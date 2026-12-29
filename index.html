@@ -8082,7 +8082,8 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
   #page-dashboard #ahd-detail.ahd-sheet #ah-money .ahm-tile {display:grid;grid-template-columns:1fr auto;align-items:center}
   #page-dashboard #ahd-detail.ahd-sheet #ah-money .ahm-label {grid-column:1/-1}
 }
-#wp-plan .wp-mobile,#wp-plan .wp-links [data-wp=sort],#wp-plan .wp-date .wp-short{display:none}
+#wp-plan .wp-date .wp-short,#wp-plan .wp-caption,#wp-plan .wp-links[hidden],
+#wp-plan .wp-overview :is(.wp-cap,[data-wp=today]),#wp-plan [data-wp=sort]{display:none}
 
 /* Werkstattkalender: verfügbare Breite nach Abzug der Navigation. */
 #page-dashboard #ahd-calendar.wp-active{max-width:1680px;container:wp/inline-size}
@@ -8107,12 +8108,15 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
 #wp-plan :is(button,a,label){-webkit-tap-highlight-color:transparent;cursor:pointer}
 #wp-plan button{display:inline-flex;align-items:center;justify-content:center;gap:6px;margin:0;background:transparent;min-height:42px;color:inherit;padding:0 9px;font:600 15px/1.25 var(--at-font);border:0;border-radius:10px;touch-action:manipulation}
 #wp-plan :is(button,a,summary):focus-visible,#wp-plan .wp-date label:focus-within{outline:3px solid var(--blue);outline-offset:-2px}
-#wp-plan .wp-top,#wp-plan .wp-date,#wp-plan .wp-tools,#wp-plan .wp-links,#wp-plan .wp-filters,#wp-plan .wp-foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-#wp-plan .wp-date{margin-right:auto}
-#wp-plan .wp-date label{display:flex;align-items:center;gap:10px;font-size:clamp(19px,2.2cqi,25px);font-weight:750;letter-spacing:-.035em;position:relative}
+#wp-plan :is(.wp-top,.wp-date,.wp-tools,.wp-links,.wp-filters,.wp-overview){display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#wp-plan .wp-top{position:sticky;top:0;z-index:3;min-height:54px;padding-block:4px;background:var(--bg)}
+#wp-plan .wp-date{margin-right:auto;gap:4px}
+#wp-plan .wp-date button:not([data-wp=today]){padding:0;width:44px;background:var(--surface);border:1px solid var(--border)}
+#wp-plan .wp-date label{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding-inline:6px;font-size:clamp(18px,2cqi,23px);font-weight:750;letter-spacing:-.035em;position:relative}
+#wp-plan :is(.wp-row,button,input,summary,a){scroll-margin-top:110px}
 #wp-plan .wp-date input{opacity:0;position:absolute;inset:0;cursor:pointer;width:100%;height:100%;font-size:16px}
 #wp-plan .wp-date input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;cursor:pointer;margin:0;padding:0}
-#wp-plan [data-wp=today],#wp-plan [data-wp=week],#wp-plan [data-wp=order],#wp-plan .wp-empty button{background:var(--surface);border:1px solid var(--border);padding:0 14px}
+#wp-plan [data-wp=today],#wp-plan [data-wp=week],#wp-plan [data-wp=order]{background:var(--surface);border:1px solid var(--border);padding:0 14px}
 #wp-plan [data-wp=new]{background:var(--accent);color:#192332;padding:0 22px;min-height:46px;font-size:17px;font-weight:750}
 #wp-plan .wp-cap{display:grid;gap:6px;min-width:31%;text-align:left;justify-content:stretch;padding:4px 10px}
 #wp-plan .wp-cap>span{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:3px 16px}
@@ -8124,6 +8128,8 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
 #wp-plan .wp-cap.wp-over i i{background:var(--danger)}
 #wp-plan .wp-strip{display:grid;grid-template-columns:44px repeat(7,minmax(0,1fr)) 44px;gap:4px;padding:5px;background:var(--surface);border:1px solid var(--border);border-radius:15px}
 #wp-plan .wp-strip{touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#wp-plan .wp-strip [data-wp] svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.75;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#wp-plan .wp-strip [data-wp=prev] svg{transform:rotate(180deg)}
 #wp-plan .wp-week-window{grid-column:span 7;min-width:0;overflow:hidden;overflow:clip;gap:inherit;touch-action:inherit}
 #wp-plan .wp-week-window>.wp-week{will-change:transform}
 #wp-plan{align-content:start}
@@ -8140,15 +8146,18 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
 #wp-plan .wp-day[aria-current=date]{background:var(--accent);color:#192332}
 #wp-plan .wp-day[aria-current=date] b{color:inherit}
 #wp-plan .wp-day[aria-current=date] small{color:#302510;font-weight:600}
-#wp-plan .wp-tools,#wp-plan .wp-foot{justify-content:space-between;gap:4px}
-#wp-plan .wp-filters,#wp-plan .wp-links{gap:3px}
-#wp-plan .wp-filters button{border-radius:20px;padding:0 13px}
+#wp-plan .wp-tools{gap:4px}
+#wp-plan .wp-overview{order:1}
+#wp-plan .wp-filters{gap:5px;margin-right:auto}
+#wp-plan .wp-filters strong{font-size:17px;letter-spacing:-.25px}
+#wp-plan .wp-filters button{padding:0 10px;border-radius:10px;background:var(--surface);border:1px solid var(--border)}
 #wp-plan .wp-filters button[aria-pressed=true]{background:var(--text);color:var(--surface)}
-#wp-plan .wp-links span,#wp-plan .wp-foot{color:var(--text-muted);font-size:15px}
-#wp-plan .wp-links span{display:flex;align-items:center;gap:6px;margin-right:10px}
+#wp-plan [data-wp=more][aria-expanded=true]{background:var(--surface3)}
+#wp-plan .wp-links{padding:6px 10px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+#wp-plan .wp-links span{display:flex;align-items:center;gap:6px;color:var(--text-muted);font-size:15px}
 #wp-plan .wp-list{background:var(--surface);border:1px solid var(--border);border-radius:14px}
 #wp-plan .wp-row,#wp-plan .wp-head{display:grid;grid-template-columns:var(--wp-cols);gap:10px;align-items:center;padding:0 6px 0 16px}
-#wp-plan .wp-head{font-size:14px;color:var(--text-muted);font-weight:650;background:var(--surface2);border-radius:14px 14px 0 0;position:sticky;top:0;z-index:1}
+#wp-plan .wp-head{font-size:14px;color:var(--text-muted);font-weight:650;background:var(--surface2);border-radius:14px 14px 0 0;position:sticky;top:54px;z-index:1}
 #wp-plan .wp-head button{padding:0;justify-content:flex-start;font-size:14px}
 #wp-plan .wp-head button[aria-pressed=true]{color:var(--text)}
 #wp-plan .wp-row{min-height:59px;cursor:pointer;border-top:1px solid var(--border);padding-block:6px;overflow-wrap:anywhere}
@@ -8167,7 +8176,7 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
 #wp-plan .wp-status .done{color:var(--green)}
 #wp-plan .wp-row-action{color:var(--text-muted);padding:0;min-height:44px}
 #wp-plan .wp-empty{display:flex;align-items:center;flex-direction:column;gap:12px;padding:44px 12px;border-top:1px solid var(--border)}
-#wp-plan .wp-empty button{color:var(--accent-ink)}
+#page-dashboard #wp-plan .wp-work .delay-status{font-size:14px;line-height:1.35;margin-top:3px;white-space:normal}
 /* Materialbedarf in Schnelltermin und Auftrag */
 #st-mp{margin:10px 0;border:1px solid var(--border);border-radius:12px;padding:0 10px;background:var(--surface)}
 #st-mp summary{display:flex;align-items:center;gap:6px;cursor:pointer;min-height:44px;list-style:none}
@@ -8214,19 +8223,19 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
   #wp-plan [data-wp=new]:hover{background:var(--accent-hover)}
 }
 @container wp (max-width:1110px){
-  #wp-plan{--wp-cols:66px 70px minmax(0,1.25fr) minmax(0,1.15fr) minmax(0,1.65fr) 58px minmax(0,1.06fr) minmax(0,1.08fr) 36px}
+  #wp-plan{--wp-cols:66px 78px minmax(0,1.25fr) minmax(0,1.15fr) minmax(0,1.65fr) 58px minmax(0,1.06fr) minmax(0,1.08fr) 36px}
   #wp-plan .wp-row,#wp-plan .wp-head{padding-inline:10px 3px;gap:7px}
   #wp-plan .wp-row{font-size:15px}
   #wp-plan .wp-wait{padding:4px}
 }
 @container wp (max-width:930px){
-  #wp-plan .wp-top{display:grid;grid-template-columns:1fr auto;gap:5px}
-  #wp-plan .wp-cap{grid-area:2/1/3/3;padding:0}
+  #wp-plan .wp-top>.wp-cap{display:none}
+  #wp-plan .wp-overview{order:-1;flex:1 1 100%}
+  #wp-plan .wp-overview .wp-cap{display:grid;flex:1;padding:0;margin-right:auto}
+  #wp-plan .wp-cap b{font-size:16px}
   #wp-plan .wp-strip .wp-day{padding-inline:1px}
   #wp-plan .wp-day small{font-size:14px}
-  #wp-plan .wp-tools{justify-content:center}
-  #wp-plan .wp-filters,#wp-plan .wp-links{flex:1 1 100%;justify-content:space-between}
-  #wp-plan .wp-row,#wp-plan .wp-head{grid-template-columns:66px 70px minmax(0,1fr) minmax(0,1.25fr) 56px minmax(0,1fr) 40px}
+  #wp-plan .wp-row,#wp-plan .wp-head{grid-template-columns:66px 78px minmax(0,1fr) minmax(0,1.25fr) 56px minmax(0,1fr) 40px}
   #wp-plan .wp-head span:nth-child(4),#wp-plan .wp-head span:nth-child(8){display:none}
   #wp-plan .wp-row{grid-template-areas:"in out client work duration car edit" "in out vehicle status duration car edit";row-gap:4px}
   #wp-plan .wp-in{grid-area:in}
@@ -8240,41 +8249,30 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
   #wp-plan .wp-row-action{grid-area:edit}
 }
 @container wp (min-width:711px) and (max-width:930px){
+  #wp-plan .wp-overview{order:0;flex:1 1 auto}
+  #wp-plan .wp-filters{order:-1;margin-right:12px}
   #wp-plan .wp-day .wp-stamp{font-size:clamp(14px,1.95cqi,16px);letter-spacing:-.02em}
   #wp-plan .wp-day .wp-stamp b{font-size:1.12em}
 }
 @container wp (max-width:710px){
-  #wp-plan{gap:9px}
-  #wp-plan .wp-date{display:grid;gap:0}
+  #wp-plan{gap:6px}
   #wp-plan .wp-date label{font-size:18px;gap:6px;line-height:1.2}
-  #wp-plan .wp-date svg{flex-shrink:0}
   #wp-plan .wp-top [data-wp=new]{padding:0 12px;font-size:16px}
-  #wp-plan .wp-top [data-wp=today]{display:none}
-  #wp-plan .wp-cap span span{font-size:14px}
-  #wp-plan .wp-cap b{font-size:16px}
-  #wp-plan .wp-strip{grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;padding:3px}
-  #wp-plan .wp-strip .wp-day{grid-row:1;flex-direction:column;min-height:50px;font-size:14px}
-  #wp-plan .wp-strip .wp-day span{display:grid;gap:1px}
-  #wp-plan .wp-day small{display:none}
-  #wp-plan .wp-strip [data-wp]{display:none}
-  #wp-plan .wp-mobile{display:flex;align-items:center;justify-content:space-between}
-  #wp-plan .wp-mobile button{min-height:38px}
-  #wp-plan .wp-links,#wp-plan .wp-foot{gap:2px}
-  #wp-plan .wp-links button,#wp-plan .wp-filters button{padding:0 7px;font-size:15px;min-height:42px}
-  #wp-plan .wp-filters{justify-content:flex-start;gap:1px}
-  #wp-plan .wp-filters [data-filter=all]{width:auto}
-  #wp-plan .wp-links span{margin:0;font-size:14px}
-  #wp-plan .wp-links [data-wp=detail]{display:none}
-  #wp-plan .wp-links button svg{display:none}
+  #wp-plan .wp-strip{grid-template-columns:40px repeat(7,minmax(0,1fr)) 40px;gap:2px;padding:3px}
+  #wp-plan .wp-strip .wp-day{min-height:50px;font-size:14px}
+  #wp-plan .wp-day .wp-stamp{display:grid;gap:1px}
+  #wp-plan .wp-day .wp-month{display:none}
+  #wp-plan .wp-day small{font-size:13px;overflow-wrap:anywhere}
+  #wp-plan [data-wp=sort]{display:inline-flex}
+  #wp-plan .wp-filters button,#wp-plan .wp-tools button:not(.wp-cap){padding-inline:7px}
+  #wp-plan .wp-links span{font-size:14px}
   #wp-plan .wp-list{border:0;background:transparent}
   #wp-plan .wp-head{display:none}
   #wp-plan .wp-list .wp-row{font-size:16px;grid-template-columns:auto 1fr auto 40px;
     grid-template-areas:"in out duration edit" "client client client client" "vehicle vehicle vehicle vehicle" "work work work work" "car car car car" "status status status status";
     border:1px solid var(--border);border-radius:14px;background:var(--surface);padding:4px 10px 12px 13px;margin-bottom:10px;gap:4px 6px}
-  #wp-plan .wp-in{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
-  #wp-plan .wp-out{grid-area:out;justify-self:start;display:flex;gap:4px;align-items:center}
-  #wp-plan .wp-out{flex-wrap:wrap}
-  #wp-plan .wp-out::before{content:'→';color:var(--text-muted)}
+  #wp-plan .wp-in button,#wp-plan .wp-out{display:flex;flex-direction:column;align-items:flex-start;gap:2px;font-size:17px;font-weight:700}
+  #wp-plan .wp-caption{display:block;font-size:14px;font-weight:500;color:var(--text-muted)}
   #wp-plan .wp-client,#wp-plan .wp-vehicle,#wp-plan .wp-car,#wp-plan .wp-status{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;justify-content:space-between}
   #wp-plan .wp-client b{font-size:17px}
   #wp-plan .wp-duration:not(.wp-alert){color:var(--text-muted);font-weight:600}
@@ -8282,11 +8280,10 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
   #wp-plan .wp-none{display:none}
   #wp-plan .wp-work{padding-bottom:0}
   #wp-plan .wp-row .wp-duration{max-width:86px;font-size:15px;text-align:right}
-  #wp-plan .wp-row .wp-duration small{font-size:13px}
   #wp-plan .wp-list .wp-row{gap:2px 5px;padding-block:3px 8px;margin-bottom:7px}
   #wp-plan .wp-row small,#wp-plan .wp-row a{font-size:15px}
   #wp-plan .wp-status{font-size:15px}
-  #wp-plan .wp-foot button{font-size:15px}
+  #wp-plan .wp-row .wp-duration small{font-size:14px}
 }
 @media(min-width:761px){
   body:has(#page-dashboard.active #ahd-calendar.wp-active:not([hidden])) #aa-bubble[title]{top:7px;right:148px;bottom:auto;z-index:60;min-height:46px;padding-block:3px}
@@ -8308,29 +8305,38 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
     grid-template-areas:"in client work edit" "out vehicle car edit" "duration status status edit";padding:9px 7px 9px 12px;gap:2px 9px}
   #wp-plan .wp-in button{min-height:30px}
   #wp-plan .wp-client,#wp-plan .wp-vehicle,#wp-plan .wp-car,#wp-plan .wp-status{justify-content:flex-start;gap:1px 10px}
-  #wp-plan .wp-mobile{display:none}
-  #wp-plan .wp-top [data-wp=today],#wp-plan .wp-strip [data-wp],#wp-plan .wp-links [data-wp=detail]{display:flex}
-  #wp-plan .wp-strip{grid-template-columns:40px repeat(7,minmax(0,1fr)) 40px}
-  #wp-plan .wp-strip .wp-day{grid-row:auto}
-  #wp-plan .wp-date{display:flex;gap:10px}
   #wp-plan .wp-car svg{flex-shrink:0}
-  #wp-plan .wp-links [data-wp=sort]{display:inline-flex}
+  #wp-plan .wp-in button,#wp-plan .wp-out{flex-direction:row;align-items:baseline;justify-content:flex-start;flex-wrap:wrap;gap:1px}
+  #wp-plan .wp-row .wp-duration{display:flex;align-items:center;gap:4px;flex-wrap:wrap;text-align:left}
 }
-@container wp (max-width:504px){
+@container wp (max-width:640px){
   #wp-plan .wp-date .wp-long{display:none}
   #wp-plan .wp-date .wp-short{display:block}
-  #wp-plan .wp-mobile{gap:4px}
-  #wp-plan .wp-mobile button{min-height:42px}
-  #wp-plan .wp-mobile [data-wp=today]{padding:0 9px}
-  #wp-plan .wp-in button{min-height:42px}
-  #wp-plan .wp-filters [data-filter=check]{margin-left:auto}
+}
+@container wp (max-width:504px){
+  #wp-plan .wp-top,#wp-plan .wp-date{gap:3px}
+  #wp-plan .wp-date{flex:1;flex-wrap:nowrap}
+  #wp-plan .wp-date label{flex:1;padding-inline:0;font-size:clamp(16px,5cqi,19px)}
+  #wp-plan .wp-date [data-wp=today],#wp-plan .wp-date label svg{display:none}
+  #wp-plan .wp-overview [data-wp=today]{display:inline-flex}
+  #wp-plan .wp-overview{gap:6px}
+  #wp-plan .wp-cap>span{display:grid;gap:2px}
+  #wp-plan .wp-cap i{display:none}
+  #wp-plan .wp-strip{grid-template-columns:30px repeat(7,minmax(0,1fr)) 30px;gap:1px;padding:3px 1px}
+  #wp-plan .wp-day small{display:none}
+  #wp-plan .wp-strip [data-wp]{padding:0;color:var(--text-muted)}
+  #wp-plan .wp-filters{gap:4px}
+  #wp-plan .wp-filters strong{font-size:16px}
+  #wp-plan .wp-list .wp-row{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,.95fr) 42px;row-gap:5px;padding-top:8px}
+  #wp-plan .wp-in,#wp-plan .wp-row .wp-duration{align-self:start}
+  #wp-plan .wp-row .wp-duration{padding-top:1px}
+  #wp-plan .wp-out{align-self:start}
+  #wp-plan .wp-tools [data-wp=more] svg{display:none}
 }
 @container wp (max-width:342px){
-  #wp-plan .wp-filters button{padding-inline:4px;font-size:14px}
-  #wp-plan .wp-filters{display:grid;grid-template-columns:1fr 1fr;gap:2px}
-  #wp-plan .wp-filters [data-filter=check]{margin-left:0}
-  #wp-plan .wp-filters button:only-child{grid-column:1/-1}
-  #wp-plan .wp-links span{flex:1}
+  #wp-plan .wp-tools{gap:2px}
+  #wp-plan .wp-top [data-wp=new]{gap:3px;padding-inline:8px}
+  #wp-plan .wp-tools button:not(.wp-cap){padding-inline:5px;font-size:14px}
   #wp-plan .wp-row .wp-client a{font-size:16px}
 }
 </style><style>
@@ -27640,6 +27646,7 @@ const ahToday=(()=>{
     }else{
       if(!page.classList.contains('active'))showPage('dashboard');
       showView(key);
+      el('topbar-title').textContent=views.calendar;
       renderKalender();
     }
     if(key==='list'){
@@ -42241,19 +42248,25 @@ function wpRow(job){
     ['in_arbeit','fertig'].includes(status.key)?'active':'';
   const sub=s=>s?'<small>'+esc(s)+'</small>':'';
   const shortDate=s=>s?formatDateDE(s).slice(0,5):'';
-  const time=pickup?'Abholung':arrival||'Offen';
+  const time=pickup?shortDate(a.datum):arrival||'Offen';
   const pickupDate=later?shortDate(a.abholDatum):'';
   const h=duration?wpHours(duration):missing?'Offen':'–';
   const info=[mfk,paused?a.zeitPause?.grund:''].filter(Boolean).join(' · ');
   const worked=mechCalcGesamtzeit(a);
   const actual=worked>0?'Ist '+Math.floor(worked/3600000)+' h '+Math.floor(worked/60000%60)+' min':'';
   const risks=job.risks||[];
+  const delay=job.delay;
+  const forecast=delay&&[
+    delay.level!=='green'||!delay.eta?delay.label:'',
+    delay.eta?'Voraussichtlich fertig '+delay.eta:'',
+    delay.lateMinutes>0?delay.lateMinutes+' Min. später':''
+  ].filter(Boolean).join(' · ');
   return `<div class="wp-row" data-job="${Number(a.id)}">
-    <div class="wp-in"><button type="button" data-wp="open" aria-label="${esc('Auftrag bearbeiten, '+customer+', '+time)}">${esc(time)}</button>${pickup?sub('vom '+shortDate(a.datum)):''}</div>
-    <div class="wp-out">${wait?'<span class="wp-wait">Wartet</span>':esc(departure||pickupDate||'Offen')}${sub(wait?[pickupDate,departure].filter(Boolean).join(' '):departure?pickupDate:'')}${globalThis.ahDelay?.badge(job.delay)||''}</div>
+    <div class="wp-in"><button type="button" data-wp="open" aria-label="${esc('Auftrag bearbeiten, '+customer+', Ankunft '+time)}"><span class="wp-caption">Ankunft</span>${esc(time)}</button></div>
+    <div class="wp-out"><span class="wp-caption">Abholung</span>${wait?'<span class="wp-wait">Wartet</span>':esc(departure||pickupDate||'Offen')}${sub(wait?[pickupDate,departure].filter(Boolean).join(' '):departure?pickupDate:'')}</div>
     <div class="wp-client"><b>${esc(customer)}</b>${tel?`<a href="tel:${tel}">${esc(phone)}</a>`:temp?sub('Kurztermin'):''}</div>
     <div class="wp-vehicle${internal&&!vehicle&&!v?.kennzeichen?' wp-none':''}">${esc(vehicle||'–')}${v?.kennzeichen?`<small>${plate(v.kennzeichen)}</small>`:''}</div>
-    <div class="wp-work">${esc(summary)}${job.machine?'<small class="wp-alert">'+esc(job.machine)+'</small>':''}${risks.length?'<small class="wp-supply">'+esc(risks.join(' · '))+'</small>':''}${sub(info)}${more.length?`<details><summary>+ ${more.length} weitere</summary>${more.map(sub).join('')}</details>`:''}</div>
+    <div class="wp-work">${esc(summary)}${forecast?`<span class="delay-status" data-delay-level="${delay.level}" title="${esc(delay.details.join(' · '))}">${esc(forecast)}</span>`:''}${job.machine?'<small class="wp-alert">'+esc(job.machine)+'</small>':''}${risks.length?'<small class="wp-supply">'+esc(risks.join(' · '))+'</small>':''}${sub(info)}${more.length?`<details><summary>+ ${more.length} weitere</summary>${more.map(sub).join('')}</details>`:''}</div>
     <div class="wp-duration${missing?' wp-alert':''}" aria-label="Arbeitszeit">${duration||missing?sub('Plan'):''}${h}${sub(actual)}${pickup&&duration?sub('am '+shortDate(a.datum)):''}</div>
     <div class="wp-car${car?'':' wp-none'}">${car?`<span>${icn('ersatzwagen','',17)}${esc(car.warning&&!car.plate?'Ersatzwagen':car.label)}</span>${car.plate?`<small>${plate(car.plate)}</small>`:''}${car.warning?`<small class="wp-alert">${esc(car.warning)}</small>`:''}`:'–'}</div>
     <div class="wp-status">${ahPendingQuestions(a).length?'<button type="button" class="ahq-mark" data-wp="reply">Rückfrage</button>':'<span class="'+tone+'">'+esc(label)+'</span>'}${sub(mech)}</div>
@@ -42326,7 +42339,7 @@ function wpDayButton(date,cap,today){
   const title=[formatDateDE(day),holiday,wpBalance(cap),cap.missing?caption:''].filter(Boolean).join(', ');
   return `<button type="button" data-day="${day}" aria-pressed="${day===wpState.day}" ${day===today?'aria-current="date"':''}
     aria-label="${esc(title)}" title="${esc(title)}" class="wp-day${cap.free<0?' wp-over':cap.missing?' wp-unknown':''}">
-    <span class="wp-stamp">${weekday} <b>${date.getDate()}</b> ${month}</span><small>${esc(caption)}</small></button>`;
+    <span class="wp-stamp">${weekday} <b>${date.getDate()}</b> <span class="wp-month">${month}</span></span><small>${esc(caption)}</small></button>`;
 }
 function wpRender(){
   const box=el('ahd-calendar'),root=el('wp-plan');
@@ -42373,64 +42386,73 @@ function wpRender(){
   const rows=filters[wpState.filter].sort((x,y)=>x[sortKey].localeCompare(y[sortKey])||x.arrivalKey.localeCompare(y.arrivalKey)||x.a.id-y.a.id);
   const sort=(key,title)=>`<button type="button" data-sort="${key}" aria-pressed="${wpState.sort===key}">${title}${wpState.sort===key?' ↑':''}</button>`;
   const fleetInfo=cars?cars.free+' von '+cars.total+' Wagen frei':'Wagenbestand prüfen';
-  const mobileSort=`<button type="button" data-wp="sort" aria-label="Nach ${wpState.sort==='arrival'?'Abholung':'Ankunft'} sortieren">${wpState.sort==='arrival'?'Kommt':'Geht'} ↑</button>`;
+  const capacity=`<button type="button" data-wp="detail" class="wp-cap${cap.free<0?' wp-over':cap.missing?' wp-unknown':''}" title="Kapazität pro Person und Auftragsstatus">
+    <span><b>${wpBalance(cap)}</b><span>${wpHours(cap.booked)} von ${wpHours(cap.capacity)} geplant</span></span>
+    <i><i style="width:${pct}%"></i></i>
+  </button>`;
+  const compactDate=date.toLocaleDateString('de-CH',{weekday:'short',day:'2-digit',month:'2-digit',year:'2-digit'});
+  const departure=wpState.sort==='departure';
+  const special={wait:filters.wait.length+(filters.wait.length===1?' wartet':' warten'),car:filters.car.length+' Ersatzwagen'};
+  const weekArrow='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 6 6 6-6 6M13 6l6 6-6 6"/></svg>';
   const html=`<div class="wp-top">
     <div class="wp-date">
-      <label title="Datum wählen">${icn('calendar','',21)}<span class="wp-long">${esc(dateLabel)}</span><span class="wp-short">${esc(date.toLocaleDateString('de-CH',{weekday:'short',day:'numeric',month:'short',year:'numeric'}))}</span><input aria-label="Datum wählen" type="date" value="${day}"></label>
+      <button type="button" data-wp="prev-day" aria-label="Vorheriger Tag" title="Vorheriger Tag">${icn('back','',20)}</button>
+      <label title="Datum wählen">${icn('calendar','',20)}<span class="wp-long">${esc(dateLabel)}</span><span class="wp-short">${esc(compactDate)}</span><input aria-label="Datum wählen" type="date" value="${day}"></label>
+      <button type="button" data-wp="next-day" aria-label="Nächster Tag" title="Nächster Tag">${icn('forward','',20)}</button>
       <button type="button" data-wp="today">Heute</button>
     </div>
-    <button type="button" data-wp="detail" class="wp-cap${cap.free<0?' wp-over':cap.missing?' wp-unknown':''}" title="Kapazität pro Person und Auftragsstatus">
-      <span><b>${wpBalance(cap)}</b><span>${wpHours(cap.booked)} von ${wpHours(cap.capacity)} geplant</span></span>
-      <i><i style="width:${pct}%"></i></i>
-    </button>
+    ${capacity}
     <button type="button" data-wp="new">${icn('plus','',19)} Termin</button>
   </div>
-  <div class="wp-mobile"><button type="button" data-wp="prev" aria-label="Vorherige Woche">${icn('back','',19)}</button>
-    <button type="button" data-wp="today">Heute</button>
-    ${mobileSort}
-    <button type="button" data-wp="next" aria-label="Nächste Woche">${icn('forward','',19)}</button></div>
   <div class="wp-strip" aria-label="Woche ${calGetKW(date)}">
-    <button type="button" data-wp="prev" aria-label="Vorherige Woche">${icn('back','',19)}</button>
+    <button type="button" data-wp="prev" aria-label="Vorherige Woche" title="Vorherige Woche">${weekArrow}</button>
     <div class="wp-week-window"><div class="wp-week">
       ${days.map((d,i)=>wpDayButton(d,dates[i]===day?cap:wpCapacity(dates[i]),today)).join('')}
     </div></div>
-    <button type="button" data-wp="next" aria-label="Nächste Woche">${icn('forward','',19)}</button>
+    <button type="button" data-wp="next" aria-label="Nächste Woche" title="Nächste Woche">${weekArrow}</button>
   </div>
   ${holiday?`<strong class="wp-alert">${esc(holiday)}</strong>`:''}
   <div class="wp-tools">
-    <div class="wp-filters">
-      ${filter('all',calAnzahl(items.length))}
-      ${filters.wait.length?filter('wait',filters.wait.length+(filters.wait.length===1?' wartet':' warten')):''}
-      ${filters.car.length?filter('car',filters.car.length+' Ersatzwagen'):''}
-      ${filters.check.length?filter('check',filters.check.length+' prüfen'):''}
-    </div>
-    <div class="wp-links">
-      ${mobileSort}
-      ${!cars||cars.total?`<span>${icn('ersatzwagen','',18)} ${fleetInfo}</span>`:''}
-      <button type="button" data-wp="absent" title="Ferien und Krankheit">${icn('mitarbeiter','',17)} Absenzen${cap.absences.length?' ('+cap.absences.length+')':''}</button>
-      <button type="button" data-wp="detail">Details</button>
+    <div class="wp-overview">
+      ${capacity}
+      <button type="button" data-wp="today">Heute</button>
       <button type="button" data-wp="week">Woche</button>
     </div>
+    <div class="wp-filters">
+      ${wpState.filter==='all'?`<strong>${calAnzahl(items.length)}</strong>`:filter('all','Alle ('+items.length+')')}
+      ${special[wpState.filter]?filter(wpState.filter,special[wpState.filter]):''}
+      ${filters.check.length?filter('check',filters.check.length+' prüfen'):''}
+    </div>
+    <button type="button" data-wp="sort" aria-label="Nach ${departure?'Ankunft':'Abholung'} sortieren">${departure?'Abholung':'Ankunft'} ↑</button>
+    <button type="button" data-wp="more" aria-expanded="false" aria-controls="wp-options">Mehr ${icn('mehr','',17)}</button>
+  </div>
+  <div id="wp-options" class="wp-links" hidden>
+    ${Object.keys(special).filter(k=>filters[k].length&&k!==wpState.filter).map(k=>filter(k,special[k])).join('')}
+    ${!cars||cars.total?`<span>${icn('ersatzwagen','',18)} ${fleetInfo}</span>`:''}
+    <button type="button" data-wp="absent" title="Ferien und Krankheit">${icn('mitarbeiter','',17)} Absenzen${cap.absences.length?' ('+cap.absences.length+')':''}</button>
+    <button type="button" data-wp="detail">Team und Kapazität</button>
+    <button type="button" data-wp="order">+ Auftrag</button>
   </div>
   ${cap.missing?`<div class="wp-alert">${calAnzahl(cap.missing)} ohne Dauer · Kapazität vorläufig</div>`:''}
   <div class="wp-list">
-    <div class="wp-head">${sort('arrival','Kommt')}${sort('departure','Geht')}<span>Kunde</span><span>Fahrzeug</span><span>Arbeiten</span><span>Zeit</span><span>Ersatzwagen</span><span>Status / Team</span></div>
-    ${rows.length?rows.map(wpRow).join(''):`<div class="wp-empty"><b>Keine Termine am ${esc(formatDateDE(day))}</b>
-      <button type="button" data-wp="new">Ersten Termin eintragen</button></div>`}
-  </div>
-  <div class="wp-foot"><button type="button" data-wp="order">+ Auftrag</button>
-    <button type="button" data-wp="detail">Team und Auftragsstatus ›</button></div>`;
+    <div class="wp-head">${sort('arrival','Ankunft')}${sort('departure','Abholung')}<span>Kunde</span><span>Fahrzeug</span><span>Arbeiten</span><span>Zeit</span><span>Ersatzwagen</span><span>Status / Team</span></div>
+    ${rows.length?rows.map(wpRow).join(''):`<div class="wp-empty">Keine Termine am ${esc(formatDateDE(day))}</div>`}
+  </div>`;
   if(root.wpLast===html)return;
   const focus=root.contains(document.activeElement)?document.activeElement.dataset:null;
+  const more=root.querySelector('[data-wp=more]')?.getAttribute('aria-expanded')==='true'&&root.querySelector('.wp-date input').value===day;
   root.innerHTML=html;
+  if(more)wpShowOptions(root,true);
   const track=root.querySelector('.wp-week');
   track.weekPage=wpWeekPages(track,today);
   root.wpLast=html;
   if(focus){
     const key=['day','filter','sort','wp'].find(k=>focus[k]);
-    if(key&&(key!=='wp'||['prev','next','today','sort'].includes(focus.wp))){
+    if(key&&(key!=='wp'||['prev','next','prev-day','next-day','today','sort','more'].includes(focus.wp))){
       const matches=root.querySelectorAll('[data-'+key+'="'+focus[key]+'"]');
-      [...matches].find(b=>b.offsetWidth)?.focus({preventScroll:true});
+      const target=[...matches].find(b=>b.offsetWidth);
+      if(target)target.focus({preventScroll:true});
+      else if(key==='filter')root.querySelector('[data-wp=more]').focus({preventScroll:true});
     }
   }
 }
@@ -42593,6 +42615,10 @@ function wpBindWeekSwipe(root){
     }
   },true);
 }
+function wpShowOptions(root,open){
+  root.querySelector('#wp-options').hidden=!open;
+  root.querySelector('[data-wp=more]').setAttribute('aria-expanded',String(open));
+}
 function wpInit(){
   const root=el('wp-plan');
   wpBindWeekSwipe(root);
@@ -42609,10 +42635,16 @@ function wpInit(){
     const day=wpState.day;
     if(!calAnlegenErlaubt())return;
     if(data.day)return wpSelectPlanDay(root,data.day);
-    if(data.filter){wpState.filter=data.filter===wpState.filter?'all':data.filter;return wpRender();}
+    if(data.filter){
+      wpShowOptions(root,false);
+      wpState.filter=data.filter===wpState.filter?'all':data.filter;
+      return wpRender();
+    }
     if(data.sort){wpState.sort=data.sort;return wpRender();}
     switch(data.wp){
+      case 'prev-day':case 'next-day':return calJumpToDate(addTageIso(day,data.wp==='next-day'?1:-1));
       case 'today':return calJumpToDate(isoDate(0));
+      case 'more':return wpShowOptions(root,button.getAttribute('aria-expanded')!=='true');
       case 'sort':wpState.sort=wpState.sort==='arrival'?'departure':'arrival';return wpRender();
       case 'prev':case 'next':{
         const step=data.wp==='next'?1:-1;

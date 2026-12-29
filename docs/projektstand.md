@@ -16,6 +16,10 @@
 
 [Gesamtlauf](https://github.com/autohelfer/autohelfer/actions/runs/52111192208) mit 988 bestandenen Tests, zehn weiteren SQL-Prüfungen und allen 70 Browserprogrammen. Der lokale Bildtest lief zusätzlich in [WebKit](https://github.com/autohelfer/autohelfer/actions/runs/52111366433) mit simulierter mobiler Ansicht. Migration `20261227131406_tire_scan` eingespielt. Zugriffsrechte, Einbindung in beide Abläufe und Auswertung eines synthetischen Radsatzes geprüft.
 
+**Kalender · zur Veröffentlichung freigegeben am 29. Dezember 2026**
+
+Im [Kalender](werkstatt.md#termin-im-kalender) bleiben Datum, Tageswechsel und **+ Termin** beim Scrollen sichtbar. Die Tagesliste trennt die vereinbarte Abholung von der geschätzten Fertigstellung. Offene Prüfungen sind direkt erreichbar. Unter **Mehr** stehen zusätzliche Filter, Absenzen und weitere Aktionen.
+
 **Offertennachverfolgung · zur Veröffentlichung freigegeben am 26. Dezember 2026**
 
 [Offerten nachfassen](teile-und-finanzen.md#offerten-nachfassen) verbindet bestätigten Versand, Terminprüfung, Kontaktverlauf, Rückrufe, Reifenverkauf und Kundenentscheid. Versand und Buchung bleiben manuell. Die [Gesamtprüfung](https://github.com/autohelfer/autohelfer/actions/runs/52019459920) bestand mit 969 Fachtests, 10 weiteren SQL-Fällen und 68 Browserprogrammen. Der erste Lauf stoppte während eines Datenabgleichs in der Fahrzeugaktenprüfung. Der Test wartet nun auf den Abgleich und kontrolliert genau einen Schreibaufruf. Geräte und Nachrichtenübergaben wurden simuliert. Die Migration `20261226230112_quote_followups.sql` ist eingespielt und die Zugriffstrennung geprüft.
