@@ -41,7 +41,8 @@ try:
             p=ctx.new_page()
             p.on('pageerror',lambda e:errors.append(str(e)))
             p.goto(base)
-            p.wait_for_function("AH_SYNC.phase==='ready' && ahShared.ready && ahBills.revision>=0 && !ahBills.busy")
+            # Erst nach dem Laden des Werkstattbestands kann der Schnelltermin das Fahrzeug finden.
+            p.wait_for_function("AH_SYNC.phase==='ready' && !!AH_SYNC.channel && ahShared.ready && ahBills.revision>=0 && !ahBills.busy")
             p.evaluate('ids=>stOpenFor(...ids)',[car['kundeId'],car['id']])
             p.locator('#st-work').fill('Zahnriemenwechsel')
             expect(p.locator('#st-learn-time')).to_contain_text('65 Min.')
@@ -69,7 +70,7 @@ try:
         ctx.add_init_script('sessionStorage.setItem("test-user",'+json.dumps(seed['users']['pascal'])+');')
         ctx.route('**/*',isolate)
         p=ctx.new_page();p.goto(base)
-        p.wait_for_function("AH_SYNC.phase==='ready'")
+        p.wait_for_function("AH_SYNC.phase==='ready' && !!AH_SYNC.channel")
         assert p.evaluate("ahLearnTime.answer('bei welchen arbeiten unterschatzen wir die arbeitszeit').includes('Geschäftsleitung')")
         assert p.evaluate("ahLearnTime.suggest({kundeId:1,fahrzeugId:1},'Zahnriemenwechsel')===null")
         ctx.close()

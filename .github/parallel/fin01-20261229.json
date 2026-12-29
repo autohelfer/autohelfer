@@ -21,7 +21,8 @@
     "tests/invoice-list.test.cjs",
     "tests/contact-adapters.test.cjs",
     "tests/regression-flow.test.cjs",
-    "tests/appearance-browser.py"
+    "tests/appearance-browser.py",
+    "tests/learn-time-browser.py"
   ],
   "after": []
 }
