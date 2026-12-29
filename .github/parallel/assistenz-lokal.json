@@ -1,0 +1,25 @@
+{
+  "areas": [
+    "assistenz-lokal",
+    "fahrzeugfilter"
+  ],
+  "paths": [
+    "index.html",
+    "lib/assist-local.js",
+    "lib/quote-followup.js",
+    "lib/quote-followup-core.js",
+    "tests/assist-local.test.cjs",
+    "tests/assist-local-browser.py",
+    "tests/desk-browser.py",
+    "tests/vehicle-history-browser.py",
+    "tests/garage-settings-browser.py",
+    "tests/quote-followup-browser.py",
+    "docs/produkt.md",
+    "docs/projektstand.md",
+    "docs/werkstatt.md",
+    "docs/teile-und-finanzen.md",
+    "tests/support/workshop-server.mjs",
+    "tests/operation-browser.py"
+  ],
+  "after": []
+}

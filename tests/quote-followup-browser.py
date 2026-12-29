@@ -168,6 +168,18 @@ try:
         expect(checkbox).not_to_be_checked()
         checkbox.check()
         assert '07.30 Uhr' in field.input_value() and 'Pascal' not in field.input_value()
+        original = field.input_value()
+        panel.locator('#fo-check').check()
+        button('wording').click()
+        assert 'noch etwas' in field.input_value() and '07.30 Uhr' in field.input_value()
+        expect(panel.locator('#fo-check')).not_to_be_checked()
+        button('wording').click()
+        assert field.input_value() == original
+        custom = original.replace(original.split('\n\n')[1], 'Eigene Frage?')
+        field.fill(custom)
+        button('wording').click()
+        assert field.input_value() == custom
+        field.fill(original)
         checkbox.uncheck()
         assert '07.30 Uhr' not in field.input_value()
         button('back').click()
