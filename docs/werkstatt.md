@@ -91,6 +91,14 @@ Auf schmalen Ansichten passen sich die Formulare für Kunden, Fahrzeuge, Aufträ
 
 Bei Kunde und Fahrzeug bleiben Identität, Kontakt beziehungsweise Halter und Werkstatthinweise direkt sichtbar. **Weitere Kundendaten** enthält Geburtsdatum, abweichende Rechnungs-E-Mail und Standardrabatt. **Weitere Fahrzeugdaten** enthält Stammnummer, Typengenehmigung und Versicherung. Die Zusammenfassung zeigt bereits erfasste Angaben, insbesondere einen gesetzten Rabatt. Auf- und Zuklappen ändert keine Werte; eine geprüfte OCR-Übernahme öffnet betroffene Details. Fehler bleiben zur Korrektur erreichbar. Die Öffnung wird innerhalb desselben Datensatzes und Zugriffsbereichs gemerkt.
 
+### Kundenart und Standardrabatt
+
+Beim Wechsel zwischen **Firma** und **Privat** bleiben die Eingaben im Entwurf. Prüfe vor dem Speichern die gemeinsamen Telefonnummern, die E-Mail-Adresse und die Rechnungsadresse. Sie bleiben beim Wechsel erhalten. Wenn Angaben entfallen, kannst du abbrechen und zur bisherigen Kundenart zurückwechseln. Erst nach deiner Bestätigung entfernt das CRM beim Speichern den Firmennamen und die Ansprechperson oder den Privatnamen und das Geburtsdatum. Auf einer Privatkundenkarte stehen alte Firmenkontakte auch bei früher erfassten Kunden nicht als Kontaktziel zur Verfügung.
+
+Unter **Weitere Kundendaten** kannst du einen Standardrabatt von 0 bis 100 % eintragen. Ein leeres Feld entspricht 0 %. Bei **Standardrabatt prüfen** korrigierst du zuerst den Kundenstamm und wählst den Kunden im Auftrag erneut aus.
+
+Wechselst du im Auftragsentwurf den Kunden, berechnet das CRM die automatischen Rabatte auf neuen Arbeitspositionen neu. Ohne Kundenauswahl, bei interner Arbeit und bei Offerten entfällt dieser automatische Rabatt. Gespeicherte und ausdrücklich vorgegebene Positionsrabatte bleiben erhalten, auch bei 0 %. Prüfe diese Preise bei einem Kundenwechsel.
+
 ## Schnelltermin mit Reifen
 
 Wähle **Radwechsel** für Kompletträder oder **Reifenwechsel** für die Montage loser Reifen. Die Maske wertet auch den Arbeitstext aus. Eine reine Einlagerung ist kein Montageauftrag.
