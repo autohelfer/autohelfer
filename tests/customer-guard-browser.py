@@ -20,7 +20,7 @@ def check(p,width):
 
     def reload():
         p.reload()
-        p.wait_for_function("AH_SYNC.phase==='ready' && ahShared.ready && !AH_SYNC.outbox.length")
+        p.wait_for_function("AH_SYNC.phase==='ready' && !!AH_SYNC.channel && ahShared.ready && !AH_SYNC.outbox.length")
 
     def select(query,key):
         p.locator('#a-kunde-search').fill(query)
@@ -189,7 +189,7 @@ try:
             p.on('pageerror',lambda e:errors.append(str(e)))
             p.clock.set_fixed_time(datetime(2026,12,21,12,tzinfo=ZoneInfo('Europe/Zurich')))
             p.goto(base)
-            p.wait_for_function("AH_SYNC.phase==='ready' && ahShared.ready && !AH_SYNC.outbox.length")
+            p.wait_for_function("AH_SYNC.phase==='ready' && !!AH_SYNC.channel && ahShared.ready && !AH_SYNC.outbox.length")
             return ctx,p
 
         for width in (1440,768,390):
@@ -203,7 +203,7 @@ try:
         expect(p.locator('#modal-kunde')).to_be_hidden()
         p.wait_for_function("AH_SYNC.phase==='ready' && !AH_SYNC.outbox.length && !AH_SYNC.conflict")
         p.reload()
-        p.wait_for_function("AH_SYNC.phase==='ready' && ahShared.ready && !AH_SYNC.outbox.length")
+        p.wait_for_function("AH_SYNC.phase==='ready' && !!AH_SYNC.channel && ahShared.ready && !AH_SYNC.outbox.length")
         assert p.evaluate('Number(db.kunden.find(k=>k.id===3).rabatt)')==100
         ctx.close()
         browser.close()
