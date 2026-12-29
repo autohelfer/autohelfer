@@ -15,4 +15,3 @@
 #modal-rechnung-detail #fin-detail:not(:empty){margin-top:12px;padding:12px;background:var(--surface2);border-left:3px solid var(--accent);border-radius:8px;color:var(--text);font-variant-numeric:tabular-nums}
 #modal-rechnung-detail #fin-detail p{margin:6px 0;color:var(--text-muted)}
 #modal-rechnung-detail #fin-detail strong{user-select:text;-webkit-user-select:text}
-#modal-rechnung-detail #rd-ki-box[hidden]{display:none}

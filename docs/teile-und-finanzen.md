@@ -104,7 +104,7 @@ Bei zugesagtem Gratisservice vor dem Verrechnen **Gratisleistung prüfen**. Voll
 ### Eine Rechnung bezahlen
 
 1. Unter **Rechnungen → + Zahlung** Betrag, Zahlungsart und Zahlungstag kontrollieren. Der offene Saldo ist vorausgefüllt. Teilzahlungen sind in Fünfrappenschritten möglich. Für den Zahlungstag gilt das Datum in Zürich zwischen Rechnungsdatum und heute.
-2. Bei Teilzahlung in den Rechnungsaktionen **Restbetrag anfordern · PDF** wählen. Auf der Rechnung bleiben Nummer, Positionen, MWST, Originaltotal und QR-Referenz erhalten. Der neue Zahlteil enthält nur den offenen Betrag einschliesslich der aktuellen Gebühr. Die Detailansicht zeigt nach dem Abgleich auch Zahlungen eines zweiten Geräts. **Zahlungsstand kopieren** prüft die Belegversion erneut und übernimmt den Text mit dem offenen Betrag. Bei verändertem Saldo ersetzt dieser lokal gebildete Text den bisherigen externen Textgenerator. Bereits ausgegebene QR-Codes und Links bleiben unverändert.
+2. Bei Teilzahlung in den Rechnungsaktionen **Restbetrag anfordern · PDF** wählen. Auf der Rechnung bleiben Nummer, Positionen, MWST, Originaltotal und QR-Referenz erhalten. Der neue Zahlteil enthält nur den offenen Betrag einschliesslich der aktuellen Gebühr. Die Detailansicht zeigt nach dem Abgleich auch Zahlungen eines zweiten Geräts. **Zahlungsstand kopieren** prüft die Belegversion erneut und übernimmt den Text mit dem offenen Betrag. Der lokal erstellte Begleittext enthält keinen automatisch eingefügten Betrag. Eigene Änderungen daran bleiben beim Saldoabgleich erhalten. Bereits ausgegebene QR-Codes und Links bleiben unverändert.
 3. Beim Begleittext den aktuellen PDF-Anhang in der Versand-App selbst hinzufügen. Der Wallee-Link wird mit dem aktuellen Betrag vorbereitet. Die tatsächliche Zahlung separat prüfen. Für bezahlte, ausgeglichene oder stornierte Rechnungen entsteht kein neuer Zahlteil.
 4. Wird eine Druckvorschau nach einer Änderung geschlossen, die Rechnung erneut öffnen. Bei fehlender Speicherbestätigung immer zuerst synchronisieren und den Zahlungsverlauf prüfen. Keine Zahlung auf Verdacht wiederholen.
 
@@ -124,7 +124,7 @@ Bei zugesagtem Gratisservice vor dem Verrechnen **Gratisleistung prüfen**. Voll
 | Nachträglicher Preisnachlass | **Kundengutschrift zuordnen** mit einem bereits geprüften externen Beleg. |
 | Uneinbringlicher Rest | **Forderung abschreiben** mit eigenem Entscheid. |
 
-Gutschrift und Abschreibung verringern die offene Forderung ohne fiktive Einzahlung. Eine automatische MWST-Korrektur oder Ausstellung einer steuerlichen Gutschrift ist nicht enthalten. Die Behandlung mit der Treuhand vor dem Einsatz klären.
+Gutschrift und Abschreibung verringern die offene Forderung ohne fiktive Einzahlung. Eine automatische MWST-Korrektur oder Ausstellung einer steuerlichen Gutschrift ist nicht enthalten. In beiden Fällen den externen Beleg aufbewahren, dessen Nummer erfassen und die MWST separat mit der Treuhand klären.
 
 ### Bankabgleich und Mahnungen
 
