@@ -87,22 +87,50 @@ Die Rechnungskontrolle vergleicht Menge, Einzelpreis und Rabatt mit dem Auftrag 
 
 Beim Zeitvergleich zählen bestätigte Stunden- oder Minuteneinheiten. Alte Arbeitspositionen lassen sich beim geltenden Stundenansatz vergleichen. Bei Pauschalen oder unklaren Einheiten erscheint **Zeitabgleich offen**. Die Menge gilt dabei nicht automatisch als Stunden. Sind mindestens 15 Minuten mehr erfasst als in den Arbeitspositionen enthalten, erscheint ein Prüfhinweis. Kleinere Differenzen siehst Du als Information, soweit sie in der Anzeige mit zwei Nachkommastellen erkennbar sind. Bei höherer Menge im Entwurf erinnert eine Information an vereinbarte Mindestzeiten. Fehlende oder unplausible Zeit ist kein Nachweis, dass alles verrechnet ist. Ändert sich die Zeiterfassung oder die geprüfte Leistungszusage, prüfst Du den Entwurf erneut.
 
-Im Rechnungsentwurf stehen MwSt-Satz und Zahlungsstatus unter **Zusatzangaben**. Die Zusammenfassung zeigt den gültigen Satz und «Ausstehend» beziehungsweise «Bei Ausstellung bezahlt» auch bei geschlossenen Details. Nur tatsächlich bezahlte Arbeit als bezahlt ausstellen. Datum, Positionen, Summen und Rechnungskontrolle bleiben direkt sichtbar; Fehler werden durch die Details nicht verdeckt.
+Im Rechnungsentwurf stehen MwSt-Satz und Zahlungsstatus unter **Zusatzangaben**. Die Zusammenfassung zeigt den gültigen Satz und «Ausstehend» beziehungsweise «Bei Ausstellung bezahlt» auch bei geschlossenen Details. Bei «Bezahlt» die Zahlungsart und den tatsächlichen Zahlungstag angeben. Datum, Positionen, Summen und Rechnungskontrolle bleiben direkt sichtbar.
 
 Der Beleg hält die damaligen Firmen-, Kunden-, Fahrzeug- und Auftragsangaben fest. Positionsbeträge werden auf Rappen, MwSt-Betrag und Total auf fünf Rappen gerundet. Die QR-Referenz hat 27 Stellen einschliesslich Prüfziffer. Der Server prüft unter anderem Auftragsversion, Nummer, Referenz und Summen. Bei Erfolg erhält der Auftrag den Status `fakturiert`.
 
-**Rechnung stornieren** erhält Beleg und Nummer. Wenn damit die letzte aktive Rechnung des fakturierten Auftrags entfällt, wechselt der Auftrag zurück auf `erledigt`. Allfällige Geldrückzahlungen sind separat zu klären. Bei «Lokale Rechnung prüfen» zuerst die Zuordnung und bestehende zentrale Belege vergleichen.
+**Rechnung stornieren** erhält Beleg und Nummer. Wenn damit die letzte aktive Rechnung des fakturierten Auftrags entfällt, wechselt der Auftrag zurück auf `erledigt`. Bei Zahlungseingängen sperrt die Datenbank das direkte Storno. Erst eine belegte Rückzahlung, eine Umbuchung oder die Gegenbuchung eines Fehleintrags kann den zugeordneten Betrag auf null bringen. Wenn das Geld bei der Garage bleibt, ist die gesonderte Aktion **Stornieren und Kundenguthaben behalten** möglich. Bereits durch Preisnachlass oder Abschreibung geminderte Forderungen bleiben gegen Storno gesperrt. Bei «Lokale Rechnung prüfen» zuerst die Zuordnung und bestehende zentrale Belege vergleichen.
 
 Bei zugesagtem Gratisservice vor dem Verrechnen **Gratisleistung prüfen**. Vollständig gedeckte Arbeit erhält einen privaten Leistungsnachweis; in gemischten Rechnungen nur die bewusst ausgewählten Positionen mit bestätigten Preisen zuordnen. Die Einlösung erfolgt beim Ausstellen, eine Zuordnung im Entwurf ist rücknehmbar. Aufbereitung eigener Fahrzeuge verwendet einen getrennten INT-Beleg aus den internen Kosten. Ablauf und lokal abgenommener, noch nicht veröffentlichter Stand: [Fahrzeugakte und interne Belege](crm-fahrzeugakte.md).
 
 ## 5. Zahlungen und Mahnungen
 
-- **Manuell** · Unter **Rechnungen → + Zahlung** Betrag und Zahlungsart prüfen. Der offene Saldo ist vorausgefüllt. Teilzahlungen in fünf Rappen-Schritten bis zum Saldo sind möglich. Sie erhalten die Mahnstufe, solange ein Rest offen bleibt. Ein konfigurierter Wallee-Zahlungslink bereitet die Zahlung vor. Der Zahlungseingang ist gesondert zu prüfen.
-- **Bankabgleich** · Unter **Debitoren → camt.053 prüfen** die XML-Datei wählen. Das Gerät prüft gebuchte CHF-Gutschriften, Konto, eindeutige Bankkennung, QR-Referenz, Datum und vollen Rechnungsbetrag. Stornos, unklare Sammelbuchungen, Teilzahlungen, Gebühren und Mehrfachtreffer separat prüfen. Bei mehr als 250 Treffern einen kürzeren Zeitraum wählen.
-- **Übernahme** · Treffer auswählen, «Auswahl und Beträge geprüft» bestätigen und als bezahlt markieren. Die Datei bleibt lokal. Die bestätigte Auswahl wird serverseitig erneut geprüft. Bei einer Abweichung den Stand unter Rechnungen kontrollieren und die Datei neu einlesen. Der Abgleich löst weder Überweisungen noch Nachrichten aus.
-- **Mahnwesen** · Vor jeder Mahnung Rechnungsversand und letzte Eingänge prüfen. Die Folge lautet «Zahlungserinnerung», «2. Mahnung», «3. Mahnung». Fälligkeit, Wartezeiten und aktuelle Stufengebühr berücksichtigen. Ein vorzeitiges Auslösen verlangt eine zusätzliche Bestätigung. Das CRM protokolliert die Stufe und erstellt das PDF. Den Versand separat ausführen. «Mahnstufe zurücknehmen» korrigiert jeweils die letzte Stufe und berechnet den Saldo ohne zusätzliche Zahlung neu.
+**Lokaler Stand FIN-01 vom 29. Dezember 2026.** Diese Funktionen benötigen die zugehörige [Datenbankmigration](../supabase/migrations/20261229001620_invoice_settlements.sql). Die Migration wurde nur auf lokalen Testdaten erprobt.
 
-**Warum können zwei Anzeigen abweichen?** Die Finanzübersicht in `ahFinanceData` zeigt offene Restbeträge ohne Mahngebühren. «Davon überfällig» ist eine Teilmenge. Für die Zahlung berücksichtigt `rMahnInfo` die Gebühr der aktuellen Stufe einmal. Offerten und noch zu verrechnende Aufträge bilden eigene Gruppen.
+### Eine Rechnung bezahlen
+
+1. Unter **Rechnungen → + Zahlung** Betrag, Zahlungsart und Zahlungstag kontrollieren. Der offene Saldo ist vorausgefüllt. Teilzahlungen sind in Fünfrappenschritten möglich. Für den Zahlungstag gilt das Datum in Zürich zwischen Rechnungsdatum und heute.
+2. Bei Teilzahlung in den Rechnungsaktionen **Restbetrag anfordern · PDF** wählen. Auf der Rechnung bleiben Nummer, Positionen, MWST, Originaltotal und QR-Referenz erhalten. Der neue Zahlteil enthält nur den offenen Betrag einschliesslich der aktuellen Gebühr. Die Detailansicht warnt vor älteren Zahlteilen. Bereits ausgegebene QR-Codes und Links bleiben unverändert.
+3. Beim Begleittext den aktuellen PDF-Anhang in der Versand-App selbst hinzufügen. Der Wallee-Link wird mit dem aktuellen Betrag vorbereitet. Die tatsächliche Zahlung separat prüfen. Für bezahlte, ausgeglichene oder stornierte Rechnungen entsteht kein neuer Zahlteil.
+4. Bei einem Versionswechsel die Rechnung erneut öffnen. Bei fehlender Speicherbestätigung immer zuerst synchronisieren und den Zahlungsverlauf prüfen. Keine Zahlung auf Verdacht wiederholen.
+
+**Tagesabschluss** unter Rechnungen gruppiert Bewegungen nach Zahlungstag und Zahlungsart. Rechnungsdatum und Erfassungszeit stehen je Bewegung separat. Rückzahlungen und Gegenbuchungen tragen ein negatives Vorzeichen. Umbuchungen erscheinen auf beiden Rechnungen und verändern die Summe der externen Eingänge nicht. Bei älteren Belegen können einzelne Angaben fehlen. Belege ohne bekannten Zahlungstag werden in der Tagessumme ausgelassen.
+
+### Zahlungen und Korrekturen
+
+Über die Rechnungsaktionen den Verlauf aufrufen. Betrag, Tag, Grund und eindeutigen Nachweis prüfen und bestätigen. Die Datenbank prüft die aktive Administration. Bei eingerichteter Trennung zwischen Test- und Echtbetrieb darf nur die hinterlegte Inhaberschaft korrigieren. Jeder Vorgang enthält Benutzerkennung, Zeit und Nachweis. Die Belegnummer verweist auf den separat aufbewahrten Nachweis.
+
+| Situation | Vorgehen |
+| --- | --- |
+| Storno mit verbleibendem Guthaben | **Stornieren und Kundenguthaben behalten** verknüpft den ganzen Zahlungseingang mit dem stornierten Original. Über **Kundenguthaben verwalten** später eine Rückzahlung belegen oder für denselben Kunden umbuchen. |
+| Geld tatsächlich zurückgezahlt | **Rückzahlung nachweisen** mit der Nummer des ausgeführten Zahlungsbelegs. Das CRM löst keine Überweisung aus. |
+| Zahlung nur irrtümlich eingetragen | **Fehleintrag gegenbuchen**. Der ursprüngliche Eintrag bleibt erhalten. |
+| Falsche Rechnung oder Guthaben verrechnen | **Auf andere Rechnung umbuchen**. Kunde und Zielrechnung prüfen. Beide Belege ändern sich gemeinsam oder gar nicht. |
+| Zahlung über dem offenen Betrag oder zweiter echter Eingang | **Mehrzahlung erfassen** mit dem ganzen neuen Eingang. Bei Bankzahlungen das Empfangskonto und die Bankkennung aus dem Auszug prüfen. Der Überschuss bleibt als Guthaben an der Rechnung, der Verkaufsbetrag bleibt gleich. |
+| Nachträglicher Preisnachlass | **Kundengutschrift zuordnen** mit einem bereits geprüften externen Beleg. |
+| Uneinbringlicher Rest | **Forderung abschreiben** mit eigenem Entscheid. |
+
+Gutschrift und Abschreibung verringern die offene Forderung ohne fiktive Einzahlung. Eine automatische MWST-Korrektur oder Ausstellung einer steuerlichen Gutschrift ist nicht enthalten. Die Behandlung mit der Treuhand vor dem Einsatz klären.
+
+### Bankabgleich und Mahnungen
+
+- Unter **Debitoren → camt.053 prüfen** die XML-Datei wählen. Bei mehr als 250 Treffern einen kürzeren Zeitraum wählen. Die Datei bleibt lokal. Das Gerät prüft gebuchte CHF-Gutschriften, Konto, Bankkennung, QR-Referenz, Datum und Betrag. Unklare Sammelbuchungen, abweichende Beträge und mehrdeutige Treffer separat prüfen.
+- **Restzahlung einzeln prüfen** erfordert eine eigene Auswahl. Die Sammelauswahl erfasst ausschliesslich eindeutige Vollzahlungen. Erst nach «Auswahl und Beträge geprüft» buchen. Der Server prüft alle ausgewählten Buchungen zusammen. Bei Abweichungen den aktuellen Stand kontrollieren und die Datei neu einlesen. Der Abgleich löst weder Überweisungen noch Nachrichten aus.
+- Vor jeder Mahnung Rechnungsversand und letzte Eingänge prüfen. Die Folge lautet «Zahlungserinnerung», «2. Mahnung», «3. Mahnung». Die Gebühr der aktuellen Stufe ersetzt die vorige. **Mahnstufe zurücknehmen** korrigiert die letzte Stufe ohne neue Zahlung. Ist ausschliesslich die Gebühr offen, muss die Leitung einen Verzicht mit Begründung und Nachweis erfassen. Fehlt bei einem historischen Beleg die Gebühr der gespeicherten Stufe, ist vor der Buchung eine Prüfung nötig.
+
+Die Finanzübersicht zeigt den offenen Rechnungsbetrag ohne Mahngebühren. «Davon überfällig» ist eine Teilmenge. Die Zahlungsansicht enthält die aktuelle Gebühr. Bei CHF 108.10 und CHF 40.00 Zahlung bleiben CHF 68.10 offen. Mit einer aktuellen Mahngebühr von CHF 20.00 verlangt der Zahlteil CHF 88.10.
 
 ## 6. Kalkulation und Archiv
 

@@ -1,0 +1,14 @@
+#page-rechnungen #fin-day{color:var(--text);margin:0 0 18px;font:400 15px/1.45 var(--at-font);font-variant-numeric:tabular-nums}
+#fin-day summary{cursor:pointer;font-weight:650;line-height:44px}
+#fin-day input{background:var(--surface);color:var(--text);padding:8px;border:1px solid var(--border);border-radius:8px;font:inherit}
+#fin-day p{margin:8px 0}
+#fin-day ul,#fin-correction ul{padding:0;list-style:none}
+#fin-day li,#fin-correction li{padding:10px 0;border-top:1px solid var(--border)}
+#fin-day small,#fin-correction small{display:block;overflow-wrap:anywhere;color:var(--text-muted)}
+#fin-correction label[hidden],#fin-issue[hidden]{display:none}
+#fin-correction #fin-confirm{min-height:0;width:20px;height:20px;vertical-align:middle}
+#fin-correction #fin-save{background:var(--accent);border:none;color:#192534}
+#fin-correction label :is(input,select),#fin-issue :is(input,select){min-width:0;max-width:100%;margin-top:6px}
+#fin-issue{margin:10px 0}
+#fin-issue label{display:block;margin-top:8px}
+#ah-bank #ahb-all[hidden]{display:none}

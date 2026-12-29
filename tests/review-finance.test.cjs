@@ -33,12 +33,12 @@ test('07 · PDF, QR, Mahnung, Detail und Kundenentwurf verwenden auch bei Textwe
     const c=invoice(r,{mahnung2_gebuehr:20});
     const doc=c.generatePdfRechnung(1,r);
     assert.match(doc,/total-final-val">CHF 108\.10/);
-    assert.equal(c.qrAmountSent,'108.10');
+    assert.equal(c.qrAmountSent,'128.10');
     c.generatePdfMahnung(1);
     assert.match(c.reminder,/Rechnungsbetrag<\/span><span>108\.10</);
     assert.equal(c.qrAmountSent,'128.10');
     const draft=section('const date=src.a?.datum?formatDateDE','const link=share?new URL(share)');
-    assert.equal(vm.runInNewContext(draft+'amount',{...c,src:{r}}),'CHF 108.10');
+    assert.equal(vm.runInNewContext(draft+'amount',{...c,src:{r}}),'CHF 128.10');
     const detail=section('function showRechnungDetail(id){','// Auftragsname aus Snapshot');
     assert.equal(vm.runInNewContext(detail+'return tot;} showRechnungDetail(1)',c),108.10);
   }
@@ -208,7 +208,7 @@ test('17 · Freigabe und Rechnungsentwurf übernehmen auch den Satz 0',async()=>
     const state={};
     vm.runInNewContext(section('function ahVatDefault(','const ahApproval=')+
       section("setVal('r-datum',today());","el('pos-import-hint').style.display="),
-      {GARAGE:g,FIRMA:f,today:()=>'',setVal:(k,v)=>{state[k]=v;}});
+      {GARAGE:g,FIRMA:f,el:()=>({}),finToday:()=>'',today:()=>'',setVal:(k,v)=>{state[k]=v;}});
     assert.equal(state['r-mwst'],String(rate));
     const total={}, label={};
     const editor={GARAGE:g,FIRMA:f,_apos:[{beschreibung:'Service',menge:1,preis:100}],_amat:[],_adiv:[],

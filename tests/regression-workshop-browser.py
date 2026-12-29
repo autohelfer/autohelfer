@@ -358,6 +358,7 @@ def case_37(page, session):
     openRechnungFromAuftrag(1)}""")
     page.locator('#r-extra-details > summary').click()
     page.locator('#r-status').select_option('bezahlt')
+    page.locator('#r-art').select_option('Karte')
     if page.locator('#ah-checked').is_visible(): page.locator('#ah-checked').check()
     page.locator('#btn-save-rechnung').click()
     page.wait_for_function("db.rechnungen.length===1&&!ahBills.busy")

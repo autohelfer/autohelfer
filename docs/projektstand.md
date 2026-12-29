@@ -1,5 +1,11 @@
 # Projektstand und nächste Schritte
 
+**FIN-01 · lokal umgesetzt am 29. Dezember 2026, unveröffentlicht**
+
+[Zahlungen und Mahnungen](teile-und-finanzen.md#5-zahlungen-und-mahnungen) verwenden für neue Zahlteile, Mahnungen, Nachrichtenentwürfe und Zahlungslinks den offenen Betrag. Belegkorrekturen, Stornos, Guthaben, einzeln bestätigte Bankrestzahlungen und der Tagesabschluss sind mit synthetischen Daten in der lokalen Datenbank und in Chromium geprüft. Der unabhängige QR-Lesetest umfasst das QR-Bild und das gerenderte PDF.
+
+Die [Migration](../supabase/migrations/20261229001620_invoice_settlements.sql) ist ausschliesslich lokal getestet. Vor einem Einsatz bleiben die Freigabe der Berechtigungen, die steuerliche Behandlung mit der Treuhand, die Prüfung am Papierbeleg mit der Bank-App und die vollständige Freigabeprüfung offen. [Datenbankfälle](../tests/finanzen.test.mjs) und [Browserablauf](../tests/finanzen-browser.py) sind reproduzierbar. Der optionale Lesetest mit `FIN_QR_SCAN=1` benötigt Pillow, PyMuPDF und zxing-cpp.
+
 **Fahrzeugausweis · in Prüfung am 27. Dezember 2026**
 
 [Ausweis scannen](werkstatt.md#fahrzeugausweis-scannen) ergänzt den Datenabgleich, die Haftpflichtversicherung, das Originalarchiv und die Übergabe vom iPhone an den PC. Treibstoff: bestätigter Vorschlag aus Typbezeichnung oder gleicher Typengenehmigung im CRM; bei Zweifeln manuelle Auswahl. Policennummer bleibt manuell.

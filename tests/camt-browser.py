@@ -52,7 +52,7 @@ try:
         refs=admin.evaluate("""async()=>{
           FIRMA.iban='CH9300762011623852957';
           FIRMA.zahlungsfrist_tage=10;FIRMA.mahnung1_frist_tage=2;
-          const rows=[1,2,3].map(id=>({id,auftragId:id,kundeId:1,datum:isoDate(-60),qrr:buildQRR('25'+String(id).padStart(4,'0')),status:'ausstehend',total:145.5,bezahlt:id===3?50:0,positionen:[]}));
+          const rows=[1,2,3].map(id=>({id,auftragId:id,kundeId:1,datum:isoDate(-60),qrr:buildQRR('25'+String(id).padStart(4,'0')),snapshot:id===3?{firma:{mahnung1_gebuehr:0}}:undefined,status:'ausstehend',total:145.5,bezahlt:id===3?50:0,positionen:[]}));
           await ahSyncRpc('ah_invoice_commit',{p_request_id:ahSyncUuid(),p_payload:{action:'import',rows}});
           await ahBills.refresh();showPage('debitoren');return rows.map(r=>r.qrr)
         }""")
@@ -93,11 +93,16 @@ try:
                     xml(base_entry.replace(refs[0],refs[0]+'6')),xml(entry(tx(0,'135.50'),'135.50')),
                     xml(base_entry.replace('<AcctSvcrRef>ENTRY007</AcctSvcrRef>','').replace('AA5','NOTPROVIDED')),
                     xml(base_entry).replace('CH9300762011623852957','CH4431999123000889012'),
-                    xml(entry(tx(2,'95.50'),'95.50')),xml(base_entry+base_entry),
+                    xml(entry(tx(2,'95.45'),'95.45')),xml(base_entry+base_entry),
                     xml(entry(tx()+tx(1,code='BB6'))),xml(base_entry+entry(tx(1)))]:
             load(val)
             assert '0 eindeutige Treffer' in d.inner_text() and d.locator('#ahb-go').count()==0,d.inner_text()
             close()
+        load(xml(entry(tx(2,'95.50',code='CC7'),'95.50')))
+        assert 'Restzahlung einzeln prüfen' in d.inner_text()
+        assert d.locator('#ahb-all').is_hidden()
+        assert not d.locator('[data-bank]').is_checked()
+        close()
         load(xml(base_entry))
         assert d.evaluate('e=>e.scrollWidth<=e.clientWidth+1')
         choose()
@@ -134,6 +139,18 @@ try:
         doc=admin.locator('#print-overlay iframe').get_attribute('srcdoc')
         assert 'Zahlungserinnerung' in doc and '95.50' in doc and 'Bereits bezahlt' in doc
         assert admin.evaluate("!db.rechnungen[2].sent_log?.length")
+        admin.evaluate('closePrintOverlay()')
+        partial=xml(entry(tx(2,'95.50',code='CC7'),'95.50'))
+        load(partial)
+        d.locator('[data-bank]').check()
+        d.locator('#ahb-confirm').check()
+        d.locator('#ahb-go').click()
+        d.get_by_text('1 Rechnung als bezahlt markiert.',exact=False).wait_for()
+        close()
+        assert admin.evaluate("db.rechnungen[2].bezahlt===145.5&&db.rechnungen[2].zahlungen.length===2")
+        load(partial)
+        assert '0 eindeutige Treffer' in d.inner_text()
+        close()
         assert not errors,errors
         print('camt.053, Storno, QR, Sammelbuchung, Doppelschutz, Aktualisierung, Vorschau, Mahnung und Abbruch bestanden')
         browser.close()

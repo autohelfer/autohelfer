@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
-import { workshopDatabase,seedWorkshop,users } from './support/workshop-db.mjs';
+import { workshopDatabase,seedWorkshop,users,garages } from './support/workshop-db.mjs';
 
 function dummy(id=1, order=id) {
   const s = '26'+String(id).padStart(4,'0');
@@ -49,15 +49,20 @@ test('Abrechnung mit zwei Garagen und konkurrierenden Geräten',async t=>{
   });
   await t.test('Zahlung abgleichen, veraltete Änderung und Manipulation abweisen, Storno archivieren',async()=>{
     await assert.rejects(send('change',[{...row,total:1}]),/AH_BILL_CONFLICT/);
-    await send('change',[{...row,bezahlt:40}]);
+    await send('change',[{...row,bezahlt:40,bezahltAm:row.datum,zahlungsart:'Twint'}]);
     await assert.rejects(send('change',[{...row,bezahlt:30}]),/AH_BILL_CONFLICT/);
     assert.equal((await get(users.other)).rows[0].bezahlt,undefined);
     const current=(await get(users.admin,1)).rows[0];
     assert.equal(current.bezahlt,40);
-    await send('change',[{...current,status:'storniert'}]);
+    await assert.rejects(send('change',[{...current,status:'storniert'}]),/AH_FIN_CANCEL/);
+    assert.equal((await rpc('ah_workshop_snapshot')).data.auftraege[0].status,'fakturiert');
+    const restored=await rpc('ah_invoice_commit',{p_request_id:randomUUID(),p_payload:{action:'settle',
+      garage:garages.own,actor:users.admin,rows:[{id:1,rev:current._rev,kind:'refund',cents:4000,
+        day:row.datum,proof:'Beleg R1',reason:'Auftrag zurückgenommen'}]}});
+    await send('change',[{...restored.rows[0],status:'storniert'}]);
     assert.equal((await get()).last,1);
     assert.equal((await rpc('ah_workshop_snapshot')).data.auftraege[0].status,'erledigt');
-    assert.equal((await get(users.admin,3)).rows,null);
+    assert.equal((await get(users.admin,4)).rows,null);
   });
   await t.test('Altrechnung behält Nummer, Konflikte überschreiben keine Daten',async()=>{
     const old={...dummy(36,3),snapshot:undefined};

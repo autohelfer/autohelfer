@@ -115,7 +115,7 @@ test('35 · Rabatt wie bei Freigabe und Buchung exakt auf Rappen gerundet',async
 });
 
 test('38 · Mahnfrist bleibt auch beim späteren E-Mail-Versand gleich',async()=>{
-  const c=functions('mahnungTextStufe addTageIso riStageNumber riStageDate',{ahLiveFirma:()=>({mahnung1_frist_tage:10}),firmaVollname:()=>'',rechnungNr:()=>1,formatDateDE:s=>s,chf:String,rSaldo:()=>10,isoDate:()=>'2026-12-23'});
+  const c=functions('mahnungTextStufe addTageIso riStageNumber riStageDate riStageFee roundRp',{ahLiveFirma:()=>({mahnung1_frist_tage:10}),firmaVollname:()=>'',rechnungNr:()=>1,formatDateDE:s=>s,chf:String,rSaldo:()=>10,isoDate:()=>'2026-12-23'});
   const r={datum:'2026-11-01',mahnung_log:[{stufe:1,datum:'2026-12-06'}]};
   assert.match(c.mahnungTextStufe(r,null,1),/2026-12-16/);
   assert.match(c.mahnungTextStufe({...r,mahnung_log:[]},null,1),/2027-01-02/);

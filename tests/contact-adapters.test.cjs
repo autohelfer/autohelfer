@@ -108,7 +108,7 @@ test('E-Mail verwendet ausschliesslich den freigegebenen Empfänger, Betreff und
 function jobMessage(options={}){
   const events=[],app=appWindow(events),go={disabled:false},done={hidden:true,disabled:false};
   const src={k:{id:1},a:{fahrzeugId:7,datum:'2026-12-31'},key:'a:1',sig:'same',dest:{wa:'41790000999',mail:'old@example.test'}};
-  const env={go,done,src,handed:null,alive:()=>true,bill:options.bill||null,id:9,share:'',booking:false,
+  const env={go,done,src,ahFin:{fresh:async()=>!options.stale},handed:null,alive:()=>true,bill:options.bill||null,id:9,share:'',booking:false,
     delay:!!options.delay,ahDelay:{risk:()=>options.risk===false?null:{level:'red'},red:r=>r?.level==='red'||r?.level==='amber'},
     mode:{value:options.delay?'question':'appointment'},language:{value:'de'},ch:{value:'wa'},check:{checked:true},
     body:{value:'Korrigierbarer Text'},subject:{value:'Mein Betreff'},status:{textContent:''},
@@ -151,6 +151,8 @@ test('Verzögerungsvorlage bleibt im bestehenden Auftragskontakt und sperrt entf
   assert.ok(!s.events.some(x=>x[0]==='confirm'));assert.equal(s.done.hidden,false);
 });
 test('Rechnungsnachrichten behalten ihren vorhandenen Finanzweg',async()=>{
+  const stale=jobMessage({bill:12,stale:true});await stale.go.onclick();
+  assert.ok(!stale.events.some(x=>x[0]==='navigate'||x[0]==='bill'));
   const s=jobMessage({bill:12});await s.go.onclick();await s.done.onclick();
   assert.ok(!s.events.some(x=>x[0]==='claim'||x[0]==='confirm'));
   assert.deepEqual(s.events.find(x=>x[0]==='bill'),['bill',12,'whatsapp']);

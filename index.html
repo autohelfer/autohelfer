@@ -10158,6 +10158,10 @@ body:has(#ah-sheet[open],#schnelltermin-overlay.open,#avd-dialog[open]) #aa-bubb
           <input id="search-rechnungen" type="search" aria-label="Rechnungen suchen" placeholder="Name, Schild, Nr. oder Betrag" autocomplete="off">
         </label>
       </div>
+      <details id="fin-day"><summary>Tagesabschluss</summary>
+        <label>Zahlungstag <input type="date" id="fin-date"></label>
+        <div id="fin-movements" aria-live="polite"></div>
+      </details>
       <div class="ri-surface">
         <div class="ri-toolbar" role="group" aria-label="Rechnungen filtern">
           <button type="button" data-ri-filter="">Alle <span></span></button>
@@ -11144,6 +11148,13 @@ body:has(#ah-sheet[open],#schnelltermin-overlay.open,#avd-dialog[open]) #aa-bubb
     </div>
       </div>
     </details>
+    <div id="fin-issue" hidden>
+      <label for="r-art">Zahlungsart bei Ausstellung</label>
+      <select class="form-select" id="r-art"><option value="">Bitte wählen</option>
+        <option>Bar</option><option>Twint</option><option>Karte</option><option>Überweisung</option>
+      </select>
+      <label for="r-zahlungstag">Zahlungstag</label><input type="date" class="form-input" id="r-zahlungstag">
+    </div>
     <div id="qi-proposal" hidden role="status"></div>
     <div class="pos-import-hint" id="pos-import-hint">
       <svg class="icon-svg" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> Positionen aus Auftrag &#252;bernommen &mdash; du kannst sie noch anpassen.
@@ -11465,6 +11476,7 @@ function posZwischensumme(menge, preis, rabatt){
   return Number(rounded(gross*(100n*dr-r),100n*dr))/100;
 }
 function roundRp(v){ return Math.round(v*20)/20; }
+function finToday(){return new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Zurich'}).format(new Date());}
 
 // Ältere Rechnungen führen den Nettobetrag in "betrag".
 function rBrutto(r) {
@@ -11473,7 +11485,7 @@ function rBrutto(r) {
 // Saldo einer Rechnung (Total minus bereits bezahlter Betrag)
 function rSaldo(r,gebuehr=0) {
   if(['bezahlt','storniert'].includes(r.status))return 0;
-  const tot  = roundRp(rBrutto(r)+gebuehr);
+  const tot  = roundRp(rBrutto(r)+gebuehr-Number(r.minderung||0));
   const bez  = parseFloat(r.bezahlt||0);
   return Math.max(0, roundRp(tot - bez));
 }
@@ -11502,13 +11514,20 @@ function riStageDate(r,stage){
   const find=items=>Array.isArray(items)?items.filter(e=>e?.datum&&riStageNumber(e.stufe)===stage).at(-1)?.datum:null;
   return find(r.mahnung_log)||(stage===riStageNumber(r.mahnstufe)?find(r.mahnungen):null);
 }
+function riStageFee(r,stufe,defaults){
+  const key='mahnung'+stufe+'_gebuehr';
+  const nominal=stufe>0?parseFloat(r.snapshot?.firma?.[key]??defaults[key])||0:0;
+  const waived=Number(r.waivedStage)===stufe?Number(r.waived||0):0;
+  return Math.max(0,roundRp(nominal-waived));
+}
 // Zentrale Mahn-Info einer Rechnung: Faelligkeit, Stufe, naechste Stufe, Gebuehr
 function rMahnInfo(r) {
   const heute = isoDate(0);
   const stufe  = riStageNumber(r.mahnstufe);
   const total  = rBrutto(r);
   const policy=r.snapshot?.firma||{};
-  const gebuehr = stufe > 0 ? (parseFloat(policy['mahnung' + stufe + '_gebuehr']??FIRMA['mahnung' + stufe + '_gebuehr']) || 0) : 0;
+  const gebuehr = riStageFee(r,stufe,FIRMA);
+  const guthaben = r.status==='storniert'?(r.held?Number(r.bezahlt||0):0):Math.max(0,roundRp(Number(r.bezahlt||0)+Number(r.minderung||0)-total-gebuehr));
   const saldo = rSaldo(r,gebuehr);
   const offen  = ['ausstehend','mahnung'].includes(r.status) && saldo > 0;
   const faellig = addTageIso(r.datum, r.snapshot?.firma?.zahlungsfrist_tage??FIRMA.zahlungsfrist_tage);
@@ -11533,7 +11552,7 @@ function rMahnInfo(r) {
   }
 
   return {
-    stufe, faellig, ueberfaellig, offen, tageUeberfaellig, gebuehr,
+    stufe, faellig, ueberfaellig, offen, tageUeberfaellig, gebuehr, guthaben,
     totalMitGebuehr: roundRp(total + gebuehr),   // Rechnungsbetrag + Gebuehr aktuelle Stufe
     offenMitGebuehr: saldo,   // offener Saldo + Gebuehr (Basis QR + Texte)
     naechsteStufe, naechsteAb, naechsteMoeglich,
@@ -20352,6 +20371,7 @@ const ahMessage=(()=>{
   async function open(id,{bill=null,prefer='wa',share='',requestId=null,booking=false,delay=false}={}){
     if(!ahSales.allowed()||delay&&!globalThis.ahDelay?.red(globalThis.ahDelay?.risk(id)))return;
     const src=source(id,bill);
+    if(src&&bill&&!await ahFin.fresh(src.r))return;
     if(!src){showToast('Kunde oder Beleg nicht verfügbar. Bitte Zuordnung prüfen.','warning');return;}
     close();const token=generation,epoch=AH_SYNC.epoch,actor=AH_SYNC.actor,d=root(),
       alive=()=>token===generation&&epoch===AH_SYNC.epoch&&actor===AH_SYNC.actor&&ahSales.allowed()&&d.open;
@@ -20403,7 +20423,7 @@ const ahMessage=(()=>{
       subject.lang=body.lang=lang+'-CH';
       if(draft){subject.value=draft.title;body.value=draft.text;reset();return;}
       const date=src.a?.datum?formatDateDE(src.a.datum):'',time=src.a?.ankunft||'';
-      const amount=src.r?'CHF '+chf(rBrutto(src.r)):'';
+      const amount=src.r?'CHF '+chf(rMahnInfo(src.r).offenMitGebuehr):'';
       const link=share?new URL(share):null;
       if(link)link.searchParams.set('lang',lang);
       const url=link?link.href:'';
@@ -20420,7 +20440,7 @@ const ahMessage=(()=>{
           ready:(du?'Ton ':'Votre ')+car+' est prêt. Merci de '+(du?'ta':'votre')+' confiance.',
           question:'Nous avons une question concernant les travaux sur '+vehicle+'. Quand pouvons-nous '+(du?'te':'vous')+' joindre ?',
           approval:(du?'Tu peux':'Vous pouvez')+' consulter le devis pour '+vehicle+' et accepter ou refuser les travaux via ce lien personnel.\n\n'+url,
-          invoice:(du?'Tu trouveras':'Vous trouverez')+' en pièce jointe la facture '+src.ref+' d’un montant de '+amount+'. Merci de '+(du?'ta':'votre')+' confiance.'
+          invoice:(du?'Tu trouveras':'Vous trouverez')+' en pièce jointe la facture '+src.ref+'. Solde à payer '+amount+'. Merci de '+(du?'ta':'votre')+' confiance.'
         };
       }else if(lang==='it'){
         const car=src.car==='Fahrzeug'?'veicolo':src.car;
@@ -20434,7 +20454,7 @@ const ahMessage=(()=>{
           ready:(du?'Il tuo':'Il suo')+' veicolo'+(car==='veicolo'?'':' ('+car+')')+' è pronto per il ritiro. Grazie per la fiducia.',
           question:'Abbiamo una domanda sui lavori per '+vehicle+'. Quando possiamo '+(du?'chiamarti':'chiamarla')+'?',
           approval:(du?'Puoi':'Può')+' consultare il preventivo per '+vehicle+' e autorizzare o rifiutare i lavori tramite questo link personale.\n\n'+url,
-          invoice:'In allegato '+(du?'trovi':'trova')+' la fattura '+src.ref+' di '+amount+'. Grazie per la fiducia.'
+          invoice:'In allegato '+(du?'trovi':'trova')+' la fattura '+src.ref+'. Saldo da pagare '+amount+'. Grazie per la fiducia.'
         };
       }else{
         const when=[date,time?'um '+time+' Uhr':''].filter(Boolean).join(' ');
@@ -20445,8 +20465,14 @@ const ahMessage=(()=>{
           ready:vehicle[0].toUpperCase()+vehicle.slice(1)+' ist abholbereit. Vielen Dank für '+(du?'deinen':'Ihren')+' Auftrag.',
           question:'Wir haben eine Rückfrage zum Auftrag für '+vehicle+'. Wann erreichen wir '+(du?'dich':'Sie')+' am besten?',
           approval:'Bitte '+(du?'prüfe':'prüfen Sie')+' unser Angebot für '+vehicle+'. Über diesen persönlichen Link '+(du?'kannst du':'können Sie')+' die Arbeiten freigeben oder ablehnen.\n\n'+url,
-          invoice:'Im Anhang '+(du?'findest du':'finden Sie')+' die Rechnung '+src.ref+' über '+amount+'. Vielen Dank für '+(du?'deinen':'Ihren')+' Auftrag.'
+          invoice:'Im Anhang '+(du?'findest du':'finden Sie')+' die Rechnung '+src.ref+'. Noch offen '+amount+'. Vielen Dank für '+(du?'deinen':'Ihren')+' Auftrag.'
         };
+      }
+      if(src.r){
+        const balance=rMahnInfo(src.r);
+        if(!balance.offen)messages.invoice=lang==='fr'?'Facture '+src.ref+' réglée. Aucun paiement requis.':
+          lang==='it'?'Fattura '+src.ref+' saldata. Nessun pagamento richiesto.':'Rechnung '+src.ref+' ausgeglichen. Keine weitere Zahlung erforderlich.';
+        else if(Number(src.r.bezahlt)>0)messages.invoice+=' '+(lang==='fr'?'Déjà payé':lang==='it'?'Già pagato':'Bereits bezahlt')+' CHF '+chf(src.r.bezahlt)+'.';
       }
       if(delay&&key==='question'){
         messages.question=lang==='fr'?'Les travaux prennent probablement plus de temps que prévu. Nous vous contacterons pour convenir de la suite. Merci de votre compréhension.':lang==='it'?'I lavori richiedono probabilmente più tempo del previsto. Ci metteremo in contatto per concordare come procedere. Grazie per la comprensione.':'Die Arbeiten an '+(du?'deinem':'Ihrem')+' Fahrzeug benötigen voraussichtlich etwas mehr Zeit als geplant. Wir melden uns, um die Abholung abzustimmen. Vielen Dank für '+(du?'dein':'Ihr')+' Verständnis.';
@@ -20469,6 +20495,7 @@ const ahMessage=(()=>{
       try{
         if(channel==='wa'){popup=window.open('about:blank','_blank');if(!popup)throw Error('popup');popup.opener=null;}
         await ahSyncRefresh();if(!alive())throw Error('stale');
+        if(bill&&!await ahFin.fresh(src.r))throw Error('stale');
         const fresh=await ahSyncRpc('ah_sales_read');
         if(share){
           const result=await ahSyncRpc(booking?'ah_book_manage':'ah_approval_manage',{p_job:id,p_action:'read'});
@@ -23863,7 +23890,7 @@ function ahCheckDraft(submit=false){
   if(!['8.1','2.6','0'].includes(val('r-mwst'))){ahRevealFormDetails(el('r-mwst'));stop.push('MwSt-Satz prüfen.');}
   const key=JSON.stringify([_positionen,stop,review,info,a.id,a.zeiterfassung,a.zeitPause,
     typeof GARAGE==='undefined'?null:GARAGE.stundenansatz,globalThis.ahVehicleBilling?.invoiceReviewKey?.(a),
-    val('r-datum'),val('r-status'),val('r-mwst'),snapshot.kunde,snapshot.fahrzeug,ahSettings.rev]);
+    val('r-datum'),val('r-status'),val('r-art'),val('r-zahlungstag'),val('r-mwst'),snapshot.kunde,snapshot.fahrzeug,ahSettings.rev]);
   root.hidden=false;
   if(root.ahKey!==key){
     root.ahKey=key;
@@ -23901,6 +23928,7 @@ const ahBills=(()=>{
     revision=-1;last=0;busy=false;reading=null;problem='';local=[];conflicts=[];ahInvoiceSource=null;
     ahRi.reset();
     const note=el('ah-bill-note'); if(note)note.replaceChildren();
+    globalThis.ahFin?.reset();
     closeWalleeOverlay();closeTeilzahlOverlay();el('print-overlay')?.remove();
     try{sessionStorage.removeItem('ah_print_doc');}catch{}
   }
@@ -23948,6 +23976,7 @@ const ahBills=(()=>{
       const rows=new Map((full?[]:db.rechnungen.filter(r=>r._rev)).map(r=>[r.id,r]));
       (book.rows||[]).forEach(r=>rows.set(r.id,r));
       compare([...rows.values()]);
+      globalThis.ahFin?.invalidate(rows);
       db.rechnungen=[...rows.values(),...local]; db._c.r=Math.max(last,db._c.r||0);
       for(const ov of document.querySelectorAll('.ri-payment')){
         const current=rows.get(Number(ov.dataset.id));
@@ -24007,7 +24036,7 @@ const ahBills=(()=>{
       }
       const vehicleRedemption=action==='issue'?globalThis.ahVehicleBilling?.invoicePayload(a,rows[0].positionen):null;
       const book=action==='camt'?await ahSyncRpc('ah_camt_reconcile',{p_entries:rows,p_since:revision})
-        :await ahSyncRpc('ah_invoice_commit',{p_request_id:ahSyncUuid(),p_payload:{action,rows,since:revision,orderVersion:a?.updatedAt,...(vehicleRedemption?{vehicleRedemption}:{})}});
+        :await ahSyncRpc('ah_invoice_commit',{p_request_id:ahSyncUuid(),p_payload:{action,rows,since:revision,...(action==='settle'?{garage:AH_SYNC.garage,actor:AH_SYNC.actor}:{}),orderVersion:a?.updatedAt,...(vehicleRedemption?{vehicleRedemption}:{})}});
       if(epoch!==AH_SYNC.epoch)return false;
       apply(book);
       if(action==='issue')globalThis.ahVehicleBilling?.resetInvoice();
@@ -24020,6 +24049,14 @@ const ahBills=(()=>{
       const msg=error.message||'';
       problem=/AH_VEHICLE_REVIEW/.test(msg)?'Zugesagte Leistung vor dem Ausstellen erneut prüfen. Es wurde noch keine Rechnung erstellt.':
         /AH_VEHICLE_|AH_PROMISE_|AH_REDEEM_/.test(msg)?'Zugesagte Leistung geändert oder bereits eingelöst. Fahrzeugverlauf und Rechnungsentwurf neu prüfen.':
+        /AH_FIN_ROLE/.test(msg)?'Korrekturen erfordern die Leitung.':
+        /AH_FIN_DUPLICATE/.test(msg)?'Dieser Nachweis wurde bereits erfasst.':
+        /AH_FIN_CUSTOMER/.test(msg)?'Guthaben nur auf Rechnungen desselben Kunden übertragen.':
+        /AH_FIN_CANCEL/.test(msg)?'Zahlungen und Gutschriften vor dem Storno klären.':
+        /AH_FIN_WAIVE/.test(msg)?'Bitte Gebührenverzicht unter Korrekturen dokumentieren.':
+        /AH_FIN_POLICY/.test(msg)?'Historische Mahngebühr fehlt. Beleg vor der Buchung prüfen.':
+        /AH_FIN_DATE/.test(msg)?'Zahlungstag ab Rechnungsdatum bis heute wählen.':
+        /AH_FIN_/.test(msg)?'Betrag, Zahlungsart, Beleg und offenen Saldo prüfen.':
         /AH_BANK_/.test(msg)?'Bankbuchung bereits erfasst oder Beleg abweichend. Bitte Stand prüfen.':
         /AH_BILL_CONFLICT|AH_BILL_DUPLICATE|AH_CONFLICT/.test(msg)?'Rechnung bereits vorhanden oder geändert. Bitte aktuellen Stand prüfen.':
         /AH_BILL_SETTINGS/.test(msg)?'Firmen- oder Auftragsdaten geändert oder nicht erreichbar. Bitte Angaben prüfen und erneut versuchen.':
@@ -24042,6 +24079,7 @@ const ahBills=(()=>{
   }
   return {reset,start,refresh,report,get busy(){return busy;},get revision(){return revision;},
     isLocal:r=>!r._rev&&local.some(b=>b.id===r.id),review,
+    settle:row=>commit('settle',[row]),
     reconcile:entries=>commit('camt',entries),
     conflicts:()=>conflicts,pending:()=>Boolean(problem||local.length||conflicts.length),
     issue(draft,a){
@@ -24251,7 +24289,11 @@ function hatEchtePositionen(){
 // (verhindert mehrfache Registrierung bei wiederholtem Modal-Oeffnen)
 let _rMwstListener=null;
 
-for(const key of ['r-datum','r-status'])el(key)?.addEventListener('change',()=>ahCheckDraft());
+el('r-status')?.addEventListener('change',()=>{
+  el('fin-issue').hidden=val('r-status')!=='bezahlt';
+  el('r-zahlungstag').max=finToday();
+});
+for(const key of ['r-datum','r-status','r-art','r-zahlungstag'])el(key)?.addEventListener('change',()=>ahCheckDraft());
 function prepRechnungModal(){
   ahInvoiceSource=null;
   qiClear();
@@ -24260,6 +24302,7 @@ function prepRechnungModal(){
   rAuftragComboboxSet(null);
 
   setVal('r-datum',today()); setVal('r-mwst',String(ahVatDefault())); setVal('r-status','ausstehend');
+  el('fin-issue').hidden=true;setVal('r-art','');setVal('r-zahlungstag',finToday());
   el('pos-import-hint').style.display='none';
 
   // Positionen zuruecksetzen
@@ -24345,8 +24388,12 @@ async function saveRechnung(){
   };
   if(draft.status==='bezahlt'){
     draft.bezahlt=draft.total;
-    draft.bezahltAm=isoDate(0);
-    draft.zahlungsart='Bei Ausstellung bezahlt';
+    draft.bezahltAm=val('r-zahlungstag');
+    draft.zahlungsart=val('r-art');
+    if(!draft.zahlungsart||!draft.bezahltAm||draft.bezahltAm<draft.datum||draft.bezahltAm>finToday()){
+      showToast('Bitte Zahlungsart und gültigen Zahlungstag wählen.','warning');
+      el(!draft.zahlungsart?'r-art':'r-zahlungstag').focus();return;
+    }
     draft.zahlungen=[{betrag:draft.total,datum:draft.bezahltAm,art:draft.zahlungsart}];
   }
   if (!ahCheckDraft(true)||!ahValidateBill(draft)) return;
@@ -24359,6 +24406,10 @@ async function saveRechnung(){
 async function deleteRechnung(id){
   const r=db.rechnungen.find(row=>row.id===id);
   if(!r||r.status==='storniert')return;
+  if(r.status==='bezahlt'||Number(r.bezahlt)||Number(r.minderung)){
+    showToast('Storno gesperrt. Zahlung oder Gutschrift zuerst klären.','warning');
+    return ahFin.correction(r);
+  }
   if(!await appConfirm('Rechnung stornieren',rechnungNr(r)+' stornieren? Die Rechnung bleibt im Archiv und ihre Nummer bleibt reserviert.','Stornieren',true))return;
   await ahBills.change([{...r,status:'storniert',updatedAt:new Date().toISOString()}]);
 }
@@ -24386,7 +24437,7 @@ function mahnungTextStufe(r, k, stufe) {
   const dat   = formatDateDE(r.datum || '');
   const name  = k ? (k.firma || (k.vorname + ' ' + k.nachname).trim()) : 'Kunde';
   const firma = firmaVollname(FIRMA);
-  const geb   = stufe > 0 ? (parseFloat(FIRMA['mahnung' + stufe + '_gebuehr']) || 0) : 0;
+  const geb   = riStageFee(r,stufe,FIRMA);
   const tot   = chf(rSaldo(r,geb));
   const gebTxt = geb > 0 ? ` (inkl. Mahngebühr CHF ${chf(geb)})` : '';
   const zahlbarBis = formatDateDE(addTageIso(
@@ -24484,7 +24535,7 @@ function mahnungAusloesen(id) {
   const source=ahSyncCopy(r);
   const doIt = async () => {
     const r=source;
-    const heute = isoDate();
+    const heute = finToday();
     r.mahnstufe = mi.naechsteStufe;
     if (!Array.isArray(r.mahnung_log)) r.mahnung_log = [];
     r.mahnung_log.push({ stufe: mi.naechsteStufe, datum: heute });
@@ -24506,6 +24557,9 @@ function mahnungZuruecksetzen(id) {
   if (!r || !rMahnInfo(r).offen) return;
   r.mahnstufe=riStageNumber(r.mahnstufe);
   if (!r.mahnstufe) return;
+  if(rSaldo(r)===0&&rMahnInfo(r).gebuehr>0&&r._rev){
+    return ahFin.correction(r,'waive');
+  }
   appConfirm('Mahnstufe zurücknehmen',
     MAHNSTUFE_TITEL[r.mahnstufe] + ' für ' + rechnungNr(r) + ' zurücknehmen?',
     'Zurücknehmen', true
@@ -24558,7 +24612,7 @@ const ahRi=(()=>{
     const name=k?.firma||person(k)||'Ohne Kundennamen';
     const plate=kz(car?.kennzeichen),work=r.auftragBeschreibung||job?.beschreibung||'';
     const sent=Array.isArray(r.sent_log)?r.sent_log.at(-1):null,paid=r.status==='bezahlt';
-    const status=paid?'Bezahlt':r.status==='storniert'?'Storniert':
+    const status=paid?(mi.guthaben?'Guthaben CHF '+chf(mi.guthaben):r.minderung||r.waived?'Ausgeglichen':'Bezahlt'):r.status==='storniert'?'Storniert':
       mi.ueberfaellig?mi.tageUeberfaellig+(mi.tageUeberfaellig===1?' Tag':' Tage')+' überfällig':
       mi.offen?(mi.faellig?'Fällig '+formatDateDE(mi.faellig):'Offen'):R_STATUS[r.status]?.[1]||r.status||'–';
     return {r,k,vehicleId:job?.fahrzeugId,live,name,plate,work,sent,mi,total,balance,paid,status,nr:rechnungNr(r),local:ahBills.isLocal(r)};
@@ -24589,7 +24643,7 @@ const ahRi=(()=>{
   function row(x){
     const {r,mi,name,nr,plate,work,balance,total}=x;
     const partial=mi.offen&&balance<total;
-    const info=[x.local?'Nur lokal':'',mi.offen?stage(mi):'',ahOhneVersand(r)?'Versand offen':''].filter(Boolean).join(' · ');
+    const info=[x.local?'Nur lokal':'',mi.offen?stage(mi):'',mi.offen&&rSaldo(r)===0?'Nur Mahngebühr offen':'',r.held&&mi.guthaben?'Guthaben CHF '+chf(mi.guthaben):'',ahOhneVersand(r)?'Versand offen':''].filter(Boolean).join(' · ');
     const detail=[plate,work].filter(Boolean).join(' · ');
     const button=x.local?'<button type="button" class="ri-quick" data-ri-action="review">Prüfen</button>':
       mi.offen?'<button type="button" class="btn-teilzahl ri-quick" data-ri-action="payment" title="Zahlung erfassen">+ Zahlung</button>':
@@ -24615,6 +24669,7 @@ const ahRi=(()=>{
       btn.setAttribute('aria-pressed',String(key===current));
       btn.querySelector('span').textContent=all.filter(x=>matches(x,key)).length;
     }
+    globalThis.ahFin?.daily();
     extra.value=current;
     const bar=el('ri-selection');
     bar.hidden=!q&&(!_reFilter||!!root.querySelector('.ri-toolbar [aria-pressed=true]')?.offsetWidth);
@@ -24674,17 +24729,20 @@ const ahRi=(()=>{
         <div class="ri-summary">
           <strong>CHF ${amount(open?x.balance:x.total)}</strong>${statusText(x)}
           ${open&&x.balance<x.total?'<p>Rechnungstotal CHF '+amount(x.total)+'</p>':''}
+          ${globalThis.ahFin?.summary(r)||''}
           ${x.plate||x.work?'<p>'+esc([x.plate,x.work].filter(Boolean).join(' · '))+'</p>':''}
           ${x.mi.ueberfaellig?'<p>Fällig am '+esc(formatDateDE(x.mi.faellig))+'</p>':''}
           ${sent?'<p>Versandt per '+esc(via)+(date?' am '+esc(date):'')+'</p>':open?'<p>Versand offen</p>':''}
           ${siblings.length>1?'<p>'+siblings.length+' offene Rechnungen · CHF '+amount(sum(siblings.map(mi=>({balance:mi.offenMitGebuehr}))))+'</p>':''}
         </div>
         ${x.local?command('review','Lokale Rechnung prüfen'):open?command('payment','Zahlung erfassen'):''}
-        ${command('detail','Rechnung öffnen')+command('pdf','PDF öffnen')}
+        ${command('detail','Rechnung öffnen')+(x.local?'':command('pdf',open&&(r.bezahlt||r.minderung||x.mi.gebuehr)?'Restbetrag anfordern · PDF':'PDF öffnen'))}
+        ${!x.local?command('correction',r.held&&x.mi.guthaben?'Kundenguthaben verwalten':r.status==='storniert'?'Zahlungsverlauf':'Zahlungen und Korrekturen'):''}
         ${contactable&&!x.local?command('mail','Rechnung per E-Mail')+command('wa','Rechnung per WhatsApp'):''}
         ${open&&!x.local?command('link','Zahlungslink')+reminders(x):''}
         ${!x.local&&r.status!=='storniert'?command('cancel','Rechnung stornieren'):''}
       </div>`;
+    globalThis.ahFin?.guardLinks(dialog,r);
     dialog.showModal();
     dialog.querySelector('.ri-scroll').scrollTop=0;
   }
@@ -24694,10 +24752,11 @@ const ahRi=(()=>{
     if(action==='more')return show(r);
     if(dialog.open)dialog.close();
     if(action==='review')return ahBills.review(r.id);
-    if(ahBills.isLocal(r)&&!['detail','pdf'].includes(action))return;
+    if(ahBills.isLocal(r)&&action!=='detail')return;
     switch(action){
       case 'detail':return showRechnungDetail(r.id);
-      case 'pdf':return generatePdfRechnung(r.id);
+      case 'pdf':return ahFin.print(r.id);
+      case 'correction':return ahFin.fresh(r,()=>ahFin.correction(r));
       case 'mail':return rechnungEmailLink(r);
       case 'wa':return rechnungWaLink(r);
       case 'cancel':return deleteRechnung(r.id);
@@ -24705,9 +24764,9 @@ const ahRi=(()=>{
     if(!rMahnInfo(r).offen)return;
     switch(action){
       case 'payment':return openTeilzahlungModal(r.id);
-      case 'link':return walleeZahlungslink(r.id);
+      case 'link':return ahFin.fresh(r,()=>walleeZahlungslink(r.id));
       case 'remind':return mahnungAusloesen(r.id);
-      case 'remind-pdf':return generatePdfMahnung(r.id);
+      case 'remind-pdf':return ahFin.print(r.id,true);
       case 'undo':return mahnungZuruecksetzen(r.id);
     }
   }
@@ -24755,7 +24814,7 @@ const ahBank=(()=>{
   const money=n=>n?.getAttribute('Ccy')==='CHF'&&/^\d{1,10}(?:\.\d{1,2})?$/.test(n.textContent.trim())?Math.round(Number(n.textContent)*100):0;
   const keyOf=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].map(n=>n.toString(16).padStart(2,'0')).join('');
   function dateOK(s){
-    return /^\d{4}-\d\d-\d\d$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s&&s<=isoDate();
+    return /^\d{4}-\d\d-\d\d$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s&&s<=finToday();
   }
   async function parse(text){
     if(/<!DOCTYPE|<!ENTITY/i.test(text))throw Error('Diese XML-Datei kann nicht gelesen werden.');
@@ -24804,10 +24863,13 @@ const ahBank=(()=>{
           const r=refMap.get(ref);
           if(!r||r.geloescht||!r._rev||!['ausstehend','mahnung'].includes(r.status)){add('Kein eindeutiger offener Beleg');continue;}
           if(![r.snapshot?.firma?.qr_iban,FIRMA.iban,FIRMA.qr_iban].some(a=>a&&norm(a)===iban)){add('Anderes Bankkonto');continue;}
-          if(!r.datum||r.datum>date||Number(r.bezahlt||0)!==0||cents!==Math.round(Number(r.total)*100)||rMahnInfo(r).gebuehr>0){
+          const mi=rMahnInfo(r);
+          if(!r.datum||r.datum>date||!mi.offen||cents!==Math.round(mi.offenMitGebuehr*100)||
+             (mi.stufe&&String(r.snapshot?.firma?.['mahnung'+mi.stufe+'_gebuehr']??'').trim()==='')){
             add('Teilzahlung, Gebühr, Datum oder Betrag prüfen');continue;
           }
-          rows.push({key,date,id:r.id,rev:r._rev,amount:cents/100,qrr:ref,currency:'CHF'});
+          const review=Number(r.bezahlt||0)!==0||!!r.minderung||mi.gebuehr>0||r.total==null;
+          rows.push({key,date,id:r.id,rev:r._rev,amount:cents/100,qrr:ref,currency:'CHF',review});
         }
       }
     }
@@ -24847,25 +24909,27 @@ const ahBank=(()=>{
       const byId=new Map(db.rechnungen.map(r=>[r.id,r]));
       out.insertAdjacentHTML('beforeend',`<div class="ahb-list">${rows.map((r,i)=>{
         const b=byId.get(r.id),k=b?.snapshot?.kunde||db.kunden.find(x=>x.id===b?.kundeId);
-        return `<label><input type="checkbox" data-bank="${i}"><span>${esc(rechnungNr(b))} · CHF ${chf(r.amount)}<small>${formatDateDE(r.date)} · ${esc(k?.firma||[k?.vorname,k?.nachname].filter(Boolean).join(' '))} · QR …${r.qrr.slice(-7)}</small></span></label>`;
+        return `<label><input type="checkbox" data-bank="${i}"><span>${r.review?'Restzahlung einzeln prüfen · ':''}${esc(rechnungNr(b))} · CHF ${chf(r.amount)}<small>${formatDateDE(r.date)} · ${esc(k?.firma||[k?.vorname,k?.nachname].filter(Boolean).join(' '))} · QR …${r.qrr.slice(-7)}</small></span></label>`;
       }).join('')}</div>
       <button type="button" class="btn btn-secondary" id="ahb-all">Alle auswählen</button>
       <label><input type="checkbox" id="ahb-confirm"> Auswahl und Beträge geprüft</label>
       <button type="button" class="btn btn-primary" disabled id="ahb-go">Als bezahlt markieren</button>`);
       const picks=[...out.querySelectorAll('[data-bank]')],ok=el('ahb-confirm'),go=el('ahb-go'),all=el('ahb-all');
+      const simple=picks.filter(c=>!rows[+c.dataset.bank].review);
+      all.hidden=!simple.length;
       const selected=()=>picks.filter(c=>c.checked).map(c=>rows[+c.dataset.bank]);
       function update(){
         const subset=selected(),sum=subset.reduce((n,r)=>n+Math.round(100*r.amount),0);
         go.disabled=!subset.length||!ok.checked;
         go.textContent=subset.length+' · CHF '+chf(sum/100)+' als bezahlt markieren';
-        all.textContent=subset.length===rows.length?'Auswahl aufheben':'Alle auswählen';
+        all.textContent=simple.every(c=>c.checked)?'Auswahl aufheben':simple.length===rows.length?'Alle auswählen':'Vollzahlungen auswählen';
       }
       out.onchange=e=>{if(e.target!==ok)ok.checked=false;update();};
-      all.onclick=()=>{const state=selected().length!==rows.length;picks.forEach(x=>x.checked=state);ok.checked=false;update();};
+      all.onclick=()=>{const state=!simple.every(c=>c.checked);simple.forEach(x=>x.checked=state);ok.checked=false;update();};
       update();
       go.onclick=async()=>{
         if(!active()||posting||!ok.checked||!selected().length)return;
-        const payload=selected();
+        const payload=selected().map(({review,...e})=>review?{...e,reviewed:true}:e);
         posting=true;cancel.disabled=true;
         out.querySelectorAll('button,input').forEach(e=>e.disabled=true);
         msg.textContent='Stand wird nochmals geprüft …';
@@ -24874,7 +24938,7 @@ const ahBank=(()=>{
         const success=revision===ahBills.revision&&!ahBills.pending()&&await ahBills.reconcile(payload);
         if(!active())return;
         posting=false;cancel.disabled=false;
-        if(success){out.replaceChildren();msg.textContent=payload.length+' Rechnungen als bezahlt markiert. Keine Nachricht versendet.';renderDebitoren();}
+        if(success){out.replaceChildren();msg.textContent=payload.length+(payload.length===1?' Rechnung':' Rechnungen')+' als bezahlt markiert. Keine Nachricht versendet.';renderDebitoren();}
         else msg.textContent='Übernahme nicht bestätigt. Aktuellen Stand unter Rechnungen prüfen und Datei neu einlesen.';
       };
     }catch(e){if(active())msg.textContent=e.message||'Kontoauszug konnte nicht geprüft werden.';}
@@ -26965,8 +27029,12 @@ function walleeZahlungslink(rId) {
   const saldo=rMahnInfo(r).offenMitGebuehr.toFixed(2),nr=rechnungNr(r);
   const name=k?.firma||[k?.vorname,k?.nachname].filter(Boolean).join(' ');
   const params=new URLSearchParams({currency:'CHF',amount:saldo,reference:nr});
-  const fullUrl=baseLink+(baseLink.includes('?')?'&':'?')+params.toString();
-  const text='Guten Tag'+(name?' '+name:'')+'\n\nIhre Rechnung '+nr+' über CHF '+saldo+
+  let url;
+  try{url=new URL(baseLink);if(url.protocol!=='https:')throw Error();}
+  catch{return showToast('Bitte HTTPS-Zahlungslink prüfen.','warning');}
+  params.forEach((v,key)=>url.searchParams.set(key,v));
+  const fullUrl=url.href;
+  const text='Guten Tag'+(name?' '+name:'')+'\n\nFür Ihre Rechnung '+nr+' sind noch CHF '+saldo+' offen. Diesen Betrag'+
     ' können Sie hier direkt bezahlen (TWINT oder Karte).\n'+fullUrl+'\n\nFreundliche Grüsse\n'+(g.name||'');
   const wa='https://wa.me/'+dest.wa+'?text='+encodeURIComponent(text);
   const mail='mailto:'+dest.mail+'?subject='+encodeURIComponent('Rechnung '+nr+' – Online bezahlen')+'&body='+encodeURIComponent(text);
@@ -26982,9 +27050,11 @@ function walleeZahlungslink(rId) {
       <button type="button" data-dismiss>Schliessen</button>
       <button type="button" id="btn-wallee-copy" class="btn-wallee-copy">Kopieren</button>
     </div>`);
+  ahFin.guardLinks(ov,r);
   const copy=ov.querySelector('.btn-wallee-copy');
   copy.onclick=async()=>{
     try {
+      if(!await ahFin.fresh(r)||!ov.isConnected)return;
       await navigator.clipboard.writeText(fullUrl);
       copy.textContent='Kopiert';
       setTimeout(()=>copy.textContent='Kopieren',2000);
@@ -27007,6 +27077,8 @@ function openTeilzahlungModal(rId) {
     <strong>Offen CHF ${chf(saldo)}</strong>
     <label for="tz-betrag">Betrag in CHF</label>
     <input id="tz-betrag" class="form-input" type="number" inputmode="decimal" min="0.05" step="0.05" max="${saldo}" value="${saldo.toFixed(2)}">
+    <label for="tz-datum">Zahlungstag</label>
+    <input id="tz-datum" class="form-input" type="date" required min="${esc(r.datum||'')}" max="${finToday()}" value="${finToday()}">
     <label for="tz-art">Zahlungsart</label>
     <select id="tz-art" class="form-select">
       <option>Bar</option><option>Twint</option><option>Karte</option><option>Überweisung</option>
@@ -27029,13 +27101,17 @@ function openTeilzahlungModal(rId) {
     }
     const next=ahSyncCopy(current);
     next.zahlungsart=ov.querySelector('#tz-art').value;
-    next.bezahltAm=isoDate();
+    const day=ov.querySelector('#tz-datum');
+    if(!day.reportValidity())return;
+    next.bezahltAm=day.value;
     next.bezahlt=roundRp((parseFloat(current.bezahlt||0))+betrag);
     if(rMahnInfo(next).offenMitGebuehr<=0)next.status='bezahlt';
     next.updatedAt=new Date().toISOString();
     save.disabled=true;
-    try{if(await ahBills.change([next]))ov.dismiss();}
-    finally{save.disabled=false;}
+    const controls=ov.querySelectorAll('input,select,button');
+    controls.forEach(field=>field.disabled=true);
+    try{if(await ahFin.fresh(r)&&ov.isConnected&&await ahBills.change([next]))ov.dismiss();}
+    finally{controls.forEach(field=>field.disabled=false);save.disabled=false;}
   };
 }
 
@@ -27083,7 +27159,7 @@ async function kiGenRechnungstext(rId) {
 
   // Daten zusammenstellen
   const pos = (r.positionen || []).map(p => p.beschreibung + ' (' + p.menge + ' × CHF ' + chf(p.preis) + ')').join(', ');
-  const tot = chf(rBrutto(r));
+  const tot = chf(rMahnInfo(r).offenMitGebuehr);
   const kundeName = k ? k.vorname + ' ' + k.nachname : 'Kunde';
   const fzText = fz ? fz.marke + ' ' + fz.modell + (fz.kennzeichen ? ' (' + kz(fz.kennzeichen) + ')' : '') : '';
   const kmText = fz && fz.km ? ', Kilometerstand: ' + Number(fz.km).toLocaleString('de-CH') + ' km' : '';
@@ -27106,7 +27182,7 @@ Kunde: ${kundeName}
 Fahrzeug: ${fzText}${kmText}
 Durchgeführte Arbeiten: ${aufDesc}
 Positionen: ${pos}
-Betrag: CHF ${tot}
+Noch offen: CHF ${tot}. Bei CHF 0.00 keine Zahlung verlangen.
 ${mechNotiz ? 'Mechaniker-Befund: ' + mechNotiz : ''}
 
 Stil: ${stilAnweisung}
@@ -27207,6 +27283,8 @@ function showRechnungDetail(id){
       ${k?esc(k.vorname+' '+k.nachname):''} &middot;
       ${r.auftragId ? auftragNr(db.auftraege.find(x=>x.id===r.auftragId)) : '-'} &middot; ${esc(r.datum?formatDateDE(r.datum):'')}
       ${auftragName?'<br>'+esc(auftragName):''}
+      ${r.bezahlt||r.minderung||r.waived||r.mahnstufe?`<p><strong>Originalbetrag der Rechnung · Noch offen CHF ${chf(rMahnInfo(r).offenMitGebuehr)}</strong></p>
+        ${ahFin.summary(r)}<p>Bereits ausgegebene Zahlteile bleiben unverändert. Nur den aktuellen Zahlteil verwenden.</p>`:''}
     </div>
     <div class="table-wrap">
     <table>
@@ -27242,7 +27320,7 @@ function showRechnungDetail(id){
     </div>`;
   const html_actions = `
     <div class="invoice-actions">
-      <button class="action-tile is-done" type="button" onclick="generatePdfRechnung(${r.id})">
+      <button class="action-tile is-done" type="button" onclick="ahFin.print(${r.id})">
         <span class="action-icon"><svg class="icon-svg" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></span>
         <span class="action-label">Als PDF drucken / speichern</span>
       </button>
@@ -38652,6 +38730,10 @@ const ahArchive=(()=>{
       ['Positionen exkl. MwSt',null,'h'],...items(r.positionen),
       ['Zwischentotal',cash(sub),'h'],['MwSt '+(r.mwst??'–')+' %',cash(r.mwstBetrag)],
       ['Total inkl. MwSt',cash(r.total??(sub==null?null:Number(sub)+Number(r.mwstBetrag||0))),'t'],
+      ...(r.bezahlt||r.minderung||r.mahnstufe?[
+        ['Zugeordnet',cash(r.bezahlt||0)],['Minderung',cash(r.minderung||0)],
+        ['Aktuelle Mahngebühr',cash(rMahnInfo(r).gebuehr)],['Noch offen',cash(rMahnInfo(r).offenMitGebuehr)],
+        ['Guthaben',cash(rMahnInfo(r).guthaben)]]:[]),
       [r.qrr?'Referenz '+r.qrr:'',null,'s'],[r.snapshot?'Archivkopie ohne Zahlteil.':'Altbeleg ohne vollständigen Originalstand. Ergänzungen aus dem aktuellen CRM sind möglich.',null,'s']];
   }
   function jobRows(a,k,f){
@@ -39571,7 +39653,10 @@ function generatePdfRechnung(rechnungId,archiveRecord=null) {
     const mwstBet = r.mwstBetrag != null ? r.mwstBetrag : 0;
     const tot     = rBrutto(r);
     const paid = r.status==='bezahlt';
-    const paymentDue = !paid && r.status!=='storniert';
+    const mi = rMahnInfo(r);
+    const paymentDue = mi.offen;
+    const rounding = Math.round((tot-Number(sub)-Number(mwstBet))*100)/100;
+    const adjusted = Number(r.bezahlt)>0||Number(r.minderung)>0||mi.gebuehr>0;
     const mwstPct = r.mwst || 0;
     const reNr    = rechnungNr(r);
     const aufNr   = auf ? auftragNr(auf) : '-';
@@ -39682,7 +39767,7 @@ function generatePdfRechnung(rechnungId,archiveRecord=null) {
           <div class="empf-adr">${kundeAdrLines.map(esc).join('<br>')}</div>` : ''}
         </div>
         <div class="meta">
-          <div class="meta-title">${r.status==='storniert'?'RECHNUNG STORNIERT':paid?'RECHNUNG BEZAHLT':'RECHNUNG'}</div>
+          <div class="meta-title">${r.status==='storniert'?'RECHNUNG STORNIERT':paid?(r.minderung||r.waived?'RECHNUNG AUSGEGLICHEN':'RECHNUNG BEZAHLT'):adjusted?'RECHNUNG · RESTBETRAG':'RECHNUNG'}</div>
           <table class="meta-table">
             <tr><td>Rechnungs-Nr.</td><td><strong>${reNr}</strong></td></tr>
             <tr><td>Datum</td><td>${datumDE}</td></tr>
@@ -39720,10 +39805,16 @@ function generatePdfRechnung(rechnungId,archiveRecord=null) {
         ${(diversPos.length && (arbeitPos.length||materialPos.length)) ? `<div class="total-row-sm"><span>Diverses</span><span>${chf(summeDiv)}</span></div>` : ''}
         <div class="total-row-sm total-line"><span>Total exkl. MwSt</span><span>${chf(sub)}</span></div>
         ${mwstPct > 0 ? `<div class="total-row-sm"><span>MwSt ${parseFloat(mwstPct).toString()}%</span><span>${chf(mwstBet)}</span></div>` : ''}
+        ${rounding&&Math.abs(rounding)<=0.02?`<div class="total-row-sm"><span>Rundung</span><span>${rounding>0?'+':''}${chf(rounding)}</span></div>`:''}
         <div class="total-row-final">
           <span>Gesamttotal inkl. MwSt</span>
           <span class="total-final-val">CHF ${chf(tot)}</span>
         </div>
+        ${adjusted&&r.status!=='storniert'?`
+          ${mi.gebuehr?`<div class="total-row-sm"><span>Mahngebühr</span><span>CHF ${chf(mi.gebuehr)}</span></div>`:''}
+          ${r.minderung?`<div class="total-row-sm"><span>Minderung</span><span>− CHF ${chf(r.minderung)}</span></div>`:''}
+          ${r.bezahlt?`<div class="total-row-sm"><span>Bereits bezahlt</span><span>CHF ${chf(r.bezahlt)}</span></div>`:''}
+          <div class="total-row-final"><span>${mi.guthaben?'Guthaben':'Noch offen'}</span><span class="total-final-val">CHF ${chf(mi.guthaben||mi.offenMitGebuehr)}</span></div>`:''}
       </div>
 
       ${r.snapshot?.auftrag?.maengel?.length ? `<section><strong>Festgestellte Mängel</strong>
@@ -39733,7 +39824,7 @@ function generatePdfRechnung(rechnungId,archiveRecord=null) {
         <div style="display:flex;align-items:flex-start;gap:16px">
           ${inlineQR ? '<div>'+inlineQR+'<div style="font-size:6.5pt;color:#aaa;margin-top:3px;text-align:center">QR scannen</div></div>' : ''}
           <div>
-            ${paid?'Bereits bezahlt. Keine weitere Zahlung erforderlich.':r.status==='storniert'?'Storniert · Keine Zahlung erforderlich.':esc(GARAGE.zahlungsbedingungen||'Zahlbar innert 30 Tagen netto.')}
+            ${paid?(r.minderung||r.waived?'Ausgeglichen. Keine Zahlung erforderlich.':'Bereits bezahlt. Keine weitere Zahlung erforderlich.'):r.status==='storniert'?'Storniert · Keine Zahlung erforderlich.':esc(GARAGE.zahlungsbedingungen||'Zahlbar innert 30 Tagen netto.')}
             ${paymentDue&&GARAGE.iban ? `<br>IBAN: <strong>${esc(GARAGE.iban)}</strong>` + (reNr ? ` &nbsp;·&nbsp; Ref: ${reNr}` : '') : ''}
             ${paymentDue&&faelligDE ? `<br>Zahlbar bis: <strong>${faelligDE}</strong>` : ''}
           </div>
@@ -39757,7 +39848,7 @@ function generatePdfRechnung(rechnungId,archiveRecord=null) {
     </div>`;
 
     // QR-Rechnung: Swiss QR-bill (Zahlteil + Empfangsschein) als eigene letzte Seite
-    const qrPage = paymentDue ? buildQRBillHTML(r, k) : '';
+    const qrPage = paymentDue ? buildQRBillHTML(r, k, {betrag:mi.offenMitGebuehr}) : '';
 
     const pdfCSS = PDF_CSS;
 
@@ -39832,10 +39923,12 @@ function generatePdfRechnung(rechnungId,archiveRecord=null) {
       if (e.target === printOverlay) e.preventDefault();
     }, {passive: false});
 
+    ahFin.track(printOverlay,r);
     // Drucken-Button
     const printBtn = document.getElementById('btn-do-print');
     if (printBtn) {
-      printBtn.onclick = function() {
+      printBtn.onclick = async function() {
+        if(!await ahFin.fresh(r)||!printOverlay.isConnected)return;
         // Inhalt in pdf-print-area laden
         const area = el('pdf-print-area');
         if (area) {
@@ -39861,7 +39954,7 @@ function generatePdfRechnung(rechnungId,archiveRecord=null) {
 }
 
 // Druck-Overlay (iframe-Vorschau + Drucken-Button) — genutzt vom Mahnungs-PDF
-function openPdfOverlay(docTitle, bodyHtml) {
+function openPdfOverlay(docTitle, bodyHtml, bill=null) {
   const fullDoc = [
     '<!DOCTYPE html><html lang="de"><head>',
     '<meta charset="UTF-8">',
@@ -39906,7 +39999,9 @@ function openPdfOverlay(docTitle, bodyHtml) {
 
   const printBtn = document.getElementById('btn-do-print');
   if (printBtn) {
-    printBtn.onclick = function() {
+    if(bill)ahFin.track(overlay,bill);
+    printBtn.onclick = async function() {
+      if(bill&&(!await ahFin.fresh(bill)||!overlay.isConnected))return;
       const area = el('pdf-print-area');
       if (area) {
         area.innerHTML = '<style>' + PDF_CSS + '</style>' + bodyHtml;
@@ -39928,6 +40023,7 @@ function generatePdfMahnung(rechnungId) {
     const r = db.rechnungen.find(x => x.id === rechnungId);
     if (!r) { showToast('Rechnung #' + rechnungId + ' nicht gefunden.','error'); return; }
     const mi = rMahnInfo(r);
+    if(!mi.offen)return;
     if (!(mi.stufe >= 1)) { showToast('Für diese Rechnung wurde noch keine Mahnstufe ausgelöst.','warning'); return; }
 
     const k = r.snapshot?.kunde || db.kunden.find(x=>x.id===r.kundeId);
@@ -40026,6 +40122,7 @@ function generatePdfMahnung(rechnungId) {
       <!-- AUFSCHLUESSELUNG: Rechnungsbetrag / Mahngebuehr / Neues Total -->
       <div class="totals-wrap">
         <div class="total-row-sm total-line"><span>Rechnungsbetrag</span><span>${chf(tot)}</span></div>
+        ${r.minderung?`<div class="total-row-sm"><span>Minderung</span><span>−${chf(r.minderung)}</span></div>`:''}
         ${bez > 0 ? `<div class="total-row-sm"><span>Bereits bezahlt</span><span>−${chf(bez)}</span></div>` : ''}
         <div class="total-row-sm"><span>Mahngebühr (${esc(titel)})</span><span>${chf(mi.gebuehr)}</span></div>
         <div class="total-row-final">
@@ -40059,7 +40156,7 @@ function generatePdfMahnung(rechnungId) {
     // QR-Zahlteil: neues Total, gleiche QRR-Referenz
     const qrPage = buildQRBillHTML(r, k, { betrag: neuesTotal });
 
-    openPdfOverlay(titel + ' ' + reNr + (k ? ' — ' + (k.nachname||'') + ' ' + (k.vorname||'') : ''), html + qrPage);
+    openPdfOverlay(titel + ' ' + reNr + (k ? ' — ' + (k.nachname||'') + ' ' + (k.vorname||'') : ''), html + qrPage,r);
 
   } catch(err) {
     console.error('generatePdfMahnung Fehler:', err);
@@ -47191,10 +47288,12 @@ function debOpenDetail(kundeId) {
       if (isInvoice) {
         if(b.status==='storniert'){
           statusBadge='<strong>Storniert</strong>';
+          if(b.ref.held)saldoLine=ahFin.summary(b.ref);
         }else if (b.status === 'bezahlt' || b.saldo <= 0) {
           cardClass = 'invoice-paid'; amtClr = '#27ae60';
-          statusBadge = '<span style="background:rgba(39,174,96,.1);color:#27ae60;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700">✓ Bezahlt</span>';
-        } else if (b.bezahlt > 0) {
+          statusBadge = '<span style="background:rgba(39,174,96,.1);color:#27ae60;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700">'+(b.ref.minderung||b.ref.waived?'Ausgeglichen':'✓ Bezahlt')+'</span>';
+          saldoLine=ahFin.summary(b.ref);
+        } else if (b.bezahlt > 0||b.ref.minderung) {
           cardClass = 'invoice-part'; amtClr = '#e67e22';
           statusBadge = '<span style="background:rgba(230,126,34,.1);color:#e67e22;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700">Teilzahlung</span>';
           saldoLine = '<div style="font-size:11px;color:#e67e22;margin-top:2px">Saldo: CHF ' + chf(b.saldo) + '</div>';
@@ -47205,7 +47304,7 @@ function debOpenDetail(kundeId) {
           statusBadge = '<span style="background:' + ms.bg + ';color:' + ms.color + ';padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700">' + ms.label + (tage ? ' · ' + tage + 'd' : '') + '</span>';
         }
       } else if (isPayment) {
-        cardClass = 'payment-card'; amtClr = '#27ae60';
+        cardClass = 'payment-card'; amtClr = b.amount<0?'#c0392b':'#27ae60';
       } else {
         cardClass = 'reminder-card';
       }
@@ -47218,18 +47317,18 @@ function debOpenDetail(kundeId) {
       h += '<div style="font-size:11px;color:var(--text-muted);margin-top:2px">' + formatDateDE(b.date) + (b.desc ? ' · ' + esc(b.desc.slice(0,45)) : '') + '</div>';
       if (saldoLine) h += saldoLine;
       h += '</div>';
-      if (b.amount > 0) {
-        h += '<div style="text-align:right;flex-shrink:0;font-size:14px;font-weight:900;font-family:monospace;color:' + amtClr + '">' + (isPayment?'+':'') + 'CHF ' + chf(b.amount) + '</div>';
+      if (b.amount !== 0) {
+        h += '<div style="text-align:right;flex-shrink:0;font-size:14px;font-weight:900;font-family:monospace;color:' + amtClr + '">' + (isPayment&&b.amount>0?'+':'') + 'CHF ' + chf(b.amount) + '</div>';
       }
       h += '</div>';
       if (statusBadge) h += '<div style="margin-top:6px">' + statusBadge + '</div>';
 
       // Aktionen
       if (isInvoice && ['ausstehend','mahnung'].includes(b.status) && b.saldo > 0) {
-        h += '<div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap">';
+        h += '<div data-fin-links="'+b.id+'" style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap">';
         h += '<button class="deb-action-btn primary" data-rid="' + b.id + '" onclick="openTeilzahlungModal(parseInt(this.dataset.rid))">+ Zahlung</button>';
-        h += '<button class="deb-action-btn" data-rid="' + b.id + '" onclick="walleeZahlungslink(parseInt(this.dataset.rid))">Zahlungslink</button>';
-        h += '<button class="deb-action-btn" data-rid="' + b.id + '" onclick="generatePdfRechnung(parseInt(this.dataset.rid))"><svg style="width:13px;height:13px;display:inline-block;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg> PDF</button>';
+        h += '<button class="deb-action-btn" data-rid="' + b.id + '" onclick="ahFin.link(Number(this.dataset.rid))">Zahlungslink</button>';
+        h += '<button class="deb-action-btn" data-rid="' + b.id + '" onclick="ahFin.print(parseInt(this.dataset.rid))"><svg style="width:13px;height:13px;display:inline-block;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg> PDF</button>';
         if (tel) {
           const wn = tel.replace(/[^0-9]/g,'');
           const wm = encodeURIComponent('Zahlungserinnerung ' + b.label + ' CHF ' + chf(b.saldo) + ' – ' + GARAGE.name);
@@ -47249,6 +47348,9 @@ function debOpenDetail(kundeId) {
   }
 
   detailEl.innerHTML = h;
+  for(const row of detailEl.querySelectorAll('[data-fin-links]')){
+    ahFin.guardLinks(row,db.rechnungen.find(r=>r.id===Number(row.dataset.finLinks)));
+  }
   detailEl.querySelectorAll('.deb-open').forEach(b=>b.onclick=()=>showRechnungDetail(Number(b.dataset.id)));
   detailEl.scrollIntoView({block:'start'});
 }
@@ -48063,7 +48165,7 @@ function closePrintOverlay() {
 function testPdfDruck() {
   const r = db.rechnungen && db.rechnungen.length ? db.rechnungen[db.rechnungen.length - 1] : null;
   if (!r) { showToast('Keine Rechnung vorhanden — zuerst eine Rechnung erstellen.','warning'); return; }
-  generatePdfRechnung(r.id);
+  ahFin.print(r.id);
 }
 
 // INIT
@@ -48656,6 +48758,8 @@ renderMitarbeiter();
 <script src="lib/mobile-forms-ui.js"></script>
 <link rel="stylesheet" href="lib/supplier-returns.css">
 <script src="lib/supplier-returns.js"></script>
+<link rel="stylesheet" href="lib/finanzen.css">
+<script src="lib/finanzen.js"></script>
 <link rel="stylesheet" href="lib/margin-check.css">
 <script src="lib/margin-check.js"></script>
 <link rel="stylesheet" href="lib/quote-followup.css">

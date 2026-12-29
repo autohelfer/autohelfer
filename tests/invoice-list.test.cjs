@@ -12,13 +12,13 @@ function block(first,last){
 }
 function scenario(row){
   const changes=[];
-  const fields={'#tz-betrag':{valueAsNumber:108.10},'#tz-art':{value:'Twint'},'#tz-save':{}};
+  const fields={'#tz-datum':{reportValidity:()=>true,value:'2026-12-17'},'#tz-betrag':{valueAsNumber:108.10},'#tz-art':{value:'Twint'},'#tz-save':{}};
   const api={
     db:{rechnungen:[row],kunden:[]},FIRMA:{zahlungsfrist_tage:30},
     isoDate:()=>'2026-12-17',rechnungNr:()=> 'R-260001',chf:String,esc:String,
     appConfirm:async()=>true,ahSyncCopy:structuredClone,
     ahBills:{change:async([next])=>{changes.push(next);return true;}},
-    riPaymentOverlay:()=>({querySelector:id=>fields[id],dismiss(){}})
+    ahFin:{fresh:async()=>true},riPaymentOverlay:()=>({isConnected:true,querySelectorAll:()=>[],querySelector:id=>fields[id],dismiss(){}})
   };
   vm.runInNewContext([
     block('function roundRp(','const MAHNSTUFE_LABEL'),

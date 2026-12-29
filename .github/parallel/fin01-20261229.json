@@ -15,7 +15,12 @@
     "tests/review-finance.test.cjs",
     "tests/regression-workshop-browser.py",
     "docs/teile-und-finanzen.md",
-    "docs/projektstand.md"
+    "docs/projektstand.md",
+    "tests/support/workshop-server.mjs",
+    "tests/camt-browser.py",
+    "tests/invoice-list.test.cjs",
+    "tests/contact-adapters.test.cjs",
+    "tests/regression-flow.test.cjs"
   ],
   "after": []
 }
