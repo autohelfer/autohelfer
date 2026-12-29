@@ -13,6 +13,7 @@
     "tests/werkstattcheck.test.cjs",
     "tests/werkstattcheck-browser.py",
     "tests/workshop-browser.py",
+    "tests/voice-draft-browser.py",
     "docs/datenmodell.md",
     "docs/werkstatt.md",
     "docs/projektstand.md"
