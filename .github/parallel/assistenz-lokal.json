@@ -15,6 +15,7 @@
     "tests/vehicle-history-browser.py",
     "tests/garage-settings-browser.py",
     "tests/quote-followup-browser.py",
+    "tests/recall-browser.py",
     "docs/produkt.md",
     "docs/projektstand.md",
     "docs/werkstatt.md",
