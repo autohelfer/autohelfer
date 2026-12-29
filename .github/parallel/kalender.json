@@ -5,6 +5,7 @@
   "paths": [
     "index.html",
     "tests/kalender-browser.py",
+    "tests/appearance-browser.py",
     "docs/werkstatt.md",
     "docs/projektstand.md"
   ],
