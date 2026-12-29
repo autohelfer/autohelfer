@@ -270,8 +270,10 @@ try:
             db.auftraege=[{...sample,id:61},{...sample,id:62,beschreibung:'Kalibrieren'},
                           {...sample,id:63,auftragstyp:null,internFahrzeugId:1}];
             showPage('dashboard');
-            el('at-nav-calendar').click();
+            // Der vorherige Schnelltermin kann in derselben Woche einen anderen Tag ausgewählt haben.
+            calJumpToDate(isoDate(0));
         }""")
+        assert admin.locator('#wp-plan [aria-current="date"]').get_attribute('aria-pressed')=='true'
         for width in (390, 1440):
             admin.set_viewport_size(dict(width=width,height=844))
             cards=admin.locator('#wp-plan .wp-row')
