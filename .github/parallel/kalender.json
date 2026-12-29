@@ -1,0 +1,12 @@
+{
+  "areas": [
+    "kalender-tagesplan"
+  ],
+  "paths": [
+    "index.html",
+    "tests/kalender-browser.py",
+    "docs/werkstatt.md",
+    "docs/projektstand.md"
+  ],
+  "after": []
+}
