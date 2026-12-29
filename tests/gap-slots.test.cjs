@@ -13,7 +13,9 @@ function section(start,end){
 const load=new Function('globalThis','db','staff','plans','AH_SYNC','ahShared','navigator',[
   'const loadMitarbeiter=()=>staff,loadMechKap=()=>plans,ahSyncNow=()=>Date.parse(AH_SYNC.now);',
   'const CURRENT_PROFILE={aktiv:true},_mechMode=false,ahSettings={manager:()=>AH_SYNC.admin};',
+  section('function formatDateDE(','function formatDateLong('),
   section('function fuocoCapacity(','function planWarning('),
+  section('// L6-DELAY-START','// L6-DELAY-END'),
   section('function stWindows(','function stSlotList('),
   section('function mechIstArbeitsauftrag(','function mechStartklar('),
   section('function wpHours(','function wpBalance('),
@@ -30,7 +32,9 @@ const load=new Function('globalThis','db','staff','plans','AH_SYNC','ahShared','
   section('function rlGueltigerTag(','function rlMounted('),
   section('function ahQuestions(','function ahStillChecking('),
   read('lib/gap-slots.js'),
-  'return globalThis.ahGapSlots;'
+  `return {...globalThis.ahGapSlots,sessionKey:l6Delay.sessionKey,forecast:l6Delay.build,
+    slots:(form,now)=>stWindows(form,fuocoCapacity(form.datum,null,form.geplantH),
+      calJobsAmTag(form.datum),wpCapacity(form.datum),now,6)};`
 ].join('\n'));
 const day='2026-12-28',name='Team Eins',other='Team Zwei';
 const plan=()=>({tage:{1:8.5,2:8.5,3:8.5,4:8.5,5:8.5,6:8.5},produktivitaet:100});
@@ -167,4 +171,116 @@ test('Ein Suchlauf endet bei einem Wechsel der Garage, der Rolle oder der Revisi
     change(c);
     assert.equal(fits(slot,service),false,String(change));
   }
+});
+
+const moment=time=>day+'T'+time+':00+01:00';
+function openJob(start='08:00'){
+  return visit(11,'08:00',1,{status:'in_arbeit',eingetroffenAm:moment('08:00'),
+    zeiterfassung:[{mechanikerId:1,mechanikerName:name,start:moment(start)}]});
+}
+function quick(c,time,opts={}){
+  c.sync.now=moment(time);
+  return c.api.slots({datum:day,geplantH:1,status:'geplant',beschreibung:'Test',...opts},{day,time});
+}
+
+test('Laufender Überzug sperrt nur die betroffene Person, auch bei nachträglicher Prüfung einer Lücke',()=>{
+  const a=openJob(),c=context([],true);
+  c.sync.now=moment('09:10');
+  const stale=c.today().find(s=>s.staff===name);
+  assert.ok(c.api.fits(stale,service));
+  c.db.auftraege.push(a);
+  assert.equal(c.api.fits(stale,service),false);
+  assert.equal(c.today().some(s=>s.staff===name),false);
+  assert.equal(quick(c,'09:10').find(s=>s.name).name,other);
+  assert.equal(quick(c,'09:10',{mechanikerName:name}).find(s=>s.time==='09:15').reason,'Restzeit klären');
+  a.restzeitPlan={am:c.sync.now,session:c.api.sessionKey(a),minuten:30};
+  const first=()=>quick(c,'09:10',{mechanikerName:name}).find(s=>s.name);
+  assert.equal(first().time,'10:00');
+  assert.equal(c.today().find(s=>s.staff===name).start,'10:00');
+  assert.equal(quick(c,'09:39',{mechanikerName:name}).find(s=>s.name).time,'10:00');
+  assert.equal(quick(c,'09:40',{mechanikerName:name}).some(s=>s.name),false);
+  assert.equal(c.today().some(s=>s.staff===name),false);
+  for(const minuten of [null,-1,90,'30']){
+    a.restzeitPlan.minuten=minuten;
+    assert.equal(first(),undefined);
+  }
+  a.restzeitPlan.minuten=30;
+  a.zeiterfassung[0].start=moment('07:55');
+  assert.equal(first(),undefined);
+  a.datum='2026-12-24';
+  assert.equal(first(),undefined);
+  a.zeiterfassung[0].stop=moment('09:10');
+  assert.equal(first().time,'09:15');
+});
+
+test('Echte Startzeit, Mittag, verspätete Folgearbeit und Nettokapazität verschieben freie Zeiten',()=>{
+  const a=openJob('08:30'),c=context([a]);
+  assert.equal(quick(c,'09:10').find(s=>s.name).time,'09:45');
+  a.zeiterfassung[0].start=moment('10:45');
+  a.restzeitPlan={am:moment('11:45'),session:c.api.sessionKey(a),minuten:30};
+  assert.equal(quick(c,'11:45').find(s=>s.name).time,'13:30');
+  assert.equal(quick(c,'13:10').find(s=>s.name).time,'13:30');
+  c.db.auftraege.push(visit(12,'13:00',1));
+  assert.equal(quick(c,'13:10').find(s=>s.name).time,'14:45');
+  c.plans[name].produktivitaet=35;
+  assert.equal(quick(c,'13:10').some(s=>s.name),false);
+  assert.equal(c.today().length,0);
+});
+
+test('Abschluss vor der Mittagspause, am Abend und bei manuell gesetzter Abholzeit',()=>{
+  const c=context(),find=(time,opts)=>quick(c,'07:10',opts).find(s=>s.time===time);
+  assert.equal(find('08:00').end,'09:10');
+  assert.equal(find('08:03',{ankunft:'08:03'}).end,'09:15');
+  assert.equal(find('08:03',{ankunft:'08:03',abholung:'09:13'}).name,name);
+  assert.equal(find('11:00').end,'13:10');
+  assert.equal(find('10:50',{ankunft:'10:50'}).end,'12:00');
+  assert.equal(find('11:00',{wartekunde:true}).name,'');
+  assert.equal(find('15:50',{ankunft:'15:50'}).end,'17:00');
+  assert.equal(find('16:00').pickupDay,'2026-12-29');
+  assert.equal(find('16:00').end,'07:40');
+  assert.equal(find('16:00',{wartekunde:true}).name,'');
+  assert.equal(find('16:00',{abholung:'17:00'}).name,'');
+  assert.equal(find('16:00',{ersatzwagen:true}).name,'');
+  assert.equal(find('08:00',{abholung:'09:09'}).name,'');
+  assert.equal(find('08:00',{abholung:'09:10'}).name,name);
+  assert.equal(find('08:00',{estimate:()=>90}).end,'09:40');
+  c.db.auftraege.push(visit(13,'07:30',1));
+  assert.equal(find('08:30').name,'');
+  assert.equal(find('08:45').name,name);
+});
+
+test('Übernommene freie Zeiten erzeugen auch bei späterem Arbeitsbeginn keine sofort rote Prognose',()=>{
+  for(const jobs of [[],[visit(21,'08:00',1,{eingetroffenAm:moment('08:00')})],[openJob('08:30')]]){
+    const c=context(jobs);
+    const slots=quick(c,'09:10',{ankunft:'14:03'}).filter(s=>s.name);
+    assert.ok(slots.length);
+    if(jobs[0]?.id===21)assert.equal(slots[0].time,'10:30');
+    for(const s of slots){
+      const a=visit(99,s.time,1,{abholung:s.end,abholDatum:s.pickupDay||day});
+      const result=c.api.forecast({today:day,minute:550,now:Date.parse(c.sync.now),garage:'test',
+        people:[{name,cap:{[day]:{minutes:510},'2026-12-29':{minutes:510}}}],jobs:[...jobs,a].map(a=>({a,planned:60}))}).get(99);
+      assert.ok(result&&result.eta,s.time);
+      assert.equal(result.eta,(s.pickupDay?'29.12. ':'')+s.end,s.time);
+      assert.notEqual(result.level,'red',s.time);
+    }
+  }
+});
+
+test('Abschluss über Nacht prüft Folgetag, Belegung, Feiertage und Schichten vor der Zusage',()=>{
+  const c=context(),next='2026-12-29';
+  const last=(datum=day)=>quick(c,'07:10',{datum}).find(s=>s.time==='16:00');
+  assert.equal(last().pickupDay,next);
+  c.db.auftraege.push(visit(21,'07:30',1,{datum:next}));
+  assert.equal(last().name,'');
+  c.db.auftraege[0].ankunft='07:45';
+  assert.ok(last().name);
+  c.db.auftraege[0].fahrzeugId=6;
+  c.db.auftraege[0].ankunft='07:30';
+  c.db.auftraege[0].mechanikerName='Unbekannt';
+  assert.equal(last().name,'');
+  c.db.auftraege=[];
+  c.staff[0].abwesenheiten=[{von:next,bis:next}];
+  assert.equal(last().pickupDay,'2026-12-30');
+  c.plans[name].tage[6]=0;
+  assert.equal(last('2026-12-31').pickupDay,'2027-01-04');
 });

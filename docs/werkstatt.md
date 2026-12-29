@@ -26,7 +26,7 @@ Für eine Aufgabe im Dashboard bei **To-Dos** auf **+** tippen. In der aufgeklap
 
 Unter **Heute** siehst Du als Admin die Anzahl eindeutig zugeordneter Fahrzeuge und die verbleibende Kapazität. Zwei Aufträge am gleichen Fahrzeug ergeben ein Fahrzeug. Offene Zuordnungen stehen separat. **Jetzt erledigen** führt Dich zum betroffenen Auftrag, zur Materialprüfung, Ersatzwagenzuteilung, Freigabe, Nachricht oder Rechnung. Rückfragen der Werkstatt und bereitzustellende Räder behalten ihre eigenen Listen. Die Auswahl einer Aufgabe bestätigt weder Kundenkontakt noch Zahlung. Ein bestätigter Kontakt entfällt aus dieser Liste.
 
-**Bereit für morgen?** zeigt den nächsten Arbeitstag mit Datum, Zeit, Zuständigkeit und offenen Punkten. Die ausdrückliche Sprachfrage nach morgen meint den nächsten Kalendertag in der Schweiz, auch am Wochenende. Ein ausstehender Abgleich bedeutet, dass die Bereitschaft noch unklar ist.
+**Bereit für morgen?** zeigt den nächsten Arbeitstag mit Datum, Zeit, Zuständigkeit und offenen Punkten. Fehlen Ankunft, Dauer oder Mechaniker, siehst Du für jede Lücke eine eigene Schaltfläche. Tippe darauf und ergänze die Angabe im Auftrag. Bei **Mechaniker zuteilen** wählst Du die Person im Team. Erst nach dem Speichern und Abgleich gilt der Punkt als erledigt. Die ausdrückliche Sprachfrage nach morgen meint den nächsten Kalendertag in der Schweiz, auch am Wochenende. Ein ausstehender Abgleich bedeutet, dass die Bereitschaft noch unklar ist.
 
 ## Fahrzeugausweis scannen
 
@@ -50,12 +50,16 @@ Bei internen Arbeiten zeigt der Kalender die Beschreibung einmal an. Ein abweich
 
 - **Bestehender Kunde** · Wähle den aktiven Kunden und, falls bekannt, das Fahrzeug. «Ohne Fahrzeug» hält die Auswahl offen. Beschreibe die Arbeit, prüfe Dauer, Ankunft und Abholung. Das Abholdatum kann auf einen späteren Tag fallen.
 - **Gast** · Wähle «Ohne Kundendaten fortfahren» und erfasse Name, Telefon, Fahrzeug und Arbeit als Kurznotiz. Erkennt die Suche eine passende Notiz ohne Kundentreffer, kann «Als Gasttermin speichern» direkt erscheinen. Öffne später den Auftrag und wähle «Kundendaten ergänzen». Prüfe bestehende Treffer oder lege Kunde und Fahrzeug an. Solange die Gastzuordnung offen ist, sind die digitale Annahme und die Rechnung gesperrt.
-- **Wartekunde** · Aktiviere diese Option nur bei einem Kunden, der vor Ort wartet. Prüfe die Ankunftszeit besonders genau. Wartekunde und Ersatzwagen schliessen sich aus.
+- **Wartekunde** · Aktiviere diese Option nur bei einem Kunden, der vor Ort wartet. Ein Termin, der mit Abschluss über die Mittagspause reicht, erscheint mit einem Hinweis. Die Suche schlägt eine Zeit ausserhalb der Pause vor. Wartekunde und Ersatzwagen schliessen sich aus.
 - **Zuteilung** · Wähle einen Mechaniker oder lasse die Auswahl offen. Speichere den Termin und kontrolliere im Kalender, ob Dauer, Zuteilung und eine allfällige Wagenreservation bestätigt sind.
 
 Bei einer eindeutigen Fahrzeugauswahl genügt auf dem iPhone die Zeile mit Kontrollschild und Fahrzeug. Über **Ändern** öffnest Du die ganze Auswahl. Tippe eine häufige Arbeit an oder wähle **Diktieren** neben dem Arbeitsfeld. Beim Schliessen kannst Du eine begonnene Eingabe behalten.
 
-**Zeiten prüfen** zeigt, welche Zeiten laut Tagesplan frei, belegt oder noch zu klären sind. Der Vorschlag berücksichtigt die gewählte Dauer, Arbeitszeit, Mittagspause, Zuteilung, Tageskapazität und bei Reifenmontage die Maschine. Eine Teilabsenz ist kein Nachweis dafür, zu welcher Zeit jemand da ist. Ohne verlässliche Planung prüfst Du die Zeit selbst. Mit einem Tipp übernimmst Du Zeitpunkt und Mechaniker. Eine freie Abholzeit am selben Tag wird ergänzt, wenn sie noch leer ist und niemand wartet. Eine eingegebene Abholung bleibt erhalten. Prüfe einen benötigten Ersatzwagen separat. Erst **Termin speichern** erfasst den Auftrag. Ein Vorschlag ist keine Reservation.
+**Zeiten prüfen** zeigt, welche Zeiten laut Tagesplan frei, belegt oder noch zu klären sind. Der Vorschlag berücksichtigt die gewählte Dauer, Arbeitszeit, Mittagspause, Zuteilung, Tageskapazität und bei Reifenmontage die Maschine. Eine Teilabsenz ist kein Nachweis dafür, zu welcher Zeit jemand da ist. Ohne verlässliche Planung prüfst Du die Zeit selbst. Mit einem Tipp übernimmst Du Zeitpunkt und Mechaniker. Eine eingegebene Abholung bleibt erhalten. Ist sie zu früh, siehst Du einen Hinweis. Prüfe einen benötigten Ersatzwagen separat. Erst **Termin speichern** erfasst den Auftrag. Ein Vorschlag ist keine Reservation.
+
+**Abholung vorschlagen** · Wenn das Abholfeld leer ist und niemand wartet, enthält der Vorschlag zehn Minuten für den Abschluss. Die angezeigte Uhrzeit wird wie die Prognose auf die nächsten fünf Minuten aufgerundet. Die Pause von 12 bis 13 Uhr bleibt frei. Für eine Stunde ab 08.00 Uhr ergibt sich bei freier Werkstatt 09.10 Uhr, ab 11.00 Uhr 13.10 Uhr. Das ist die früheste Abholung. Für mehr Reserve kannst Du eine spätere Zeit vereinbaren.
+
+Endet die Arbeit um 17.00 Uhr, prüft die Suche den nächsten Einsatz derselben Person. Ist der Morgen frei, siehst Du das Abholdatum und 07.40 Uhr. Erst mit **übernehmen** wechseln Datum und Uhrzeit der Abholung. Der Beginn bleibt am ursprünglichen Tag. Bei einem Wartekunden, einem Ersatzwagen oder unklarer Verfügbarkeit gibt es keinen automatischen Vorschlag über Nacht.
 
 In der Tagesliste stehen Ankunft und Abholung für die Anwesenheit des Fahrzeugs. **Plan** bezeichnet die vorgesehene Arbeitsdauer. **Ist** zeigt bereits gestempelte Zeit beim Laden der Liste. Hinweise zu Radsatz, Material und Montiermaschine stehen direkt bei der Arbeit.
 
@@ -144,12 +148,20 @@ Bei der Schlüsselübergabe kannst Du **Fahrzeug da** beziehungsweise **Fahrzeug
 
 ## Arbeit und Zeit
 
+**Wartekunden** · Bestätige die tatsächliche Ankunft. Die Auftragskarte zeigt die Wartezeit in Minuten. Unter startklaren Aufträgen kommen wartende Kunden vor flexiblen Arbeiten. Eine laufende Arbeit bleibt vorne. Ab zehn Minuten ohne Arbeitsbeginn sieht der Kundendienst beim nächsten Abgleich oder Minutenwechsel auf der Startseite **Arbeitsbeginn prüfen**. Der Hinweis öffnet den Auftrag und verschwindet mit dem ersten Start. Eine Abholzeit ist dafür nicht nötig. Es wird keine Nachricht versendet.
+
 1. Öffne den zugeteilten Auftrag und kontrolliere Fahrzeug, Arbeitsumfang und Hinweise aus der Annahme. Bei «Fahrzeug noch nicht da» muss der Kundendienst die Ankunft bestätigen. Interne und undatierte Arbeiten können direkt begonnen werden.
 2. Prüfe die Uhr. Die Arbeitsaktion auf der Auftragskarte kann die Zeit bereits starten. Falls die Uhr noch steht, wähle im Auftrag **Start**. **Pause** unterbricht die Buchung. Ergänze bei Bedarf den Grund, etwa «Warten auf Ersatzteil». Mit **Fortsetzen** läuft die Zeit weiter. Wechselt derselbe Mechaniker die Arbeit, pausiert die bisherige Uhr. Frühere Zeitbuchungen bleiben auch nach einer Übergabe beim ausführenden Mechaniker.
 3. Erfasse bei einer Unklarheit über **Rückfrage** den Sachverhalt. Der Kundendienst bearbeitet offene Rückfragen. Prüfe die Antwort und die Freigabe vor Zusatzarbeiten.
 4. Arbeite die Checkliste ab und dokumentiere den Einbauentscheid bei den betroffenen Teilen. **Fertig** führt je nach Auftrag zum Reifenwechsel oder zur Abnahme. Kontrolliere den Abschluss und die gestoppte Uhr.
 
 Unter **Zeiten und Fahrzeug → Zeit nachtragen** lassen sich tatsächlich geleistete Minuten bewusst ergänzen. Kontrolliere vorher die laufende Uhr und vorhandene Buchungen. Der Nachtrag verändert die geplante Dauer nicht. Bei Auftrags-, Fahrzeug- oder Zugriffswechsel wird der alte Dialog geschlossen; ein verspäteter Klick trägt nichts im anderen Vorgang ein.
+
+### Restzeit melden
+
+Öffne den laufenden Auftrag. Tippe auf **+15 Min.**, **+30 Min.** oder **+60 Min.** für die voraussichtliche Arbeit ab jetzt. Jede Meldung ersetzt die vorherige Schätzung. Mit **Noch unklar** lässt Du die Fertigstellung offen. Die Uhr läuft weiter. Planstunden, Zeitbuchungen und Abholzusagen bleiben bestehen.
+
+Bei erreichtem Plan oder abgelaufener Meldung sieht der Kundendienst **Restzeit klären**, solange die Uhr weiterläuft. Der Schnelltermin und **Werkstatt füllen** bieten diese Person für heute erst wieder bei verlässlicher Restzeit an. Andere freie Personen bleiben wählbar. Nach einer Meldung werden die verbleibende Arbeit, der Abschluss und die nachfolgenden Aufträge neu berechnet. Bei Pause, Wechsel oder neuer Stempelung verliert die Meldung ihre Gültigkeit.
 
 ## Radsätze und Reifenverkauf
 
@@ -209,6 +221,10 @@ Die folgenden Fälle eignen sich für automatisierte Tests und eine Sichtprüfun
 
 | Prüffall und erwartetes Ergebnis | Einstieg im Code | Bestehende Tests |
 | --- | --- | --- |
+| Ein laufender Auftrag mit unklarer Restzeit gibt kein freies Zeitfenster vor. | `stWindows`, `l6Delay` | [Zeitfenster](../tests/gap-slots.test.cjs), [zwei Geräte](../tests/workshop-browser.py) |
+| Übernommene Abholzeit und Prognose stimmen bei freiem Plan auch über Mittag und Nacht überein. | `stSlotPaint`, `stClosingDay` | [Schnelltermin](../tests/schnellplan-browser.py) |
+| Ankunft, Dauer und Zuteilung sind einzeln erreichbar. | `bmCheck`, `bmBoard` | [Tagescheck](../tests/werkstattcheck-browser.py) |
+| Der Wartehinweis gilt ab zehn Minuten bis zum ersten Arbeitsbeginn. | `ahDelay`, `mechSortAuftraege` | [Wartezeit](../tests/delay-warning-browser.py) |
 | Gasttermin bleibt bis zur Zuordnung für die Rechnung gesperrt | `stQuickNote`, `stErgaenzen`, `stSave` | [Gasttermin](../tests/schnelltermin-gast.test.cjs) |
 | Mitgebrachte Räder lösen keine Lagerbereitstellung aus. Gemischte Arbeiten erfordern eine Gesamtdauer. | `stTireCalc`, `stTireStock`, `stTireCheck` | [Reifenplanung](../tests/reifenplanung.test.cjs) |
 | Eine fehlgeschlagene Speicherung öffnet keine Umteilung. Eine offene Rückgabe blockiert den Wagen. | `acPlan`, `ewVergeben` | [Zuteilung](../tests/schnelltermin-mechaniker.test.cjs), [Werkstattplan](../tests/werkstattplan.test.cjs) |
@@ -230,7 +246,7 @@ Die Kugel beantwortet für die Geschäftsleitung Fragen nach durchschnittlicher 
 
 Im Tagesplan erscheint eine beschriftete Ampel für eindeutig zugeordnete Aufträge mit vereinbarter Abholzeit: grün (im Zeitplan/abholbereit), orange (gefährdet) oder rot (voraussichtlich verspätet). Im Kalender ist eine fehlende Prognose kein Grün. Auf der Startseite werden nur gefährdete Abholungen aufgeführt; in der Kugel beispielsweise «Welche Termine sind gefährdet?». Die Anzeige aktualisiert sich bei Abgleich und minutenweise während die Anwendung geöffnet ist.
 
-Die Schätzung berücksichtigt bestätigte Stempelungen, aktuelle und geplante Aufträge derselben Person, gelernte Zeiten bei eindeutig passendem Fahrzeug/Arbeitsumfang, bestehende Arbeitsfenster, Nettokapazität, Absenzen sowie zehn Minuten für den Abschluss. Die Prognose verwendet die längere von Plan- und gelerntem Zeitansatz; die gespeicherte Planzeit bleibt unverändert. Die Mittagspause wird ausgespart. Bei fehlender Dauer, offenen Freigaben, fehlendem Material, unklarer Stempelung oder Teilabsenz wird keine erfundene Fertigstellungszeit angezeigt. Bei möglicher freier Zuteilung erscheint ein Prüfhinweis, nicht eine automatische Umteilung.
+Die Schätzung berücksichtigt bestätigte Stempelungen, aktuelle und geplante Aufträge derselben Person, gelernte Zeiten bei eindeutig passendem Fahrzeug/Arbeitsumfang, bestehende Arbeitsfenster, Nettokapazität, Absenzen sowie zehn Minuten für den Abschluss. Vor Beginn gilt der längere von Planzeit und gelerntem Zeitansatz. Bei laufender Uhr zählt die aktuelle Restzeitmeldung, sonst die verbleibende Planzeit. Die gespeicherte Planzeit bleibt unverändert. Die Mittagspause wird ausgespart. Bei fehlender Dauer, offenen Freigaben, fehlendem Material, unklarer Stempelung oder Teilabsenz wird keine erfundene Fertigstellungszeit angezeigt. Bei möglicher freier Zuteilung erscheint ein Prüfhinweis, nicht eine automatische Umteilung.
 
 «Nachricht prüfen» verwendet den bestehenden Kontaktprozess mit einer bearbeitbaren Verzögerungsvorlage. Kein automatischer Versand, keine automatische Verschiebung oder Bestellung, keine Leistungsauswertung einzelner Mitarbeiter. Der Empfänger wird wie bisher vor der Übergabe geprüft. Auch bei zugewiesenen Ersatzwagen bleibt die Verfügbarkeit ein Prüfhinweis. Keine Hintergrundüberwachung bei geschlossener App.
 

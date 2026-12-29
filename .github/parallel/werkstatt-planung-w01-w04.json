@@ -3,6 +3,7 @@
   "paths": [
     "index.html",
     "lib/gap-slots.js",
+    "lib/quote-planning.js",
     "tests/auftragskapazitaet.test.cjs",
     "tests/delay-warning.test.cjs",
     "tests/delay-warning-browser.py",
@@ -11,6 +12,7 @@
     "tests/schnellplan-browser.py",
     "tests/werkstattcheck.test.cjs",
     "tests/werkstattcheck-browser.py",
+    "tests/workshop-browser.py",
     "docs/datenmodell.md",
     "docs/werkstatt.md",
     "docs/projektstand.md"

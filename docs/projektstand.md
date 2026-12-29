@@ -1,5 +1,11 @@
 # Projektstand und nächste Schritte
 
+**Werkstatt und Terminplanung W-01 bis W-04 · lokal in Prüfung am 29. Dezember 2026**
+
+Die [Werkstatt](werkstatt.md#restzeit-melden) kann die Restzeit einer laufenden Arbeit melden. Bei ungeklärtem Überzug sperren Schnelltermin und Lückensuche die betroffene Person für weitere Vorschläge am selben Tag. Die [Abholplanung](werkstatt.md#termin-im-kalender) berücksichtigt zehn Minuten Abschluss, Mittagspause und den nächsten Einsatz. Die Vorbereitung für morgen prüft Ankunft, Dauer und Zuteilung einzeln. Der Kundendienst sieht ab zehn Minuten bestätigter Wartezeit einen Hinweis bis zum Arbeitsbeginn.
+
+Lokale [Prüffälle](werkstatt.md#prüffälle-für-änderungen) mit synthetischen Daten umfassen die Übernahme der vorgeschlagenen Zeiten, den Abgleich zwischen Werkstatt und Kundendienst, die Eingabefelder im Morgencheck und die Wartegrenze. Keine Veröffentlichung und keine Datenbankmigration.
+
 **Fahrzeugausweis · in Prüfung am 27. Dezember 2026**
 
 [Ausweis scannen](werkstatt.md#fahrzeugausweis-scannen) ergänzt den Datenabgleich, die Haftpflichtversicherung, das Originalarchiv und die Übergabe vom iPhone an den PC. Treibstoff: bestätigter Vorschlag aus Typbezeichnung oder gleicher Typengenehmigung im CRM; bei Zweifeln manuelle Auswahl. Policennummer bleibt manuell.
