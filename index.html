@@ -10619,7 +10619,7 @@ body:has(#ah-sheet[open],#schnelltermin-overlay.open,#avd-dialog[open]) #aa-bubb
     <div class="form-group" style="max-width:200px">
       <label>Standard-Rabatt <span style="font-weight:400;color:var(--text-muted);text-transform:none;letter-spacing:0">(% auf alle Positionen)</span></label>
       <div style="display:flex;align-items:center;gap:8px">
-        <input class="form-input" id="k-rabatt" type="number" min="0" max="100" step="1" placeholder="0" style="max-width:80px" />
+        <input class="form-input" id="k-rabatt" type="number" min="0" max="100" step="any" placeholder="0" style="max-width:80px" />
         <span style="color:var(--text-muted);font-size:13px">%</span>
       </div>
     </div>
@@ -15827,9 +15827,8 @@ function kundeArtWechseln(art) {
   ahFormDetails.sync('kunde');
   el('k-art-privat').className = 'btn ' + (isPrivat ? 'btn-primary' : 'btn-secondary');
   el('k-art-firma').className  = 'btn ' + (isPrivat ? 'btn-secondary' : 'btn-primary');
-  // Firma: vorname/nachname als Ansprechperson verstehen
-  const vnLabel = el('k-vorname') && el('k-vorname').previousElementSibling;
-  // (Felder bleiben gleich, werden bei Firma als Ansprechperson interpretiert)
+  // Den Entwurf bis zur Bestätigung behalten, veraltete Treffer ausblenden.
+  el('k-dublette').style.display='none';
 }
 
 // Fahrer-Sektion im Fahrzeug-Modal: nur bei Firmenkunden
@@ -16338,10 +16337,18 @@ function openServiceErinnerungenModal() {
 const K_FIELDS=['vorname','nachname','firma','strasse','plz','ort','telefon','mobile','email','emailRechnung','aspName','aspTel','aspEmail','bemerkungen','telPrefix','mobPrefix','aspPrefix','kundenArt','rabatt','geburtsdatum'];
 
 let customerBase=null;
+function customerDiscount(raw){
+  if(raw==null || raw==='')return 0;
+  if(typeof raw!=='number' && (typeof raw!=='string'||!raw.trim()))return null;
+  const value=Number(raw);
+  return Number.isFinite(value)&&value>=0&&value<=100 ? value : null;
+}
+function hiddenCustomerFields(kind){
+  return kind==='firma' ? ['vorname','nachname','geburtsdatum'] : ['firma','aspName','aspTel','aspEmail','aspPrefix'];
+}
 function customerFields(){
   const fields={}; K_FIELDS.forEach(f=>fields[f]=val('k-'+f));
   fields.kundenArt = val('k-art') || 'privat';
-  if (fields.kundenArt === 'privat') fields.firma = '';
   // Ansprechperson-Telefon zusammenbauen
   fields.aspPrefix = val('k-asp-prefix') || '+41';
   fields.aspTel    = buildPhone(fields.aspPrefix, val('k-asp-tel'));
@@ -16392,6 +16399,10 @@ function prepKundeModal(editId){
   setVal('k-email-rechnung', k&&k.emailRechnung ? k.emailRechnung : '');
   customerBase=k?{record:ahSyncCopy(k),form:customerFields()}:null;
   ahFormDetails.prepare('kunde',editId);
+  if(k&&customerDiscount(k.rabatt)===null){
+    el('k-extra-details').open=true;
+    showToast('Gespeicherten Standardrabatt prüfen. Erlaubt sind 0 bis 100 %.','warning');
+  }
 }
 
 // ── Live-Dublettenpruefung im Kunden-Modal ──
@@ -16408,9 +16419,10 @@ function kundeDubletteCheckJetzt() {
   if (!box) return;
   if (_editId.kunde != null) { box.style.display = 'none'; return; }
   function normTel(s) { return (s || '').replace(/\D/g, '').replace(/^0+/, '').slice(-9); }
-  var vn = val('k-vorname').toLowerCase();
-  var nn = val('k-nachname').toLowerCase();
-  var fi = val('k-firma').toLowerCase();
+  const company=val('k-art')==='firma';
+  var vn = company?'':val('k-vorname').toLowerCase();
+  var nn = company?'':val('k-nachname').toLowerCase();
+  var fi = company?val('k-firma').toLowerCase():'';
   var tel = normTel(val('k-telefon')), mob = normTel(val('k-mobile'));
   var treffer = db.kunden.filter(function(k) {
     var kn = (k.nachname || '').toLowerCase(), kv = (k.vorname || '').toLowerCase();
@@ -16438,21 +16450,38 @@ function kundeDubletteCheckJetzt() {
 
 async function saveKunde(){
   const kArt = val('k-art') || 'privat';
+  const base=customerBase,editId=_editId.kunde;
+  const discount=el('k-rabatt');
   const validRules = kArt === 'firma'
     ? [{id:'k-firma', check:v=>v.length>0, msg:'Firmenname erforderlich'}]
     : [{id:'k-vorname', check:v=>v.length>0, msg:'Vorname erforderlich'}, {id:'k-nachname', check:v=>v.length>0, msg:'Nachname erforderlich'}];
-  if(!validateFields(validRules))return;
+  // Das Zahlenfeld zeigt nicht lesbare Altwerte als leer an. Eine Korrektur muss bewusst erfolgen.
+  const unreadable=base?.form.rabatt===''&&customerDiscount(base.record.rabatt)===null;
+  validRules.push({id:'k-rabatt',check:v=>discount.validity.valid&&customerDiscount(v)!==null&&(!unreadable||v!==''),
+    msg:'Standardrabatt prüfen. Bitte 0 bis 100 % eingeben.'});
+  if(!validateFields(validRules)){
+    el('modal-kunde').querySelector('.form-input.error')?.focus();
+    return;
+  }
+  const fields=customerFields();
+  const hidden=hiddenCustomerFields(kArt);
+  const changedKind=base&&base.form.kundenArt!==kArt;
+  const discard=hidden.some(key=>key!=='aspPrefix'&&
+    (changedKind ? fields[key]||base.record[key] : fields[key]&&fields[key]!==base?.form[key]));
+  if(discard){
+    const details=kArt==='firma'?'Privatname und Geburtsdatum':'Firmenname und Angaben zur Ansprechperson';
+    if(!await appConfirm('Kundenart prüfen',details+' werden beim Speichern entfernt. Die allgemeinen Kontaktfelder bleiben erhalten. Bitte prüfe den Empfänger.','Ohne diese Angaben speichern'))return;
+  }
 
   // Duplikat-Check
-  const editId = _editId.kunde;
-  const newVorname = (val('k-vorname')||'').toLowerCase().trim();
-  const newNachname = (val('k-nachname')||'').toLowerCase().trim();
-  const newFirma = (val('k-firma')||'').toLowerCase().trim();
+  const newVorname = kArt==='privat'?fields.vorname.toLowerCase():'';
+  const newNachname = kArt==='privat'?fields.nachname.toLowerCase():'';
+  const newFirma = kArt==='firma'?fields.firma.toLowerCase():'';
   const duplikat = db.kunden.find(k => {
     if (k.id === editId) return false; // eigene Bearbeitung ignorieren
     if (newFirma && k.firma && k.firma.toLowerCase().includes(newFirma)) return true;
     if (newVorname && newNachname) {
-      return k.vorname.toLowerCase() === newVorname && k.nachname.toLowerCase() === newNachname;
+      return (k.vorname||'').toLowerCase() === newVorname && (k.nachname||'').toLowerCase() === newNachname;
     }
     return false;
   });
@@ -16460,11 +16489,19 @@ async function saveKunde(){
     const dupName = duplikat.firma || (duplikat.vorname + ' ' + duplikat.nachname);
     if (!(await appConfirm('Kunde möglicherweise vorhanden', dupName + ' existiert bereits. Trotzdem als neuen Kunden speichern?', 'Trotzdem speichern'))) return;
   }
+  if(_editId.kunde!==editId||base!==customerBase||!ahSyncEqual(fields,customerFields()))return;
+  // Bei unveränderter Kundenart keine ausgeblendeten Altwerte überschreiben.
+  for(const key of hidden){
+    if(base&&!changedKind)delete fields[key];
+    else fields[key]=key==='aspPrefix'?'+41':'';
+  }
   const now=new Date().toISOString();
-  const fields=customerFields();
-  if(_editId.kunde!=null){
-    const k=db.kunden.find(x=>x.id===_editId.kunde);
-    if(!k||k.geloescht||customerBase?.record.id!==k.id)return showToast('Kunde nicht mehr verfügbar. Bitte neu öffnen.','warning');
+  if(editId!=null){
+    const k=db.kunden.find(x=>x.id===editId);
+    if(!k||k.geloescht||base?.record.id!==k.id)return showToast('Kunde nicht mehr verfügbar. Bitte neu öffnen.','warning');
+    if(!ahSyncEqual(k.kundenArt,base.record.kundenArt)||
+        (changedKind&&hidden.some(key=>!ahSyncEqual(k[key],base.record[key]))))
+      return showToast('Kundenart oder Kontaktdaten wurden inzwischen geändert. Eingaben kopieren und Kunde neu öffnen.','warning');
     for(const key of Object.keys(fields)){
       if(ahSyncEqual(customerBase.form[key],fields[key]))delete fields[key];
       else if(!ahSyncEqual(k[key],customerBase.record[key])&&!ahSyncEqual(k[key],fields[key]))
@@ -16665,10 +16702,12 @@ function showKundeDetail(kundeId){
 function renderKundeDetailHeader(){
   const k=db.kunden.find(x=>x.id===_currentKundeId); if(!k)return;
   const name=[k.vorname,k.nachname].filter(Boolean).join(' ');
-  const title=name||k.firma||kundeNr(k);
-  const mobile=k.mobile||k.aspTel||'';
+  const company=k.kundenArt==='firma';
+  const title=(company?k.firma:name)||(!k.kundenArt&&k.firma)||kundeNr(k);
+  const discount=customerDiscount(k.rabatt);
+  const mobile=k.mobile||(company&&k.aspTel)||'';
   const phone=mobile||k.telefon||'';
-  const email=k.email||k.aspEmail||'';
+  const email=k.email||(company&&k.aspEmail)||'';
   const wa=normalizeForWa(mobile);
   const tel=nummer=>esc(String(nummer).replace(/\s/g,''));
   const contacts=[
@@ -16683,17 +16722,18 @@ function renderKundeDetailHeader(){
     <div class="kd-identity">
       <div>
         <h1 id="kd-name">${esc(title)}</h1>
-        ${k.firma&&k.firma!==title?`<p>${esc(k.firma)}</p>`:''}
-        ${k.rabatt>0?`<strong class="kd-discount">${esc(k.rabatt)} % Rabatt</strong>`:''}
+        ${!k.kundenArt&&k.firma&&k.firma!==title?`<p>${esc(k.firma)}</p>`:''}
+        ${discount===null?'<strong class="kd-discount">Standardrabatt prüfen</strong>':
+          discount>0?`<strong class="kd-discount">${esc(k.rabatt)} % Rabatt</strong>`:''}
       </div>
       <button type="button" aria-expanded="false" aria-controls="kd-info" id="kd-show-info">Kontakt</button>
     </div>
     <div id="kd-info" hidden>
       ${title!==kundeNr(k)?`<div>${esc(kundeNr(k))}</div>`:''}
       ${aspName?`<strong>${esc(aspName)}</strong>`:''}
-      ${k.aspTel&&k.aspTel!==mobile&&k.aspTel!==k.telefon?`<a href="tel:${tel(k.aspTel)}">${esc(k.aspTel)}</a>`:''}
+      ${company&&k.aspTel&&k.aspTel!==mobile&&k.aspTel!==k.telefon?`<a href="tel:${tel(k.aspTel)}">${esc(k.aspTel)}</a>`:''}
       ${info}
-      ${k.aspEmail&&k.aspEmail!==email?`<a href="mailto:${esc(k.aspEmail)}">${esc(k.aspEmail)}</a>`:''}
+      ${company&&k.aspEmail&&k.aspEmail!==email?`<a href="mailto:${esc(k.aspEmail)}">${esc(k.aspEmail)}</a>`:''}
       ${k.emailRechnung?`<div>Rechnungen · <a href="mailto:${esc(k.emailRechnung)}">${esc(k.emailRechnung)}</a></div>`:''}
       ${!info&&!k.emailRechnung&&!aspName?'<p>Keine Kontaktdaten erfasst.</p>':''}
     </div>
@@ -16866,6 +16906,7 @@ function aKundeComboboxInit() {
   const clear  = el('a-kunde-clear');
   const hidden = el('a-kunde');
   if (!input || !dd) return;
+  el('a-status').addEventListener('change',aeRefreshDiscount);
 
   dd.addEventListener('mousedown',e=>{if(e.target.closest('button'))e.preventDefault();});
   dd.addEventListener('click',async e=>{
@@ -17560,11 +17601,38 @@ const A_STATUS={offerte:['badge-purple','Offerte'],offen:['badge-yellow','Offen'
 let _apos=[], _aposCounter=0;
 function aposId(){ return ++_aposCounter; }
 
+// Nur im offenen Entwurf merken, welche Werte aus dem Kundenstamm stammen.
+// Gespeicherte und explizit vorgegebene Zeilen behalten ihren vereinbarten Rabatt.
+const aeAutoDiscount=new WeakMap();
+function aeCustomerDiscount(){
+  if(val('a-auftragstyp')==='intern'||val('a-status')==='offerte'||
+     (_editAuftragId!=null&&db.auftraege.some(a=>a.id===_editAuftragId&&a.status==='offerte')))return 0;
+  const id=Number(val('a-kunde'));
+  return id?customerDiscount(db.kunden.find(k=>k.id===id)?.rabatt):0;
+}
+function aeUsesDefault(p){
+  return aeAutoDiscount.has(p)&&aeAutoDiscount.get(p)===p.rabatt;
+}
+function aeRefreshDiscount(){
+  const rate=aeCustomerDiscount();
+  let changed=false;
+  for(const p of _apos){
+    if(!aeUsesDefault(p))continue;
+    if(p.rabatt!==(rate??0)){
+      p.rabatt=rate??0;
+      aeAutoDiscount.set(p,p.rabatt);
+      changed=true;
+    }
+  }
+  if(changed)updateAposSubtotal();
+  if(rate===null)showToast('Standardrabatt beim Kunden prüfen. Erlaubt sind 0 bis 100 %.','warning');
+  return rate;
+}
 function addApos(p={}){
-  const kundeId = parseInt(val('a-kunde'))||0;
-  const k = kundeId ? db.kunden.find(x=>x.id===kundeId) : null;
-  const defRab = val('a-status')!=='offerte' && k?.rabatt ? parseFloat(k.rabatt) : 0;
-  _apos.push({ _id:aposId(), _bmIndex:p._bmIndex, ...(p.voiceKey?{voiceKey:p.voiceKey,einheit:p.einheit,...(p.preisUnbekannt?{preisUnbekannt:true}:{})}:{}), typ:p.typ||'arbeit', beschreibung:p.beschreibung||'', menge:parseFloat(p.menge!=null?p.menge:1), preis:p.preisUnbekannt&&p.preis===''?'':parseFloat(p.preis!=null?p.preis:0), rabatt:p.rabatt!=null?p.rabatt:defRab });
+  const automatic=p._bmIndex==null&&p.rabatt==null;
+  const row={ _id:aposId(), _bmIndex:p._bmIndex, ...(p.voiceKey?{voiceKey:p.voiceKey,einheit:p.einheit,...(p.preisUnbekannt?{preisUnbekannt:true}:{})}:{}), typ:p.typ||'arbeit', beschreibung:p.beschreibung||'', menge:parseFloat(p.menge!=null?p.menge:1), preis:p.preisUnbekannt&&p.preis===''?'':parseFloat(p.preis!=null?p.preis:0), rabatt:automatic?(aeCustomerDiscount()??0):(p.rabatt??0) };
+  if(automatic)aeAutoDiscount.set(row,row.rabatt);
+  _apos.push(row);
   renderApos();
 }
 function removeApos(id){
@@ -17803,8 +17871,7 @@ function aposAutoRow(id) {
     // Pruefen ob bereits eine leere letzte Zeile existiert
     const hasEmpty = _apos.length > 1 && !_apos[_apos.length - 1].beschreibung && !_apos[_apos.length - 1].preis;
     if (!hasEmpty) {
-      _apos.push({ _id: aposId(), typ: p.typ, beschreibung: '', menge: 1, preis: 0, rabatt: 0 });
-      renderApos();
+      addApos({typ:p.typ});
       // Fokus auf den aktuellen Input zurueck (nicht auf die neue Zeile)
       setTimeout(() => { const i = el('apdesc-' + id); if (i) { const len = i.value.length; i.focus(); i.setSelectionRange(len, len); } }, 10);
     }
@@ -18830,6 +18897,7 @@ function prepAuftragModal(editId, vorDatum=null){
 
 function setAuftragstyp(typ) {
   setVal('a-auftragstyp', typ);
+  if(_apos.length)aeRefreshDiscount();
   globalThis.ahMargin?.buttons();
   if(el('modal-auftrag').classList.contains('open'))aSigCheckOwner();
   const modal = document.querySelector('#modal-auftrag .modal');
@@ -19030,12 +19098,7 @@ function onAKundeSelected(kundeId,selectedVehicle=undefined,loadingOrder=false) 
   const currentFzId = selectedVehicle===undefined ? (parseInt(el('a-fahrzeug')?.value)||null) : selectedVehicle;
   buildFzDropdown(kundeId, currentFzId);
   const k = db.kunden.find(x=>x.id===parseInt(kundeId));
-  const rab = k && k.rabatt ? parseFloat(k.rabatt) : 0;
-  if (rab > 0 && !loadingOrder && val('a-status')!=='offerte' &&
-      !db.auftraege.some(a=>a.id===_editAuftragId&&a.status==='offerte')) {
-    _apos.forEach(p => { p.rabatt = rab; });
-    renderApos();
-  }
+  const rate=loadingOrder?null:aeRefreshDiscount();
 
   // Kunden-Info Box
   const kBox = el('a-kunde-info');
@@ -19047,6 +19110,8 @@ function onAKundeSelected(kundeId,selectedVehicle=undefined,loadingOrder=false) 
       if (k.plz || k.ort) teile.push((k.plz||'') + ' ' + (k.ort||''));
       if (k.mobile) teile.push(k.mobile);
       else if (k.telefon) teile.push(k.telefon);
+      if(!loadingOrder&&_apos.some(p=>p.beschreibung.trim()&&!aeUsesDefault(p)&&Number(p.rabatt)!==rate))
+        teile.push('Bestehende Positionsrabatte bleiben erhalten. Bitte Preise prüfen.');
       kBox.textContent = teile.filter(Boolean).join(' · ');
       kBox.style.display = 'flex';
       kBox.style.cursor = 'pointer';
@@ -19232,6 +19297,13 @@ function aeCanSave(current){
        aeShowPane('plan');el('ae-contact').open=true;
        el(client?'a-fahrzeug':'a-kunde-search').focus();
        showToast(client?'Bitte ein Fahrzeug dieses Kunden wählen.':'Bitte Kunden wählen.','warning');
+       return false;
+     }
+     const rate=aeCustomerDiscount();
+     if(_apos.some(p=>p.beschreibung.trim()&&aeUsesDefault(p)&&p.rabatt!==rate)){
+       aeShowPane('plan');el('ae-contact').open=true;
+       showToast(rate===null?'Ungültiger Standardrabatt. Bitte im Kundenstamm korrigieren und Kunden neu wählen.':
+         'Standardrabatt hat sich geändert. Bitte Kunden neu wählen und Preise prüfen.','warning');
        return false;
      }
    }
@@ -41512,11 +41584,11 @@ function rvOffer(c){
   openModal('auftrag',c.offer?.id??null);
   el('modal-auftrag').classList.add('rv-quote');
   if(!c.offer){
+    setVal('a-status','offerte');
     aKundeComboboxSet(c.k.id);
     onAKundeSelected(c.k.id,c.f.id);
     aeIdentity();
     el('ae-contact').open=false;
-    setVal('a-status','offerte');
     setVal('a-beschreibung',c.label);
     el('modal-auftrag-title').textContent='Reifenofferte';
     el('btn-save-auftrag').textContent='Offerte speichern';

@@ -104,3 +104,9 @@ Auf Basis des produktiv bestätigten Arbeitszeiten-Commits `612bbc0ff7723c91a264
 ### Kunden- und Fahrzeugsuche
 
 `ahLookup` arbeitet lokal mit dem geladenen Datenbestand. Kundennummer, Telefon, Kontrollschild und VIN werden ohne Tippfehlertoleranz geprüft. Die Zuordnung nutzt Kunden- und Fahrzeug-ID gemeinsam. Fachfilter und Rechnungsfreigabe bleiben separat. Keine neue Datenhaltung oder Migration. Tests in `tests/crm-lookup.test.cjs` und `tests/crm-lookup-browser.py`.
+
+## Kundenart und Standardrabatt · lokal geprüft am 29.12.2026
+
+Ausgangsstand `de3f1db`. Beim Wechsel der [Kundenart](werkstatt.md#kundenart-und-standardrabatt) fragt das CRM vor dem Entfernen der bisherigen Angaben nach. Privatkarten verwenden keine Firmenansprechperson als Kontaktziel. Das Kundenformular prüft den Standardrabatt auf 0 bis 100 %. Beim Kundenwechsel im Auftrag folgt nur der automatische Rabatt auf neuen Arbeitspositionen dem Kundenstamm. Bestehende Preise und Offerten bleiben erhalten. Keine Migration und keine automatische Bestandskorrektur.
+
+Die lokale Kurzprüfung bestand mit 1’061 Tests einschliesslich der [vier neuen Rabattprüfungen](../tests/customer-guard.test.cjs) und zehn zusätzlichen Datenbankprüfungen. Der [Browsertest](../tests/customer-guard-browser.py) verwendet synthetische Daten und simulierte Bildschirmbreiten von 390, 768 und 1’440 Pixeln. Vor einer Veröffentlichung stehen die unabhängige Gegenprüfung der Preise und die vollständige Abnahme aus.
