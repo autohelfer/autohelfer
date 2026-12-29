@@ -770,22 +770,24 @@ try:
             blocked = raw_rpc(name, user='pascal')
             assert blocked.get('error') and blocked.get('data') is None, blocked
 
-        # Die vorhandene KI-Suche wird nur durch einen simulierten fetch bedient.
-        # Ihr tatsächlich erzeugter Request muss die private Akte ausschliessen.
-        a.evaluate("""async()=>{showPage('fahrzeuge');const original=fetch;testSearchPayload=null;
-          window.fetch=async(url,options)=>{if(String(url).includes('api.anthropic.com')){
-            testSearchPayload=JSON.parse(options.body);return new Response(JSON.stringify({content:[
-              {text:JSON.stringify({ids:[1],erklaerung:'Lokaler simulierter Treffer'})}]}),
-              {status:200,headers:{'content-type':'application/json'}});}return original(url,options);};
-          try{el('fz-ki-input').value='Testmarke Occasion';await fzKiSearch();}finally{window.fetch=original;}
+        # Der Filter arbeitet nur mit der normalen Fahrzeugliste und ohne Netzaufruf.
+        result = a.evaluate("""()=>{
+          showPage('fahrzeuge');
+          const original=window.fetch,calls=[];
+          window.fetch=(...args)=>{calls.push(true);throw Error('Unerwartete Anfrage beim Filtern');};
+          try{
+            el('fz-ki-input').value='Testmarke Occasion';
+            el('btn-fz-filter').click();
+            return {calls,rows:el('fahrzeuge-tbody').innerText,status:el('fz-ki-status').textContent};
+          }finally{window.fetch=original;}
         }""")
-        no_private(a.evaluate('testSearchPayload'), 'simulierter Suchdienst-Request')
-        assert a.evaluate('testSearchPayload!==null')
+        no_private(result, 'lokaler Fahrzeugfilter')
+        assert not result['calls'] and 'Occasion' in result['rows'] and 'Treffer' in result['status']
         a.evaluate("ahDesk.answer('Zeig mir die offenen Rechnungen.')")
         no_private(a.locator('body').inner_text(), 'sichtbare Antwort des bestehenden Assistenten')
         for page in (a, b, mechanic):
             assert not contains_private_storage(page)
-        checks.append('Mechaniker-RPC, gemeinsamer Stand, Assistent, simulierter Suchdienst und Kundenbelege sind markerfrei; private Vollstände werden nur im geschützten Admin-Export gesondert ausgegeben')
+        checks.append('Mechaniker-RPC, gemeinsamer Stand, Assistent, lokaler Suchfilter und Kundenbelege sind markerfrei; private Vollstände werden nur im geschützten Admin-Export gesondert ausgegeben')
 
         # Absichtlich angehaltene echte RPC-Antworten kommen nach Rollen-,
         # Benutzer-, Garagen-, Epoch- und Betriebsmoduswechseln zurück. Sie dürfen

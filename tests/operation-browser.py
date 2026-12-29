@@ -31,7 +31,7 @@ def session(user, width, height, context=None):
                                       reduced_motion='reduce', service_workers='block')
         context.add_init_script("""
             if(!sessionStorage.getItem('test-user'))sessionStorage.setItem('test-user',""" + json.dumps(users[user]) + """);
-            if(!localStorage.getItem('ah_ocr_key')){
+            if(!localStorage.getItem('ah_fzdetail')){
                 localStorage.setItem('ah_ocr_key','Nur-Test-Schlüssel');
                 localStorage.setItem('ah_fzdetail',JSON.stringify({1:{memo:'Nur-Test-Notiz'}}));
                 localStorage.setItem('autohelfer_v4',JSON.stringify({kunden:[{id:55,nachname:'Altbestand'}],
@@ -253,6 +253,8 @@ def empty_setup(page):
     seed_settings(page)
     put_knowledge(page,'Nur-Test-Lernstand')
     before=records(page)
+    assert before['key']=='Nur-Test-Schlüssel'
+    before['key']=None  # Beim erneuten Verbinden wird nur dieser alte Zugang entfernt.
     test=wizard_cancel(page)
     form=modal(page)
     form.locator('[name=confirm]').check()
@@ -282,6 +284,8 @@ def separate(page):
     seed_settings(page)
     put_knowledge(page,'Nur-Test-Lernstand')
     before=records(page)
+    assert before['key']=='Nur-Test-Schlüssel'
+    before['key']=None  # Beim erneuten Verbinden wird nur dieser alte Zugang entfernt.
     assert before['customers']==before['serverCustomers']==['Meier'] and before['orders']==4
     assert len(before['sales'])==3 and before['people']==3
     test=wizard_cancel(page)
@@ -328,6 +332,8 @@ def separate(page):
     assert 'Nur-Echt' not in json.dumps(records(parallel))
     page.reload()
     assert assert_mode(page,'Echtbetrieb')==live
+    assert saved['key']=='Nur-Echt-Schlüssel'
+    saved['key']=None
     assert records(page)==saved
     assert page.evaluate('GARAGE.stundenansatz')==188
     assert go(page,'Testbetrieb')==test

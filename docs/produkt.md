@@ -93,7 +93,9 @@ Bei Rollen-, Garagen- oder Benutzerwechsel wird der Sprachentwurf geschlossen un
 
 Eine frühere Prognose muss für den Vergleich mit dem späteren Ergebnis erhalten bleiben. Bei geändertem Fahrzeug, Arbeitsumfang oder Betrieb die Aussagekraft erneut prüfen. Eine ausdrückliche Übernahme aus einem Vorschlag bezieht sich auf den offenen Entwurf.
 
-**Datenwege beachten.** Viele Auswertungen berechnet das CRM direkt aus dem verfügbaren Bestand. Die optionale Text-KI und die Spracherkennung können externe Dienste verwenden. Beim Scannen mit Tesseract werden Bibliothek und Sprachdaten nachgeladen. Erkannte Werte am Original prüfen. Für Funktionstests weder Originaldokumente noch fremde Kontaktdaten verwenden.
+**Texte im Assistenten.** Gib «Text verbessern» zusammen mit Deinem Text ein. Autohelfer bereinigt die Schreibweise und ergänzt auf Wunsch mit **Als Nachricht vorbereiten** eine Anrede und einen Gruss. Bei der Teamübergabe kannst Du eine **Kurzfassung** wählen und sie vor dem Teilen im Teamformular prüfen. «Hilfe» zeigt Beispiele für unterstützte Anfragen.
+
+**Datenwege beachten.** Fahrzeugfilter, Textvorlagen und Diagnoseprüflisten laufen direkt im Browser. Der Assistent beantwortet unterstützte Fragen zum CRM. Es gibt keinen externen Textdienst mehr. Ein früher gespeicherter Zugangsschlüssel wird beim nächsten Verbinden des jeweiligen Betriebs aus dem zugänglichen Browserspeicher entfernt. Beim Anbieter bleibt der Schlüssel bis zum Widerruf gültig. Die Spracherkennung kann je nach Browser externe Dienste verwenden. Beim Scannen mit Tesseract werden Bibliothek und Sprachdaten nachgeladen. Erkannte Werte am Original prüfen. Für Funktionstests weder Originaldokumente noch fremde Kontaktdaten verwenden.
 
 ## Relevante Gegenproben
 

@@ -101,9 +101,11 @@ try:
               a.status='geplant';a.datum=isoDate(7);a.beschreibung='Service';saveDb();await ahSyncFlush();await ahContact.sync(true);
             }""")
             act('launch').click()
-            p.wait_for_function("document.querySelector('.vs-error').textContent.includes('prüfen')")
+            # Erst die neue Warnung belegt, dass der Abgleich den veralteten Entwurf gesperrt hat.
+            p.wait_for_function("document.querySelector('.vs-error').textContent.includes('Entwurf bleibt erhalten. Bitte neu prüfen.')")
             assert not p.evaluate("!!window.testMail")
             act('close').click()
+            p.locator('#page-verkauf dialog').wait_for(state='hidden')
             assert p.locator('.vs-row').count()==2
             act('profile').first.click()
             field('recallAfter').fill(p.evaluate("isoDate(45)"))

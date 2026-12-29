@@ -103,6 +103,12 @@ Halte bei einer fachlichen Änderung Datum und Ausgangscommit, die geänderte Be
 
 Die sieben Aufträge vom 25. Dezember 2026 liegen auf `codex/crm-garagenalltag-20261225`. Der [Arbeitsstand mit tatsächlichen Prüfungen](crm-alltag-arbeitsstand.md) und der [kurze Abschlussbericht](crm-abnahmebericht.md) trennen Umsetzung, automatisierte Abnahme und noch offene echte Praxisversuche. Daraus folgt keine Freigabe für die produktive Anwendung. Kein Push, Merge, Deployment oder produktive Migration.
 
+## Lokale Assistenz · 29.12.2026
+
+Die [Fahrzeugfilter und Auftragsvorlagen](werkstatt.md#kunden-und-fahrzeuge), [Rechnungsbegleittexte](teile-und-finanzen.md#rechnung-erstellen), Fragen zum Nachfassen und die Kurzfassung der Teamübergabe laufen ohne externen Textdienst. Die Diagnose bietet Prüflisten. Freie Antworten, individuelle Diagnosen sowie Schätzungen zu Dringlichkeit und Reparaturkosten entfallen. Spracheingabe und manuelle Offerten bleiben erhalten.
+
+Lokal mit Testdaten geprüft, einschliesslich Berechtigungen, Betriebswechsel und simulierter Spracheingabe. Die [Freigabe und Auslieferung](parallel/README.md#4-einzeln-freigeben) sind am jeweiligen Prüfstand nachvollziehbar. Die Simulation deckt echte Mobilgeräte und Mikrofone nur teilweise ab.
+
 ## Selbstlernende Arbeitszeiten · 27.12.2026
 
 Erweiterung des bestehenden L5-Werkstattlernmoduls auf Grundlage des getesteten Scanner-Commits `9995832308ea19df0bd7814f877889f640a2b946`. Gepufferter Vorschlag im Schnelltermin, optional mechanikerspezifisch, manuelle Dauer hat Vorrang; drei lokale Auswertungen in der Kugel. Keine neue Tabelle oder Migration. Neue automatisierte Tests: `learn-time.test.cjs` und `learn-time-browser.py`. Veröffentlichung erst nach vollständiger Abnahme.

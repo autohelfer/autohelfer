@@ -20,6 +20,8 @@ Dieses Handbuch folgt einem normalen Werkstatttag. Die Bezeichnungen entsprechen
 3. Hinterlege am Fahrzeug mindestens Kontrollschild und Marke. Prüfe Halter, Fahrzeugdaten und die bestehende Historie vor einem neuen Auftrag. Startest Du den Schnelltermin aus der Kunden- oder Fahrzeugansicht, kontrolliere die Vorauswahl.
 4. Bei einer Meldung über eine zeitgleiche Bearbeitung kopierst Du die eigene Eingabe, öffnest den Datensatz neu und übernimmst nur die noch fehlenden Angaben.
 
+Unter **Fahrzeuge** kannst Du mehrere Merkmale kombinieren. Gib zum Beispiel «Diesel ab 2019 unter 80’000 km» ein und wähle **Filtern**. Prüfe die angezeigten Kriterien. Fehlt die Erstzulassung oder der Kilometerstand, erscheint das Fahrzeug bei diesem Beispiel nicht.
+
 Für eine Aufgabe im Dashboard bei **To-Dos** auf **+** tippen. In der aufgeklappten Liste heisst die Schaltfläche **+ Notiz**. Für eine allgemeine Notiz genügt der Text. Du kannst die Farbe wählen oder «Dringend» markieren. Für «Rückruf» braucht es eine bestätigte Rufnummer mit Vorwahl. Prüfe eine vorgeschlagene Zuordnung, bevor Du sie übernimmst.
 
 ### Arbeit für heute und morgen
@@ -148,7 +150,11 @@ Auf breiten Ansichten bleiben Liste und Auftragsdetails nebeneinander bedienbar.
 | Arbeiten | Arbeitspositionen und weitere Leistungen prüfen |
 | Material | Teile, Mengen und Materialpositionen prüfen |
 | Checkliste | Vorlage wählen und offene Prüfpunkte kontrollieren |
-| Mehr | Unter anderem Auftragsart, MFK-Termin, Unterschrift und KI-Text |
+| Mehr | Unter anderem Auftragsart, MFK-Termin, Unterschrift und Textvorlagen |
+
+Unter **Mehr → Textvorlagen** kannst Du aus den erfassten Arbeiten und dem Material eine Auftragsbeschreibung oder eine WhatsApp-Nachricht vorbereiten. Prüfe und bearbeite den Entwurf. **In Auftrag einfügen** ergänzt die Notizen im offenen Auftrag. Speichere den Auftrag anschliessend wie gewohnt. Offertpositionen und Preise erfasst Du selbst.
+
+Unter **Diagnose** gibst Du Fehlercodes oder Symptome ein und wählst **Prüfliste erstellen**. Bei unbekannten Angaben erhältst Du allgemeine Prüfschritte. Befund, Dringlichkeit und Kosten beurteilt die Werkstatt.
 
 Für einen internen Auftrag erfasse Objekt oder Aufgabe und die Zuteilung. Bei der Aufbereitung eines eigenen Fahrzeugs ordne das konkrete Fahrzeug zu. Die geschützte **Interne Rechnung** verwendet die tatsächlichen Kosten dieses Auftrags. Der Ablauf kommt ohne Kundenofferte und Kundenrechnung aus. Besitzperioden, Garantie und zugesagte Leistungen: [Fahrzeugakte](crm-fahrzeugakte.md) (lokal abgenommen, noch nicht veröffentlicht).
 
