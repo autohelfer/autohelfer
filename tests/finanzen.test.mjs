@@ -249,3 +249,30 @@ test('FIN-01 · Storno mit Kundenguthaben hält Geld und Auftrag getrennt',async
   assert.equal(full.status,'storniert');
   assert.equal(full.zahlungen.length,1);
 });
+
+test('FIN-01 · Nach belegter Rückzahlung zählt nur ein neuer Bankeingang auf der offenen Revision',async t=>{
+  const {db,get,send,rpc,settle}=await setup(t,true);
+  await send('issue',[bill(1)]);
+  const entry=(r,key,reviewed=false)=>({id:r.id,rev:r._rev,date:day,amount:108.10,qrr:r.qrr,key:key.repeat(64),currency:'CHF',reviewed});
+  const bank=(...p_entries)=>rpc('ah_camt_reconcile',{p_entries});
+  await bank(entry(await get(1),'a'));
+  const before=await get(1);
+  const first=(await rpc('ah_garage_archive')).bankMatches[0];
+  await db.exec(await readFile(new URL('../supabase/migrations/'+migration,import.meta.url),'utf8'));
+  assert.deepEqual(await get(1),before);
+  const b=await settle(before,'refund',10810);
+  assert.equal(b.status,'ausstehend');
+  await assert.rejects(bank(entry(b,'a',true)),/AH_BANK_DUPLICATE/);
+  await assert.rejects(bank(entry(b,'b')),/AH_BANK_CONFLICT/);
+  await assert.rejects(bank(entry(b,'b',true),entry(b,'c',true)),/AH_BANK_DUPLICATE/);
+  assert.deepEqual(await get(1),b);
+  await bank(entry(b,'b',true));
+  const after=await get(1);
+  assert.deepEqual(after.zahlungen.map(p=>p.betrag),[108.1,-108.1,108.1]);
+  assert.equal(after.status,'bezahlt');
+  const matches=(await rpc('ah_garage_archive')).bankMatches;
+  assert.equal(matches.length,2);
+  assert.deepEqual(matches.find(m=>m.fingerprint===first.fingerprint),{...first,bill_revision:null});
+  assert.equal(matches.find(m=>m.fingerprint==='b'.repeat(64)).bill_revision,b._rev);
+  await assert.rejects(bank(entry(b,'c',true)),/AH_BANK_CONFLICT/);
+});

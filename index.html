@@ -24868,7 +24868,8 @@ const ahBank=(()=>{
              (mi.stufe&&String(r.snapshot?.firma?.['mahnung'+mi.stufe+'_gebuehr']??'').trim()==='')){
             add('Teilzahlung, Gebühr, Datum oder Betrag prüfen');continue;
           }
-          const review=Number(r.bezahlt||0)!==0||!!r.minderung||mi.gebuehr>0||r.total==null;
+          const review=Number(r.bezahlt||0)!==0||!!r.minderung||mi.gebuehr>0||r.total==null||
+            !!r.finEvents||r.zahlungen?.some(p=>p.art==='camt.053')===true;
           rows.push({key,date,id:r.id,rev:r._rev,amount:cents/100,qrr:ref,currency:'CHF',review});
         }
       }
@@ -24909,7 +24910,7 @@ const ahBank=(()=>{
       const byId=new Map(db.rechnungen.map(r=>[r.id,r]));
       out.insertAdjacentHTML('beforeend',`<div class="ahb-list">${rows.map((r,i)=>{
         const b=byId.get(r.id),k=b?.snapshot?.kunde||db.kunden.find(x=>x.id===b?.kundeId);
-        return `<label><input type="checkbox" data-bank="${i}"><span>${r.review?'Restzahlung einzeln prüfen · ':''}${esc(rechnungNr(b))} · CHF ${chf(r.amount)}<small>${formatDateDE(r.date)} · ${esc(k?.firma||[k?.vorname,k?.nachname].filter(Boolean).join(' '))} · QR …${r.qrr.slice(-7)}</small></span></label>`;
+        return `<label><input type="checkbox" data-bank="${i}"><span>${r.review?(b.finEvents?'Nach Korrektur einzeln prüfen · ':'Restzahlung einzeln prüfen · '):''}${esc(rechnungNr(b))} · CHF ${chf(r.amount)}<small>${formatDateDE(r.date)} · ${esc(k?.firma||[k?.vorname,k?.nachname].filter(Boolean).join(' '))} · QR …${r.qrr.slice(-7)}</small></span></label>`;
       }).join('')}</div>
       <button type="button" class="btn btn-secondary" id="ahb-all">Alle auswählen</button>
       <label><input type="checkbox" id="ahb-confirm"> Auswahl und Beträge geprüft</label>
@@ -27159,7 +27160,7 @@ async function kiGenRechnungstext(rId) {
 
   // Daten zusammenstellen
   const pos = (r.positionen || []).map(p => p.beschreibung + ' (' + p.menge + ' × CHF ' + chf(p.preis) + ')').join(', ');
-  const tot = chf(rMahnInfo(r).offenMitGebuehr);
+  const tot = chf(rBrutto(r));
   const kundeName = k ? k.vorname + ' ' + k.nachname : 'Kunde';
   const fzText = fz ? fz.marke + ' ' + fz.modell + (fz.kennzeichen ? ' (' + kz(fz.kennzeichen) + ')' : '') : '';
   const kmText = fz && fz.km ? ', Kilometerstand: ' + Number(fz.km).toLocaleString('de-CH') + ' km' : '';
@@ -27182,7 +27183,7 @@ Kunde: ${kundeName}
 Fahrzeug: ${fzText}${kmText}
 Durchgeführte Arbeiten: ${aufDesc}
 Positionen: ${pos}
-Noch offen: CHF ${tot}. Bei CHF 0.00 keine Zahlung verlangen.
+Betrag: CHF ${tot}
 ${mechNotiz ? 'Mechaniker-Befund: ' + mechNotiz : ''}
 
 Stil: ${stilAnweisung}
@@ -27283,8 +27284,7 @@ function showRechnungDetail(id){
       ${k?esc(k.vorname+' '+k.nachname):''} &middot;
       ${r.auftragId ? auftragNr(db.auftraege.find(x=>x.id===r.auftragId)) : '-'} &middot; ${esc(r.datum?formatDateDE(r.datum):'')}
       ${auftragName?'<br>'+esc(auftragName):''}
-      ${r.bezahlt||r.minderung||r.waived||r.mahnstufe?`<p><strong>Originalbetrag der Rechnung · Noch offen CHF ${chf(rMahnInfo(r).offenMitGebuehr)}</strong></p>
-        ${ahFin.summary(r)}<p>Bereits ausgegebene Zahlteile bleiben unverändert. Nur den aktuellen Zahlteil verwenden.</p>`:''}
+      <div id="fin-detail" aria-live="polite"></div>
     </div>
     <div class="table-wrap">
     <table>
@@ -27396,6 +27396,7 @@ function showRechnungDetail(id){
     overlay.addEventListener('click',e=>{ if(e.target===overlay)closeModal('rechnung-detail'); });
   }
   el('rd-content').innerHTML=`<div class="modal-header" style="border-radius:var(--radius-lg) var(--radius-lg) 0 0">${html_header}</div><div class="modal-body">${html_body}${html_actions}</div><div class="modal-actions">${html_footer}</div>`;
+  ahFin.detail(r);
   overlay.classList.add('open');
 }
 

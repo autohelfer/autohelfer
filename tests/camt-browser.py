@@ -151,6 +151,20 @@ try:
         load(partial)
         assert '0 eindeutige Treffer' in d.inner_text()
         close()
+        admin.evaluate("""async()=>{
+            const r=db.rechnungen[0];
+            if(!await ahBills.settle({id:r.id,rev:r._rev,kind:'refund',day:finToday(),cents:14550,
+                reason:'Test Rückzahlung',proof:'R-001'}))throw Error('Rückzahlung fehlgeschlagen');
+        }""")
+        load(xml(entry(tx(0,code='NEU1'),code='EINZEL-NEU1')))
+        assert 'Nach Korrektur einzeln prüfen' in d.inner_text()
+        assert d.locator('#ahb-all').is_hidden()
+        d.locator('[data-bank]').check()
+        d.locator('#ahb-confirm').check()
+        d.locator('#ahb-go').click()
+        d.get_by_text('1 Rechnung als bezahlt markiert.',exact=False).wait_for()
+        close()
+        assert admin.evaluate("db.rechnungen[0].zahlungen.map(p=>p.betrag).join(',')==='145.5,-145.5,145.5'")
         assert not errors,errors
         print('camt.053, Storno, QR, Sammelbuchung, Doppelschutz, Aktualisierung, Vorschau, Mahnung und Abbruch bestanden')
         browser.close()

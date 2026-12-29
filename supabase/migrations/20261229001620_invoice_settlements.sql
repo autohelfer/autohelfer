@@ -250,7 +250,7 @@ begin
        pay_day<coalesce((item->>'datum')::date,'infinity') then raise exception 'AH_FIN_DATE';end if;
     if coalesce(method,'') not in ('Bar','Twint','Karte','Überweisung') and not
       (coalesce(method,'')='camt.053' and exists(select from ah_billing.bank_matches bm where bm.garage=g and
-        bm.bill=(item->>'id')::bigint and bm.recorded>=transaction_timestamp() and bm.amount=paid-prev and bm.booked=pay_day)) then raise exception 'AH_FIN_INPUT';end if;
+        bm.bill=(item->>'id')::bigint and bm.bill_revision=(item->>'_rev')::bigint and bm.recorded>=transaction_timestamp() and bm.amount=paid-prev and bm.booked=pay_day)) then raise exception 'AH_FIN_INPUT';end if;
     due:=ah_billing.due_amount(item);
     if paid<=prev or paid>due or (paid-prev)*20<>trunc((paid-prev)*20) or
        item->>'status' is distinct from (case when paid=due then 'bezahlt' else old_bill->>'status' end)
@@ -264,7 +264,16 @@ grant execute on function ah_billing.write_book(uuid,jsonb) to authenticated;
 create or replace function public.ah_invoice_commit(p_request_id uuid,p_payload jsonb) returns jsonb
 language sql security invoker set search_path='' as $$ select ah_billing.write_book(p_request_id,p_payload) $$;
 
--- Bei einer Restzahlung muss der Benutzer die einzelne Buchung ausdrücklich prüfen.
+-- Jede Bankkennung bleibt je Garage einmalig (Primärschlüssel). Wird die
+-- Rechnung durch eine belegte Korrektur erneut offen, darf ein neuer Eingang
+-- nur einmal auf die nun gültige Revision gebucht werden. Alte Zuordnungen
+-- behalten ihre Werte, ohne ihnen nachträglich eine Revision zuzuschreiben.
+alter table ah_billing.bank_matches
+  add column bill_revision bigint,
+  add constraint bank_matches_bill_revision_key unique(garage,bill,bill_revision),
+  drop constraint bank_matches_garage_bill_key;
+
+-- Bei Restzahlungen und Korrekturen muss der Benutzer die Buchung einzeln prüfen.
 -- Kontobewegung und Belegänderung werden zusammen bestätigt oder zurückgerollt.
 create or replace function ah_billing.reconcile(p_entries jsonb,p_since bigint) returns jsonb
 language plpgsql security definer set search_path='' as $$
@@ -287,12 +296,13 @@ begin
       then raise exception 'AH_BANK_CONFLICT'; end if;
    paid:=coalesce((r.body->>'bezahlt')::numeric,0);
    due:=ah_billing.due_amount(r.body);
-   if amt<>due-paid or (paid<>0 or due is distinct from (r.body->>'total')::numeric)
+   if amt<>due-paid or (paid<>0 or due is distinct from (r.body->>'total')::numeric
+      or r.body?'finEvents' or exists(select from ah_billing.bank_matches m where m.garage=g and m.bill=r.id))
       and e->'reviewed' is distinct from 'true'::jsonb then raise exception 'AH_BANK_CONFLICT';end if;
    if exists(select from ah_billing.bills b cross join lateral jsonb_array_elements(b.body->'finEvents') x
        where b.garage=g and x->>'bankKey'=e->>'key') then raise exception 'AH_BANK_DUPLICATE';end if;
-   insert into ah_billing.bank_matches(garage,bill,fingerprint,amount,booked,actor)
-     values(g,r.id,e->>'key',amt,d,(c->>'actor')::uuid) on conflict do nothing;
+   insert into ah_billing.bank_matches(garage,bill,bill_revision,fingerprint,amount,booked,actor)
+     values(g,r.id,r.rev,e->>'key',amt,d,(c->>'actor')::uuid) on conflict do nothing;
    if not found then raise exception 'AH_BANK_DUPLICATE';end if;
    changes:=changes||jsonb_build_array(r.body||jsonb_build_object('_rev',r.rev,'status','bezahlt','bezahlt',paid+amt,
      'bezahltAm',d,'zahlungsart','camt.053','updatedAt',clock_timestamp()));
