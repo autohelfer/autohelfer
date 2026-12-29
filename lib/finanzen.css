@@ -25,3 +25,6 @@
 #fin-reviews :is(button,input,label){max-width:100%;min-width:0;white-space:normal}
 #fin-reviews button{min-height:44px}
 #fin-reviews form{margin-top:12px;align-items:end}
+#fin-reviews #fin-list[data-mode="live"]{border:2px solid var(--accent);border-radius:10px;padding:12px;background:var(--surface)}
+#fin-reviews .fin-live-note,#fin-correction .fin-live-note{font-weight:650;border-left:3px solid var(--accent);padding:6px 10px;background:var(--surface2);color:var(--text)}
+#fin-correction #fin-save{white-space:normal;overflow-wrap:anywhere}

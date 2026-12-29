@@ -32,6 +32,7 @@ try:
             p.locator('#fin-reviews summary').click()
             p.locator('#fin-switch').click()
             expect(p.locator('#fin-list strong').first).to_contain_text('Echtbetrieb')
+            expect(p.locator('#fin-list .fin-live-note')).to_contain_text('echte Rechnungen')
             assert p.evaluate('db.rechnungen.length')==0
             return p
         clerk=open_finance('finClerk',320)
@@ -49,6 +50,7 @@ try:
             form.locator('#fin-reason').fill('Beispiel <Test>')
             form.locator('#fin-confirm').check()
             assert form.locator('section').evaluate('e=>e.scrollWidth<=e.clientWidth+1')
+            expect(form.locator('#fin-save')).to_contain_text('Im Echtbetrieb einreichen')
             form.locator('#fin-save').click()
             expect(form).to_have_count(0,timeout=15000)
             expect(clerk.locator('[data-decision="withdraw"]')).to_have_count(1,timeout=12000)
@@ -66,6 +68,8 @@ try:
         expect(clerk.locator('#fin-list')).to_contain_text('Nachweis prüfen')
         submit('A-101')
         lead.locator('[data-decision="approve"]').click()
+        expect(lead.locator('#confirm-ok')).to_contain_text('Im Echtbetrieb buchen')
+        expect(lead.locator('#confirm-msg')).to_contain_text('Echtbetrieb')
         lead.locator('#confirm-cancel').click()
         lead.locator('[data-decision="approve"]').click()
         lead.locator('#confirm-ok').click()
