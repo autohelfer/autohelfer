@@ -44,7 +44,11 @@ Das Archiv zeigt den neuesten und frühere Ausweise mit Datum. Dort kannst Du ei
 
 ## Termin im Kalender
 
-Öffne den gewünschten Tag im Kalender und wähle **Schnelltermin**. Prüfe den Tag auch bei einer vorausgefüllten Maske.
+Wähle den Tag in der Wochenleiste oder tippe direkt auf das Datum. Die einfachen Pfeile neben dem Datum wechseln den Tag, die Doppelpfeile neben der Woche wechseln die Woche. Du kannst die Wochenleiste auch seitlich wischen. **Heute** bringt Dich zum aktuellen Tag zurück. **Woche** öffnet die Wochenübersicht.
+
+Mit **+ Termin** öffnest Du den Schnelltermin für den ausgewählten Tag. Datum, Tageswechsel und **+ Termin** bleiben auch beim Scrollen sichtbar. Prüfe das Datum und gib die vereinbarten Uhrzeiten ein.
+
+**Ankunft** und **Abholung** zeigen die geplanten Zeiten. **Voraussichtlich fertig** ist eine Schätzung der Werkstatt. Sie ändert den vereinbarten Abholtermin nicht. Tippe auf die freie Zeit für die Kapazität pro Person oder auf **prüfen** für offene Punkte. Unter **Mehr** findest Du die Absenzen, die zusätzlichen Filter für Wartekunden und Ersatzwagen sowie **+ Auftrag**.
 
 Auf dem iPhone öffnet sich für **Ankunft** und **Abholung** die Zeitauswahl des Geräts. Auch einzelne Minuten sind möglich. Am PC kannst Du weiterhin eine Viertelstunde aus der Liste wählen oder beispielsweise `815` für 08.15 Uhr eingeben.
 
