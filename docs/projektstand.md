@@ -10,6 +10,12 @@
 
 Die [Migration](../supabase/migrations/20261229001620_invoice_settlements.sql) ist ausschliesslich lokal getestet. Vor einem Einsatz bleiben die Freigabe der Berechtigungen, die steuerliche Behandlung mit der Treuhand, die Prüfung am Papierbeleg mit der Bank-App und die vollständige Freigabeprüfung offen. [Datenbankfälle](../tests/finanzen.test.mjs) und [Browserablauf](../tests/finanzen-browser.py) sind reproduzierbar. Der optionale Lesetest mit `FIN_QR_SCAN=1` benötigt Pillow, PyMuPDF und zxing-cpp.
 
+**Werkstatt und Terminplanung W-01 bis W-04 · lokal geprüft am 29. Dezember 2026**
+
+Die [Werkstatt](werkstatt.md#restzeit-melden) kann die Restzeit einer laufenden Arbeit melden. Bei ungeklärtem Überzug sperren Schnelltermin und Lückensuche die betroffene Person für weitere Vorschläge am selben Tag. Die [Abholplanung](werkstatt.md#termin-im-kalender) berücksichtigt zehn Minuten Abschluss, Mittagspause und den nächsten Einsatz. Die Vorbereitung für morgen prüft Ankunft, Dauer und Zuteilung einzeln. Der Kundendienst sieht ab zehn Minuten bestätigter Wartezeit einen Hinweis bis zum Arbeitsbeginn.
+
+Lokale [Prüffälle](werkstatt.md#prüffälle-für-änderungen) mit synthetischen Daten umfassen die Übernahme der vorgeschlagenen Zeiten, den Abgleich zwischen Werkstatt und Kundendienst, die Eingabefelder im Morgencheck und die Wartegrenze. Bestanden sind 1’065 automatische Tests, zehn SQL-Prüfungen und 21 ausgewählte Browserprogramme in Chromium. Keine Veröffentlichung und keine Datenbankmigration.
+
 **Intelligente Werkstattauslastung · zur Veröffentlichung freigegeben am 27. Dezember 2026**
 
 [Werkstatt füllen](werkstatt.md#werkstatt-füllen) verbindet freie Zeit pro Mechaniker mit Service, MFK, Reifenersatz und Offerten. Startseite, Geschäftsführer in der Kugel und Absagehinweis öffnen dieselbe Auswahl. Neue Kontakte und Terminübernahmen erfordern eine manuelle Entscheidung.
@@ -21,6 +27,10 @@ Die [Migration](../supabase/migrations/20261229001620_invoice_settlements.sql) i
 [Reifen scannen](werkstatt.md#reifen-scannen) ist im laufenden Auftrag und bei der Einlagerung integriert. Die Bilderkennung läuft auf dem Gerät. Der Mechaniker bestätigt die Beschriftung und misst das Profil separat. Echte iPhone-Kameras und der Werkstattbetrieb unter wechselnden Lichtverhältnissen sind noch zu erproben.
 
 [Gesamtlauf](https://github.com/autohelfer/autohelfer/actions/runs/52111192208) mit 988 bestandenen Tests, zehn weiteren SQL-Prüfungen und allen 70 Browserprogrammen. Der lokale Bildtest lief zusätzlich in [WebKit](https://github.com/autohelfer/autohelfer/actions/runs/52111366433) mit simulierter mobiler Ansicht. Migration `20261227131406_tire_scan` eingespielt. Zugriffsrechte, Einbindung in beide Abläufe und Auswertung eines synthetischen Radsatzes geprüft.
+
+**Kalender · zur Veröffentlichung freigegeben am 29. Dezember 2026**
+
+Im [Kalender](werkstatt.md#termin-im-kalender) bleiben Datum, Tageswechsel und **+ Termin** beim Scrollen sichtbar. Die Tagesliste trennt die vereinbarte Abholung von der geschätzten Fertigstellung. Offene Prüfungen sind direkt erreichbar. Unter **Mehr** stehen zusätzliche Filter, Absenzen und weitere Aktionen.
 
 **Offertennachverfolgung · zur Veröffentlichung freigegeben am 26. Dezember 2026**
 
@@ -99,6 +109,12 @@ Halte bei einer fachlichen Änderung Datum und Ausgangscommit, die geänderte Be
 
 Die sieben Aufträge vom 25. Dezember 2026 liegen auf `codex/crm-garagenalltag-20261225`. Der [Arbeitsstand mit tatsächlichen Prüfungen](crm-alltag-arbeitsstand.md) und der [kurze Abschlussbericht](crm-abnahmebericht.md) trennen Umsetzung, automatisierte Abnahme und noch offene echte Praxisversuche. Daraus folgt keine Freigabe für die produktive Anwendung. Kein Push, Merge, Deployment oder produktive Migration.
 
+## Lokale Assistenz · 29.12.2026
+
+Die [Fahrzeugfilter und Auftragsvorlagen](werkstatt.md#kunden-und-fahrzeuge), [Rechnungsbegleittexte](teile-und-finanzen.md#rechnung-erstellen), Fragen zum Nachfassen und die Kurzfassung der Teamübergabe laufen ohne externen Textdienst. Die Diagnose bietet Prüflisten. Freie Antworten, individuelle Diagnosen sowie Schätzungen zu Dringlichkeit und Reparaturkosten entfallen. Spracheingabe und manuelle Offerten bleiben erhalten.
+
+Lokal mit Testdaten geprüft, einschliesslich Berechtigungen, Betriebswechsel und simulierter Spracheingabe. Die [Freigabe und Auslieferung](parallel/README.md#4-einzeln-freigeben) sind am jeweiligen Prüfstand nachvollziehbar. Die Simulation deckt echte Mobilgeräte und Mikrofone nur teilweise ab.
+
 ## Selbstlernende Arbeitszeiten · 27.12.2026
 
 Erweiterung des bestehenden L5-Werkstattlernmoduls auf Grundlage des getesteten Scanner-Commits `9995832308ea19df0bd7814f877889f640a2b946`. Gepufferter Vorschlag im Schnelltermin, optional mechanikerspezifisch, manuelle Dauer hat Vorrang; drei lokale Auswertungen in der Kugel. Keine neue Tabelle oder Migration. Neue automatisierte Tests: `learn-time.test.cjs` und `learn-time-browser.py`. Veröffentlichung erst nach vollständiger Abnahme.
@@ -110,3 +126,9 @@ Auf Basis des produktiv bestätigten Arbeitszeiten-Commits `612bbc0ff7723c91a264
 ### Kunden- und Fahrzeugsuche
 
 `ahLookup` arbeitet lokal mit dem geladenen Datenbestand. Kundennummer, Telefon, Kontrollschild und VIN werden ohne Tippfehlertoleranz geprüft. Die Zuordnung nutzt Kunden- und Fahrzeug-ID gemeinsam. Fachfilter und Rechnungsfreigabe bleiben separat. Keine neue Datenhaltung oder Migration. Tests in `tests/crm-lookup.test.cjs` und `tests/crm-lookup-browser.py`.
+
+## Kundenart und Standardrabatt · lokal geprüft am 29.12.2026
+
+Ausgangsstand `de3f1db`. Beim Wechsel der [Kundenart](werkstatt.md#kundenart-und-standardrabatt) fragt das CRM vor dem Entfernen der bisherigen Angaben nach. Privatkarten verwenden keine Firmenansprechperson als Kontaktziel. Das Kundenformular prüft den Standardrabatt auf 0 bis 100 %. Beim Kundenwechsel im Auftrag folgt nur der automatische Rabatt auf neuen Arbeitspositionen dem Kundenstamm. Bestehende Preise und Offerten bleiben erhalten. Keine Migration und keine automatische Bestandskorrektur.
+
+Die lokale Kurzprüfung bestand mit 1’061 Tests einschliesslich der [vier neuen Rabattprüfungen](../tests/customer-guard.test.cjs) und zehn zusätzlichen Datenbankprüfungen. Der [Browsertest](../tests/customer-guard-browser.py) verwendet synthetische Daten und simulierte Bildschirmbreiten von 390, 768 und 1’440 Pixeln. In zwei getrennten Browsersitzungen stoppte ein zwischenzeitlich geänderter Rabatt das Speichern. Nach erneuter Auswahl stimmten alle drei gespeicherten Positionsbeträge mit einer separaten Dezimalrechnung überein. Die Gesamtprüfung umfasst den jeweils aktuellen Hauptzweig einschliesslich der Kalenderänderungen.

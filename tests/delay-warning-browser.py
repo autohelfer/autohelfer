@@ -65,10 +65,38 @@ try:
             expect(p.locator('#wp-plan [data-job="2"] .delay-status')).to_have_attribute('data-delay-level','red')
             expect(p.locator('#wp-plan [data-job="3"] .delay-status')).to_have_attribute('data-delay-level','green')
             assert p.evaluate("(()=>{AH_SYNC.conflict=true;ahDelay.render();const hidden=el('ahd-delay').hidden;AH_SYNC.conflict=false;return hidden})()")
+            # Wartehinweis separat von der Prognose, auch ohne Abholzeit.
+            p.evaluate('''()=>{
+              ahToday.home();
+              const a=AH_SYNC.server.auftraege[2];
+              Object.assign(a,{wartekunde:true,abholung:'',eingetroffenAm:new Date(ahSyncNow()-599999).toISOString()});
+              ahDelay.reset();ahDelay.tick();
+            }''')
+            wait=p.locator('#ahd-wait')
+            expect(wait).to_be_hidden()
+            p.evaluate("AH_SYNC.server.auftraege[2].eingetroffenAm=new Date(ahSyncNow()-600000).toISOString();ahDelay.tick()")
+            expect(wait).to_contain_text('Wartet seit 10 Min.')
+            assert wait.evaluate('e=>e.scrollWidth<=e.clientWidth+1')
+            expect(wait.locator('[data-delay-message]')).to_have_count(0)
+            assert not p.evaluate("ahDelay.risk(3)")
+            p.evaluate("AH_SYNC.server.auftraege[2].zeiterfassung=[{start:new Date(ahSyncNow()).toISOString()}];ahDelay.tick()")
+            expect(wait).to_be_hidden()
             ctx.close()
             print(f'Frühwarnsystem {width}px geprüft',flush=True)
         ctx,p=session('pascal',390)
         assert p.evaluate("ahDelay.warnings().length===0 && ahDelay.answer('welche termine sind gefahrdet').includes('Geschäftsleitung')")
+        assert p.evaluate('''()=>{
+          const a=db.auftraege[0],b=db.auftraege[1];
+          ahSyncNow=()=>Date.now();
+          Object.assign(a,{ankunft:'07:30',abholung:'17:00'});
+          Object.assign(b,{wartekunde:true,abholung:''});
+          renderMechanik();
+          const first=()=>document.querySelector('#mech-card-list .at-first')?.dataset.id;
+          if(first()!=='2')return false;
+          a.zeiterfassung=[{start:new Date().toISOString(),mechanikerName:a.mechanikerName}];
+          renderMechanik();ahDelay.render();
+          return first()==='1'&&el('ahd-wait').hidden;
+        }''')
         ctx.close();browser.close()
     assert not errors,errors
     assert not external,external

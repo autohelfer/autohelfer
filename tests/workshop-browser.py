@@ -64,11 +64,43 @@ try:
         mechanic.locator('[data-work-action="work"][data-work-id="1"]').click()
         admin.wait_for_function('mechHatLaufendeSession(db.auftraege.find(a=>a.id===1))')
         assert admin.locator('[data-wl-job="1"] .wl-clock').is_visible()
+        # Meldung auf dem Handy, Kontrolle der gespeicherten Daten am zweiten Gerät.
+        state='''()=>{const a=db.auftraege.find(x=>x.id===1);
+          return [a.datum,a.geplantH,a.abholung,a.zeiterfassung,a.status,a.mechanikerName]}'''
+        before=admin.evaluate(state)
+        panel=mechanic.locator('#mfs-body .mf-remaining')
+        panel.wait_for()
+        for width in (320,390,768,1440,390):
+            mechanic.set_viewport_size({'width':width,'height':900})
+            mechanic.evaluate("dark=>document.documentElement.dataset.theme=dark?'dark':'light'",width in (320,768))
+            assert panel.evaluate('e=>e.scrollWidth<=e.clientWidth+1')
+            if width==320:
+                panel.screenshot(path=str(artifacts/'restzeit-320.png'))
+
+        for minutes in ('15','60','unknown','30'):
+            panel.locator(f'[data-remaining="{minutes}"]').click()
+            value='null' if minutes=='unknown' else minutes
+            admin.wait_for_function(f"AH_SYNC.server.auftraege.find(a=>a.id===1).restzeitPlan?.minuten==={value}")
+            assert admin.evaluate(state)==before
+            if minutes=='unknown':
+                assert 'Restzeit noch unklar' in admin.locator('[data-wl-job="1"] [data-wl-zeit=rest]').inner_text()
+                assert admin.evaluate('''()=>{const a=db.auftraege[0];
+                  const team=document.createElement('div'),note=document.createElement('p');
+                  acPlan.paint(team,note,{datum:a.datum,geplantH:1},a.mechanikerName,false);
+                  const person=team.querySelector('[aria-pressed=true]');
+                  // Der Test kann auch an einem arbeitsfreien Tag laufen. Die rote Sperre bleibt vorrangig.
+                  if(!wpWeekday(a.datum)||!fuocoCapacity(a.datum,null,1).find(row=>row.name===a.mechanikerName)?.capacity)
+                    return person?.dataset.tone==='red';
+                  return person?.textContent.includes('Restzeit klären');
+                }''')
+        assert 'Restzeit gemeldet' in admin.locator('[data-wl-job="1"] [data-wl-zeit=rest]').inner_text()
+        results.append('Restzeit ab jetzt zwischen Werkstatt und Kundendienst ohne Änderung am Stempel oder Termin')
         mechanic.evaluate('mfsClose()')
         mechanic.locator('[data-work-action="work"][data-work-id="2"]').click()
         admin.wait_for_function('mechIstPausiert(db.auftraege.find(a=>a.id===1)) && mechHatLaufendeSession(db.auftraege.find(a=>a.id===2))')
         assert admin.evaluate('db.auftraege[0].zeiterfassung.at(-1).stop===db.auftraege[1].zeiterfassung.at(-1).start')
         assert admin.locator('[data-wl-job="1"] .wl-reason').inner_text()=='Fahrzeug gewechselt'
+        assert not admin.evaluate('l6Delay.sessionKey(db.auftraege[0])')
         results.append('Stempelung und Fahrzeugwechsel am Mechaniker-Geraet erscheinen ohne Neuladen im Chef-Dashboard')
 
         mechanic.locator('.mfs-btn-stop').click()

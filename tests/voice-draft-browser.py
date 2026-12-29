@@ -233,8 +233,11 @@ try:
         admin.locator('#avd-reviewed').check()
         admin.evaluate("closeModal('auftrag');openModal('auftrag',4)")
         before = draft_lines()
-        if dialog.is_visible() and not admin.locator('#avd-apply').is_disabled():
-            admin.locator('#avd-apply').click()
+        # Der Abgleich kann die Übernahme zwischen Zustandsprüfung und Klick sperren.
+        # Auch ein vor dem Wechsel ausgelöstes Ereignis muss folgenlos bleiben.
+        admin.locator('#avd-apply').dispatch_event('click')
+        expect(admin.locator('#avd-apply')).to_be_disabled()
+        expect(admin.locator('#avd-status')).to_contain_text('Auftrag oder Fahrzeug geändert')
         assert draft_lines() == before
         admin.evaluate("ahVoiceDraft.close();closeModal('auftrag')")
         results.append('Verspätete Erkennung, Abbruch, Auftragswechsel und Sitzungswechsel verändern keinen fremden Entwurf')

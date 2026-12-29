@@ -180,3 +180,15 @@ test('Ersatzwagen muss bis einschliesslich Abholung verfügbar sein, alte Rückg
   assert.ok(warning(own,late));
   assert.equal(warning(own,{...late,zurueck:true}),undefined);
 });
+
+test('Morgencheck nennt jede Lücke einzeln und verlinkt das richtige Feld',()=>{
+  const fields=a=>Array.from(check({...job,...a}),i=>i.field);
+  assert.deepEqual(fields({}),[]);
+  assert.deepEqual(fields({ankunft:'25:70'}),['a-ankunft']);
+  assert.deepEqual(fields({geplantH:0}),['a-geplant']);
+  assert.deepEqual(fields({mechanikerName:'  '}),['a-mechaniker']);
+  assert.deepEqual(fields({ankunft:'',geplantH:'',mechanikerName:''}),['a-ankunft','a-geplant','a-mechaniker']);
+  assert.deepEqual(fields({auftragstyp:'intern',mechanikerName:''}),['a-intern-mech']);
+  assert.deepEqual(fields({auftragstyp:'intern',mechanikerName:'',internMech:'Team Eins'}),[]);
+  assert.deepEqual(fields({wartekunde:true,abholung:''}),[]);
+});

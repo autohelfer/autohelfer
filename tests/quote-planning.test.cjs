@@ -14,6 +14,7 @@ const load=new Function('globalThis','db','staff','plans','AH_SYNC','ahShared','
   'const loadMitarbeiter=()=>staff,loadMechKap=()=>plans,ahSyncNow=()=>Date.parse(AH_SYNC.now);',
   'const CURRENT_PROFILE={aktiv:true},_mechMode=false,ahSettings={manager:()=>AH_SYNC.admin};',
   section('function fuocoCapacity(','function planWarning('),
+  section('// L6-DELAY-START','// L6-DELAY-END'),
   section('function stWindows(','function stSlotList('),
   section('function mechIstArbeitsauftrag(','function mechStartklar('),
   section('function formatDateDE(','function formatDateLong('),

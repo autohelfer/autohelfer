@@ -110,7 +110,8 @@ try:
             for r in sample['tomorrow']['rows']), (sample['tomorrow'],sample['sync'])
         eta = admin.evaluate("""async()=>{
           const day=rlNextWorkday(isoDate(0));
-          db.auftraege[0].datum=day; saveDb(); await ahSyncFlush(); return day;
+          Object.assign(db.auftraege[0],{datum:day,ankunft:'',geplantH:0,mechanikerName:''});
+          saveDb(); await ahSyncFlush(); return day;
         }""")
         mechanic = session('pascal')
         expect(mechanic.locator('#ahd-prep [data-bm="parts"]')).to_be_hidden()
@@ -132,6 +133,13 @@ try:
             expect(prep).to_contain_text('Ersatzwagen')
             expect(prep).to_contain_text('Teil')
             layout(prep, 'tagescheck')
+            for key, selector in [('a-ankunft','#a-ankunft'),('a-geplant','#a-geplant'),('a-mechaniker','#ac-team button:focus')]:
+                expand(prep)
+                prep.locator(f'[data-job="1"] [data-bm="{key}"]').click()
+                expect(admin.locator(selector)).to_be_focused()
+                admin.locator('#btn-close-auftrag').click()
+                expect(admin.locator('#modal-auftrag')).to_be_hidden()
+            expand(prep)
             prep.locator('[data-bm=parts]').click()
             expect(dialog.locator('.bm-line[data-job="1"]')).to_have_count(2)
             expect(dialog.locator('.bm-line')).to_have_count(2)
@@ -207,6 +215,14 @@ try:
         dialog.locator('[data-bm=receive]').click()
         expect(dialog.locator('[role=status]')).to_contain_text('Wareneingang bestätigt')
         dialog.locator('[data-bm=close]').click()
+        expect(admin.locator('#ahd-prep')).to_have_attribute('data-state','warn')
+        expand(prep)
+        prep.locator('[data-job="1"] [data-bm="a-ankunft"]').click()
+        admin.locator('#a-ankunft').select_option('08:00')
+        admin.locator('#a-geplant').select_option('1.00')
+        admin.locator('#ac-team button').first.click()
+        admin.locator('#btn-save-auftrag').click()
+        expect(admin.locator('#modal-auftrag')).to_be_hidden()
         expect(admin.locator('#ahd-prep')).to_have_attribute('data-state','ok')
         admin.context.set_offline(True)
         expect(admin.locator('#ahd-prep')).to_have_attribute('data-state','wait')
