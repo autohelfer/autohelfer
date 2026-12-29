@@ -17,6 +17,8 @@ const load=new Function('globalThis','db','staff','plans','AH_SYNC','ahShared','
   section('function fuocoCapacity(','function planWarning('),
   section('// L6-DELAY-START','// L6-DELAY-END'),
   section('function stWindows(','function stSlotList('),
+  section('function mechHatLaufendeSession(','function mechStartTimerUhr('),
+  section('function mechIstPausiert(','function mechPauseText('),
   section('function mechIstArbeitsauftrag(','function mechStartklar('),
   section('function wpHours(','function wpBalance('),
   section('function calIsoDate(','function calGetKW('),
@@ -32,7 +34,7 @@ const load=new Function('globalThis','db','staff','plans','AH_SYNC','ahShared','
   section('function rlGueltigerTag(','function rlMounted('),
   section('function ahQuestions(','function ahStillChecking('),
   read('lib/gap-slots.js'),
-  `return {...globalThis.ahGapSlots,sessionKey:l6Delay.sessionKey,forecast:l6Delay.build,
+  `return {...globalThis.ahGapSlots,wpCapacity,fuocoCapacity,calJobsAmTag,wpEinsatzFehler,sessionKey:l6Delay.sessionKey,forecast:l6Delay.build,
     slots:(form,now)=>stWindows(form,fuocoCapacity(form.datum,null,form.geplantH),
       calJobsAmTag(form.datum),wpCapacity(form.datum),now,6)};`
 ].join('\n'));
@@ -283,4 +285,126 @@ test('Abschluss über Nacht prüft Folgetag, Belegung, Feiertage und Schichten v
   assert.equal(last().pickupDay,'2026-12-30');
   c.plans[name].tage[6]=0;
   assert.equal(last('2026-12-31').pickupDay,'2027-01-04');
+});
+
+const tue='2026-12-29',wed='2026-12-30';
+function distributed(extra={}){
+  return visit(51,'08:00',6,{abholDatum:wed,abholung:'16:00',
+    einsatzplan:[{tag:day,beginn:'08:00',minuten:90,arbeit:'Diagnose'},
+      {tag:tue,beginn:'08:00',minuten:210,arbeit:'Reparatur'},
+      {tag:wed,beginn:'13:00',minuten:60,arbeit:'Kontrolle'}],...extra});
+}
+
+test('W-05 · pausierter Auftrag mit sechs Stunden an drei Tagen, auch am Abholtag nur einmal',()=>{
+  const a=distributed({status:'in_arbeit',zeitPause:{start:moment('09:30')}}),c=context([a]);
+  const before=structuredClone(a),totals=[];
+  for(const [datum,hours] of [[day,1.5],[tue,3.5],[wed,1]]){
+    assert.deepEqual(c.api.calJobsAmTag(datum),[a]);
+    const row=c.api.fuocoCapacity(datum,null,1)[0];
+    assert.equal(row.booked,hours);
+    assert.equal(row.movable.length,0);
+    assert.equal(c.api.fuocoCapacity(datum,a.id,1)[0].booked,0);
+    totals.push(c.api.wpCapacity(datum).booked);
+  }
+  assert.deepEqual(totals,[1.5,3.5,1]);
+  assert.equal(totals.reduce((n,h)=>n+h),6);
+  const free=c.api.list().filter(s=>s.day===tue);
+  assert.deepEqual(free.map(s=>[s.start,s.end]),[['07:30','08:00'],['11:30','12:00'],['13:00','17:00']]);
+  const slots=quick(c,'07:00',{datum:tue,existingEstimate:()=>360});
+  assert.equal(slots.find(s=>s.time==='09:00').name,'');
+  assert.equal(slots.find(s=>s.name).time,'11:30');
+  assert.deepEqual(a,before);
+});
+
+test('W-05 · Tag ohne Arbeit gibt Mechaniker frei, das Fahrzeug bleibt in der Garage',()=>{
+  const a=distributed({fahrzeugId:6,geplantH:2.5});
+  a.einsatzplan.splice(1,1);
+  const c=context([a]);
+  assert.equal(c.api.calJobsAmTag(tue).length,0);
+  assert.equal(c.api.wpCapacity(tue).booked,0);
+  const slot=c.api.list().find(s=>s.day===tue);
+  assert.equal(slot.start,'07:30');
+  assert.equal(c.api.fits(slot,service),false);
+  c.db.fahrzeuge.push({id:9,kundeId:3});
+  assert.equal(c.api.fits(slot,{...service,vehicleId:9}),true);
+  assert.equal(c.api.list().some(s=>s.day===wed&&s.start==='13:00'),false);
+});
+
+test('W-05 · fehlende und ungültige Aufteilung erzeugt keine freien Vorschläge',()=>{
+  for(const change of [a=>delete a.einsatzplan,a=>a.einsatzplan[1].minuten--,
+      a=>a.einsatzplan[0].beginn='07:30',a=>a.einsatzplan[1].beginn='12:15',
+      a=>a.einsatzplan[1].tag=day,a=>a.einsatzplan[2].tag='2026-12-31',
+      a=>a.abholung='14:09',a=>a.einsatzplan[0].minuten=-1,a=>a.wartekunde=true]){
+    const a=distributed({zeitPause:{start:moment('09:00')}});change(a);
+    const c=context([a]);
+    assert.ok(c.api.wpEinsatzFehler(a));
+    assert.equal(c.api.calJobsAmTag(tue).length,1);
+    assert.equal(c.api.wpCapacity(day).booked,6);
+    assert.equal(c.api.wpCapacity(tue).booked,0);
+    assert.equal(c.api.list().some(s=>s.day===tue),false);
+    assert.equal(quick(c,'07:00',{datum:tue}).some(s=>s.name),false);
+  }
+});
+
+test('W-05 · laufende Reparatur zählt nur heutige Stempel, kein zusätzlicher Abschluss am Zwischentag',()=>{
+  const stamp=(tag,t)=>tag+'T'+t+':00+01:00';
+  const a=distributed({status:'in_arbeit',zeiterfassung:[
+    {mechanikerName:name,start:moment('08:00'),stop:moment('09:30')},
+    {mechanikerName:name,start:stamp(tue,'08:00')}]});
+  const c=context([a]);
+  c.sync.now=stamp(tue,'09:00');
+  const slots=c.api.slots({datum:tue,geplantH:.25,status:'geplant'},{day:tue,time:'09:00'});
+  assert.equal(slots.find(s=>s.name).time,'11:30');
+  assert.equal(c.api.list().find(s=>s.day===tue).start,'11:30');
+  assert.equal(c.api.wpCapacity(wed).booked,1);
+});
+
+test('W-05 · kein Einsatz bei Löschung, Offerte oder Storno, kein doppelter Plan bei der Abholung',()=>{
+  for(const fields of [{geloescht:true},{status:'offerte'},{status:'storniert'}]){
+    const c=context([distributed(fields)]);
+    for(const d of [day,tue,wed])assert.equal(c.api.wpCapacity(d).booked,0);
+  }
+  const a=distributed({geplantH:3.5});a.einsatzplan=a.einsatzplan.slice(1,2);
+  const c=context([a]);
+  for(const d of [day,wed]){
+    assert.equal(c.api.calJobsAmTag(d).length,1);
+    assert.equal(c.api.wpCapacity(d).booked,0);
+    assert.equal(c.api.fuocoCapacity(d,null,1)[0].booked,0);
+  }
+});
+
+test('W-05 · Fertigstellung erst nach dem letzten Einsatz, andere Arbeit passt am Montag noch hinein',()=>{
+  const a=distributed(),b=visit(88,'10:00',1,{abholung:'11:30'}),c=context([a,b]);
+  const check=()=>c.api.forecast({today:day,minute:450,now:Date.parse(moment('07:30')),garage:'test',
+    people:[{name,cap:{[day]:{minutes:400},[tue]:{minutes:400},[wed]:{minutes:400}}}],
+    jobs:[{a,planned:360,learned:420},{a:b,planned:60}]});
+  assert.equal(check().get(a.id).eta,'30.12. 14:10');
+  assert.equal(check().get(b.id).eta,'11:10');
+  a.zeitPause={start:moment('07:10')};
+  assert.ok(!check().get(a.id)?.eta);
+});
+
+test('W-05 · Pause nach einer Stunde blockiert nur die noch offenen 150 Minuten am Dienstag',()=>{
+  const a=distributed({status:'in_arbeit',zeitPause:{start:tue+'T09:00:00+01:00'},zeiterfassung:[
+    {mechanikerName:name,start:moment('08:00'),stop:moment('09:30')},
+    {mechanikerName:name,start:tue+'T08:00:00+01:00',stop:tue+'T09:00:00+01:00'}]});
+  const c=context([a]);
+  c.sync.now=tue+'T09:00:00+01:00';
+  const slots=c.api.slots({datum:tue,geplantH:.25,status:'geplant'},{day:tue,time:'09:00'});
+  assert.equal(slots.find(s=>s.name).time,'11:30');
+  assert.equal(c.api.list().find(s=>s.day===tue).start,'11:30');
+  assert.equal(c.api.wpCapacity(tue).booked,3.5);
+});
+
+test('W-05 · Frühere Namen und Maschinenbelegung zählen am Einsatztag, auch nach der Mittagspause',()=>{
+  const a=distributed({mechanikerName:'Früher',beschreibung:'Reifenmontage'});
+  a.einsatzplan[1].beginn='10:30';
+  const c=context([a],true);
+  c.staff[0].planNamen=['Früher'];
+  assert.equal(c.api.fuocoCapacity(tue,null,0)[0].booked,3.5);
+  const slots=c.api.list().filter(s=>s.day===tue&&s.staff===name);
+  assert.deepEqual(slots.map(s=>[s.start,s.end]),[['07:30','10:30'],['15:00','17:00']]);
+  const free=c.api.list().find(s=>s.day===tue&&s.staff===other&&s.start==='13:00');
+  assert.ok(c.api.fits(free,service));
+  assert.equal(c.api.fits(free,{...service,kind:'tire'}),false);
 });

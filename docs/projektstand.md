@@ -4,6 +4,10 @@
 
 [Ausweis scannen](werkstatt.md#fahrzeugausweis-scannen) ergänzt den Datenabgleich, die Haftpflichtversicherung, das Originalarchiv und die Übergabe vom iPhone an den PC. Treibstoff: bestätigter Vorschlag aus Typbezeichnung oder gleicher Typengenehmigung im CRM; bei Zweifeln manuelle Auswahl. Policennummer bleibt manuell.
 
+**Werkstatt und Terminplanung W-05 · lokal, unveröffentlicht · 29. Dezember 2026**
+
+Bei [mehrtägigen Aufträgen](werkstatt.md#mehrtägige-aufträge) kann der Kundendienst pro Arbeitstag Beginn, Dauer und Tätigkeit erfassen. Kalender, Tagesliste, Mechanikeransicht und freie Zeiten berücksichtigen dieselbe Aufteilung. Das Fahrzeug bleibt bis zur Abholung belegt. Keine automatische Änderung bestehender Aufträge. Die [Prüfung mit zwei Anmeldungen](../tests/einsatzplan-browser.py) deckt die Verteilung von sechs Stunden auf drei Tage, Neuladen, Stempeln und Pausieren ab. Das optionale Feld im Auftragsdokument erfordert keine Migration. Die Prüfung öffentlicher Terminlinks bleibt unverändert.
+
 **Werkstatt und Terminplanung W-01 bis W-04 · lokal geprüft am 29. Dezember 2026**
 
 Die [Werkstatt](werkstatt.md#restzeit-melden) kann die Restzeit einer laufenden Arbeit melden. Bei ungeklärtem Überzug sperren Schnelltermin und Lückensuche die betroffene Person für weitere Vorschläge am selben Tag. Die [Abholplanung](werkstatt.md#termin-im-kalender) berücksichtigt zehn Minuten Abschluss, Mittagspause und den nächsten Einsatz. Die Vorbereitung für morgen prüft Ankunft, Dauer und Zuteilung einzeln. Der Kundendienst sieht ab zehn Minuten bestätigter Wartezeit einen Hinweis bis zum Arbeitsbeginn.

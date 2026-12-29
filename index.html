@@ -8361,6 +8361,26 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
 #modal-auftrag .ae-plan {grid-template-columns:minmax(0,1fr) auto;align-items:center;margin-bottom:6px;column-gap:6px}
 #modal-auftrag .ae-plan .ac-hours,#modal-auftrag .ac-heading {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0}
 #modal-auftrag .ac-hours label,#modal-auftrag #ac-label {font:650 16px/1.3 var(--at-font);color:var(--text);margin:0}
+#modal-auftrag #ae-einsaetze {margin:10px 0;border-top:1px solid var(--border);min-width:0}
+#modal-auftrag #ae-einsaetze[hidden] {display:none}
+#modal-auftrag #ae-einsaetze summary {display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;min-height:44px;cursor:pointer;font-weight:600}
+#modal-auftrag #ae-einsaetze summary::before {content:'+';color:var(--accent-ink)}
+#modal-auftrag #ae-einsaetze[open] summary::before {content:'−'}
+#modal-auftrag #ae-einsaetze output {font-weight:500;margin-left:auto;font-size:14px}
+#modal-auftrag #ae-einsaetze p {font-size:14px;margin:0 0 10px;color:var(--text-muted)}
+#modal-auftrag #ae-einsaetze [data-error] {color:var(--danger)}
+#modal-auftrag #ae-einsaetze .ae-einsatz {display:grid;grid-template-columns:1.35fr 1fr .85fr;gap:8px;margin:10px 0;padding:10px;background:var(--surface);border:1px solid var(--border);border-radius:12px}
+#modal-auftrag #ae-einsaetze .ae-einsatz strong {grid-column:1 / -1;font-size:14px}
+#modal-auftrag #ae-einsaetze label {min-width:0;display:grid;gap:4px;font-size:13px;color:var(--text-muted)}
+#modal-auftrag #ae-einsaetze input {width:100%;min-width:0;min-height:44px;font-size:16px;padding:6px;box-sizing:border-box}
+#modal-auftrag #ae-einsaetze label:last-of-type {grid-column:1 / 3}
+#modal-auftrag #ae-einsaetze button {align-self:end;min-height:44px;padding:6px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font:inherit;font-size:14px;cursor:pointer}
+#modal-auftrag #ae-einsaetze #ae-add-day {border-color:var(--accent);padding-inline:14px;font-weight:600}
+@media(max-width:540px){
+  #modal-auftrag #ae-einsaetze .ae-einsatz {grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  #modal-auftrag #ae-einsaetze label:first-of-type {grid-column:1 / -1}
+  #modal-auftrag #ae-einsaetze label:last-of-type {grid-column:1 / 2}
+}
 #modal-auftrag #a-geplant {width:106px;min-height:44px;height:44px}
 :is(#modal-auftrag #ac-clear,#schnelltermin-overlay #st-clear-mech) {font:600 15px/1.25 var(--at-font);color:var(--text-muted);padding:7px;background:none;border:none;cursor:pointer;min-height:44px}
 #modal-auftrag .ac-wrap {margin-bottom:14px}
@@ -10879,6 +10899,14 @@ body:has(#ah-sheet[open],#schnelltermin-overlay.open,#avd-dialog[open]) #aa-bubb
           </select>
         </div>
       </div>
+      <details id="ae-einsaetze" class="hide-for-mech" hidden>
+        <summary>Einsätze planen <output id="ae-day-total"></output></summary>
+        <p>Ein Einsatz pro Arbeitstag. Tage ohne Arbeit auslassen. Die Mittagspause zählt nicht zur Dauer.</p>
+        <div id="ae-day-rows"></div>
+        <p role="status" id="ae-day-hint"></p>
+        <button type="button" id="ae-add-day">+ Arbeitstag</button>
+        <button type="button" id="ae-take-total" hidden></button>
+      </details>
       <div class="ac-wrap hide-for-mech"><div id="ac-team" role="group" aria-labelledby="ac-label"></div></div>
         </div>
       </details>
@@ -18295,7 +18323,7 @@ function fuocoCapacity(day,excludeId,hours,opts={}){
   const round=n=>Math.round(n*1000)/1000,need=wpPositiveHours(hours);
   const assigned=new Map();
   for(const a of valid?calJobsAmTag(date):[]){
-    if(a.datum!==date||a.id===opts.skipId||excludeId!=null&&String(a.id)===String(excludeId))continue;
+    if((a.einsatzplan?!wpArbeit(a,date):a.datum!==date)||a.id===opts.skipId||excludeId!=null&&String(a.id)===String(excludeId))continue;
     const who=key(a.mechanikerName||(a.auftragstyp==='intern'?a.internMech:''));
     if(!who)continue;
     if(!assigned.has(who))assigned.set(who,[]);
@@ -18318,13 +18346,14 @@ function fuocoCapacity(day,excludeId,hours,opts={}){
     const absent=!!absence&&!capacity,partial=!!absence&&capacity>0;
     const aliases=new Set([name,...(Array.isArray(person.planNamen)?person.planNamen:[])].map(key).filter(Boolean));
     const jobs=[...aliases].flatMap(n=>assigned.get(n)||[]);
-    const booked=round(jobs.reduce((sum,a)=>sum+wpPositiveHours(a.geplantH),0));
+    const part=a=>a.einsatzplan?wpArbeit(a,date):a;
+    const booked=round(jobs.reduce((sum,a)=>sum+wpPositiveHours(part(a).geplantH),0));
     const open=jobs.filter(mechIstArbeitsauftrag);
     const missing=open.filter(a=>!wpPositiveHours(a.geplantH)).length;
     const free=round(capacity-booked),after=round(free-need);
-    const movable=open.filter(a=>['geplant','offen'].includes(a.status)&&!a.abgeholtAm&&!a.zeitPause&&
+    const movable=open.filter(a=>!a.einsatzplan&&['geplant','offen'].includes(a.status)&&!a.abgeholtAm&&!a.zeitPause&&
       !(a.zeiterfassung||[]).some(s=>s?.start)&&!ahPendingQuestions(a).length);
-    const fixed=open.filter(a=>a.wartekunde);
+    const fixed=open.map(part).filter(a=>a.wartekunde||a.einsatz);
     const conflict=!!opts.wartekunde&&arrival!=null&&fixed.some(a=>{
       const start=workMinute(a.ankunft);
       return start!=null&&(start===arrival||need>0&&start<end&&arrival<start+Math.ceil(wpPositiveHours(a.geplantH)*60));
@@ -18333,7 +18362,7 @@ function fuocoCapacity(day,excludeId,hours,opts={}){
     if(!valid){state='grey';reason='Datum wählen';}
     else if(nonWorking){state='red';reason='Arbeitsfrei';}
     else if(absent){state='red';reason='Abwesend';}
-    else if(conflict){state='red';reason='Wartekunden überschneiden sich';}
+    else if(conflict){state='red';reason=fixed.some(a=>a.einsatz)?'Einsatz überschneidet sich':'Wartekunden überschneiden sich';}
     else if(free<=0||after<0){state='red';reason=after<0?wpHours(-after)+' zu wenig':'Ausgebucht';}
     else if(!need){state='amber';reason='Dauer offen';}
     else if(missing){state='amber';reason=missing+' ohne Dauer';}
@@ -18346,7 +18375,7 @@ function fuocoCapacity(day,excludeId,hours,opts={}){
     }else if(!opts.wartekunde&&(!opts.abholDatum||opts.abholDatum===date)&&arrival!=null&&end+l6Delay.closing>Math.min(960,workMinute(opts.abholung)??960)){
       state='amber';reason=opts.abholung?'Abholzeit prüfen':'Arbeitszeit prüfen';
     }
-    result.push({name,capacity,booked,free,after,missing,state,reason,absent,nonWorking,partial,conflict,jobs,movable});
+    result.push({name,aliases,capacity,booked,free,after,missing,state,reason,absent,nonWorking,partial,conflict,jobs,movable});
   }
   return result;
 }
@@ -18380,13 +18409,19 @@ function tmWindow(a){
   return {start,end:start+minutes+pause};
 }
 function tmConflict(draft,jobs=db.auftraege){
+  if(draft.einsatzplan&&!draft.einsatz){
+    const plan=wpEinsaetze(draft);
+    if(plan)return plan.map(e=>tmConflict(wpArbeit(draft,e.tag),jobs)).find(Boolean)||'';
+  }
   const slot=tmWindow(draft);
   if(!slot)return '';
   const clock=t=>String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
   let hit=null;
   for(const a of jobs){
-    if(a?.datum!==draft.datum||draft.id!=null&&String(a.id)===String(draft.id))continue;
-    const other=tmWindow(a);
+    if(!a||draft.id!=null&&String(a.id)===String(draft.id))continue;
+    const work=a.einsatzplan?wpArbeit(a,draft.datum):a;
+    if(work?.datum!==draft.datum)continue;
+    const other=tmWindow(work);
     if(!other)continue;
     // Bei offener Dauer nur den bekannten Ankunftszeitpunkt prüfen.
     if(slot.start!==other.start&&(slot.start>=other.end||other.start>=slot.end))continue;
@@ -18456,13 +18491,112 @@ const acPlan=(()=>{
   const short=(name,rows)=>rows.filter(r=>r.name.split(' ')[0]===name.split(' ')[0]).length===1?name.split(' ')[0]:name;
   const dayData=()=>({datum:val('a-datum'),geplantH:wpPositiveHours(val('a-geplant')),ankunft:val('a-ankunft'),
     wartekunde:el('a-wartekunde').checked,abholung:val('a-abholung'),abholDatum:val('a-abholdatum')});
-  const rowsFor=job=>fuocoCapacity(job.datum,job.id,job.geplantH,job);
+  const panel=el('ae-einsaetze'),list=el('ae-day-rows');
+  let sequence=0;
+  function addDay(e){
+    const row=document.createElement('div'),id='ae-day-'+(++sequence)+'-';
+    row.className='ae-einsatz';
+    row.innerHTML='<strong></strong><label>Arbeitstag<input class="form-input" type="date" id="'+id+'tag"></label>'+
+      '<label>Beginn<input class="form-input" type="time" id="'+id+'beginn"></label>'+
+      '<label>Minuten<input class="form-input" type="number" min="1" max="510" inputmode="numeric" id="'+id+'minuten"></label>'+
+      '<label>Arbeit (optional)<input class="form-input" id="'+id+'arbeit" placeholder="z. B. Diagnose" maxlength="100"></label>'+
+      '<button type="button">Entfernen</button>';
+    list.append(row);
+    for(const key of ['tag','beginn','minuten','arbeit'])el(id+key).value=e[key]??'';
+    row.querySelector('button').onclick=()=>{row.remove();render();el('ae-add-day').focus();};
+    return row;
+  }
+  function readPlan(){
+    return [...list.children].map(row=>{
+      const [tag,beginn,minuten,arbeit]=row.querySelectorAll('input');
+      return {tag:tag.value,beginn:beginn.value,minuten:Number(minuten.value),arbeit:arbeit.value.trim()};
+    }).sort((a,b)=>a.tag.localeCompare(b.tag));
+  }
+  el('ae-add-day').onclick=()=>{
+    const form=dayData(),plan=readPlan(),used=new Set(plan.map(e=>e.tag));
+    let tag=form.datum;
+    while(maDatumGueltig(tag)&&tag<=form.abholDatum&&(used.has(tag)||!wpWeekday(tag)))
+      tag=new Date(Date.parse(tag)+86400000).toISOString().slice(0,10);
+    const rest=Math.round(form.geplantH*60)-plan.reduce((n,e)=>n+e.minuten,0);
+    const beginn=tag===form.datum&&form.ankunft>'07:30'?form.ankunft:'07:30';
+    const row=addDay({tag:tag<=form.abholDatum?tag:'',beginn,minuten:rest>0&&rest<=510?rest:''});
+    render();row.querySelector('input').focus();
+  };
+  list.addEventListener('input',render);
+  el('ae-take-total').onclick=()=>{
+    const minutes=readPlan().reduce((n,e)=>n+e.minuten,0);
+    if(!Number.isInteger(minutes)||minutes<1)return;
+    const field=el('a-geplant');
+    let choice=[...field.options].find(o=>Math.abs(Number(o.value)*60-minutes)<.0001);
+    if(!choice){
+      choice=new Option(hours(minutes/60),String(Math.floor(minutes/60*1e6)/1e6));
+      choice.dataset.aeExtra='';
+      field.add(choice);
+    }
+    field.value=choice.value;
+    field.dispatchEvent(new Event('change',{bubbles:true}));
+  };
+  function dayProblem(row,e,id){
+    if(!row)return 'Nicht im Team';
+    if(row.absent||row.nonWorking||row.partial||row.after<0||!row.capacity)
+      return row.partial?'Teilabsenz prüfen':row.reason||'Zu wenig Kapazität';
+    if(row.missing||wpUnverteilt(e.tag).some(a=>a.id!==id&&row.aliases.has(l6Delay.key(a.mechanikerName||a.internMech))))
+      return 'Offene Planung prüfen';
+    const start=timeToMin(e.beginn),end=l6Delay.sameDay(e.tag,start,e.minuten);
+    for(const a of row.jobs.filter(mechIstArbeitsauftrag)){
+      const work=wpArbeit(a,e.tag);
+      const from=timeToMin(rlArrival(work.ankunft));
+      if(from==null||!wpPositiveHours(work.geplantH))return 'Zeit des anderen Auftrags prüfen';
+      const until=l6Delay.sameDay(e.tag,from,Math.round(work.geplantH*60))??1020;
+      if(start<until&&from<end)return 'Zeit bereits belegt';
+    }
+    return '';
+  }
+  function rowsFor(job){
+    if(!job.einsatzplan?.length)return fuocoCapacity(job.datum,job.id,job.geplantH,job);
+    if(wpEinsatzFehler(job))return fuocoCapacity(job.datum,job.id,0).map(r=>({...r,state:'amber',reason:'Einsätze prüfen'}));
+    const days=job.einsatzplan.map(e=>({e,team:fuocoCapacity(e.tag,job.id,e.minuten/60)}));
+    return days[0].team.map(person=>{
+      for(const {e,team} of days){
+        const problem=dayProblem(team.find(r=>r.name===person.name),e,job.id);
+        if(problem)return {...person,state:'red',reason:formatDateDE(e.tag)+' · '+problem,after:0};
+      }
+      return {...person,state:'green',reason:'Alle Einsätze frei'};
+    });
+  }
+  function displayPlan(){
+    const form=dayData(),rows=readPlan();
+    panel.hidden=!admin()||!rows.length&&(!form.datum||form.abholDatum<=form.datum||form.wartekunde||val('a-status')==='offerte');
+    if(panel.hidden)return form;
+    for(const field of list.querySelectorAll('input[type=date]')){
+      field.min=form.datum;field.max=form.abholDatum;
+      const row=field.closest('.ae-einsatz'),date=field.value;
+      const [,start,minutes]=row.querySelectorAll('input');
+      const from=timeToMin(start.value);
+      const until=date&&from!=null&&Number(minutes.value)>0?l6Delay.sameDay(date,from,Number(minutes.value)):null;
+      const weekday=date?new Date(date+'T12:00:00').toLocaleDateString('de-CH',{weekday:'short'}):'';
+      row.querySelector('strong').textContent=date?weekday+' '+formatDateDE(date)+
+        (until==null?'':' · '+start.value+'–'+l6Delay.text(date,until,date)):'Datum wählen';
+    }
+    const total=el('ae-day-total'),hint=el('ae-day-hint');
+    const minutes=rows.reduce((n,e)=>n+e.minuten,0),take=el('ae-take-total');
+    take.hidden=!rows.length||Math.abs(minutes-60*form.geplantH)<.0001||rows.some(e=>!Number.isInteger(e.minuten)||e.minuten<=0||e.minuten>510);
+    take.textContent=hours(minutes/60)+' als Dauer übernehmen';
+    total.textContent=rows.length?hours(minutes/60)+' von '+hours(form.geplantH):'Aufteilung offen';
+    if(rows.length)form.einsatzplan=rows;
+    const error=rows.length?wpEinsatzFehler(form):'';
+    total.toggleAttribute('data-error',!!error);
+    hint.textContent=error||(rows.length?'':'Ohne Aufteilung bleibt die gesamte Dauer am Annahmetag. Freie Zeiten der Person werden nicht vorgeschlagen.');
+    hint.toggleAttribute('data-error',!!error);
+    return form;
+  }
   function hours(h){
     const time=Math.round(Math.abs(h)*60);
     if(!time)return h?'unter 1 min':'0 h';
     return [time>=60?Math.floor(time/60)+' h':'',time%60?time%60+' min':''].filter(Boolean).join(' ');
   }
   const top=row=>{
+    if(row.state==='green'&&row.reason==='Alle Einsätze frei')return row.reason;
     if(row.state==='green')return row.after?hours(row.after)+' übrig':'Passt genau';
     if(row.state==='red'&&row.conflict&&!row.absent&&!row.nonWorking)return 'Zeitkonflikt';
     if(row.state==='amber'&&row.reason==='Dauer offen')return (row.missing?'Max. ':'')+hours(row.free)+' frei';
@@ -18486,7 +18620,12 @@ const acPlan=(()=>{
   function reset(){epoch++;clear();if(dialog().open)dialog().close();dialog().replaceChildren();}
   function init(a){
     clear();
+    list.replaceChildren();panel.open=false;panel.hidden=true;
     if(_mechMode)return;
+    if(admin()&&Array.isArray(a?.einsatzplan)){
+      for(const e of a.einsatzplan)addDay(e||{});
+      panel.open=!!list.children.length;
+    }
     const value=assigned(a);
     if(a?.auftragstyp==='intern'&&value){
       if(![...select().options].some(o=>o.value===value))select().add(new Option(value,value));
@@ -18517,7 +18656,7 @@ const acPlan=(()=>{
     if(stale)for(const row of rows){row.state='amber';row.reason='Stand prüfen';}
     const selected=rows.find(r=>r.name===name);
     const full=!!selected&&selected.state==='red'&&isWork&&!locked;
-    const canMove=full&&selected.capacity>0&&selected.movable.length>0&&rows.some(r=>r!==selected&&r.capacity>0);
+    const canMove=!form.einsatzplan&&full&&selected.capacity>0&&selected.movable.length>0&&rows.some(r=>r!==selected&&r.capacity>0);
     const focus=board.contains(document.activeElement)?document.activeElement.dataset.person:null;
     const content=rows.map(r=>{
       const active=name===r.name;
@@ -18531,9 +18670,10 @@ const acPlan=(()=>{
     let hint='';
     if(name&&!selected)hint=name+' · am gewählten Tag nicht im Team.';
     else if(!rows.length)hint='Keine Mechaniker für diesen Tag.';
+    else if(form.einsatzplan&&selected?.state==='red')hint=selected.reason;
     else if(locked&&started(current))hint='Bereits begonnen. Weitergabe in der Werkstatt.';
     else if(stale)hint='Kapazität noch nicht abgeglichen.';
-    else if(full&&selected.conflict&&!selected.absent&&!selected.nonWorking)hint='Zwei Wartekunden gleichzeitig bei '+selected.name+'.';
+    else if(full&&selected.conflict&&!selected.absent&&!selected.nonWorking)hint=selected.reason+' bei '+selected.name+'.';
     else if(!form.geplantH&&rows.some(r=>r.reason==='Dauer offen'))hint='Dauer wählen, um die Zuteilung zu prüfen.';
     note.dataset.tone=full?'red':selected?.state==='amber'?'amber':'grey';
     if(note.textContent!==hint)note.textContent=hint;
@@ -18543,7 +18683,7 @@ const acPlan=(()=>{
     if(!formActive||_mechMode||!admin())return;
     planWarning('a-duplicate',{...dayData(),id:_editAuftragId,status:val('a-status'),auftragstyp:val('a-auftragstyp'),
       fahrzeugId:Number(val('a-fahrzeug')),internFahrzeugId:Number(val('a-intern-fahrzeug'))});
-    tmShow('a-machine-warning',{...get(_editAuftragId),...dayData(),id:_editAuftragId,status:val('a-status'),
+    tmShow('a-machine-warning',{...get(_editAuftragId),...dayData(),einsatzplan:readPlan(),id:_editAuftragId,status:val('a-status'),
       beschreibung:val('a-auftragstyp')==='intern'?val('a-intern-objekt'):val('a-beschreibung'),
       positionen:_apos,diverses:_adiv});
   }
@@ -18553,18 +18693,32 @@ const acPlan=(()=>{
     const name=select().value,a=get(_editAuftragId),save=el('btn-save-auftrag');
     const locked=!admin()||el('a-mechaniker').disabled||started(a);
     const isWork=['geplant','offen'].includes(val('a-status'));
-    const {full,canMove}=paint(el('ac-team'),el('ac-note'),{...dayData(),id:_editAuftragId},name,locked,isWork,a);
+    const {full,canMove}=paint(el('ac-team'),el('ac-note'),{...displayPlan(),id:_editAuftragId},name,locked,isWork,a);
     el('ac-clear').hidden=!name||!!locked;
     if(typeof ahFormDetails!=='undefined')ahFormDetails.sync('auftrag');
     actions(canMove);
     save.textContent=el('modal-auftrag')?.rvSource?'Offerte speichern':
-      canMove?'Nur speichern':full?'Trotzdem speichern':a?'Speichern':'Auftrag erstellen';
+      canMove?'Nur speichern':full&&!list.children.length?'Trotzdem speichern':a?'Speichern':'Auftrag erstellen';
   }
   function allow(current,fields){
     if(_mechMode||!admin())return true;
     const next=assigned({...current,...fields}),changed=next!==assigned(current);
     if(changed&&started(current)){
       showToast('Arbeit begonnen. Bitte in der Werkstatt weitergeben.','warning');return false;
+    }
+    if(fields.einsatzplan?.length){
+      const job={...current,...fields};
+      const edited=['einsatzplan','datum','abholDatum','ankunft','abholung','wartekunde','geplantH'].some(k=>
+        !ahSyncEqual(job[k],current?.[k]));
+      if(edited||changed){
+        const row=rowsFor(job).find(r=>r.name===next);
+        const problem=wpEinsatzFehler(job)||(!row?'Mechaniker für die Einsätze wählen.':row.state==='red'?row.reason:'');
+        if(problem){
+          aeShowPane('plan');panel.open=true;panel.scrollIntoView({block:'center'});
+          showToast(problem,'warning');return false;
+        }
+      }
+      return true;
     }
     if(next&&(changed||fields.datum!==current?.datum)){
       const matches=rowsFor({...current,...fields}).filter(r=>r.name===next);
@@ -18690,7 +18844,7 @@ const acPlan=(()=>{
   el('modal-auftrag').addEventListener('input',e=>{
     if(e.target.matches('#a-beschreibung,#a-intern-objekt,#a-datum'))machine();
   });
-  return {init,clear,reset,render,allow,redistribute,admin,paint,machine};
+  return {init,clear,reset,render,allow,redistribute,admin,paint,machine,readPlan};
 })();
 
 function aeWorkers(name){
@@ -19355,6 +19509,10 @@ function aeDraft(source=aeSnapshot?.job){
   const _internMech   = val('a-intern-mech');
   const _beschrFinal  = _auftragstyp === 'intern' ? (_internObjekt || 'Interner Auftrag') : _beschreibungAuto;
   const fields={auftragstyp:_auftragstyp,typ:_auftragstyp==='intern'?'intern':'kunde',internFahrzeugId:_auftragstyp==='intern'?Number(val('a-intern-fahrzeug'))||null:null,internObjekt:_internObjekt,internMech:_internMech,kundeId:_auftragstyp==='intern'?null:parseInt(val('a-kunde'))||null,fahrzeugId:_auftragstyp==='intern'?null:parseInt(val('a-fahrzeug'))||null,beschreibung:_beschrFinal,notizen:val('a-notizen'),maengel:[..._aMaengel],datum:val('a-datum'),status:val('a-status'),positionen,kosten,material:_matArr,diverses:_divArr,geplantH:parseFloat(val('a-geplant'))||0,ankunft:val('a-ankunft'),abholung:val('a-abholung'),mfkDatum:val('a-mfkdatum'),mfkZeit:val('a-mfkzeit'),ersatzwagen:_erWagen?_erWagen.checked:false,reifenhotel:_reHotel?_reHotel.checked:false,wartekunde:_warteK?_warteK.checked:false};
+  if(!_mechMode&&acPlan.admin()){
+    const plan=acPlan.readPlan();
+    if(plan.length||source?.einsatzplan)fields.einsatzplan=plan.length?plan:null;
+  }
   return fields;
 }
 function aeMerge(current,fields){
@@ -19378,6 +19536,11 @@ function aeMerge(current,fields){
    if(['auftragstyp','typ','internFahrzeugId','kundeId','fahrzeugId','schnellinfo'].some(remote))return warn('Zuordnung');
    if((remote('teileLogistik')&&(local('material')||local('positionen')||local('teileLogistik')))||
       (local('teileLogistik')&&(remote('material')||remote('positionen'))))return warn('Bestellliste');
+   if(base.job.einsatzplan||current.einsatzplan||fields.einsatzplan){
+     const keys=['einsatzplan','datum','abholDatum','ankunft','abholung','wartekunde','geplantH','mechanikerName','internMech'];
+     if(keys.some(remote)&&keys.some(local))return warn('Einsatzplanung');
+     if(remote('einsatzplan'))fields.einsatzplan=current.einsatzplan;
+   }
    if(remote('status')&&['freigegeben','fakturiert','erledigt','storniert'].includes(current.status))return warn('Status');
    if(Object.hasOwn(fields,'kundeUnterschrift')&&(remote('kundeUnterschrift')||remote('kundeUnterschriftDatum')))return warn('Unterschrift');
    for(const [label,...keys] of [
@@ -20609,7 +20772,7 @@ const ahBooking=(()=>{
       const blocks=[],daily=[];
       let mins=needed;
       for(const b of db.auftraege){
-        if(b.datum===day)daily.push(b);
+        if(b.datum===day||b.einsatzplan&&wpArbeit(b,day))daily.push(b);
         if(b.id===a.id||b.geloescht||!b.datum||b.datum>day||(b.abholDatum||b.datum)<day||
            ['offerte','storniert','fakturiert','freigegeben','erledigt','fertig'].includes(b.status))continue;
         if(b.fahrzeugId===a.fahrzeugId){mins=Infinity;break;}
@@ -25520,44 +25683,56 @@ function stWindows(form,team,jobs,cap,now,vehicleId,withPickup=true){
   const need=Math.ceil(form.geplantH*60),day=form.datum;
   const at=ahSyncNow(),minute=timeToMin(now.time),today=day===now.day;
   const running=a=>Array.isArray(a.zeiterfassung)&&a.zeiterfassung.some(z=>z?.start&&!z.stop);
-  const active=jobs.filter(a=>a.datum===day&&mechIstArbeitsauftrag(a)&&!a.abgeholtAm);
+  const active=jobs.filter(a=>mechIstArbeitsauftrag(a)&&!a.abgeholtAm&&wpArbeit(a,day));
+  const unallocated=wpUnverteilt(day);
   const live=today?db.auftraege.filter(a=>mechIstArbeitsauftrag(a)&&!a.abgeholtAm&&running(a)):[];
-  const owns=(p,a)=>p.jobs.includes(a)||l6Delay.key(p.name)===l6Delay.key(a.mechanikerName||a.internMech);
+  const owns=(p,a)=>{
+    const name=l6Delay.key(a.mechanikerName||a.internMech);
+    return p.jobs.includes(a)||l6Delay.key(p.name)===name||p.aliases?.has(name);
+  };
   const unknown=active.some(a=>!team.some(p=>owns(p,a))||!running(a)&&
-    (!rlArrival(a.ankunft)||!wpPositiveHours(a.geplantH)))||live.some(a=>!team.some(p=>owns(p,a)));
+    (!rlArrival(wpArbeit(a,day).ankunft)||!wpPositiveHours(a.geplantH)))||[...unallocated,...live].some(a=>!team.some(p=>owns(p,a)));
   const close=withPickup?l6Delay.closing:0;
   // Bei einer bereits bestätigten Annahme kann ungestempelte Arbeit nicht in der Vergangenheit liegen.
   const actual=a=>a.eingetroffenAm||a.zeiterfassung?.length;
   function schedule(p){
     const intervals=[],current=live.filter(a=>owns(p,a));
     let cursor=450,budget=Math.round(p.free*60),unclear=current.length>1;
+    const unplanned=unallocated.some(a=>owns(p,a));
     for(const a of current){
-      const progress=l6Delay.progress(a,at),plan=Math.ceil(wpPositiveHours(a.geplantH)*60);
-      const left=l6Delay.remaining(a,progress,plan,at);
+      const progress=l6Delay.progress(a,at),part=wpArbeit(a,day);
+      const plan=part?.einsatz?.minuten??Math.ceil(wpPositiveHours(a.geplantH)*60);
+      const left=wpEinsaetze(a)&&!part?null:l6Delay.remaining(a,progress,plan,at);
+      const buffer=part?.letzter===false?0:l6Delay.closing;
       if(!left){unclear=true;continue;}
-      cursor=l6Delay.sameDay(day,minute,left+l6Delay.closing)??1020;
+      cursor=l6Delay.sameDay(day,minute,left+buffer)??1020;
       intervals.push({start:minute,end:cursor});
-      budget+=(p.jobs.includes(a)?plan:0)-progress.today-left-l6Delay.closing;
+      budget+=(p.jobs.includes(a)?plan:0)-progress.today-left-buffer;
     }
-    const upcoming=p.jobs.filter(a=>active.includes(a)&&!current.includes(a))
+    const upcoming=p.jobs.filter(a=>active.includes(a)&&!current.includes(a)).map(a=>wpArbeit(a,day))
       .sort((a,b)=>l6Delay.waitOrder(a,b,at)||(rlArrival(a.ankunft)||'').localeCompare(rlArrival(b.ankunft)||''));
     for(const a of upcoming){
       const arrival=timeToMin(rlArrival(a.ankunft));
       const start=Math.max(cursor,arrival,today&&(actual(a)||minute<=arrival+15)?minute:450);
-      const plan=Math.ceil(wpPositiveHours(a.geplantH)*60);
-      const duration=Math.max(plan,form.existingEstimate?.(a)||0);
-      cursor=l6Delay.sameDay(day,start,duration+close)??1020;
-      intervals.push({start,end:cursor});
-      budget-=duration-plan+close;
+      const plan=a.einsatz?.minuten??Math.ceil(wpPositiveHours(a.geplantH)*60);
+      // Bei einer Pause nur bereits gestempelte Minuten dieses Einsatztags abziehen.
+      const stamped=today&&a.einsatz?l6Delay.progress(a,at)?.today:0;
+      if(stamped==null||a.einsatz&&stamped>plan){unclear=true;continue;}
+      const duration=a.einsatz?plan-stamped:Math.max(plan,form.existingEstimate?.(a)||0);
+      const buffer=a.letzter===false?0:close;
+      if(!duration&&!buffer)continue;
+      cursor=l6Delay.sameDay(day,start,duration+buffer)??1020;
+      intervals.push({start:a.einsatz?Math.min(arrival,start):start,end:cursor});
+      budget-=duration+stamped-plan+buffer;
     }
     if(today)for(const a of p.jobs){
       if(!active.includes(a)&&a.zeiterfassung?.length){
         const stamped=l6Delay.progress(a,at)?.today||0;
-        budget-=Math.max(0,stamped-Math.ceil(wpPositiveHours(a.geplantH)*60));
+        budget-=Math.max(0,stamped-Math.ceil(wpPositiveHours(wpArbeit(a,day)?.geplantH)*60));
       }
     }
     const duration=Math.max(need,form.estimate?.(p.name)||0);
-    return {...p,intervals,unclear,budget,duration};
+    return {...p,intervals,unclear,unplanned,budget,duration};
   }
   const busy=team.filter(p=>!form.mechanikerName||p.name===form.mechanikerName).map(schedule)
     .sort((a,b)=>b.free-a.free||a.name.localeCompare(b.name,'de-CH'));
@@ -25579,6 +25754,7 @@ function stWindows(form,team,jobs,cap,now,vehicleId,withPickup=true){
     else {
       for(const p of busy){
         if(p.absent||p.partial||p.nonWorking)continue;
+        if(p.unplanned){slot.reason='Aufteilung offen';continue;}
         if(p.unclear){slot.reason='Restzeit klären';continue;}
         const workEnd=l6Delay.sameDay(day,start,p.duration);
         if(workEnd==null){slot.reason='Ausserhalb der Arbeitszeit';continue;}
@@ -25621,11 +25797,16 @@ function stClosingDay(day,name,minutes){
     if(person.absent||person.partial||person.nonWorking||!person.capacity)continue;
     const jobs=calJobsAmTag(next),cap=wpCapacity(next,jobs);
     if(cap.missing||cap.free*60<minutes||person.free*60<minutes)return null;
+    if(wpUnverteilt(next).some(a=>{
+      const who=l6Delay.key(a.mechanikerName||a.internMech);
+      return person.aliases.has(who)||!staff.some(p=>p.aliases.has(who));
+    }))return null;
     for(const job of jobs){
       if(!mechIstArbeitsauftrag(job)||job.abgeholtAm)continue;
-      if(job.datum!==next)continue;
+      const part=wpArbeit(job,next);
+      if(!part)continue;
       if(!staff.some(p=>p.jobs.includes(job)))return null;
-      if(person.jobs.includes(job)&&(timeToMin(rlArrival(job.ankunft))??0)<450+minutes)return null;
+      if(person.jobs.includes(job)&&(timeToMin(rlArrival(part.ankunft))??0)<450+minutes)return null;
     }
     return next;
   }
@@ -27580,10 +27761,11 @@ const ahToday=(()=>{
     const content=`<div><h1>${title}</h1><p>${open?'Alle Tage':esc(dayLabel(day))}</p></div>${open?'':ring(done,jobs.length,'erledigt')}`;
     if(slot.innerHTML!==content)slot.innerHTML=content;
   }
-  function nextWork(a){
+  function nextWork(a,day){
     const live=mechHatLaufendeSession(a);
     const when=formatTime(a.ankunft),until=formatTime(a.abholung);
-    const slot=[when&&'Ankunft '+when,until&&'Abholung '+(a.abholDatum&&a.abholDatum!==a.datum?formatDateDE(a.abholDatum)+' ':'')+until].filter(Boolean).join(' · ');
+    const part=day&&wpArbeit(a,day)?.einsatz;
+    const slot=[part?'Einsatz '+part.beginn:when&&'Ankunft '+when,until&&'Abholung '+(a.abholDatum&&a.abholDatum!==a.datum?formatDateDE(a.abholDatum)+' ':'')+until].filter(Boolean).join(' · ');
     return `<div class="at-next-label">${icon('clock',17)} ${live?'In Arbeit':mechIstPausiert(a)?'Pausiert':'Als Nächstes'}</div>
       ${slot?`<div class="at-next-time">${esc(slot)}</div>`:''}`;
   }
@@ -28570,7 +28752,7 @@ function werkstattAuftragHTML(a,heute) {
   const aktuell=session&& !warnung?mechFormatMs(Math.max(0,(typeof ahSyncNow==='function'?ahSyncNow():Date.now())-new Date(session.start).getTime())):'';
   const info=[
     termin?(a.abholung?'Abholung ':'')+termin:!tag?'Ohne Datum':'',
-    soll?'Soll '+soll+' h':''
+    wpEinsatzText(a,heute),soll?(wpEinsaetze(a)?'Total ':'Soll ')+soll+' h':''
   ].filter(Boolean).join(' · ');
   return `<article class="wl-job${session?' wl-job-running':pausiert?' wl-job-paused':''}" data-wl-job="${id}">
     <button class="wl-details" type="button" onclick="ahSheet.open(${id})">
@@ -32514,6 +32696,8 @@ const l6Delay=(()=>{
         return left>0?left:null;
       }
     }
+    const e=a.einsatzplan&&wpEinsaetze(a)?.find(row=>row.tag===clock.format(now));
+    if(p.running&&e)return e.minuten>p.today?e.minuten-p.today:null;
     if(!(total>0&&total<=1440)||p.minutes>=total)return null;
     return total-p.minutes;
   }
@@ -32565,10 +32749,25 @@ const l6Delay=(()=>{
       else if(st&&!r.p&&!r.completed)st.uncertain=true;
     }
     for(const [name,st] of states)if(st&&records.filter(r=>r.assigned===name&&r.p?.running).length>1)st.uncertain=true;
+    // Einmal je Auftrag stempeln, danach die noch ausstehenden Einsätze einzeln
+    // einreihen. Nur der letzte Einsatz hat eine Abnahme und eine Abholprognose.
+    const queue=records.flatMap(r=>{
+      const plan=r.a.einsatzplan&&wpEinsaetze(r.a);
+      if(!plan||r.completed||!r.p||r.a.status==='fertig')return [r];
+      const pending=plan.filter(e=>e.tag>=today);
+      if(!pending.length||r.p.running&&pending[0].tag!==today)
+        return [{...r,blockers:[...r.blockers,'Einsatzplan prüfen']}];
+      return pending.map(e=>{
+        const final=e===plan.at(-1),active=e.tag===today&&r.p.running;
+        const left=active?r.remaining:Math.max(0,e.minuten-(e.tag===today?r.p.today:0));
+        return {...r,a:{...r.a,datum:e.tag},arr:time(e.beginn),remaining:left,
+          p:{...r.p,running:active},buffer:final?closing:0,owner:r.owner&&final,split:true};
+      }).filter(part=>part.remaining||part.owner||part.p.running||part.blockers.length);
+    });
     // Die Reihenfolge der Werkstatt auch für nachfolgende Abholungen berücksichtigen.
-    records.sort((x,y)=>Number(!!y.p?.running)-Number(!!x.p?.running)||waitOrder(x.a,y.a,now)||
+    queue.sort((x,y)=>Number(!!y.p?.running)-Number(!!x.p?.running)||waitOrder(x.a,y.a,now)||
       x.a.datum.localeCompare(y.a.datum)||(x.arr??1440)-(y.arr??1440)||x.due.localeCompare(y.due)||(x.t??1440)-(y.t??1440)||x.a.id-y.a.id);
-    for(const r of records){
+    for(const r of queue){
       const {a,due,t,p,owner,completed,remaining}=r;
       const prior=moment(today,minute),deadline=owner?moment(due,t):Infinity;
       const state=states.get(r.assigned);
@@ -32586,11 +32785,11 @@ const l6Delay=(()=>{
         const startDay=a.datum>today?a.datum:today;
         const start={day:startDay,minute:Math.max(startDay===today?minute:450,!p.running&&a.datum===startDay?r.arr??450:450)};
         const queued=(state.cursor[startDay]||0)>start.minute;
-        eta=finish(state,start,remaining+closing,days);
+        eta=finish(state,start,remaining+(r.buffer??closing),days);
         if(!eta){details.push('Keine ausreichende bekannte Kapazität');state.uncertain=true;}
         else if(owner&&moment(eta.day,eta.minute)>deadline){
           details.push(queued?'Vorherige Aufträge belegen den Mechaniker':'Zugeordnete Werkstattzeit reicht nicht');
-          if(!p?.running&&!p?.minutes){
+          if(!r.split&&!p?.running&&!p?.minutes){
             for(const [name,other] of states){
               if(!other||other===state||other.uncertain||other.cap[startDay]?.partial||records.some(x=>x!==r&&!x.completed&&x.assigned===name&&x.a.datum<=due))continue;
               const candidate=finish({cap:other.cap,used:{...other.used},cursor:{...other.cursor}},start,remaining+closing,days);
@@ -35298,8 +35497,7 @@ const ahDesk=(()=>{
   }
   function capacity(iso) {
     if(closed(iso)) return [];
-    // Anders als die Doppelbuchungsprüfung zählt die Tagesbilanz nur am Annahmetag.
-    const jobs=calJobsAmTag(iso).filter(a=>a.datum===iso), dow=wpWeekday(iso);
+    const jobs=calJobsAmTag(iso).map(a=>a.einsatzplan?wpArbeit(a,iso):a).filter(a=>a?.datum===iso), dow=wpWeekday(iso);
     const key=n=>String(n||'').trim().replace(/\s+/g,' ').toLocaleLowerCase('de-CH');
     const people=loadMitarbeiter().filter(m=>maAktivAm(m,iso));
     const caps=loadMechKap();
@@ -36125,13 +36323,15 @@ function mechFilterAuftraege(tab) {
   // Navigiertes Datum beruecksichtigen
   const navOffset = MECHANIC_SESSION.dayOffset || 0;
   const navDat = isoDate(navOffset);
+  const amTag=(a,d)=>!['offerte','storniert'].includes(a.status)&&
+    (!!wpArbeit(a,d)||mechIstPausiert(a)&&werkstattHeute(a,d)&&!wpEinsaetze(a));
 
   switch (tab) {
     case 'heute':
       // Zeigt immer den aktuell navigierten Tag (nicht fix "heute")
-      return alle.filter(a => a.datum === navDat || (navDat===heute && mechIstArbeitsauftrag(a) && mechHatLaufendeSession(a)));
+      return alle.filter(a => amTag(a,navDat) || (navDat===heute && mechIstArbeitsauftrag(a) && mechHatLaufendeSession(a)));
     case 'morgen':
-      return alle.filter(a => a.datum === morgen);
+      return alle.filter(a => amTag(a,morgen));
     case 'offen':
       return alle.filter(a => ['offen', 'geplant', 'in_arbeit'].includes(a.status));
     case 'erledigt':
@@ -36180,7 +36380,7 @@ function refreshWaitLabels(host){
     if(label.textContent!==value)label.textContent=value;
   });
 }
-function mechSortAuftraege(list) {
+function mechSortAuftraege(list,day) {
   return [...list].sort((a, b) => {
     const sa = MECH_STATUS_ORDER[a.status] ?? 5;
     const sb = MECH_STATUS_ORDER[b.status] ?? 5;
@@ -36193,7 +36393,8 @@ function mechSortAuftraege(list) {
     const wait=waitOrder(a,b);
     if(wait)return wait;
     if (sa !== sb) return sa - sb;
-    // Bei gleicher Priorität zuerst den frühesten Termin des Tages zeigen.
+    // Bei gleicher Priorität zuerst den frühesten Einsatz des Tages zeigen.
+    if(day){a=wpArbeit(a,day)||a;b=wpArbeit(b,day)||b;}
     return (a.datum||'').localeCompare(b.datum||'')||
       (timeToMin(a.ankunft)??1440)-(timeToMin(b.ankunft)??1440)||
       (timeToMin(a.abholung)??1440)-(timeToMin(b.abholung)??1440);
@@ -36230,7 +36431,9 @@ function mechStatusBadge(status) {
 }
 
 // ---- Einzelne Auftragskarte (v2: nach Referenz-UI) ----
-function mechCardHTML(auftrag,first=false) {
+function mechCardHTML(auftrag,first=false,day=null) {
+  const plan=wpEinsaetze(auftrag);
+  const assignment=day?wpEinsatzText(auftrag,day):plan?.map(e=>formatDateDE(e.tag)+' · '+wpEinsatzText(auftrag,e.tag)).join(' / ');
   const kunde  = db.kunden.find(k  => k.id === auftrag.kundeId);
   const fz     = ahWorkVehicle(auftrag);
   const istAbgeschlossen = ['fertig','freigegeben','erledigt','fakturiert'].includes(auftrag.status);
@@ -36244,8 +36447,9 @@ function mechCardHTML(auftrag,first=false) {
       : kunde.vorname + ' ' + kunde.nachname
   ) : '';
   // Datum-Anzeige (nur wenn nicht heute)
-  const datumBadge = auftrag.datum && auftrag.datum !== isoDate(0)
-    ? `<span class="mech-meta-item"><span class="mech-meta-icon"><svg class="icon-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span>${formatDateDE(auftrag.datum)}</span>`
+  const cardDay=plan&&day||auftrag.datum;
+  const datumBadge = cardDay && cardDay !== isoDate(0)
+    ? `<span class="mech-meta-item"><span class="mech-meta-icon"><svg class="icon-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span>${formatDateDE(cardDay)}</span>`
     : '';
 
   // Fortschrittsbalken
@@ -36302,7 +36506,7 @@ function mechCardHTML(auftrag,first=false) {
          data-fakturiert="${istFakturiert ? 1 : 0}"
          role="button" tabindex="0" aria-label="Auftrag ${auftrag.id}: ${esc(auftrag.beschreibung)}">
       <div class="mech-card-inner" style="position:relative">
-        ${first&&ready?ahToday.nextWork(auftrag):''}
+        ${first&&ready?ahToday.nextWork(auftrag,day):''}
         <!-- Kopf: Fahrzeug + Weitergabe -->
         <div class="mech-card-top">
           <div>
@@ -36333,18 +36537,19 @@ function mechCardHTML(auftrag,first=false) {
         <div class="mech-card-desc">
           <span style="font-size:10px;color:var(--text-muted);font-family:'IBM Plex Mono',monospace;margin-bottom:3px;display:block">${auftragNr(auftrag)}</span>
           <strong class="mf-work">${esc(auftrag.beschreibung)}</strong>
+          ${assignment?'<div class="mf-hint">'+esc(assignment)+'</div>':''}
           ${auftrag.notizen ? `<div class="mf-hint">${esc(auftrag.notizen)}</div>` : ''}
         </div>
 
         <!-- Zeit: Geplant / Tatsächlich + Ankunft/Abholung -->
         <div class="mech-card-times${first&&ready&&(!auftrag.ankunft||timeToMin(auftrag.ankunft)!=null)&&(!auftrag.abholung||timeToMin(auftrag.abholung)!=null)?' at-timed':''}">
           <div>
-            ${geplantH>0?`<div>Geplant <strong>${geplantH} h</strong></div>`:''}
+            ${geplantH>0?`<div>${plan?'Auftrag total':'Geplant'} <strong>${geplantH} h</strong></div>`:''}
             ${tatsStr}
           </div>
           <div style="text-align:right">
-            ${auftrag.ankunft ? `<div class="mech-card-time-item"><svg class="icon-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Ankunft: ${esc(auftrag.ankunft)}</div>` : ''}
-            ${auftrag.abholung ? `<div class="mech-card-time-item"><svg class="icon-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Abholung: ${esc(auftrag.abholung)}</div>` : ''}
+            ${auftrag.ankunft ? `<div class="mech-card-time-item"><svg class="icon-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Ankunft: ${plan?formatDateDE(auftrag.datum)+' ':''}${esc(auftrag.ankunft)}</div>` : ''}
+            ${auftrag.abholung ? `<div class="mech-card-time-item"><svg class="icon-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Abholung: ${plan?formatDateDE(auftrag.abholDatum)+' ':''}${esc(auftrag.abholung)}</div>` : ''}
           </div>
         </div>
 
@@ -36434,7 +36639,7 @@ function renderMechanik() {
 
   // Geplante Gesamtzeit fuer aktuell navigierten Tag
   const auftraegeNavTag = mechFilterAuftraege(tab==='morgen'?'morgen':'heute');
-  const totalH = mechCalcGeplantTotal(auftraegeNavTag.filter(a=>a.datum===navDatum));
+  const totalH = mechCalcGeplantTotal(auftraegeNavTag.map(a=>wpArbeit(a,navDatum)).filter(Boolean));
   const totalEl = el('mech-planned-total-val');
   if (totalEl) {
     // Kapazität: für eigene Ansicht nur eigene Kapazität, für Team-Ansicht Gesamtkapazität
@@ -36450,7 +36655,7 @@ function renderMechanik() {
       var ma = mitarbeiter.find(function(m){ return m.vorname + ' ' + m.nachname === person; });
       if(ma)kapazitaet=wpPersonHours(ma,navDatum,kap[person]);
     }
-    var geplantStr = totalH.toFixed(1).replace('.0','') + 'h';
+    var geplantStr = Number(totalH.toFixed(2)) + 'h';
     if (kapazitaet > 0) {
       geplantStr += ' / ' + kapazitaet.toFixed(1).replace('.0','') + 'h';
     }
@@ -36488,7 +36693,8 @@ function renderMechanik() {
   // Daten für aktiven Tab laden — Erledigt am Schluss grün
   const gefiltert = mechFilterAuftraege(tab);
   ahToday.mechanic(gefiltert,navDatum,tab);
-  const sortiert = mechSortAuftraege(gefiltert);
+  const workday=['heute','morgen'].includes(tab)?navDatum:null;
+  const sortiert = mechSortAuftraege(gefiltert,workday);
   if (tab==='offen') {
     const heute=isoDate(0);
     const rang=a=>mechHatLaufendeSession(a)?0:mechIstPausiert(a)?1:werkstattHeute(a,heute)?2:3;
@@ -36512,7 +36718,7 @@ function renderMechanik() {
 
   liste.innerHTML = alle.map(a => {
     const done = erledigtStatus.includes(a.status);
-    const cardHtml = mechCardHTML(a,tab!=='offen'&&a===aktiv[0]&&mechIstArbeitsauftrag(a));
+    const cardHtml = mechCardHTML(a,tab!=='offen'&&a===aktiv[0]&&mechIstArbeitsauftrag(a),workday);
     // Grüner Rand + leicht gedimmt für erledigte
     if (done) return cardHtml.replace('class="mech-card', 'class="mech-card mech-card-done');
     return cardHtml;
@@ -42096,17 +42302,19 @@ function stBalance(){
 
 function wpJob(a,day,fleet){
   const car=wpCar(a,day,fleet);
-  const pickup=a.datum!==day;
+  const work=a.einsatzplan?wpArbeit(a,day):a.datum===day?a:null;
+  const pickup=a.datum!==day&&a.abholDatum===day&&!work;
   const wait=!!a.wartekunde;
-  const duration=wpPositiveHours(a.geplantH);
-  const missing=!pickup&&!duration&&mechIstArbeitsauftrag(a);
-  const check=!!car?.warning||missing;
+  const duration=wpPositiveHours(work?.geplantH);
+  const missing=!!work&&!duration&&mechIstArbeitsauftrag(a);
+  const check=!!car?.warning||missing||!!(a.datum&&a.abholDatum>a.datum&&
+    !(a.einsatzplan&&wpEinsaetze(a))&&mechIstArbeitsauftrag(a));
   const later=a.abholDatum&&a.abholDatum!==day;
-  const arrival=pickup?'':a.ankunft||'';
+  const arrival=a.datum===day?a.ankunft||'':work?.ankunft||'';
   const departure=a.abholung||'';
   const arrivalKey=pickup?'2'+departure:arrival?'0'+arrival:'1';
   const departureKey=wait?'0'+arrival:departure||later?'1'+(a.abholDatum||day)+(departure||'99'):'2';
-  return {a,car,pickup,wait,duration,missing,check,later,arrival,departure,arrivalKey,departureKey};
+  return {a,day,work,car,pickup,wait,duration,missing,check,later,arrival,departure,arrivalKey,departureKey};
 }
 function wpRow(job){
   const {a,car,pickup,wait,duration,missing,later,arrival,departure}=job;
@@ -42133,10 +42341,11 @@ function wpRow(job){
     ['in_arbeit','fertig'].includes(status.key)?'active':'';
   const sub=s=>s?'<small>'+esc(s)+'</small>':'';
   const shortDate=s=>s?formatDateDE(s).slice(0,5):'';
+  const caption=a.datum!==job.day&&!pickup?'Einsatz':'Ankunft';
   const time=pickup?shortDate(a.datum):arrival||'Offen';
   const pickupDate=later?shortDate(a.abholDatum):'';
   const h=duration?wpHours(duration):missing?'Offen':'–';
-  const info=[mfk,paused?a.zeitPause?.grund:'',mechHatLaufendeSession(a)?workTimeLabel(a):'',
+  const info=[wpEinsatzText(a,job.day),mfk,paused?a.zeitPause?.grund:'',mechHatLaufendeSession(a)?workTimeLabel(a):'',
     l6Delay.waitMinutes(a,ahSyncNow())!=null?waitLabel(a):''].filter(Boolean).join(' · ');
   const worked=mechCalcGesamtzeit(a);
   const actual=worked>0?'Ist '+Math.floor(worked/3600000)+' h '+Math.floor(worked/60000%60)+' min':'';
@@ -42148,12 +42357,12 @@ function wpRow(job){
     delay.lateMinutes>0?delay.lateMinutes+' Min. später':''
   ].filter(Boolean).join(' · ');
   return `<div class="wp-row" data-job="${Number(a.id)}">
-    <div class="wp-in"><button type="button" data-wp="open" aria-label="${esc('Auftrag bearbeiten, '+customer+', Ankunft '+time)}"><span class="wp-caption">Ankunft</span>${esc(time)}</button></div>
+    <div class="wp-in"><button type="button" data-wp="open" aria-label="${esc('Auftrag bearbeiten, '+customer+', '+caption+' '+time)}"><span class="wp-caption">${caption}</span>${esc(time)}</button></div>
     <div class="wp-out"><span class="wp-caption">Abholung</span>${wait?'<span class="wp-wait">Wartet</span>':esc(departure||pickupDate||'Offen')}${sub(wait?[pickupDate,departure].filter(Boolean).join(' '):departure?pickupDate:'')}</div>
     <div class="wp-client"><b>${esc(customer)}</b>${tel?`<a href="tel:${tel}">${esc(phone)}</a>`:temp?sub('Kurztermin'):''}</div>
     <div class="wp-vehicle${internal&&!vehicle&&!v?.kennzeichen?' wp-none':''}">${esc(vehicle||'–')}${v?.kennzeichen?`<small>${plate(v.kennzeichen)}</small>`:''}</div>
     <div class="wp-work">${esc(summary)}${forecast?`<span class="delay-status" data-delay-level="${delay.level}" title="${esc(delay.details.join(' · '))}">${esc(forecast)}</span>`:''}${job.machine?'<small class="wp-alert">'+esc(job.machine)+'</small>':''}${risks.length?'<small class="wp-supply">'+esc(risks.join(' · '))+'</small>':''}${sub(info)}${more.length?`<details><summary>+ ${more.length} weitere</summary>${more.map(sub).join('')}</details>`:''}</div>
-    <div class="wp-duration${missing?' wp-alert':''}" aria-label="Arbeitszeit">${duration||missing?sub('Plan'):''}${h}${sub(actual)}${pickup&&duration?sub('am '+shortDate(a.datum)):''}</div>
+    <div class="wp-duration${missing?' wp-alert':''}" aria-label="Arbeitszeit">${duration||missing?sub('Plan'):''}${h}${sub(actual)}${wpEinsaetze(a)?sub('Total '+wpHours(a.geplantH)):''}</div>
     <div class="wp-car${car?'':' wp-none'}">${car?`<span>${icn('ersatzwagen','',17)}${esc(car.warning&&!car.plate?'Ersatzwagen':car.label)}</span>${car.plate?`<small>${plate(car.plate)}</small>`:''}${car.warning?`<small class="wp-alert">${esc(car.warning)}</small>`:''}`:'–'}</div>
     <div class="wp-status">${ahPendingQuestions(a).length?'<button type="button" class="ahq-mark" data-wp="reply">Rückfrage</button>':'<span class="'+tone+'">'+esc(label)+'</span>'}${sub(mech)}</div>
     ${ahSyncUsesCloud()
@@ -42261,7 +42470,7 @@ function wpRender(){
     job.delay=globalThis.ahDelay?.risk(a.id);
     if(globalThis.ahDelay?.red(job.delay))job.check=true;
     if(job.risks.length)job.check=true;
-    if(!job.pickup)job.machine=tmConflict(a,jobs);
+    if(job.work)job.machine=tmConflict(job.work,jobs);
     if(job.machine)job.check=true;
     return job;
   });
@@ -42920,9 +43129,56 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 function calJobsAmTag(day) {
-  // Abholungen auch am späteren Abholtag anzeigen, die Stunden nur beim Eingang zählen.
+  // Die gespeicherten Aufträge bleiben unverändert, auch bei Arbeit am Abholtag.
   return db.auftraege.filter(a=>!a.geloescht && !['offerte','storniert'].includes(a.status) &&
-    (a.datum===day || a.abholDatum===day));
+    (a.datum===day || a.abholDatum===day || a.einsatzplan&&wpEinsaetze(a)?.some(e=>e.tag===day) ||
+     a.zeitPause?.start&&a.datum<day&&day<a.abholDatum&&mechIstPausiert(a)&&!wpEinsaetze(a)));
+}
+// Ein zusammenhängender Einsatz pro Arbeitstag. Nur vollständige, konsistente
+// Aufteilungen ersetzen die bisherige Buchung der gesamten Dauer am Eingang.
+function wpEinsatzFehler(a){
+  const rows=a.einsatzplan;
+  if(!Array.isArray(rows)||!rows.length)return 'Arbeitstage wählen.';
+  if(a.wartekunde||!maDatumGueltig(a.datum)||!maDatumGueltig(a.abholDatum)||a.abholDatum<=a.datum)
+    return 'Abholung an einem späteren Tag wählen und «Wartekunde» ausschalten.';
+  let sum=0,last='';
+  for(const e of rows){
+    if(!e||!maDatumGueltig(e.tag)||e.tag<a.datum||e.tag>a.abholDatum)
+      return 'Alle Arbeitstage müssen zwischen Annahme und Abholung liegen.';
+    if(e.tag<=last)return 'Pro Tag ist ein Einsatz möglich. Datum prüfen.';
+    if(!Number.isInteger(e.minuten)||e.minuten<1||e.minuten>510||typeof e.beginn!=='string'||
+       !/^\d\d:[0-5]\d$/.test(e.beginn)||typeof (e.arbeit??'')!=='string')
+      return 'Beginn und Dauer in ganzen Minuten angeben.';
+    const from=timeToMin(e.beginn);
+    const end=l6Delay.sameDay(e.tag,from,e.minuten+(e===rows.at(-1)?l6Delay.closing:0));
+    if(from<450||from>=720&&from<780||end==null)
+      return 'Arbeitszeit 07.30–12 und 13–17 Uhr, am Schluss 10 Min. für die Abnahme einplanen.';
+    if(e.tag===a.datum&&from<(timeToMin(a.ankunft)??0))return 'Arbeitsbeginn liegt vor der Ankunft.';
+    if(e.tag===a.abholDatum&&end>(timeToMin(a.abholung)??1440))return 'Die Abholung liegt zu früh. Nach der Arbeit braucht es 10 Min. für die Abnahme.';
+    sum+=e.minuten;
+    last=e.tag;
+  }
+  return Math.abs(sum-wpPositiveHours(a.geplantH)*60)<.0001?'':'Die Summe der Einsätze muss der Auftragsdauer entsprechen.';
+}
+function wpEinsaetze(a){
+  return a.einsatzplan&&!wpEinsatzFehler(a)?a.einsatzplan:null;
+}
+// Nur für Zeitberechnungen. Fahrzeug, Stempelungen und Abholung gehören immer zum Original.
+function wpArbeit(a,day){
+  const plan=wpEinsaetze(a);
+  if(!plan)return a.datum===day?a:null;
+  const e=plan.find(row=>row.tag===day);
+  return e?{...a,datum:day,ankunft:e.beginn,geplantH:e.minuten/60,einsatz:e,letzter:e===plan.at(-1)}:null;
+}
+function wpUnverteilt(day){
+  return db.auftraege.filter(a=>mechIstArbeitsauftrag(a)&&!a.abgeholtAm&&a.datum&&
+    a.datum<=day&&a.abholDatum>=day&&a.abholDatum>a.datum&&!wpEinsaetze(a));
+}
+function wpEinsatzText(a,day){
+  const rows=wpEinsaetze(a);
+  if(!rows)return a.abholDatum>a.datum&&a.datum?'Aufteilung offen':'';
+  const e=rows.find(row=>row.tag===day);
+  return e?[e.beginn+' Uhr',e.arbeit||'Einsatz',wpHours(e.minuten/60)].join(' · '):'Kein Einsatz';
 }
 function calAnlegenErlaubt() {
   return window.CURRENT_PROFILE?.rolle!=='mechaniker' &&
@@ -43603,7 +43859,7 @@ function wpPersonHours(ma,day,cfg,weekday=wpWeekday(day)){
   const productivity=Math.min(100,wpPositiveHours(plan.produktivitaet??80))/100;
   return Math.round(shift*productivity*1000)/1000;
 }
-// Planstunden gehören zum Annahmetag. Spätere Abholungen belasten ihn nicht nochmals.
+// Ohne Aufteilung bleibt die Tagesbilanz bestehender Aufträge unverändert.
 function wpCapacity(day, jobs=calJobsAmTag(day)){
   const staff=loadMitarbeiter(),plans=loadMechKap();
   const nameOf=m=>[m.vorname,m.nachname].filter(Boolean).join(' ').trim();
@@ -43617,8 +43873,9 @@ function wpCapacity(day, jobs=calJobsAmTag(day)){
     }
   }
   for(const job of jobs){
-    if(job.datum!==day)continue;
-    const duration=wpPositiveHours(job.geplantH);
+    const work=job.einsatzplan?wpArbeit(job,day):job;
+    if(work?.datum!==day)continue;
+    const duration=wpPositiveHours(work.geplantH);
     booked+=duration;
     if(!duration&&mechIstArbeitsauftrag(job))missing++;
   }
@@ -43674,7 +43931,7 @@ function openTagAnsicht(dateStr,restore=null) {
   const datumDE=formatDateDE(dateStr);
   const d=new Date(dateStr+'T12:00:00');
   const weekday=d.toLocaleDateString('de-CH',{weekday:'long'});
-  const when=a=>a.datum===dateStr?a.ankunft:a.abholung;
+  const when=a=>wpArbeit(a,dateStr)?.ankunft||(a.abholDatum===dateStr?a.abholung:'');
   const hours=wpHours;
   const {capacity:verfuegbar,booked:gebucht,free,missing}=wpCapacity(dateStr,jobs);
   const info=free<0?hours(-free)+' überbucht':missing?missing+' ohne Dauer':verfuegbar?hours(free)+' frei':'';
@@ -43685,7 +43942,8 @@ function openTagAnsicht(dateStr,restore=null) {
     const name=[m.vorname,m.nachname].filter(Boolean).join(' ');
     const max=wpPersonHours(m,dateStr,capacity[name]);
     const absent=!max&&(m.abwesenheiten||[]).some(x=>x.von<=dateStr&&x.bis>=dateStr);
-    const mine=jobs.filter(a=>a.datum===dateStr&&(a.mechanikerName||a.internMech)===name);
+    const names=[name,...(m.planNamen||[])];
+    const mine=jobs.map(a=>wpArbeit(a,dateStr)).filter(a=>a&&names.includes(a.mechanikerName||a.internMech));
     const work=mine.reduce((sum,a)=>sum+wpPositiveHours(a.geplantH),0);
     if (!max&&!absent&&!mine.length) return '';
     const status=absent?'Abwesend':!max?'Arbeitsfrei':mine.some(a=>!(parseFloat(a.geplantH)>0))?'Dauer offen':
@@ -43704,13 +43962,14 @@ function openTagAnsicht(dateStr,restore=null) {
     const pause=mechIstPausiert(a)?a.zeitPause.grund||'Pausiert':'';
     const event=ahKundenauftrag(a)?(a.abgeholtAm?'Fahrzeug abgeholt':ahAbholbereit(a)&&ahKundeBenachrichtigt(a)?'Kunde informiert':
       a.eingetroffenAm&&mechIstArbeitsauftrag(a)?'Fahrzeug eingetroffen':''):'';
-    const pickup=a.datum!==dateStr;
+    const work=wpArbeit(a,dateStr);
+    const pickup=a.datum!==dateStr&&a.abholDatum===dateStr&&!work;
     const later=a.abholDatum&&a.abholDatum!==dateStr;
-    const arrival=pickup?'Abholung'+(a.abholung?' '+a.abholung:''):a.ankunft||'Ohne Uhrzeit';
+    const arrival=work?.einsatz&&a.datum!==dateStr?'Einsatz '+work.ankunft:pickup?'Abholung'+(a.abholung?' '+a.abholung:''):a.ankunft||'Ohne Uhrzeit';
     const until=pickup?(a.datum?'Eingang '+formatDateDE(a.datum):''):[later?formatDateDE(a.abholDatum):'',a.abholung].filter(Boolean).join(' ');
     const tasks=(a.positionen||[]).map(p=>p.beschreibung?.trim()).filter(Boolean);
     const description=a.beschreibung||tasks.shift()||auftragNr(a);
-    const notes=[a.wartekunde?'Wartekunde':'',a.mechanikerName||a.internMech,+a.geplantH>0?a.geplantH+'\u00a0h geplant':''];
+    const notes=[a.wartekunde?'Wartekunde':'',a.mechanikerName||a.internMech,wpEinsatzText(a,dateStr),wpEinsaetze(a)?'Total '+wpHours(a.geplantH):+work?.geplantH>0?a.geplantH+'\u00a0h geplant':''];
     const ew=wpCar(a,dateStr,cars);
     if(ew)notes.push(['Ersatzwagen',ew.label==='Ersatzwagen'?'':ew.label,ew.plate,ew.warning].filter(Boolean).join(' · '));
     if(a.mfkZeit||a.mfkDatum) notes.push(['MFK',formatDateDE(a.mfkDatum),a.mfkZeit].filter(Boolean).join(' '));

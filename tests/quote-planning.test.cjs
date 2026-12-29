@@ -153,3 +153,13 @@ test('Uneindeutige oder unvollständige Altdaten dürfen keinen Vorschlag auslö
     assert.equal(context(fields).check().slot,null);
   }
 });
+
+test('W-05 · Offertenvorschlag nutzt freie Zeit nach der Diagnose und schützt dasselbe Fahrzeug',()=>{
+  const a=visit(52,'07:30',4,{abholDatum:'2026-12-30',einsatzplan:[
+    {tag:monday,beginn:'07:30',minuten:90},{tag:'2026-12-30',beginn:'08:00',minuten:150}]});
+  const c=context({},[a]);
+  assert.equal(c.check().slot.day,monday);
+  assert.equal(c.check().slot.start,'09:00');
+  a.fahrzeugId=3;
+  assert.equal(c.check().slot.day,'2026-12-31');
+});
