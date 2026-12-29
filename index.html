@@ -12440,7 +12440,10 @@ function mfsAddPos(typ) {
   const a = db.auftraege.find(x => x.id === _mfsAuftragId);
   if (!a) return;
 
-  if (el('mfs-add-panel')) return;
+  // Bestehende Panel entfernen
+  const existing = document.getElementById('mfs-add-panel');
+  if (existing?.open) return;
+  existing?.remove();
   const overlay = document.createElement('dialog');
   overlay.id = 'mfs-add-panel';
   overlay.setAttribute('aria-labelledby','mfp-heading');
@@ -12484,12 +12487,12 @@ function mfsAddPos(typ) {
       descEl.after(list);
     }
   });
+  // Beim Tippen auf ein anderes Feld erst nach dem Klick schliessen, damit das Ziel nicht verrutscht.
   descEl.addEventListener('keydown',e=>{
     if(e.key==='Escape'&&_acActive?.inputEl===descEl)e.preventDefault();
+    if(e.key==='Tab')return acHide();
     acKeyNav(e);
   });
-  // Beim Tippen auf ein anderes Feld erst nach dem Klick schliessen, damit das Ziel nicht verrutscht.
-  descEl.addEventListener('keydown',e=>{if(e.key==='Tab')acHide();});
   const assignment=()=>JSON.stringify([AH_SYNC.epoch,AH_SYNC.garage,AH_SYNC.actor,
     a.kundeId,a.fahrzeugId,a.internFahrzeugId,a.mechanikerId,a.mechanikerName,a.internMech,a.status]);
   const original=assignment();

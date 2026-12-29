@@ -144,8 +144,8 @@ Bei der Schlüsselübergabe kannst Du **Fahrzeug da** beziehungsweise **Fahrzeug
 
 ## Arbeit und Zeit
 
-1. Öffne **Details** und kontrolliere Fahrzeug, Arbeit und Hinweise aus der Annahme. Die Uhr bleibt dabei unverändert. Bei «Fahrzeug noch nicht da» muss der Kundendienst die Ankunft bestätigen. Interne und undatierte Arbeiten können direkt begonnen werden.
-2. Wähle **Start** auf der Auftragskarte oder im Auftrag. Sobald «Zeit läuft» erscheint, kannst du neben der Uhr **Pause** wählen. Ergänze bei Bedarf einen Grund und wähle später **Fortsetzen**. Beim Wechsel der Arbeit pausiert die bisherige Uhr. Frühere Zeitbuchungen bleiben auch nach einer Übergabe beim ausführenden Mechaniker.
+1. Öffne den zugeteilten Auftrag und kontrolliere Fahrzeug, Arbeitsumfang und Hinweise aus der Annahme. Bei «Fahrzeug noch nicht da» muss der Kundendienst die Ankunft bestätigen. Interne und undatierte Arbeiten können direkt begonnen werden.
+2. **Details** lässt die Uhr unverändert. Wähle **Start** auf der Auftragskarte oder im Auftrag. Sobald «Zeit läuft» erscheint, kannst du neben der Uhr **Pause** wählen. Ergänze bei Bedarf einen Grund und wähle später **Fortsetzen**. Beim Wechsel der Arbeit pausiert die bisherige Uhr. Frühere Zeitbuchungen bleiben auch nach einer Übergabe beim ausführenden Mechaniker.
 3. Stelle bei Unklarheiten direkt unter der Uhr eine **Rückfrage** an den Kundendienst. Prüfe vor Zusatzarbeiten die Antwort und die Freigabe.
 4. Wähle **Material erfassen**. Gib die Beschreibung ein oder wähle einen passenden Treffer. Prüfe Menge und Einzelpreis und tippe auf **Material hinzufügen**. Wähle beim neuen Teil selbst **Verbaut** oder **Nicht verbaut**.
 5. Erledige die Checkliste und alle offenen Einbauentscheide. Mit **Zur Abnahme melden** übergibst du den Auftrag dem Kundendienst. Bei einem anstehenden Radwechsel führt **Reifenwechsel prüfen** zuerst zur Kontrolle von Montage und Einlagerung. Für interne Aufträge gibt es **Intern abschliessen**. Kontrolliere danach den Status und die gestoppte Uhr.
