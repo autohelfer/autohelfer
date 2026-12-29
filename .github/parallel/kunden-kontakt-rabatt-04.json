@@ -5,6 +5,7 @@
   ],
   "paths": [
     "index.html",
+    "tests/appearance-browser.py",
     "tests/customer-guard-browser.py",
     "tests/customer-guard.test.cjs",
     "docs/werkstatt.md",
