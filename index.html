@@ -36431,9 +36431,7 @@ function mechStatusBadge(status) {
 }
 
 // ---- Einzelne Auftragskarte (v2: nach Referenz-UI) ----
-function mechCardHTML(auftrag,first=false,day=null) {
-  const plan=wpEinsaetze(auftrag);
-  const assignment=day?wpEinsatzText(auftrag,day):plan?.map(e=>formatDateDE(e.tag)+' · '+wpEinsatzText(auftrag,e.tag)).join(' / ');
+function mechCardHTML(auftrag,first=false) {
   const kunde  = db.kunden.find(k  => k.id === auftrag.kundeId);
   const fz     = ahWorkVehicle(auftrag);
   const istAbgeschlossen = ['fertig','freigegeben','erledigt','fakturiert'].includes(auftrag.status);
@@ -36446,6 +36444,10 @@ function mechCardHTML(auftrag,first=false,day=null) {
       ? kunde.firma + (kunde.vorname||kunde.nachname ? ' / '+kunde.vorname+' '+kunde.nachname : '')
       : kunde.vorname + ' ' + kunde.nachname
   ) : '';
+  const {activeTab,dayOffset}=MECHANIC_SESSION;
+  const day=activeTab==='morgen'?isoDate(1):activeTab==='heute'?isoDate(dayOffset||0):null;
+  const plan=wpEinsaetze(auftrag);
+  const assignment=day?wpEinsatzText(auftrag,day):plan?.map(e=>formatDateDE(e.tag)+' · '+wpEinsatzText(auftrag,e.tag)).join(' / ');
   // Datum-Anzeige (nur wenn nicht heute)
   const cardDay=plan&&day||auftrag.datum;
   const datumBadge = cardDay && cardDay !== isoDate(0)
@@ -36718,7 +36720,7 @@ function renderMechanik() {
 
   liste.innerHTML = alle.map(a => {
     const done = erledigtStatus.includes(a.status);
-    const cardHtml = mechCardHTML(a,tab!=='offen'&&a===aktiv[0]&&mechIstArbeitsauftrag(a),workday);
+    const cardHtml = mechCardHTML(a,tab!=='offen'&&a===aktiv[0]&&mechIstArbeitsauftrag(a));
     // Grüner Rand + leicht gedimmt für erledigte
     if (done) return cardHtml.replace('class="mech-card', 'class="mech-card mech-card-done');
     return cardHtml;
