@@ -1,0 +1,14 @@
+{
+  "areas": [
+    "kunden-stammdaten",
+    "auftrag-rabatt"
+  ],
+  "paths": [
+    "index.html",
+    "tests/customer-guard-browser.py",
+    "tests/customer-guard.test.cjs",
+    "docs/werkstatt.md",
+    "docs/projektstand.md"
+  ],
+  "after": []
+}
