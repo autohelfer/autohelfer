@@ -10,7 +10,6 @@
     "lib/quote-followup-core.js",
     "tests/assist-local.test.cjs",
     "tests/assist-local-browser.py",
-    "tests/appearance-browser.py",
     "tests/learn-time-browser.py",
     "tests/desk-browser.py",
     "tests/vehicle-history-browser.py",
