@@ -148,14 +148,14 @@ Bei der Schlüsselübergabe kannst Du **Fahrzeug da** beziehungsweise **Fahrzeug
 
 ## Arbeit und Zeit
 
-**Wartekunden** · Bestätige die tatsächliche Ankunft. Die Auftragskarte zeigt die Wartezeit in Minuten. Unter startklaren Aufträgen kommen wartende Kunden vor flexiblen Arbeiten. Eine laufende Arbeit bleibt vorne. Ab zehn Minuten ohne Arbeitsbeginn sieht der Kundendienst beim nächsten Abgleich oder Minutenwechsel auf der Startseite **Arbeitsbeginn prüfen**. Der Hinweis öffnet den Auftrag und verschwindet mit dem ersten Start. Eine Abholzeit ist dafür nicht nötig. Es wird keine Nachricht versendet.
-
 1. Öffne den zugeteilten Auftrag und kontrolliere Fahrzeug, Arbeitsumfang und Hinweise aus der Annahme. Bei «Fahrzeug noch nicht da» muss der Kundendienst die Ankunft bestätigen. Interne und undatierte Arbeiten können direkt begonnen werden.
 2. Prüfe die Uhr. Die Arbeitsaktion auf der Auftragskarte kann die Zeit bereits starten. Falls die Uhr noch steht, wähle im Auftrag **Start**. **Pause** unterbricht die Buchung. Ergänze bei Bedarf den Grund, etwa «Warten auf Ersatzteil». Mit **Fortsetzen** läuft die Zeit weiter. Wechselt derselbe Mechaniker die Arbeit, pausiert die bisherige Uhr. Frühere Zeitbuchungen bleiben auch nach einer Übergabe beim ausführenden Mechaniker.
 3. Erfasse bei einer Unklarheit über **Rückfrage** den Sachverhalt. Der Kundendienst bearbeitet offene Rückfragen. Prüfe die Antwort und die Freigabe vor Zusatzarbeiten.
 4. Arbeite die Checkliste ab und dokumentiere den Einbauentscheid bei den betroffenen Teilen. **Fertig** führt je nach Auftrag zum Reifenwechsel oder zur Abnahme. Kontrolliere den Abschluss und die gestoppte Uhr.
 
 Unter **Zeiten und Fahrzeug → Zeit nachtragen** lassen sich tatsächlich geleistete Minuten bewusst ergänzen. Kontrolliere vorher die laufende Uhr und vorhandene Buchungen. Der Nachtrag verändert die geplante Dauer nicht. Bei Auftrags-, Fahrzeug- oder Zugriffswechsel wird der alte Dialog geschlossen; ein verspäteter Klick trägt nichts im anderen Vorgang ein.
+
+**Wartekunden** · Bestätige die tatsächliche Ankunft. Die Auftragskarte zeigt die Wartezeit in Minuten. Unter startklaren Aufträgen kommen wartende Kunden vor flexiblen Arbeiten. Eine laufende Arbeit bleibt vorne. Ab zehn Minuten ohne Arbeitsbeginn sieht der Kundendienst beim nächsten Abgleich oder Minutenwechsel auf der Startseite **Arbeitsbeginn prüfen**. Der Hinweis öffnet den Auftrag und verschwindet mit dem ersten Start. Eine Abholzeit ist dafür nicht nötig. Es wird keine Nachricht versendet.
 
 ### Restzeit melden
 
