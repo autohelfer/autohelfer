@@ -20,7 +20,10 @@
     "tests/camt-browser.py",
     "tests/invoice-list.test.cjs",
     "tests/contact-adapters.test.cjs",
-    "tests/regression-flow.test.cjs"
+    "tests/regression-flow.test.cjs",
+    "tests/support/workshop-db.mjs",
+    "tests/finanzfreigabe-browser.py",
+    "docs/datenmodell.md"
   ],
   "after": []
 }

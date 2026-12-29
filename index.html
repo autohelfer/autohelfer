@@ -10152,6 +10152,9 @@ body:has(#ah-sheet[open],#schnelltermin-overlay.open,#avd-dialog[open]) #aa-bubb
           <input id="search-rechnungen" type="search" aria-label="Rechnungen suchen" placeholder="Name, Schild, Nr. oder Betrag" autocomplete="off">
         </label>
       </div>
+      <details id="fin-reviews" ontoggle="ahFin.board()"><summary>Korrekturen und Freigaben</summary>
+        <div id="fin-list" aria-live="polite"></div>
+      </details>
       <details id="fin-day"><summary>Tagesabschluss</summary>
         <label>Zahlungstag <input type="date" id="fin-date"></label>
         <div id="fin-movements" aria-live="polite"></div>
@@ -24090,7 +24093,7 @@ const ahBills=(()=>{
       }
       const vehicleRedemption=action==='issue'?globalThis.ahVehicleBilling?.invoicePayload(a,rows[0].positionen):null;
       const book=action==='camt'?await ahSyncRpc('ah_camt_reconcile',{p_entries:rows,p_since:revision})
-        :await ahSyncRpc('ah_invoice_commit',{p_request_id:ahSyncUuid(),p_payload:{action,rows,since:revision,...(action==='settle'?{garage:AH_SYNC.garage,actor:AH_SYNC.actor}:{}),orderVersion:a?.updatedAt,...(vehicleRedemption?{vehicleRedemption}:{})}});
+        :await ahSyncRpc('ah_invoice_commit',{p_request_id:ahSyncUuid(),p_payload:{action,rows,since:revision,orderVersion:a?.updatedAt,...(vehicleRedemption?{vehicleRedemption}:{})}});
       if(epoch!==AH_SYNC.epoch)return false;
       apply(book);
       if(action==='issue')globalThis.ahVehicleBilling?.resetInvoice();
@@ -24103,7 +24106,7 @@ const ahBills=(()=>{
       const msg=error.message||'';
       problem=/AH_VEHICLE_REVIEW/.test(msg)?'Zugesagte Leistung vor dem Ausstellen erneut prüfen. Es wurde noch keine Rechnung erstellt.':
         /AH_VEHICLE_|AH_PROMISE_|AH_REDEEM_/.test(msg)?'Zugesagte Leistung geändert oder bereits eingelöst. Fahrzeugverlauf und Rechnungsentwurf neu prüfen.':
-        /AH_FIN_ROLE/.test(msg)?'Korrekturen erfordern die Leitung.':
+        /AH_FIN_REVIEW/.test(msg)?'Korrekturen benötigen einen Antrag und eine separate Freigabe.':
         /AH_FIN_DUPLICATE/.test(msg)?'Dieser Nachweis wurde bereits erfasst.':
         /AH_FIN_CUSTOMER/.test(msg)?'Guthaben nur auf Rechnungen desselben Kunden übertragen.':
         /AH_FIN_CANCEL/.test(msg)?'Zahlungen und Gutschriften vor dem Storno klären.':
@@ -24133,7 +24136,6 @@ const ahBills=(()=>{
   }
   return {reset,start,refresh,report,get busy(){return busy;},get revision(){return revision;},
     isLocal:r=>!r._rev&&local.some(b=>b.id===r.id),review,
-    settle:row=>commit('settle',[row]),
     reconcile:entries=>commit('camt',entries),
     conflicts:()=>conflicts,pending:()=>Boolean(problem||local.length||conflicts.length),
     issue(draft,a){
@@ -49869,6 +49871,12 @@ const m51=(()=>{
   }
   function call(name,args){
     const g=AH_SYNC.garage;
+    // Der Finanzendpunkt validiert die Person und beide Betriebsarten selbst.
+    if(name==='ah_finance_review'){
+      if(!active||g!==active.garage||active.actor!==AH_SYNC.actor||active.actor!==CURRENT_USER?.id||
+        CURRENT_PROFILE?.rolle!=='admin'||args.p_actor!==active.actor||args.p_garage!==g)return fail();
+      return _sb.rpc(name,args);
+    }
     // Die Einstellungen prüfen die Betriebsart über ihren eigenen Endpunkt.
     if(name==='ah_garage_settings'){
       if(!ahSettings.manager()||g!==active?.garage||active.actor!==AH_SYNC.actor||

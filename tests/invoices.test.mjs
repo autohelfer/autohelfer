@@ -12,7 +12,7 @@ function dummy(id=1, order=id) {
     positionen:[{typ:'arbeit',beschreibung:'Diagnose',preis:175,menge:1,rabatt:10,zwischensumme:157.5}]};
 }
 test('Abrechnung mit zwei Garagen und konkurrierenden Geräten',async t=>{
-  const {rpc,close,authenticated} = await workshopDatabase();
+  const {db,rpc,close,authenticated} = await workshopDatabase();
   t.after(close);
   const seed=seedWorkshop();
   seed.auftraege.forEach(a=>a.status='freigegeben');
@@ -56,9 +56,14 @@ test('Abrechnung mit zwei Garagen und konkurrierenden Geräten',async t=>{
     assert.equal(current.bezahlt,40);
     await assert.rejects(send('change',[{...current,status:'storniert'}]),/AH_FIN_CANCEL/);
     assert.equal((await rpc('ah_workshop_snapshot')).data.auftraege[0].status,'fakturiert');
-    const restored=await rpc('ah_invoice_commit',{p_request_id:randomUUID(),p_payload:{action:'settle',
-      garage:garages.own,actor:users.admin,rows:[{id:1,rev:current._rev,kind:'refund',cents:4000,
-        day:row.datum,proof:'Beleg R1',reason:'Auftrag zurückgenommen'}]}});
+    const lead=randomUUID(),id=randomUUID();
+    await db.query("insert into public.profile(id,garage_id,rolle,aktiv) values ($1,$2,'admin',true)",[lead,garages.own]);
+    await db.query('insert into ah_billing.finance_access(garage,actor,may_approve) values($1,$2,true)',[garages.own,lead]);
+    await rpc('ah_finance_review',{p_actor:users.admin,p_garage:garages.own,p_action:'submit',p_input:{id,entry:{
+      id:1,rev:current._rev,kind:'refund',cents:4000,day:row.datum,proof:'Beleg R1',reason:'Auftrag zurückgenommen'}}});
+    assert.equal((await get()).rows[0].bezahlt,40);
+    await rpc('ah_finance_review',{p_actor:lead,p_garage:garages.own,p_action:'approve',p_input:{id}},lead);
+    const restored=await get();
     await send('change',[{...restored.rows[0],status:'storniert'}]);
     assert.equal((await get()).last,1);
     assert.equal((await rpc('ah_workshop_snapshot')).data.auftraege[0].status,'erledigt');

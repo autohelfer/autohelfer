@@ -101,12 +101,58 @@ begin
       when coalesce(b->>'mahnstufe','0') not in ('','0') then 'mahnung' else 'ausstehend' end);
 end $$;
 
+-- Persönliche Finanzrechte werden ausschliesslich durch die Datenbankverwaltung
+-- vergeben. Kein Client kann sich selbst zur Geschäftsleitung erklären.
+create table ah_billing.finance_access(
+  garage text not null references public.ah_workshops(garage_id),
+  actor uuid not null references public.profile(id),
+  may_enter boolean not null default false,
+  may_approve boolean not null default false,
+  primary key(garage,actor)
+);
+create table ah_billing.finance_requests(
+  garage text not null references public.ah_workshops(garage_id),
+  id uuid not null,
+  entry jsonb not null,
+  author uuid not null, author_name text not null,
+  created timestamptz not null default clock_timestamp(),
+  status text not null default 'pending' check(status in ('pending','applying','approved','rejected','withdrawn')),
+  reviewer uuid, reviewer_name text, decided timestamptz, decision_note text,
+  applying_xid xid8,
+  primary key(garage,id),
+  check(status in ('pending','withdrawn') or author<>reviewer),
+  check((status='applying')=(applying_xid is not null))
+);
+create index finance_pending on ah_billing.finance_requests(garage,status,created);
+alter table ah_billing.finance_requests enable row level security;
+alter table ah_billing.finance_access enable row level security;
+revoke all on ah_billing.finance_requests,ah_billing.finance_access from public,anon,authenticated;
+
+-- Der bestehende Stornoweg ruft den Werkstatt- und Fahrzeugabgleich auf.
+-- Nur innerhalb der laufenden Buchung eines fremden, unveränderten Antrags
+-- darf er den zugehörigen Echtbetrieb sehen. Der Zustand 'applying' wird
+-- nie separat bestätigt. Der aktuelle Transaktionsschlüssel gilt nur hier.
+do $scope$
+declare
+  fn text:=pg_get_functiondef('ah_core.operation_context()'::regprocedure);
+  needle text:='o.owner_id=auth.uid() and o.configured_at is not null';
+begin
+  if strpos(fn,needle)=0 or strpos(fn,'finance_requests')<>0 then raise exception 'AH_FIN_SCOPE_REVIEW';end if;
+  execute replace(fn,needle,$sql$o.configured_at is not null and
+        (o.owner_id=auth.uid() or exists(
+          select 1 from ah_billing.finance_requests q
+          join ah_billing.finance_access a on a.garage=q.garage and a.actor=q.reviewer and a.may_approve
+          where q.garage=o.live and q.reviewer=auth.uid() and q.author<>auth.uid()
+            and q.status='applying' and q.entry->>'kind'='hold'
+            and q.applying_xid=pg_current_xact_id_if_assigned()
+        ))$sql$);
+end $scope$;
+
 -- Getrennter Änderungsweg für begründete Leitungsentscheide. Keine Geldüberweisung.
-create function ah_billing.settle(g text, actor_id uuid, req uuid, payload jsonb)
-returns jsonb language plpgsql set search_path='' as $$
+create function ah_billing.settle(g text, actor_id uuid, req uuid, row_in jsonb, submission jsonb, preview boolean)
+returns void language plpgsql set search_path='' as $$
 declare
   src ah_billing.bills; dst ah_billing.bills;
-  row_in jsonb:=payload->'rows'->0;
   kind text:=row_in->>'kind'; d date:=(row_in->>'day')::date;
   cents bigint:=(row_in->>'cents')::bigint;
   reason text:=btrim(row_in->>'reason'); proof text:=btrim(row_in->>'proof');
@@ -114,12 +160,8 @@ declare
   account text:=upper(regexp_replace(row_in->>'account','[[:space:]]','','g'));
   bank_key text;
 begin
-  if payload->>'garage' is distinct from g or payload->>'actor' is distinct from actor_id::text or
-     not exists(select from public.profile where id=actor_id and rolle='admin' and aktiv is true) or
-     exists(select from ah_core.operation_pairs p where (p.base=g or p.live=g) and p.owner_id<>actor_id)
-    then raise exception 'AH_FIN_ROLE' using errcode='42501';end if;
-  if jsonb_array_length(payload->'rows') is distinct from 1 or
-     coalesce(kind,'') not in ('extra','refund','reverse','transfer','credit','loss','waive','hold') or
+  if actor_id is distinct from auth.uid() or preview is null then raise exception 'AH_FIN_ROLE';end if;
+  if coalesce(kind,'') not in ('extra','refund','reverse','transfer','credit','loss','waive','hold') or
      cents is null or cents not between 1 and 99999999999 or cents%5<>0 or
      jsonb_typeof(row_in->'proof') is distinct from 'string' or jsonb_typeof(row_in->'reason') is distinct from 'string' or
      reason!~'[^[:space:]]' or proof!~'[^[:space:]]' or
@@ -142,7 +184,7 @@ begin
       then raise exception 'AH_FIN_DUPLICATE';end if;
   end if;
   e:=jsonb_build_object('id',req,'actor',actor_id,'name',public._ah_context()->>'name','bankKey',bank_key,'at',clock_timestamp(),'kind',kind,'day',d,'cents',cents,
-                       'reason',reason,'proof',proof,'method',case when kind='extra' then row_in->>'method' end);
+                       'reason',reason,'proof',proof,'method',case when kind='extra' then row_in->>'method' end)||coalesce(submission,'{}'::jsonb);
   if kind='hold' then
     -- Zuerst den bestehenden Stornoweg einschliesslich Auftrag und Leistungszusagen
     -- durchlaufen. Das Geld bleibt auf dem Beleg. Keine künstliche Auszahlung.
@@ -150,14 +192,16 @@ begin
        coalesce((src.body->>'geloescht')::boolean,false) or src.body->>'kundeId' is null or
        (src.body->>'bezahlt')::numeric is distinct from cents::numeric/100 or
        coalesce((src.body->>'minderung')::numeric,0)<>0 then raise exception 'AH_FIN_STATE';end if;
+    if preview then return;end if;
     perform ah_billing.write_book_before_settlements(gen_random_uuid(),jsonb_build_object('action','change',
       'since',src.rev,'rows',jsonb_build_array(src.body||jsonb_build_object('_rev',src.rev,'status','storniert','updatedAt',e->'at'))));
     update ah_billing.bills set body=body||jsonb_build_object('held',true,
       'finEvents',coalesce(body->'finEvents','[]')||jsonb_build_array(e)) where garage=g and id=src.id;
-    insert into ah_billing.receipts values(g,req,actor_id,payload);
-    return ah_billing.read_book(coalesce((payload->>'since')::bigint,-1));
+    return;
   end if;
-  update ah_billing.books set revision=revision+1 where garage=g returning revision into next_rev;
+  if not preview then
+    update ah_billing.books set revision=revision+1 where garage=g returning revision into next_rev;
+  end if;
   if kind='transfer' then
     select * into dst from ah_billing.bills where garage=g and id=(row_in->>'target')::bigint for update;
     if dst.id is null or dst.id=src.id or dst.rev is distinct from (row_in->>'targetRev')::bigint
@@ -166,14 +210,14 @@ begin
       then raise exception 'AH_FIN_CUSTOMER';end if;
     other:=e||jsonb_build_object('kind','receive','other',src.id);
     e:=e||jsonb_build_object('other',dst.id);
-    update ah_billing.bills set body=ah_billing.settle_event(dst.body,other),rev=next_rev where garage=g and id=dst.id;
+    dst.body:=ah_billing.settle_event(dst.body,other);
+    if not preview then update ah_billing.bills set body=dst.body,rev=next_rev where garage=g and id=dst.id;end if;
   end if;
-  update ah_billing.bills set body=ah_billing.settle_event(src.body,e),rev=next_rev where garage=g and id=src.id;
-  insert into ah_billing.receipts values(g,req,actor_id,payload);
-  return ah_billing.read_book(coalesce((payload->>'since')::bigint,-1));
+  src.body:=ah_billing.settle_event(src.body,e);
+  if not preview then update ah_billing.bills set body=src.body,rev=next_rev where garage=g and id=src.id;end if;
 end $$;
 revoke all on function ah_billing.due_amount(jsonb,boolean),ah_billing.settle_event(jsonb,jsonb),
-  ah_billing.settle(text,uuid,uuid,jsonb) from public,anon,authenticated;
+  ah_billing.settle(text,uuid,uuid,jsonb,jsonb,boolean) from public,anon,authenticated;
 
 -- Die frühere Funktion verwendet ihren Namen als Parameterqualifikation.
 -- Beim Umbenennen auch diesen Verweis ändern, die Fahrzeugprüfung bleibt erhalten.
@@ -202,7 +246,7 @@ begin
     if prior.actor<>actor_id or prior.payload<>payload then raise exception 'AH_REQUEST_REUSED';end if;
     return ah_billing.read_book(-1);
   end if;
-  if op='settle' then return ah_billing.settle(g,actor_id,request_id,payload);end if;
+  if op='settle' then raise exception 'AH_FIN_REVIEW';end if;
   for item in select value from jsonb_array_elements(payload->'rows') loop
     if op in ('issue','import') and item ?| array['finEvents','minderung','waived','waivedStage','held'] then raise exception 'AH_FIN_INPUT';end if;
     if op='import' then continue;end if;
@@ -309,4 +353,139 @@ begin
  end loop;
  return ah_billing.write_book(gen_random_uuid(),jsonb_build_object('action','change','rows',changes,'since',p_since));
 end $$;
+
+-- Korrekturen haben einen eigenen, eng begrenzten Zugang. Ein Antrag ist
+-- unveränderlich. Eine Entscheidung referenziert nur seine gespeicherte ID.
+create function ah_billing.finance_review(p_actor uuid,p_garage text,p_action text,p_input jsonb)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare
+  who uuid:=auth.uid(); home text; person text; g text:=p_garage;
+  pair ah_core.operation_pairs; rights ah_billing.finance_access;
+  q ah_billing.finance_requests; b ah_billing.bills;
+  request_key uuid; item jsonb:=p_input->'entry'; reason text;
+  can_enter boolean; can_approve boolean; linked text; decisions jsonb;
+  previous_mode text:=coalesce(current_setting('autohelfer.live',true),'');
+begin
+  if who is null or p_actor is distinct from who or g is null or
+     jsonb_typeof(p_input) is distinct from 'object' or octet_length(p_input::text)>4096 then
+    raise exception 'AH_FIN_ROLE' using errcode='42501';end if;
+  select garage_id::text,btrim(concat_ws(' ',vorname,nachname)) into home,person
+    from public.profile where id=who and rolle='admin' and aktiv is true for share;
+  if home is null or home like 'live-%' then raise exception 'AH_FIN_ROLE' using errcode='42501';end if;
+  select * into pair from ah_core.operation_pairs where base=home for share;
+  if g<>home and (g is distinct from pair.live or pair.configured_at is null) then
+    raise exception 'AH_FIN_ROLE' using errcode='42501';end if;
+  if p_input?'live' then
+    if g<>home or pair.configured_at is null or p_input->>'live' is distinct from pair.live then
+      raise exception 'AH_FIN_ROLE' using errcode='42501';end if;
+    g:=pair.live;
+  end if;
+  if g=home and pair.configured_at is not null and exists(
+    select from ah_billing.finance_access where garage=pair.live and actor=who and (may_enter or may_approve))
+    then linked:=pair.live;end if;
+  perform pg_advisory_xact_lock(hashtextextended(g,0));
+  select * into rights from ah_billing.finance_access where garage=g and actor=who for share;
+  can_enter:=pair.base is null or rights.may_enter is true;
+  can_approve:=rights.may_approve is true;
+  if p_action='state' then
+    if not can_enter and not can_approve and g<>home then raise exception 'AH_FIN_ROLE' using errcode='42501';end if;
+    select coalesce(jsonb_agg(x.info order by x.pending desc,x.created desc),'[]') into decisions from (
+      select r.created,r.status='pending' as pending,
+        jsonb_build_object('id',r.id,'entry',r.entry,'author',r.author,'authorName',r.author_name,
+          'created',r.created,'status',r.status,'reviewerName',r.reviewer_name,'decided',r.decided,
+          'note',r.decision_note,'date',s.body->>'datum','targetDate',t.body->>'datum',
+          'stale',s.rev is distinct from (r.entry->>'rev')::bigint or (r.entry->>'kind'='transfer'
+            and t.rev is distinct from (r.entry->>'targetRev')::bigint)) info
+      from ah_billing.finance_requests r
+      left join ah_billing.bills s on s.garage=r.garage and s.id=(r.entry->>'id')::bigint
+      left join ah_billing.bills t on t.garage=r.garage and t.id=(r.entry->>'target')::bigint
+      where r.garage=g and (can_approve or (can_enter and r.author=who))
+        and (r.status='pending' or r.id in (select d.id from ah_billing.finance_requests d
+          where d.garage=g and d.status<>'pending' and (can_approve or d.author=who) order by d.decided desc limit 15))
+    ) x;
+    return jsonb_build_object('garage',g,'linked',linked,'enter',can_enter,'approve',can_approve,
+      'mode',case when pair.base is null then 'standard' when g=home then 'test' else 'live' end,'requests',decisions);
+  end if;
+
+  -- Ein delegierter Zugang erhält nur den finanziellen Stand einer bestimmten
+  -- Rechnung, keine Namen, Kontaktdaten, Positionen oder Werkstattdaten.
+  if p_action='lookup' then
+    if not can_enter or g=home or p_input->>'number' is null then raise exception 'AH_FIN_ROLE' using errcode='42501';end if;
+    select * into b from ah_billing.bills z where z.garage=g and z.id=(p_input->>'id')::bigint;
+    if b.id is null or (b.body->>'geloescht')::boolean is true or
+       ('R-'||substring(b.body->>'datum',3,2)||lpad(b.id::text,greatest(4,length(b.id::text)),'0')) is distinct from p_input->>'number'
+       then raise exception 'AH_BILL_CONFLICT';end if;
+    return jsonb_build_object('id',b.id,'_rev',b.rev,'datum',b.body->>'datum','status',b.body->>'status',
+      'bezahlt',coalesce((b.body->>'bezahlt')::numeric,0),'held',coalesce((b.body->>'held')::boolean,false),
+      'total',ah_billing.due_amount(b.body,false),'fee',ah_billing.due_amount(b.body)-ah_billing.due_amount(b.body,false),
+      'reduced',coalesce((b.body->>'minderung')::numeric,0)>0);
+  end if;
+  request_key:=(p_input->>'id')::uuid;
+  if request_key is null then raise exception 'AH_FIN_INPUT';end if;
+  select * into q from ah_billing.finance_requests where garage=g and id=request_key for update;
+  if p_action='submit' then
+    if not can_enter then raise exception 'AH_FIN_ROLE' using errcode='42501';end if;
+    if q.id is not null then
+      if q.author<>who or q.entry is distinct from item then raise exception 'AH_REQUEST_REUSED';end if;
+      return jsonb_build_object('id',q.id,'status',q.status);
+    end if;
+    if jsonb_typeof(item) is distinct from 'object' or
+       item-array['id','rev','kind','day','cents','reason','proof','account','method','target','targetRev']<>'{}'::jsonb or
+       (item->>'kind'<>'transfer' and item ?| array['target','targetRev']) or
+       (item->>'kind'<>'extra' and item ?| array['account','method']) or
+       (item?'account' and item->>'method' is distinct from 'Überweisung') or
+       jsonb_typeof(item->'cents') is distinct from 'number' or item->>'cents'!~'^[0-9]+$' or
+       coalesce(item->>'day','')!~'^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then raise exception 'AH_FIN_INPUT';end if;
+    -- Vorprüfung und Freigabe verwenden dieselben fachlichen Regeln.
+    perform ah_billing.settle(g,who,request_key,item,null,true);
+    if exists(select 1 from ah_billing.finance_requests r where r.garage=g and r.status='pending' and
+        r.entry->>'id'=item->>'id' and r.entry->>'rev'=item->>'rev' and r.entry->>'kind'=item->>'kind'
+        and lower(btrim(r.entry->>'proof'))=lower(btrim(item->>'proof'))) then raise exception 'AH_FIN_DUPLICATE';end if;
+    insert into ah_billing.finance_requests(garage,id,entry,author,author_name) values(g,request_key,item,who,person);
+    return jsonb_build_object('id',request_key,'status','pending');
+  end if;
+  if p_action is null or p_action not in ('approve','reject','withdraw') or q.id is null or
+     p_input-array['id','note','live']<>'{}'::jsonb then raise exception 'AH_FIN_INPUT';end if;
+  if p_action='withdraw' then
+    if not can_enter or q.author<>who then raise exception 'AH_FIN_ROLE' using errcode='42501';end if;
+  elsif not can_approve or q.author=who then
+    raise exception 'AH_FIN_ROLE' using errcode='42501';
+  end if;
+  reason:=nullif(btrim(p_input->>'note'),'');
+  if p_action='reject' and (reason is null or length(reason) not between 3 and 240 or reason!~'[^[:space:]]')
+    then raise exception 'AH_FIN_INPUT';end if;
+  if p_action<>'reject' and p_input?'note' then raise exception 'AH_FIN_INPUT';end if;
+  if q.status<>'pending' then
+    if q.reviewer=who and q.decision_note is not distinct from reason and
+      q.status=(case p_action when 'approve' then 'approved' when 'reject' then 'rejected' else 'withdrawn' end)
+      then return jsonb_build_object('id',q.id,'status',q.status);end if;
+    raise exception 'AH_FIN_DECIDED';
+  end if;
+  if p_action='approve' then
+    perform from public.profile where id=q.author and garage_id::text=home and rolle='admin' and aktiv is true for share;
+    if not found then raise exception 'AH_FIN_AUTHOR';end if;
+    if pair.base is not null then
+      perform from ah_billing.finance_access where garage=g and actor=q.author and may_enter for share;
+      if not found then raise exception 'AH_FIN_AUTHOR';end if;
+    end if;
+    update ah_billing.finance_requests set status='applying',reviewer=who,applying_xid=pg_current_xact_id()
+      where garage=g and id=q.id;
+    if g<>home and q.entry->>'kind'='hold' then perform ah_core.operation_bind(g,who);end if;
+    perform ah_billing.settle(g,who,q.id,q.entry,
+      jsonb_build_object('submittedBy',q.author,'submittedName',q.author_name,'submittedAt',q.created),false);
+    if g<>home and q.entry->>'kind'='hold' then perform set_config('autohelfer.live',previous_mode,true);end if;
+  end if;
+  update ah_billing.finance_requests set applying_xid=null,reviewer=who,reviewer_name=person,decided=clock_timestamp(),
+    decision_note=reason,status=case p_action when 'approve' then 'approved' when 'reject' then 'rejected' else 'withdrawn' end
+    where garage=g and id=q.id returning * into q;
+  return jsonb_build_object('id',q.id,'status',q.status);
+end $$;
+revoke all on function ah_billing.finance_review(uuid,text,text,jsonb) from public,anon,authenticated;
+grant execute on function ah_billing.finance_review(uuid,text,text,jsonb) to authenticated;
+create function public.ah_finance_review(p_actor uuid,p_garage text,p_action text,p_input jsonb)
+returns jsonb language sql security invoker set search_path='' as $$
+  select ah_billing.finance_review(p_actor,p_garage,p_action,p_input)
+$$;
+revoke all on function public.ah_finance_review(uuid,text,text,jsonb) from public,anon,authenticated;
+grant execute on function public.ah_finance_review(uuid,text,text,jsonb) to authenticated;
 commit;

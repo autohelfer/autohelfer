@@ -31,6 +31,7 @@ const signatures = {
   ah_cost_sheet:{p_job:"bigint",p_revision:"int",p_values:"jsonb"},
   ah_approval_manage:{p_action:"text",p_job:"bigint",p_data:"jsonb"},
   ah_approval_customer:{p_token:"text",p_choice:"text"},
+  ah_finance_review:{p_actor:"uuid",p_garage:"text",p_action:"text",p_input:"jsonb"},
   ah_invoice_state:{p_revision:"bigint"},
   ah_invoice_commit:{p_request_id:"uuid",p_payload:"jsonb"},
   ah_sales_read:{p_key:'text'},

@@ -11,6 +11,11 @@ const profiles={
   [users.ruben]:{id:users.ruben,garage_id:garages.own,rolle:'mechaniker',vorname:'Ruben',nachname:'Costa'},
   [users.other]:{id:users.other,garage_id:garages.other,rolle:'admin',vorname:'Andere',nachname:'Garage'},
 };
+if(process.env.AH_TEST_FINANCE==='1'){
+  users.finLead=crypto.randomUUID();
+  profiles[users.finLead]={id:users.finLead,garage_id:garages.own,rolle:'admin',aktiv:true,vorname:'Test',nachname:'Freigabe'};
+  await database.db.query("insert into public.profile(id,garage_id,rolle,aktiv,vorname,nachname) values($1,$2,'admin',true,'Test','Freigabe')",[users.finLead,garages.own]);
+}
 if(process.env.AH_TEST_PILOT){
   users.pilot='55555555-5555-4555-8555-555555555555';
   profiles[users.pilot]={id:users.pilot,rolle:'admin',aktiv:true,garage_id:null};
@@ -21,7 +26,17 @@ if(process.env.AH_TEST_PILOT||process.env.AH_TEST_MODES){
   await database.rpc('ah_workshop_import',{p_data:seedWorkshop(),p_request_id:'66666666-6666-4666-8666-666666666666'});
   await database.db.query('insert into ah_billing.books(garage,legacy) values($1,true)',[garages.own]);
 }
-if(process.env.AH_TEST_MODES){
+if(process.env.AH_TEST_FINANCE_LIVE==='1'&&users.finLead&&process.env.AH_TEST_MODES){
+  users.finClerk=crypto.randomUUID();
+  profiles[users.finClerk]={id:users.finClerk,garage_id:garages.own,rolle:'admin',aktiv:true,vorname:'Test',nachname:'Kundendienst'};
+  await database.db.query("insert into public.profile(id,garage_id,rolle,aktiv,vorname,nachname) values($1,$2,'admin',true,'Test','Kundendienst')",[users.finClerk,garages.own]);
+  const live=(await database.db.query('select ah_core.operation_provision($1,$2) as g',[garages.own,users.admin])).rows[0].g;
+  await database.rpc('ah_operation_start',{p_actor:users.admin,p_base:garages.own,p_live:live,p_settings:{}});
+  await database.db.query('insert into ah_billing.finance_access values ($1,$2,true,false),($1,$3,false,true)',[live,users.finClerk,users.finLead]);
+  await database.db.query('insert into ah_billing.books(garage,revision,last_id) values($1,1,1) on conflict(garage) do update set revision=1,last_id=1',[live]);
+  await database.db.query('insert into ah_billing.bills(garage,id,rev,body) values($1,1,1,$2)',[live,
+    {id:1,datum:'2025-12-30',bezahlt:40,bezahltAm:'2025-12-31',zahlungsart:'Bar',status:'ausstehend',total:108.1,kundeId:1,auftragId:1}]);
+}else if(process.env.AH_TEST_MODES){
   await database.db.query('select ah_core.operation_provision($1::text,$2::uuid)',[garages.own,users.admin]);
 }
 const sdk=`
@@ -60,6 +75,8 @@ const server=http.createServer(async(request,response)=>{
       if(!profiles[user]) {response.writeHead(401,{'content-type':'application/json'});response.end(JSON.stringify({error:{message:'Login required',code:'42501'}}));return;}
       try {
         const data=await database.rpc(name,args,user);
+        if(users.finLead&&name==='ah_workshop_import'&&user===users.admin)
+          await database.db.query('insert into ah_billing.finance_access(garage,actor,may_approve) values($1,$2,true) on conflict do nothing',[garages.own,users.finLead]);
         response.writeHead(200,{'content-type':'application/json'});response.end(JSON.stringify({data,error:null}));
         // Beim Lesen des Modus und beim Abruf des Echtbetriebs keine weitere Synchronisation auslösen.
         const op=name==='ah_operation_rpc'?args.p_rpc:name;
@@ -69,7 +86,7 @@ const server=http.createServer(async(request,response)=>{
             const msg={table:'ah_settings_signals',new:{actor:user,live:input.p_garage.startsWith('live-')}};
             for(const target of events)target.write('data: '+JSON.stringify(msg)+'\n\n');
           }
-        }else if(!(op==='ah_registration'&&input.p_action!=='save')&&!(op==='ah_contact_manage'&&['state','read','daily'].includes(input.p_action))&&!(op==='ah_campaign_manage'&&['list','evaluate'].includes(input.p_action))&&!(op==='ah_vehicle_history'&&['read','hint'].includes(input.p_action))&&!(op==='ah_shared'&&!input.p_area)&&!(['ah_workshop_tire_change','ah_vehicle_intake'].includes(op)&&!input.p_data)&&
+        }else if(!(op==='ah_finance_review'&&input.p_action!=='approve')&&!(op==='ah_registration'&&input.p_action!=='save')&&!(op==='ah_contact_manage'&&['state','read','daily'].includes(input.p_action))&&!(op==='ah_campaign_manage'&&['list','evaluate'].includes(input.p_action))&&!(op==='ah_vehicle_history'&&['read','hint'].includes(input.p_action))&&!(op==='ah_shared'&&!input.p_area)&&!(['ah_workshop_tire_change','ah_vehicle_intake'].includes(op)&&!input.p_data)&&
            !['ah_operation_state','ah_operation_start','ah_dashboard_layout','ah_sales_read','ah_workshop_snapshot','ah_workshop_command_status','ah_invoice_state','ah_approval_manage','ah_approval_customer','ah_cost_sheet','ah_margin_targets','ah_quote_followups','ah_supplier_returns','ah_callbacks','ah_callbacks_v2','ah_subscriptions','ah_garage_archive','ah_book_manage'].includes(op))
           for(const target of events)target.write('data: {}\n\n');
       } catch(error) {response.writeHead(200,{'content-type':'application/json'});response.end(JSON.stringify({data:null,error:{message:error.message,code:error.code}}));}

@@ -15,3 +15,13 @@
 #modal-rechnung-detail #fin-detail:not(:empty){margin-top:12px;padding:12px;background:var(--surface2);border-left:3px solid var(--accent);border-radius:8px;color:var(--text);font-variant-numeric:tabular-nums}
 #modal-rechnung-detail #fin-detail p{margin:6px 0;color:var(--text-muted)}
 #modal-rechnung-detail #fin-detail strong{user-select:text;-webkit-user-select:text}
+#page-rechnungen #fin-reviews{margin:0 0 8px;color:var(--text);font:400 15px/1.45 var(--at-font);overflow-wrap:anywhere}
+#fin-reviews summary{cursor:pointer;font-weight:650;line-height:44px}
+#fin-reviews :is(.fin-buttons,form){display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#fin-reviews ul{list-style:none;margin:8px 0;padding:0}
+#fin-reviews li{border-top:1px solid var(--border);padding:14px 0;font-variant-numeric:tabular-nums}
+#fin-reviews p{margin:6px 0}
+#fin-reviews small{display:block;color:var(--text-muted)}
+#fin-reviews :is(button,input,label){max-width:100%;min-width:0;white-space:normal}
+#fin-reviews button{min-height:44px}
+#fin-reviews form{margin-top:12px;align-items:end}

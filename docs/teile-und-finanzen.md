@@ -112,7 +112,15 @@ Bei zugesagtem Gratisservice vor dem Verrechnen **Gratisleistung prüfen**. Voll
 
 ### Zahlungen und Korrekturen
 
-Über die Rechnungsaktionen den Verlauf aufrufen. Betrag, Tag, Grund und eindeutigen Nachweis prüfen und bestätigen. Die Datenbank prüft die aktive Administration. Bei eingerichteter Trennung zwischen Test- und Echtbetrieb darf nur die hinterlegte Inhaberschaft korrigieren. Jeder Vorgang enthält Benutzerkennung, Zeit und Nachweis. Die Belegnummer verweist auf den separat aufbewahrten Nachweis.
+Im Standardbetrieb dürfen aktive Admins Anträge erfassen. Zum Freigeben muss eine andere aktive Person ausdrücklich als Geschäftsleitung berechtigt sein. Auch die Inhaberschaft darf eigene Anträge nicht freigeben. Bei getrennten Betrieben werden Erfassung und Freigabe für jedes Konto und jeden Betrieb separat vergeben. Mechaniker haben keinen Zugriff.
+
+1. Im **Kundendienst** die Rechnungsaktionen **Zahlungen und Korrekturen** öffnen. Vorgang, Betrag, Zahlungstag, Grund und eindeutigen Nachweis erfassen. Mit **Zur Freigabe einreichen** entsteht ein offener Antrag. Der Saldo bleibt unverändert.
+2. Die **Geschäftsleitung** öffnet **Rechnungen → Korrekturen und Freigaben → Aktualisieren**. Betrieb, Quell- und allfällige Zielrechnung, Betrag, Zahlungsart und Beleg prüfen. **Prüfen und freigeben → Freigeben und buchen** bestätigt genau den gespeicherten Antrag. **Ablehnen** verlangt eine Begründung. Beide Entscheide sind beim Antrag sichtbar.
+3. Der Kundendienst kann einen offenen eigenen Antrag **Zurückziehen**. Wurde eine beteiligte Rechnung inzwischen geändert, zuerst den neuen Saldo kontrollieren und bei Bedarf neu erfassen. Die Datenbank prüft die Belegversionen und die Rechte beider Personen erneut.
+4. Mit eingeschränktem Zugang **Finanzkorrekturen im Echtbetrieb** wählen. Für einen Antrag die vollständige Rechnungsnummer eingeben und den Hinweis **Echtbetrieb** prüfen. Dieser Zugang öffnet weder das allgemeine Rechnungsbuch noch Aufträge im Echtbetrieb. Der Wechsel zurück zum Testbetrieb ist in derselben Liste möglich.
+5. Bei unklarer Speicherantwort **Aktualisieren** wählen und Antrag sowie Zahlungsverlauf prüfen. Bei Bedarf den Nachweis separat abgleichen. Eine erneute Freigabe desselben Antrags bucht kein zweites Mal.
+
+Die separate Freigabe betrifft die folgenden Korrekturen einschliesslich Mehrzahlungen, Storno mit Kundenguthaben und Erlass der restlichen Mahngebühr. Normale Zahlungseingänge, der Bankabgleich und das direkte Storno einer unbezahlten Rechnung behalten ihren bisherigen Ablauf. Die Belegnummer verweist auf den separat aufbewahrten Nachweis.
 
 | Situation | Vorgehen |
 | --- | --- |
@@ -130,7 +138,7 @@ Gutschrift und Abschreibung verringern die offene Forderung ohne fiktive Einzahl
 
 - Unter **Debitoren → camt.053 prüfen** die XML-Datei wählen. Bei mehr als 250 Treffern einen kürzeren Zeitraum wählen. Die Datei bleibt lokal. Das Gerät prüft gebuchte CHF-Gutschriften, Konto, Bankkennung, QR-Referenz, Datum und Betrag. Unklare Sammelbuchungen, abweichende Beträge und mehrdeutige Treffer separat prüfen.
 - **Restzahlung einzeln prüfen** erfordert eine eigene Auswahl. Auch nach einer Rückzahlung oder Umbuchung ist eine neue Zahlung auf dem wieder offenen Beleg möglich. Dafür **Nach Korrektur einzeln prüfen** wählen. Die bereits verwendete Bankkennung bleibt gesperrt. Die Sammelauswahl erfasst ausschliesslich eindeutige Vollzahlungen ohne Korrektur. Erst nach «Auswahl und Beträge geprüft» buchen. Der Server prüft alle ausgewählten Buchungen zusammen. Bei Abweichungen den aktuellen Stand kontrollieren und die Datei neu einlesen. Der Abgleich löst weder Überweisungen noch Nachrichten aus.
-- Vor jeder Mahnung Rechnungsversand und letzte Eingänge prüfen. Die Folge lautet «Zahlungserinnerung», «2. Mahnung», «3. Mahnung». Die Gebühr der aktuellen Stufe ersetzt die vorige. **Mahnstufe zurücknehmen** korrigiert die letzte Stufe ohne neue Zahlung. Ist ausschliesslich die Gebühr offen, muss die Leitung einen Verzicht mit Begründung und Nachweis erfassen. Fehlt bei einem historischen Beleg die Gebühr der gespeicherten Stufe, ist vor der Buchung eine Prüfung nötig.
+- Vor jeder Mahnung Rechnungsversand und letzte Eingänge prüfen. Die Folge lautet «Zahlungserinnerung», «2. Mahnung», «3. Mahnung». Die Gebühr der aktuellen Stufe ersetzt die vorige. **Mahnstufe zurücknehmen** korrigiert die letzte Stufe ohne neue Zahlung. Ist ausschliesslich die Gebühr offen, den Verzicht mit Begründung und Nachweis erfassen und separat freigeben lassen. Fehlt bei einem historischen Beleg die Gebühr der gespeicherten Stufe, ist vor der Buchung eine Prüfung nötig.
 
 Die Finanzübersicht zeigt den offenen Rechnungsbetrag ohne Mahngebühren. «Davon überfällig» ist eine Teilmenge. Die Zahlungsansicht enthält die aktuelle Gebühr. Bei CHF 108.10 und CHF 40.00 Zahlung bleiben CHF 68.10 offen. Mit einer aktuellen Mahngebühr von CHF 20.00 verlangt der Zahlteil CHF 88.10.
 

@@ -34,12 +34,23 @@ async function setup(t,upgrade=false,secondCustomer=false){
     return get(r.id);
   };
   const pay=(r,bezahlt,full=false)=>change(r,{bezahlt,bezahltAm:day,zahlungsart:'Twint',status:full?'bezahlt':r.status});
+  const clerk=randomUUID();
+  await db.query("insert into public.profile(id,garage_id,rolle,aktiv,vorname,nachname) values ($1,$2,'admin',true,'Test','Empfang')",[clerk,garages.own]);
+  const grant=(actor,enter,approve,g=garages.own)=>db.query(`insert into ah_billing.finance_access(garage,actor,may_enter,may_approve) values ($1,$2,$3,$4)
+    on conflict (garage,actor) do update set may_enter=excluded.may_enter,may_approve=excluded.may_approve`,[g,actor,enter,approve]);
+  const review=(who,action,input={},scope={})=>rpc('ah_finance_review',{p_actor:scope.actor??who,p_garage:scope.garage??garages.own,
+    p_action:action,p_input:input},who);
   const settle=async(r,kind,cents,fields={},key=randomUUID(),scope={})=>{
-    await send('settle',[{id:r.id,rev:r._rev,kind,cents,proof:'Beleg '+key,day,reason:'Geprüfter Test',...fields}],
-      {actor:users.admin,garage:garages.own,...scope},key);
+    await grant(users.admin,false,true);
+    await grant(clerk,true,false);
+    const entry={id:r.id,rev:r._rev,kind,cents,proof:'Beleg '+key,day,reason:'Geprüfter Test',...fields};
+    const before=await get(r.id);
+    await review(clerk,'submit',{id:key,entry},scope);
+    assert.deepEqual(await get(r.id),before);
+    await review(users.admin,'approve',{id:key});
     return get(r.id);
   };
-  return {db,rpc,get,send,change,pay,settle,authenticated};
+  return {db,rpc,get,send,change,pay,settle,authenticated,review,clerk,grant};
 }
 
 test('FIN-01 · Upgrade, Stufen, Gebühren und Gegenbuchungen',async t=>{
@@ -171,10 +182,10 @@ test('FIN-01 · Betriebsart, Leitung und Rollen bleiben getrennt',async t=>{
   const otherAdmin=randomUUID();
   await db.query("insert into public.profile(id,garage_id,rolle,aktiv) values ($1,$2,'admin',true)",[otherAdmin,garages.own]);
   const rows=[{id:1,rev:source._rev,kind:'credit',proof:'GS-002',reason:'Preisabzug',cents:1000,day}];
-  await assert.rejects(send('settle',rows,{actor:otherAdmin,garage:garages.own},randomUUID(),otherAdmin),/AH_FIN_ROLE/);
+  await assert.rejects(send('settle',rows,{actor:otherAdmin,garage:garages.own},randomUUID(),otherAdmin),/AH_FIN_REVIEW/);
   await assert.rejects(send('settle',rows,{actor:users.pascal,garage:garages.own},randomUUID(),users.pascal),/AH_ADMIN_REQUIRED/);
   await assert.rejects(run('ah_invoice_commit',{p_request_id:randomUUID(),p_payload:{
-    action:'settle',rows,actor:users.admin,garage:garages.own}}),/AH_FIN_ROLE/);
+    action:'settle',rows,actor:users.admin,garage:garages.own}}),/AH_FIN_REVIEW/);
   assert.deepEqual(await get(1),source);
   const applied=await settle(source,'credit',1000);
   assert.equal(applied.finEvents[0].actor,users.admin);
@@ -275,4 +286,110 @@ test('FIN-01 · Nach belegter Rückzahlung zählt nur ein neuer Bankeingang auf 
   assert.deepEqual(matches.find(m=>m.fingerprint===first.fingerprint),{...first,bill_revision:null});
   assert.equal(matches.find(m=>m.fingerprint==='b'.repeat(64)).bill_revision,b._rev);
   await assert.rejects(bank(entry(b,'c',true)),/AH_BANK_CONFLICT/);
+});
+
+test('FIN-01 · Antrag, zweite Person, Entzug, Ablehnung und veraltete Belege',async t=>{
+  const {db,review,get,send,pay,grant,clerk,authenticated}=await setup(t);
+  await send('issue',[bill(1)]);
+  const b=await pay(await get(1),40);
+  const entry={id:1,rev:b._rev,kind:'refund',cents:1000,proof:'Beleg R1',reason:'Korrektur',day};
+  const id=randomUUID(), lead=users.admin;
+  assert.equal((await review(clerk,'state')).enter,true);
+  assert.equal((await review(lead,'state')).approve,false);
+  await assert.rejects(review(users.pascal,'state'),/AH_FIN_ROLE/);
+  await assert.rejects(review(users.other,'state'),/AH_FIN_ROLE/);
+  await assert.rejects(review(clerk,'submit',{id,entry},{actor:lead}),/AH_FIN_ROLE/);
+  await assert.rejects(send('settle',[entry],{actor:lead,garage:garages.own}),/AH_FIN_REVIEW/);
+  await assert.rejects(authenticated(lead,tx=>tx.query('select * from ah_billing.finance_access')),/permission denied/);
+  await assert.rejects(authenticated(lead,tx=>tx.query('select * from ah_billing.finance_requests')),/permission denied/);
+  await assert.rejects(authenticated(lead,tx=>tx.query('select ah_billing.settle(null,null,null,null,null,false)')),/permission denied/);
+  const req=await review(clerk,'submit',{id,entry});
+  assert.equal(req.status,'pending');
+  assert.deepEqual(await review(clerk,'submit',{id,entry}),req);
+  assert.equal((await review(lead,'state')).requests.length,0);
+  await assert.rejects(review(clerk,'submit',{id:randomUUID(),entry}),/AH_FIN_DUPLICATE/);
+  await assert.rejects(review(lead,'approve',{id}),/AH_FIN_ROLE/);
+  await grant(clerk,true,true);
+  await assert.rejects(review(clerk,'approve',{id}),/AH_FIN_ROLE/);
+  await grant(lead,false,true);
+  await assert.rejects(review(lead,'approve',{id,entry:{...entry,cents:4000}}),/AH_FIN_INPUT/);
+  await db.query('update public.profile set aktiv=false where id=$1',[clerk]);
+  await assert.rejects(review(lead,'approve',{id}),/AH_FIN_AUTHOR/);
+  await db.query('update public.profile set aktiv=true where id=$1',[clerk]);
+  assert.deepEqual(await get(1),b);
+  await assert.rejects(review(lead,'reject',{id}),/AH_FIN_INPUT/);
+  await review(lead,'reject',{id,note:'Bitte prüfen'});
+  await assert.rejects(review(lead,'approve',{id}),/AH_FIN_DECIDED/);
+  assert.deepEqual(await get(1),b);
+  const next=randomUUID();
+  await review(clerk,'submit',{id:next,entry});
+  const paid=await pay(b,50);
+  assert.equal((await review(lead,'state')).requests[0].stale,true);
+  await assert.rejects(review(lead,'approve',{id:next}),/AH_BILL_CONFLICT/);
+  await review(clerk,'withdraw',{id:next});
+  assert.deepEqual(await get(1),paid);
+  const last=randomUUID();
+  await review(clerk,'submit',{id:last,entry:{...entry,rev:paid._rev}});
+  await grant(lead,false,false);
+  await assert.rejects(review(lead,'approve',{id:last}),/AH_FIN_ROLE/);
+  await grant(lead,false,true);
+  const decision=await review(lead,'approve',{id:last});
+  assert.deepEqual(await review(lead,'approve',{id:last}),decision);
+  const final=await get(1);
+  assert.equal(final.bezahlt,40);
+  assert.equal(final.finEvents.length,1);
+  assert.equal(final.finEvents[0].submittedBy,clerk);
+  assert.equal(final.finEvents[0].actor,lead);
+  assert.equal(final.finEvents[0].proof,entry.proof);
+});
+
+test('FIN-01 · begrenzte Echtbetriebsrechte ohne allgemeinen Werkstattzugang',async t=>{
+  const {db,review,grant,clerk,rpc,send,get}=await setup(t);
+  const owner=users.admin, lead=randomUUID();
+  await db.query("insert into public.profile(id,garage_id,rolle,aktiv) values ($1,$2,'admin',true)",[lead,garages.own]);
+  const live=(await db.query('select ah_core.operation_provision($1,$2) as g',[garages.own,owner])).rows[0].g;
+  await rpc('ah_operation_start',{p_actor:owner,p_base:garages.own,p_live:live,p_settings:{}});
+  const call=(who,p_rpc,p_args)=>rpc('ah_operation_rpc',{p_garage:live,p_actor:who,p_rpc,p_args},who);
+  const read=async()=> (await call(owner,'ah_invoice_state',{p_revision:-1})).rows[0];
+  const source={...bill(1),bezahlt:40,bezahltAm:day,zahlungsart:'Bar',zahlungen:[{art:'Bar',betrag:40,datum:day}]};
+  await send('issue',[bill(1)]);
+  const base=await get(1);
+  await db.query("insert into ah_billing.books(garage,revision,last_id) values ($1,1,1) on conflict (garage) do update set revision=1,last_id=1",[live]);
+  await db.query('insert into ah_billing.bills(garage,id,rev,body) values($1,1,1,$2)',[live,source]);
+  await assert.rejects(review(clerk,'state',{live}),/AH_FIN_ROLE/);
+  await grant(clerk,true,false,live);
+  await grant(lead,false,true,live);
+  await grant(users.pascal,true,true,live);
+  await assert.rejects(review(users.pascal,'state',{live}),/AH_FIN_ROLE/);
+  assert.equal((await review(lead,'state')).linked,live);
+  assert.equal((await review(lead,'state')).approve,false);
+  const lookup={live,id:1,number:'R-250001'};
+  await assert.rejects(review(lead,'lookup',lookup),/AH_FIN_ROLE/);
+  const b=await review(clerk,'lookup',lookup);
+  assert.equal(b.bezahlt,40);
+  assert.equal(b.snapshot,undefined);
+  assert.equal(b.kundeId,undefined);
+  await assert.rejects(review(clerk,'lookup',{...lookup,number:'R-260001'}),/AH_BILL_CONFLICT/);
+  const id=randomUUID(), entry={id:1,rev:b._rev,kind:'hold',cents:4000,proof:'H-01',reason:'Storno mit Guthaben',day};
+  await assert.rejects(review(clerk,'submit',{entry,id}),/AH_FIN_ROLE/);
+  await review(clerk,'submit',{entry,id,live});
+  await assert.rejects(review(clerk,'approve',{id,live}),/AH_FIN_ROLE/);
+  await assert.rejects(review(lead,'approve',{id}),/AH_FIN_INPUT/);
+  await grant(clerk,false,false,live);
+  await assert.rejects(review(lead,'approve',{id,live}),/AH_FIN_AUTHOR/);
+  assert.equal((await read()).status,'ausstehend');
+  await grant(clerk,true,false,live);
+  await review(lead,'approve',{id,live});
+  const after=await read();
+  assert.equal(after.held,true);
+  assert.equal(after.status,'storniert');
+  assert.equal(after.finEvents[0].actor,lead);
+  assert.deepEqual(await get(1),base);
+  for(const who of [lead,clerk])await assert.rejects(call(who,'ah_invoice_state',{p_revision:-1}),/AH_OPERATION_SCOPE/);
+  const second=randomUUID();
+  await review(clerk,'submit',{live,id:second,entry:{...entry,rev:after._rev,kind:'refund',proof:'Auszahlung'}});
+  await review(lead,'approve',{live,id:second});
+  assert.equal((await read()).bezahlt,0);
+  assert.deepEqual(await get(1),base);
+  assert.equal((await db.query("select count(*)::int as n from ah_billing.finance_requests where status='applying'")).rows[0].n,0);
 });

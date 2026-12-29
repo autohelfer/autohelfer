@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1]
 artifacts=Path(os.environ.get('TEST_ARTIFACT_DIR',str(root/'test-results')))
 artifacts.mkdir(parents=True,exist_ok=True)
-server=subprocess.Popen(['node','tests/support/workshop-server.mjs'],cwd=root,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+server=subprocess.Popen(['node','tests/support/workshop-server.mjs'],cwd=root,env={**os.environ,'AH_TEST_FINANCE':'1'},stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
 contexts=[];errors=[];results=[]
 try:
     line=server.stdout.readline()
@@ -151,11 +151,19 @@ try:
         load(partial)
         assert '0 eindeutige Treffer' in d.inner_text()
         close()
-        admin.evaluate("""async()=>{
-            const r=db.rechnungen[0];
-            if(!await ahBills.settle({id:r.id,rev:r._rev,kind:'refund',day:finToday(),cents:14550,
-                reason:'Test Rückzahlung',proof:'R-001'}))throw Error('Rückzahlung fehlgeschlagen');
+        review_id=admin.evaluate("""async()=>{
+            const r=db.rechnungen[0], id=ahSyncUuid();
+            await ahSyncRpc('ah_finance_review',{p_actor:AH_SYNC.actor,p_garage:AH_SYNC.garage,p_action:'submit',
+              p_input:{id,entry:{id:r.id,rev:r._rev,kind:'refund',day:finToday(),cents:14550,
+                reason:'Test Rückzahlung',proof:'R-001'}}});
+            return id;
         }""")
+        assert admin.evaluate("db.rechnungen[0].bezahlt===145.50")
+        lead,_=open_page('finLead',width=390)
+        lead.wait_for_function("AH_SYNC.phase==='ready' && !!AH_SYNC.channel")
+        lead.evaluate("id=>ahSyncRpc('ah_finance_review',{p_actor:AH_SYNC.actor,p_garage:AH_SYNC.garage,p_action:'approve',p_input:{id}})",review_id)
+        admin.evaluate('ahBills.refresh()')
+        admin.wait_for_function('db.rechnungen[0].bezahlt===0')
         load(xml(entry(tx(0,code='NEU1'),code='EINZEL-NEU1')))
         assert 'Nach Korrektur einzeln prüfen' in d.inner_text()
         assert d.locator('#ahb-all').is_hidden()
