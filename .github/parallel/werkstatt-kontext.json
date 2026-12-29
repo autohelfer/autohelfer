@@ -3,7 +3,8 @@
     "werkstatt-dokumentation"
   ],
   "paths": [
-    "PROJECT_CONTEXT.md"
+    "PROJECT_CONTEXT.md",
+    "tests/appearance-browser.py"
   ],
   "after": []
 }
