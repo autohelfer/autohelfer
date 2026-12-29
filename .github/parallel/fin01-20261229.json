@@ -20,7 +20,8 @@
     "tests/camt-browser.py",
     "tests/invoice-list.test.cjs",
     "tests/contact-adapters.test.cjs",
-    "tests/regression-flow.test.cjs"
+    "tests/regression-flow.test.cjs",
+    "tests/appearance-browser.py"
   ],
   "after": []
 }
