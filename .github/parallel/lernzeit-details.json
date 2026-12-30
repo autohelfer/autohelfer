@@ -1,0 +1,13 @@
+{
+  "areas": [
+    "lernzeit-details"
+  ],
+  "paths": [
+    "index.html",
+    "tests/learn-time.test.cjs",
+    "tests/learn-time-browser.py",
+    "docs/werkstatt.md",
+    "docs/projektstand.md"
+  ],
+  "after": []
+}
