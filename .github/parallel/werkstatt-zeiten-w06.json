@@ -11,7 +11,7 @@
     "index.html",
     "lib/gap-slots.js",
     "lib/quote-planning.js",
-    "supabase/migrations/20261230232208_workshop_hours.sql",
+    "supabase/migrations/20261230233706_workshop_hours.sql",
     "tests/auftragskapazitaet.test.cjs",
     "tests/gap-slots.test.cjs",
     "tests/quote-planning.test.cjs",

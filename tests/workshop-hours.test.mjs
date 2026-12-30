@@ -5,7 +5,7 @@ import {randomUUID,randomBytes} from 'node:crypto';
 import {workshopDatabase,seedWorkshop,users} from './support/workshop-db.mjs';
 
 test('W-06 · Bestehender Link, neue Zeiten, Geschäftsbereiche und Umteilung',async t=>{
-  const migration='20261230232208_workshop_hours.sql';
+  const migration='20261230233706_workshop_hours.sql';
   const {db,rpc,authenticated,close}=await workshopDatabase({stopBefore:migration});
   t.after(close);
   const seed=seedWorkshop(),now=new Date();
