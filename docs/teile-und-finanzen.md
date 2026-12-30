@@ -99,7 +99,7 @@ Bei zugesagtem Gratisservice vor dem Verrechnen **Gratisleistung prüfen**. Voll
 
 ## 5. Zahlungen und Mahnungen
 
-**Lokaler Stand FIN-01 vom 29. Dezember 2026.** Diese Funktionen benötigen die zugehörige [Datenbankmigration](../supabase/migrations/20261229001620_invoice_settlements.sql). Die Migration wurde nur auf lokalen Testdaten erprobt.
+**FIN-01.** Diese Funktionen benötigen die zugehörige [Datenbankmigration](../supabase/migrations/20261229001620_invoice_settlements.sql). Bestehende Rechnungen behalten ihre bisherigen Angaben. Die Berechtigungen zur Freigabe sind pro Person einzurichten.
 
 ### Eine Rechnung bezahlen
 

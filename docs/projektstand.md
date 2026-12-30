@@ -4,13 +4,17 @@
 
 [Ausweis scannen](werkstatt.md#fahrzeugausweis-scannen) ergänzt den Datenabgleich, die Haftpflichtversicherung, das Originalarchiv und die Übergabe vom iPhone an den PC. Treibstoff: bestätigter Vorschlag aus Typbezeichnung oder gleicher Typengenehmigung im CRM; bei Zweifeln manuelle Auswahl. Policennummer bleibt manuell.
 
-**FIN-01 · lokal umgesetzt am 29. Dezember 2026, unveröffentlicht**
+**FIN-01 · zur Prüfung im Testbetrieb freigegeben**
 
 [Zahlungen und Mahnungen](teile-und-finanzen.md#5-zahlungen-und-mahnungen) verwenden für neue Zahlteile, Mahnungen, Nachrichtenentwürfe und Zahlungslinks den offenen Betrag. Belegkorrekturen, Stornos, Guthaben, einzeln bestätigte Bankrestzahlungen und der Tagesabschluss sind mit synthetischen Daten in der lokalen Datenbank und in Chromium geprüft. Der unabhängige QR-Lesetest umfasst das QR-Bild und das gerenderte PDF. Die offene Detailansicht folgt dem abgeglichenen Saldo. Ein neuer Bankeingang nach Rückzahlung wird einzeln bestätigt. In PostgreSQL 16 mit zwei parallelen Verbindungen wurden gleichzeitige Einzahlungen, Umbuchungen, doppelte Bankkennungen und Anfragenwiederholungen erfolgreich geprüft.
 
 Korrekturen werden als Antrag erfasst. Erst eine zweite, ausdrücklich berechtigte Person kann ihn buchen. Die [Prüfung getrennter Finanzkonten](../tests/finanzfreigabe-browser.py) verwendet einen lokalen Test- und Echtbetrieb mit synthetischen Daten. Normale Zahlungseingänge und Bankabgleich behalten ihren Ablauf. Externe Belege für Gutschriften und Abschreibungen sind separat aufzubewahren. Die MWST wird mit der Treuhand geklärt.
 
-Die [Migration](../supabase/migrations/20261229001620_invoice_settlements.sql) ist ausschliesslich lokal getestet. Vor dem Einsatz sind die Zuordnung der Personen, die Geräte- und Papierprobe mit Bank-App, die separate Datenbankabnahme und die Freigabe im Projekt offen. [Datenbankfälle](../tests/finanzen.test.mjs) und [Browserablauf](../tests/finanzen-browser.py) sind reproduzierbar. Der optionale Lesetest mit `FIN_QR_SCAN=1` benötigt Pillow, PyMuPDF und zxing-cpp.
+Die [Migration](../supabase/migrations/20261229001620_invoice_settlements.sql) setzt die bisherigen Rechnungsfunktionen voraus. Vor dem Echtbetrieb sind die Zuordnung der Personen, die Geräteprobe und der Ausdruck mit Prüfung in der Bank-App erforderlich. [Datenbankfälle](../tests/finanzen.test.mjs) und [Browserablauf](../tests/finanzen-browser.py) sind reproduzierbar. Der optionale Lesetest mit `FIN_QR_SCAN=1` benötigt Pillow, PyMuPDF und zxing-cpp.
+
+**Werkstatt und Terminplanung W-05 · zur Veröffentlichung freigegeben am 30. Dezember 2026**
+
+Bei [mehrtägigen Aufträgen](werkstatt.md#mehrtägige-aufträge) kann der Kundendienst pro Arbeitstag Beginn, Dauer und Tätigkeit erfassen. Kalender, Tagesliste, Mechanikeransicht und freie Zeiten berücksichtigen dieselbe Aufteilung. Das Fahrzeug bleibt bis zur Abholung belegt. Keine automatische Änderung bestehender Aufträge. Die [Prüfung mit zwei Anmeldungen](../tests/einsatzplan-browser.py) deckt die Verteilung von sechs Stunden auf drei Tage, Neuladen, Stempeln und Pausieren ab. Das optionale Feld im Auftragsdokument erfordert keine Migration. Die Prüfung öffentlicher Terminlinks bleibt unverändert.
 
 **Werkstatt und Terminplanung W-01 bis W-04 · lokal geprüft am 29. Dezember 2026**
 

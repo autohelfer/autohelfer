@@ -21,7 +21,7 @@ function app(job){
  const el=id=>{if(!nodes.has(id))nodes.set(id,new Field(id));return nodes.get(id);};
  const env={el,val:id=>el(id).value,Option,JSON,CURRENT_PROFILE:{rolle:'admin'},ahSyncUsesCloud:()=>true,
   mechHatLaufendeSession:()=>false,ahKundenauftrag:()=>true,mechIstArbeitsauftrag:()=>true,
-  aeIdentity(){},aeWorkers(){},aeShowPane(){},ahFormDetails:{prepare(){}},auftragNr:()=> 'A-TEST',acPlan:{init(){}},ahIntake:{bind(){}},
+  aeIdentity(){},aeWorkers(){},aeShowPane(){},ahFormDetails:{prepare(){}},auftragNr:()=> 'A-TEST',_mechMode:false,acPlan:{init(){},admin:()=>true,readPlan:()=>job.einsatzplan||[]},ahIntake:{bind(){}},
   _apos:[],_amat:[],_adiv:[],_aMaengel:[],syncApos(){},syncAmat(){},bmDraft(){},showToast:text=>warnings.push(text),
   posZwischensumme:(qty,price)=>qty*price};
  vm.runInNewContext(source,env);
@@ -73,4 +73,18 @@ test('Neue Daueroptionen zeigen Kalenderminuten und behalten ihren vollständige
    const fields=s.draft();assert.equal(s.merge(job,fields),true);assert.equal(fields.geplantH,h);
   }
  }
+});
+
+test('W-05 · gleichzeitiges Verschieben oder Ändern der Dauer überschreibt keinen Einsatz',()=>{
+ const job={id:999,datum:'2026-12-28',abholDatum:'2026-12-30',geplantH:1,
+   einsatzplan:[{tag:'2026-12-29',beginn:'09:00',minuten:60,arbeit:'Kontrolle'}]};
+ const s=app(job),remote={...job,einsatzplan:[{...job.einsatzplan[0],beginn:'10:00'}]};
+ const fields={...s.draft(),notizen:'Hinweis'};
+ assert.ok(s.merge(remote,fields));
+ assert.deepEqual(fields.einsatzplan,remote.einsatzplan);
+ assert.equal(fields.notizen,'Hinweis');
+ assert.equal(s.merge(remote,{...s.draft(),geplantH:2}),false);
+ assert.match(s.warnings.at(-1),/Einsatzplanung.*inzwischen geändert/);
+ const changed={...s.draft(),einsatzplan:[{...job.einsatzplan[0],beginn:'11:00'}]};
+ assert.equal(s.merge({...job,abholDatum:'2026-12-29'},changed),false);
 });

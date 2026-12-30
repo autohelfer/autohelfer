@@ -67,7 +67,23 @@ Bei einer eindeutigen Fahrzeugauswahl genügt auf dem iPhone die Zeile mit Kontr
 
 Endet die Arbeit um 17.00 Uhr, prüft die Suche den nächsten Einsatz derselben Person. Ist der Morgen frei, siehst Du das Abholdatum und 07.40 Uhr. Erst mit **übernehmen** wechseln Datum und Uhrzeit der Abholung. Der Beginn bleibt am ursprünglichen Tag. Bei einem Wartekunden, einem Ersatzwagen oder unklarer Verfügbarkeit gibt es keinen automatischen Vorschlag über Nacht.
 
-In der Tagesliste stehen Ankunft und Abholung für die Anwesenheit des Fahrzeugs. **Plan** bezeichnet die vorgesehene Arbeitsdauer. **Ist** zeigt bereits gestempelte Zeit beim Laden der Liste. Hinweise zu Radsatz, Material und Montiermaschine stehen direkt bei der Arbeit.
+In der Tagesliste stehen Ankunft und Abholung für die Anwesenheit des Fahrzeugs. **Plan** bezeichnet die vorgesehene Arbeit an diesem Tag. **Total** ist die Dauer aller Einsätze. **Ist** zeigt die bisher gestempelte Zeit für den ganzen Auftrag. Hinweise zu Radsatz, Material und Montiermaschine stehen direkt bei der Arbeit.
+
+### Mehrtägige Aufträge
+
+Öffne den Auftrag und wähle ein Abholdatum nach dem Annahmetag. Unter **Einsätze planen** kannst Du die Arbeit mit **+ Arbeitstag** verteilen. Wähle pro Tag den Beginn, die Dauer in Minuten und bei Bedarf die Tätigkeit. Lass Tage aus, an denen das Auto nur in der Garage steht.
+
+| Arbeitstag | Beginn | Tätigkeit | Eingabe | Tagesplan |
+| --- | --- | --- | ---: | ---: |
+| Montag | 08.00 Uhr | Diagnose | 90 Min. | 1,5 h |
+| Dienstag | 08.00 Uhr | Reparatur | 210 Min. | 3,5 h |
+| Mittwoch | 13.00 Uhr | Kontrolle | 60 Min. | 1 h |
+
+Wähle einen Mechaniker für alle drei Einsätze und prüfe die Summe von sechs Stunden. Bei einer Abweichung korrigierst Du die Eingaben oder übernimmst die Summe bewusst als neue Auftragsdauer. So sind auch mehr als acht Stunden insgesamt möglich. Die Mittagspause von 12 bis 13 Uhr zählt nicht mit. Am Ende braucht es einmal zehn Minuten für die Abnahme. Im Beispiel ist eine Abholung ab Mittwoch 14.10 Uhr möglich, sofern alles nach Plan läuft.
+
+**Speichern** prüft die Tage, die Dauer, die Zuteilung und bekannte Konflikte erneut. Bei einer Teilabsenz kann das CRM die verfügbare Uhrzeit nicht bestätigen. Prüfe die Anwesenheit vor der Planung. Die Arbeitszeit wird am selben Auftrag gestempelt. Ein pausierter Auftrag bleibt an den Einsatztagen sichtbar.
+
+**Aufteilung offen** bedeutet, dass noch kein vollständiger Einsatzplan vorliegt. Bis zur Aufteilung halten Schnelltermin, Offertenvorschlag und **Werkstatt füllen** die eingeteilte Person vorsorglich für die Dauer des Aufenthalts zurück. Nach der Aufteilung können sie die freien Zeiten wieder nutzen. Das Fahrzeug selbst bleibt von der Annahme bis zur Abholung belegt. Kundinnen und Kunden erhalten dadurch keine Nachricht. Für öffentliche Terminlinks gilt weiterhin die separate Buchungsprüfung.
 
 ### Werkstatt füllen
 
@@ -122,7 +138,7 @@ Eine manuell gewählte Dauer bleibt erhalten. **Zur berechneten Dauer** übernim
 
 ## Kapazität und Ersatzwagen
 
-**Mechaniker** · Die geplante Dauer zählt einmal am Ankunftstag, auch bei späterer Abholung. Für die verfügbare Zeit zählen Anstellungsperioden, Arbeitsplan, Absenzen und Produktivität. Prüfe bei einem Wiedereintritt die neuen Beschäftigungsdaten im Bereich Mitarbeiter und erhalte die früheren Perioden.
+**Mechaniker** · Bei einem [mehrtägigen Auftrag](#mehrtägige-aufträge) zählt der Einsatz des jeweiligen Tages. Ohne Aufteilung bleibt die ganze Dauer am Ankunftstag. Für die verfügbare Zeit zählen Anstellungsperioden, Arbeitsplan, Absenzen und Produktivität. Prüfe bei einem Wiedereintritt die neuen Beschäftigungsdaten im Bereich Mitarbeiter und erhalte die früheren Perioden.
 
 | Anzeige | Vorgehen |
 | --- | --- |
