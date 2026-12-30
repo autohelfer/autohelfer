@@ -8180,6 +8180,15 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
 
 #schnelltermin-overlay .st-hours{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}
 #schnelltermin-overlay .st-hours label{margin:0}
+#st-content #st-learn:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:0 14px;margin-top:6px;line-height:1.45}
+#st-content #st-learn [hidden]{display:none}
+#st-content #st-learn-details{flex-basis:100%;min-width:0;background:var(--surface2);border-radius:10px;padding:10px 12px;font-size:15px;overflow-wrap:anywhere}
+#st-content #st-learn-details dl{display:grid;grid-template-columns:1fr auto;gap:4px 8px;margin:0 0 6px}
+#st-content #st-learn-details dd{margin:0;text-align:right;font-weight:650}
+#st-content #st-learn-details small{display:block;color:var(--text-muted);font-size:14px}
+#st-content #st-learn-bill{border-top:1px solid var(--border);margin-top:8px;padding-top:8px}
+#st-content #st-learn-details li,#aa-messages .aa-learn-cases li{border-top:1px solid var(--border);padding:6px 0}
+#st-content #st-learn-details ul,#aa-messages .aa-learn-cases{list-style:none;margin:0;padding:0}
 #st-content #st-picks:not([hidden]){display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 #st-content #st-picks button{padding:5px 10px;font:600 15px/1.3 var(--at-font);border-radius:12px;background:var(--surface);color:var(--text);min-height:44px;border:1px solid var(--border);cursor:pointer}
 #st-content :is(#st-preview,#st-quick-info){font:500 16px/1.4 var(--at-font);overflow-wrap:anywhere;white-space:pre-line;color:var(--text-muted);margin:8px 0}
@@ -8965,7 +8974,7 @@ main.main>.topbar {padding-inline:var(--ui-inset)}
 #schnelltermin-overlay #st-diameter button[aria-pressed=true] {border-width:2px;padding-inline:0}
 #modal-rechnung #qi-proposal {margin:10px 0;padding:10px 12px;background:var(--accent-dim);color:var(--accent-ink);font:600 15px/1.35 var(--at-font);border-radius:10px;overflow-wrap:anywhere}
 #modal-rechnung #qi-proposal button {margin:7px 6px 0 0;padding:6px 10px}
-#schnelltermin-overlay #st-content:has(#st-tire-plan:not([hidden])) #st-duration {width:120px;padding:0 8px!important;line-height:normal}
+#schnelltermin-overlay #st-content:has(#st-tire-plan:not([hidden]),#st-learn:not([hidden])) #st-duration {width:120px;padding:0 8px!important;line-height:normal}
 </style>
 <style id="ix-styles">
 #ix-panel[hidden],#aa-panel #ix-home[hidden],#aa-panel.ix-enabled #aa-header strong {display:none!important}
@@ -25511,6 +25520,9 @@ function stTireBind(){
     stBalance();
   };
 }
+function stLearnSuggestion(work=stDefaults(el('st-work').value.trim())){
+  return !work.tires&&!_st.gast&&typeof ahLearnTime!=='undefined'?ahLearnTime.suggest(_st,work.description):null;
+}
 function stTireUpdate(suggestion){
   const panel=el('st-tire-plan'),hint=el('st-tire-hint'),duration=el('st-duration');
   if(!panel||!duration)return;
@@ -25580,15 +25592,9 @@ function stTireUpdate(suggestion){
     hint.hidden=!notice;
     hint.classList.toggle('st-tire-warn',!!plan.hint);
   }
-  const learned=!intent&&!_st.gast&&typeof ahLearnTime!=='undefined'?ahLearnTime.suggest(_st,work.description):null;
-  const learnedHint=el('st-learn-time'),learnedApply=el('st-learn-apply');
+  const learned=stLearnSuggestion(work);
   if(learned)proposed=String(Math.floor(learned.minutes/60*1e8)/1e8);
-  if(learnedHint){
-    learnedHint.hidden=!learned;
-    learnedHint.textContent=learned?'Gelernt: '+learned.minutes+' Min. · '+learned.n+' vergleichbare Aufträge'+
-      (learned.personal?' mit gewähltem Mechaniker':'')+(_st.durationEdited?' · Dauer manuell gewählt':''):'';
-  }
-  if(learnedApply)learnedApply.hidden=!learned||!_st.durationEdited;
+  if(typeof ahLearnTime!=='undefined')ahLearnTime.render(learned);
   const hours=_st.durationEdited?_st.dauer:proposed;
   // Das normale Raster enthält über zwei Stunden nicht alle Viertelstunden.
   for(const opt of duration.querySelectorAll('[data-tire]'))if(opt.value!==hours)opt.remove();
@@ -26017,6 +26023,7 @@ el('st-content').addEventListener('focusin',stRevealField);
 el('st-content').addEventListener('input',stRevealField);
 
 function stClose() {
+  el('st-learn')?.remove();
   tmShow('st-machine-warning',null);planWarning('st-duplicate',null);
   const ov = document.getElementById('schnelltermin-overlay');
   if (ov) ov.classList.remove('open');
@@ -26231,7 +26238,13 @@ function stRender() {
     <div id="st-mp-slot"></div>
     ${stTireHTML()}
     <div class="st-hours"><label id="st-duration-label" for="st-duration">Dauer</label><select class="form-select" id="st-duration">${el('a-geplant').innerHTML}</select>
-      <output id="st-balance" for="st-duration" aria-live="polite"></output><small id="st-learn-time" class="st-optional" aria-live="polite" hidden></small><button type="button" class="st-link" id="st-learn-apply" hidden>Vorschlag übernehmen</button></div>
+      <output id="st-balance" for="st-duration" aria-live="polite"></output></div>
+    <div id="st-learn" hidden>
+      <small id="st-learn-time" class="st-optional" aria-live="polite" hidden></small>
+      <button type="button" class="st-link" id="st-learn-apply" hidden>Übernehmen</button>
+      <button type="button" class="st-link" id="st-learn-toggle" aria-controls="st-learn-details" aria-expanded="false">Details anzeigen</button>
+      <div id="st-learn-details" hidden></div>
+    </div>
     <div id="st-slots" tabindex="-1" hidden></div>
     ${stTeamHTML()}
     <div class="st-dates">
@@ -26276,7 +26289,15 @@ function stRender() {
     _st.durationEdited=true;_st.dauer=el('st-duration').value;
     stTireUpdate();stBalance();
   };
+  el('st-learn-toggle').onclick=()=>{
+    const details=el('st-learn-details');
+    details.hidden=!details.hidden;
+    ahLearnTime.render(stLearnSuggestion());
+  };
   el('st-learn-apply').onclick=()=>{
+    if(_st.saving||!_st.durationEdited)return;
+    const current=stLearnSuggestion();
+    if(!current||current.minutes!==Number(el('st-learn-apply').value))return ahLearnTime.render(current);
     _st.durationEdited=false;stTireUpdate();stBalance();
   };
   const picks=el('st-picks');
@@ -32411,20 +32432,26 @@ const l5Work=(()=>{
     if(planning)for(const r of rows){
       const a=r.a,stamps=list(a.zeiterfassung),people=new Set(stamps.map(t=>String(t.mechanikerId??'')));
       const names=new Set(stamps.map(t=>key(t.mechanikerName)));
-      if(!r.actual||r.actual>600||people.size!==1||people.has('')||names.size!==1||names.has('')||
+      // Stempel gehören dem ganzen Auftrag. Für vermischte Arbeiten gibt es keinen Zeitanteil pro Position.
+      const notes=[a.beschreibung,a.notiz,a.notizen,a.mechNotizen,...r.lines,...stamps.map(t=>t.stopGrund),
+        ...list(a.positionen).map(p=>p.notizen)].map(clean).join(' ');
+      if(r.lines.length!==1||list(a.einsatzplan).some(e=>key(e?.arbeit)&&key(e.arbeit)!==r.main)||
+        !r.actual||r.actual>600||people.size!==1||people.has('')||names.size!==1||names.has('')||
         list(a.werkstattFragen).length||stamps.some(t=>t.manuell||localDay.format(instant(t.start))!==localDay.format(instant(t.stop))||
           /automatisch|vergessen|korrig|konflikt|doppelt|legacy|entfernt/i.test(t.stopGrund||''))||
-        /zusatzarbeit|nacharbeit|festgerost|abgebrochen|garantie|kulanz|ersatzteil.*wart/i.test([a.beschreibung,a.notiz,a.notizen,...r.lines].filter(x=>typeof x==='string').join(' '))||
+        /zusatz[- ]?arbeit|(?:zusätzlich\w*|zusaetzlich\w*|andere|weitere) arbeit(?:en)?\b|nacharbeit|festgerost|abgebrochen|garantie|kulanz|ersatzteil.*wart/i.test(notes)||
         list(a.positionen).some(p=>p.typ==='arbeit'&&p.menge!=null&&!numeric(p.menge)))continue;
       // Bei bekannten zusätzlichen Rechnungsarbeiten ist die Auftragsdauer nicht vergleichbar.
       const billed=list(r.bill?.positionen).filter(p=>p.typ==='arbeit');
-      if(r.bill&&JSON.stringify(billed.map(p=>key(p.beschreibung)).sort())!==JSON.stringify(r.lines.map(key).sort()))continue;
+      if(r.bill&&(billed.length!==1||key(billed[0].beschreibung)!==r.main))continue;
       if(a.status==='fakturiert'&&(!billsReady||!r.bill))continue;
       // Nur ausdrücklich als Stunden/Minuten bezeichnete Rechnungspositionen zählen.
-      const billedMinutes=billed.length&&billsReady&&billed.every(p=>numeric(p.menge)&&/^(h|std\.?|stunden?|min\.?|minuten?)$/i.test(clean(p.einheit)))?
-        Math.round(billed.reduce((sum,p)=>sum+Number(p.menge)*(/^min/i.test(p.einheit)?1:60),0)):null;
+      const item=billed[0],unit=key(item?.einheit).replace(/\.$/,'');
+      const billedMinutes=billsReady&&item&&numeric(item.menge)&&/^(h|std|stunden?|min|minuten?)$/.test(unit)&&
+        !/pauschal|paket|fixpreis|festpreis|komplettpreis|flat\s*rate/i.test(item.beschreibung)?
+        Math.round(Number(item.menge)*(unit.startsWith('min')?1:60)):null;
       out.planning.push({scope:r.scope,label:r.label,lines:r.lines,actual:r.actual,plan:r.plan||null,bill:billedMinutes,
-        date:r.date,id:a.id,person:[...people][0]});
+        date:r.date,datum:a.datum,id:a.id,person:[...people][0]});
     }
     quotedPlan({quoteRecord,garage,today,targets,rows,draft,vehicles,out,cutoff});
     const open=new Map(),offer=new Map();
@@ -32536,9 +32563,9 @@ const l5Work=(()=>{
   function scopeFor(v,description){
     return JSON.stringify([['marke','modell','typ','motor','treibstoff','getriebe'].map(k=>key(v?.[k])),[key(description)]]);
   }
+  const middle=xs=>(xs[Math.floor((xs.length-1)/2)]+xs[Math.floor(xs.length/2)])/2;
   function sample(rows){
     const recent=rows.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id).slice(0,30);
-    const middle=xs=>(xs[Math.floor((xs.length-1)/2)]+xs[Math.floor(xs.length/2)])/2;
     if(recent.length<5)return null;
     const median=middle(recent.map(r=>r.actual).sort((a,b)=>a-b));
     const valid=recent.filter(r=>r.actual>=median*.5&&r.actual<=median*2);
@@ -32546,13 +32573,26 @@ const l5Work=(()=>{
     const values=valid.map(r=>r.actual).sort((a,b)=>a-b),n=values.length;
     if(values[Math.ceil(.8*n)-1]>2*values[Math.floor(.2*n)])return null;
     const mean=Math.round(values.reduce((a,b)=>a+b,0)/n);
-    return {rows:valid,n,mean,minutes:Math.ceil(Math.max(middle(values)*1.08,values[Math.ceil(.8*n)-1])/5)*5};
+    const plans=valid.map(r=>r.plan).filter(n=>n>0).sort((a,b)=>a-b);
+    const typical=middle(values),p80=values[Math.ceil(.8*n)-1];
+    return {rows:valid,n,mean,typical,p80,planned:plans.length?middle(plans):null,planCount:plans.length,
+      minutes:Math.ceil(Math.max(typical*1.08,p80)/5)*5};
   }
   function estimate(rows,vehicle,description,person){
     if(!vehicle||!key(description))return null;
     const group=rows.filter(r=>r.scope===scopeFor(vehicle,description));
     const own=person!=null&&person!==''?sample(group.filter(r=>r.person===String(person))):null;
     return own?{...own,personal:true}:sample(group);
+  }
+  // Nur paarweise vergleichen. Der Puffer und Fälle ohne eindeutige Zeit bleiben draussen.
+  function comparison(rows,kind){
+    const pair=rows.filter(r=>Number.isFinite(r[kind])&&r[kind]>0);
+    if(pair.length<5)return null;
+    const gaps=pair.map(r=>r.actual-r[kind]).sort((a,b)=>a-b);
+    const misses=gaps.filter(n=>n>=15),hits=misses.length;
+    return {rows:pair,n:pair.length,hits,regular:hits>=Math.ceil(pair.length*.6),
+      typical:middle(pair.map(r=>r[kind]).sort((a,b)=>a-b)),delta:middle(gaps),
+      mean:hits?Math.round(misses.reduce((sum,n)=>sum+n,0)/hits):0};
   }
   function report(rows,kind){
     const groups=new Map();
@@ -32562,28 +32602,26 @@ const l5Work=(()=>{
       const s=sample(all);if(!s)continue;
       const title=all[0].label+' · '+all[0].lines.join(' + ');
       if(kind==='average'){result.push({title,n:s.n,mean:s.mean});continue;}
-      const pair=s.rows.filter(r=>Number.isFinite(r[kind])&&r[kind]>0);
-      if(pair.length<5)continue;
-      const misses=pair.filter(r=>r.actual-r[kind]>=15);
-      if(misses.length<Math.ceil(pair.length*.6))continue;
-      result.push({title,n:pair.length,mean:Math.round(misses.reduce((n,r)=>n+r.actual-r[kind],0)/misses.length),hits:misses.length});
+      const compared=comparison(s.rows,kind);
+      if(compared?.regular)result.push({title,...compared});
     }
     return result.sort((a,b)=>b.mean-a.mean||a.title.localeCompare(b.title));
   }
-  return {build,estimate,report};
+  return {build,estimate,report,comparison};
 })();
 // L5-WORK-END
 // L5-TIME-START
 const ahLearnTime=(()=>{
   let cache=null;
+  const manager=()=>ahSales.allowed()&&CURRENT_PROFILE.aktiv!==false&&!!AH_SYNC.actor;
   function source(){
-    if(!ahSales.allowed()||AH_SYNC.phase!=='ready'||AH_SYNC.actor!==CURRENT_USER?.id||
+    if(!manager()||
       ahStorage.garage!==AH_SYNC.garage||!AH_SYNC.server||AH_SYNC.outbox.length||AH_SYNC.error||
       AH_SYNC.storageError||AH_SYNC.conflict||navigator.onLine===false){cache=null;return null;}
     const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Zurich'}).format(new Date(ahSyncNow()));
     const billsReady=ahBills.revision>=0&&!ahBills.pending()&&!ahBills.busy;
     const key=[AH_SYNC.epoch,AH_SYNC.garage,AH_SYNC.actor,AH_SYNC.revision,ahBills.revision,billsReady,today].join('|');
-    if(cache?.key===key&&cache.snapshot===AH_SYNC.server)return cache;
+    if(cache?.key===key&&cache.snapshot===AH_SYNC.server&&(!billsReady||cache.db.rechnungen===db.rechnungen))return cache;
     const snapshot={...AH_SYNC.server,rechnungen:billsReady?db.rechnungen:[]};
     const rows=l5Work.build({db:snapshot,garage:AH_SYNC.garage,admin:true,today,now:ahSyncNow(),billsReady,planning:true}).planning;
     return cache={key,snapshot:AH_SYNC.server,db:snapshot,rows,billsReady};
@@ -32598,12 +32636,75 @@ const ahLearnTime=(()=>{
       [p.vorname,p.nachname].join(' ').trim()===d.mechanikerName);
     return l5Work.estimate(c.rows,cars[0],description,people.length===1?people[0].id:null);
   }
-  function answer(t){
-    const billed=/verrechenbare arbeitszeit|(?:arbeit|stunden|zeit).*verrechnet|verrechnet.*(?:arbeit|stunden|zeit)/.test(t);
+  function addCases(box,rows,key,title=''){
+    const button=document.createElement('button'),list=document.createElement('ul');
+    button.type='button';button.className=title?'aa-quick-btn ah-act':'st-link';
+    list.hidden=true;list.className='aa-learn-cases';
+    const label=()=>{
+      button.textContent=(title?title+' · ':'')+rows.length+' Aufträge '+(list.hidden?'anzeigen':'ausblenden');
+      button.setAttribute('aria-expanded',String(!list.hidden));
+    };
+    button.onclick=()=>{
+      const c=source();
+      if(!c?.billsReady||c.key!==key){
+        box.textContent=manager()?'Stand geändert. Bitte erneut prüfen.':'Nur für die Geschäftsleitung verfügbar.';
+        return;
+      }
+      list.replaceChildren();list.hidden=!list.hidden;label();
+      if(!list.hidden)for(const row of rows){
+        const item=document.createElement('li'),times=document.createElement('div');
+        item.textContent=auftragNr(row)+' · '+formatDateDE(row.datum);
+        times.textContent=(row.plan?'Plan '+row.plan+' · ':'')+'Gestempelt '+row.actual+' · Verrechnet '+row.bill+' Min.';
+        item.append(times);list.append(item);
+      }
+    };
+    label();box.append(button,list);
+  }
+  function render(s){
+    const root=el('st-learn');if(!root)return;
+    const hint=el('st-learn-time'),details=el('st-learn-details'),toggle=el('st-learn-toggle');
+    root.hidden=hint.hidden=!s;
+    hint.textContent=s?s.minutes+' Min. empfohlen · '+s.n+' vergleichbare Aufträge'+
+      (s.personal?' mit gewähltem Mechaniker':'')+(_st.durationEdited?' · Dauer manuell gewählt':''):'';
+    el('st-learn-apply').hidden=!s||!_st.durationEdited;
+    el('st-learn-apply').value=s?.minutes??'';
+    details.replaceChildren();
+    if(!s)details.hidden=true;
+    toggle.textContent=details.hidden?'Details anzeigen':'Details ausblenden';
+    toggle.setAttribute('aria-expanded',String(!details.hidden));
+    if(details.hidden)return;
+    const dl=document.createElement('dl');
+    const line=(label,value)=>{
+      const dt=document.createElement('dt'),dd=document.createElement('dd');
+      dt.textContent=label;dd.textContent=value==null?'–':value+' Min.';dl.append(dt,dd);
+    };
+    line('Bisher typisch geplant'+(s.planCount&&s.planCount<s.n?' ('+s.planCount+')':''),s.planned);
+    line('Typisch gestempelt',s.typical);
+    line('Mit Reserve empfohlen',s.minutes);
+    const info=document.createElement('small');
+    info.textContent=s.typical+' Min. plus 8 % Reserve. Für 80 % der Aufträge reichten '+s.p80+' Min. Der höhere Wert wird auf 5 Min. aufgerundet.';
+    const note=document.createElement('small');
+    note.textContent='Zusatzarbeiten separat stempeln. In einem Zeitblock lassen sie sich nicht trennen.';
+    details.append(dl,info,note);
+    const c=source();if(!c?.billsReady)return;
+    const b=l5Work.comparison(s.rows,'bill');
+    const bill=document.createElement('div');bill.id='st-learn-bill';details.append(bill);
+    if(!b){
+      bill.textContent='Für den Vergleich braucht es mindestens fünf Rechnungen mit eindeutiger Stunden- oder Minutenangabe.';
+      return;
+    }
+    bill.textContent='Typisch verrechnet · '+b.typical+' Min. ('+b.n+' Aufträge)';
+    const gap=document.createElement('div'),explain=document.createElement('small');
+    gap.textContent=(b.regular?'Prüfhinweis · ':'')+(b.delta?'Typisch '+Math.abs(b.delta)+' Min. '+(b.delta>0?'mehr':'weniger')+' gestempelt als verrechnet.':'Typische Abweichung · 0 Min.');
+    explain.textContent='Der Vergleich pro Auftrag enthält keine Reserve.';
+    bill.append(gap,explain);addCases(bill,b.rows,c.key);
+  }
+  function answer(t,withCases){
+    const billed=/verrechenbare arbeitszeit|(?:arbeit|stunden|zeit|gestempelt|langer|laenger).*verrechnet|verrechnet.*(?:arbeit|stunden|zeit|gestempelt)/.test(t);
     const planned=/unterschaetz|unterschatz|(?:arbeit|stunden|zeit).*zu (?:kurz|knapp) geplant/.test(t);
     const average=/wie lange.*(?:brauchen|dauert).*durchschnitt|(?:durchschnitt|im mittel).*(?:arbeit|wechsel|service|reparatur)|wie lange.*durchschnitt/.test(t);
     if(!billed&&!planned&&!average)return null;
-    if(!ahSales.allowed())return 'Diese Abfrage ist nur für die Geschäftsleitung verfügbar.';
+    if(!manager())return 'Diese Abfrage ist nur für die Geschäftsleitung verfügbar.';
     const c=source();if(!c)return 'Bitte zuerst den Datenabgleich abschliessen.';
     if(billed&&!c.billsReady)return 'Bitte zuerst die Rechnungen abgleichen.';
     const kind=billed?'bill':planned?'plan':'average';
@@ -32615,8 +32716,13 @@ const ahLearnTime=(()=>{
       else return 'Für diese Arbeit noch keine eindeutig vergleichbaren, bestätigten Zeiten. Bitte die genaue Arbeitsbezeichnung nennen.';
     }
     if(!groups.length)return billed?'Noch keine belastbare Abweichung. Es zählen nur ausdrücklich in Stunden oder Minuten verrechnete Positionen (keine Pauschalen).':'Noch keine belastbare Auswertung aus mindestens fünf vergleichbaren Aufträgen.';
-    return groups.slice(0,5).map(g=>g.title+': '+(kind==='average'?g.mean+' Min. durchschnittlich ('+g.n+' Fälle)':g.hits+' von '+g.n+' Fällen, durchschnittlich '+g.mean+' Min. länger als '+(billed?'verrechnet':'geplant'))).join('\n')+
-      (billed?'\nZeitdifferenz, kein automatisch festgestellter Umsatzverlust.':'');
+    const shown=groups.slice(0,5);
+    if(billed){
+      withCases?.(box=>shown.forEach(g=>addCases(box,g.rows,c.key,shown.length>1?g.title:'Auftragsvergleich')));
+      return shown.map(g=>g.title+' · In '+g.hits+' von '+g.n+' Fällen mindestens 15 Min. mehr gestempelt als verrechnet. Typische Differenz '+g.delta+' Min.').join('\n')+
+        '\nBitte die Aufträge prüfen. Die Reserve dient nur der Terminplanung.';
+    }
+    return shown.map(g=>g.title+': '+(kind==='average'?g.mean+' Min. durchschnittlich ('+g.n+' Fälle)':g.hits+' von '+g.n+' Fällen, durchschnittlich '+g.mean+' Min. länger als geplant')).join('\n');
   }
   function forJob(a){
     const lines=(a.positionen||[]).filter(p=>p.typ==='arbeit');
@@ -32624,7 +32730,7 @@ const ahLearnTime=(()=>{
     if(!work||a.schnellinfo||!mechIstArbeitsauftrag(a))return 0;
     return suggest({kundeId:a.kundeId,fahrzeugId:a.fahrzeugId,mechanikerName:a.mechanikerName||a.internMech},work)?.minutes||0;
   }
-  return {suggest,answer,forJob};
+  return {suggest,answer,forJob,render};
 })();
 // L5-TIME-END
 // L6-DELAY-START
@@ -35980,10 +36086,12 @@ const ahDesk=(()=>{
     const prior=last;
     last=null;
     const early=globalThis.ahDelay?.answer(t);
-    const learned=early||(typeof ahLearnTime!=='undefined'?ahLearnTime.answer(t):null);
+    let showCases;
+    const learned=early||(typeof ahLearnTime!=='undefined'?ahLearnTime.answer(t,attach=>showCases=attach):null);
     if(learned){
       if(AA.history.at(-1)?.role==='user'&&AA.history.at(-1).content===raw)AA.history.pop();
       const box=say(learned);box.dataset.dnaChat='answer';
+      if(showCases){showCases(box);el('aa-messages').scrollTop=el('aa-messages').scrollHeight;}
       if(box.previousElementSibling?.classList.contains('aa-user'))box.previousElementSibling.dataset.dnaChat='question';
       return true;
     }

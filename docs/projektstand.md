@@ -117,6 +117,10 @@ Lokal mit Testdaten geprüft, einschliesslich Berechtigungen, Betriebswechsel un
 
 Erweiterung des bestehenden L5-Werkstattlernmoduls auf Grundlage des getesteten Scanner-Commits `9995832308ea19df0bd7814f877889f640a2b946`. Gepufferter Vorschlag im Schnelltermin, optional mechanikerspezifisch, manuelle Dauer hat Vorrang; drei lokale Auswertungen in der Kugel. Keine neue Tabelle oder Migration. Neue automatisierte Tests: `learn-time.test.cjs` und `learn-time-browser.py`. Veröffentlichung erst nach vollständiger Abnahme.
 
+**Punkt 9 · lokal umgesetzt, noch nicht veröffentlicht**
+
+Der [Schnelltermin](werkstatt.md#selbstlernende-arbeitszeiten-im-schnelltermin) erklärt bisherige Planung, typische Stempelzeit und Reserve. Nur die Geschäftsleitung kann die verrechnete Zeit und die einzelnen Vergleichsaufträge im Schnelltermin oder über die Kugel einsehen. Erkennbar gemischte Arbeiten werden ausgeschlossen. Ein unmarkierter Zeitblock lässt sich nicht nachträglich aufteilen. Die ergänzten Tests verwenden synthetische Aufträge und Rechnungen. Keine Migration oder automatische Änderung bestehender Daten.
+
 ## Intelligentes Frühwarnsystem · 27.12.2026
 
 Auf Basis des produktiv bestätigten Arbeitszeiten-Commits `612bbc0ff7723c91a2649ac8867b8e648931c85c`: Abholprognose im Tagesplan und der klassischen Tagesansicht, Warnbereich auf der Startseite, Abfrage in der Kugel und bearbeitbarer Nachrichtenentwurf im bestehenden Kontaktprozess. Kein neuer Server-Schreibweg und keine Migration. Tests: `delay-warning.test.cjs` sowie `delay-warning-browser.py` mit synthetischen Daten. Veröffentlichung erst nach vollständiger Abnahme.

@@ -22,7 +22,13 @@ try:
         data['auftraege'].append(dict(template,id=i+1,kundeId=car['kundeId'],fahrzeugId=car['id'],
             datum=start.date().isoformat(),beschreibung='Zahnriemenwechsel',status='freigegeben',geplantH=.5,positionen=[],
             zeiterfassung=[dict(mechanikerId=person['id'],mechanikerName=name,start=start.isoformat(),stop=(start+timedelta(minutes=m)).isoformat())]))
-    data['_c']['a']=6
+    for i,m in enumerate([75,80,80,85,90]):
+        start=datetime.now(timezone.utc).replace(hour=8,minute=0,second=0,microsecond=0)-timedelta(days=15-i)
+        data['auftraege'].append(dict(template,id=6+i,kundeId=car['kundeId'],fahrzeugId=car['id'],
+            datum=start.date().isoformat(),beschreibung='Bremsen vorne ersetzen',status='fakturiert',geplantH=1,positionen=[],
+            zeiterfassung=[dict(mechanikerId=person['id'],mechanikerName=name,start=start.isoformat(),stop=(start+timedelta(minutes=m)).isoformat())]))
+    data['_c']['a']=11
+    question='Bei welchen Arbeiten brauchen wir länger als verrechnet?'
     req=urllib.request.Request(base+'__test/rpc',headers={'content-type':'application/json','x-test-user':seed['users']['admin']},
         data=json.dumps(dict(name='ah_workshop_import',args=dict(p_data=data,p_request_id=str(uuid4())))).encode())
     assert not json.load(urllib.request.urlopen(req)).get('error')
@@ -43,10 +49,26 @@ try:
             p.goto(base)
             # Erst nach dem Laden des Werkstattbestands kann der Schnelltermin das Fahrzeug finden.
             p.wait_for_function("AH_SYNC.phase==='ready' && !!AH_SYNC.channel && ahShared.ready && ahBills.revision>=0 && !ahBills.busy")
+            if width==1440:
+                # Nur in der lokalen Testdatenbank. Die Rechnung ist der einzige Beleg für die Zeiteinheit.
+                p.evaluate("""async ()=>{
+                    const rows=db.auftraege.filter(a=>a.status==='fakturiert').map((a,i)=>({
+                        id:i+1,auftragId:a.id,kundeId:a.kundeId,datum:a.datum,status:'bezahlt',subtotal:100,
+                        mwst:8.1,mwstBetrag:8.1,total:108.1,bezahlt:108.1,positionen:[
+                            {typ:'arbeit',beschreibung:a.beschreibung,menge:1,einheit:'h',preis:100,rabatt:0,zwischensumme:100}]}));
+                    await ahSyncRpc('ah_invoice_commit',{p_request_id:ahSyncUuid(),p_payload:{action:'import',rows}});
+                    await ahBills.refresh();
+                }""")
+            assert p.evaluate("db.rechnungen.length===5 && !ahBills.pending()")
             p.evaluate('ids=>stOpenFor(...ids)',[car['kundeId'],car['id']])
             p.locator('#st-work').fill('Zahnriemenwechsel')
             expect(p.locator('#st-learn-time')).to_contain_text('65 Min.')
             assert abs(float(p.locator('#st-duration').input_value())*60-65)<.001
+            expect(p.locator('#st-learn-apply')).to_be_hidden()
+            p.locator('#st-learn-toggle').click()
+            expect(p.locator('#st-learn-details dd')).to_have_text(['30 Min.','60 Min.','65 Min.'])
+            expect(p.locator('#st-learn-bill button')).to_have_count(0)
+            p.locator('#st-learn-toggle').click()
             p.locator('#st-duration').select_option(label='1:30 h') if p.locator('#st-duration option').filter(has_text='1:30 h').count() else p.locator('#st-duration').select_option(index=3)
             manual=p.locator('#st-duration').input_value()
             p.locator('#st-work').fill('Zahnriemenwechsel und Service')
@@ -61,9 +83,46 @@ try:
             assert p.evaluate("ahLearnTime.answer('wie lange brauchen wir durchschnittlich fur einen zahnriemenwechsel').includes('58 Min.')")
             assert p.evaluate("ahLearnTime.answer('bei welchen arbeiten unterschatzen wir die arbeitszeit').includes('5 von 5')")
             assert p.evaluate("(()=>{AH_SYNC.conflict=true;stTireUpdate();const hidden=el('st-learn-time').hidden;AH_SYNC.conflict=false;return hidden})()")
+            p.locator('#st-work').fill('Bremsen vorne ersetzen')
+            expect(p.locator('#st-learn-time')).to_contain_text('90 Min. empfohlen · 5 vergleichbare Aufträge')
+            assert float(p.locator('#st-duration').input_value())==1.5
+            expect(p.locator('#st-learn-bill')).to_have_count(0)
+            p.locator('#st-learn-toggle').click()
+            expect(p.locator('#st-learn-details dd')).to_have_text(['60 Min.','80 Min.','90 Min.'])
+            bill=p.locator('#st-learn-bill')
+            expect(bill).to_contain_text('Typisch verrechnet · 60 Min.')
+            expect(bill).to_contain_text('20 Min. mehr gestempelt als verrechnet')
+            bill.get_by_role('button',name='5 Aufträge anzeigen').click()
+            expect(bill.locator('li')).to_have_count(5)
+            expect(bill.locator('li').first).to_contain_text('0010')
+            expect(bill.locator('li').last).to_contain_text('Gestempelt 75 · Verrechnet 60 Min.')
+            assert p.locator('#st-content').evaluate('e=>e.scrollWidth<=e.clientWidth+1')
+            assert p.evaluate("""()=>{
+                const role=CURRENT_PROFILE.rolle;
+                try {
+                    CURRENT_PROFILE.rolle='mechaniker';stTireUpdate();
+                    return !el('st-learn-bill') && !el('st-learn-details').textContent && el('st-learn').hidden;
+                } finally {CURRENT_PROFILE.rolle=role;stTireUpdate();}
+            }""")
             p.locator('#st-work').fill('Radwechsel')
             expect(p.locator('#st-learn-time')).to_be_hidden()
             assert p.locator('#st-content').evaluate('e=>e.scrollWidth<=e.clientWidth+1')
+            p.evaluate("stClose()")
+            if width in (1440,390):
+                p.locator('#aa-bubble:visible,#btn-assistent-bar:visible').first.click()
+                p.locator('#aa-input').fill(question)
+                p.locator('#aa-send').click()
+                answer=p.locator('#aa-messages .aa-bot').last
+                expect(answer).to_contain_text('Typische Differenz 20 Min.')
+                answer.get_by_role('button',name='5 Aufträge anzeigen').click()
+                expect(answer.locator('li')).to_have_count(5)
+                assert p.evaluate("""()=>{
+                    const role=CURRENT_PROFILE.rolle,box=el('aa-messages').lastElementChild;
+                    try {
+                        CURRENT_PROFILE.rolle='mechaniker';box.querySelector('button').click();
+                        return !box.querySelector('li') && !box.textContent.includes('20 Min.');
+                    } finally {CURRENT_PROFILE.rolle=role;}
+                }""")
             ctx.close()
             print(f'Selbstlernender Schnelltermin {width}px geprüft',flush=True)
         ctx=browser.new_context(viewport={'width':390,'height':844},locale='de-CH',service_workers='block')
@@ -73,6 +132,11 @@ try:
         p.wait_for_function("AH_SYNC.phase==='ready' && !!AH_SYNC.channel")
         assert p.evaluate("ahLearnTime.answer('bei welchen arbeiten unterschatzen wir die arbeitszeit').includes('Geschäftsleitung')")
         assert p.evaluate("ahLearnTime.suggest({kundeId:1,fahrzeugId:1},'Zahnriemenwechsel')===null")
+        assert p.evaluate("""q=>{
+            ahDesk.answer(q);
+            const box=el('aa-messages').lastElementChild;
+            return box.textContent.includes('Geschäftsleitung') && !box.querySelector('button') && !box.textContent.includes('Min.');
+        }""",question)
         ctx.close()
         browser.close()
     assert not errors,errors
