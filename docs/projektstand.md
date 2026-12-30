@@ -26,7 +26,7 @@ Lokale [Prüffälle](werkstatt.md#prüffälle-für-änderungen) mit synthetische
 
 [Gesamtlauf](https://github.com/autohelfer/autohelfer/actions/runs/52111192208) mit 988 bestandenen Tests, zehn weiteren SQL-Prüfungen und allen 70 Browserprogrammen. Der lokale Bildtest lief zusätzlich in [WebKit](https://github.com/autohelfer/autohelfer/actions/runs/52111366433) mit simulierter mobiler Ansicht. Migration `20261227131406_tire_scan` eingespielt. Zugriffsrechte, Einbindung in beide Abläufe und Auswertung eines synthetischen Radsatzes geprüft.
 
-**Material im Kalender · lokal vorbereitet am 31. Dezember 2026**
+**Material im Kalender · zur Veröffentlichung freigegeben am 31. Dezember 2026**
 
 Die [Tagesliste](werkstatt.md#termin-im-kalender) trennt Material, Arbeit und Abholprognose. Der Materialstatus öffnet direkt die vorhandene Planung. Der [Kalendertest](../tests/kalender-browser.py) prüft unter anderem Bestellfristen, Teillieferungen, unklare Zuordnungen und das Öffnen ohne Änderung des Auftrags.
 
