@@ -1,0 +1,24 @@
+{
+  "areas": [
+    "werkstatt-personalzeiten",
+    "kalender-personalzeiten",
+    "rpc-termin"
+  ],
+  "paths": [
+    "docs/datenmodell.md",
+    "docs/projektstand.md",
+    "docs/werkstatt.md",
+    "index.html",
+    "lib/gap-slots.js",
+    "lib/quote-planning.js",
+    "supabase/migrations/20261230232208_workshop_hours.sql",
+    "tests/auftragskapazitaet.test.cjs",
+    "tests/gap-slots.test.cjs",
+    "tests/quote-planning.test.cjs",
+    "tests/regression-flow.test.cjs",
+    "tests/werkstattplan.test.cjs",
+    "tests/werkstattzeiten-browser.py",
+    "tests/workshop-hours.test.mjs"
+  ],
+  "after": []
+}

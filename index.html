@@ -6073,6 +6073,21 @@ button {touch-action:manipulation}
 #page-mitarbeiter .btn-ma-rehire {margin-top:8px;min-height:38px}
 #modal-mitarbeiter .form-row {grid-template-columns:repeat(2,minmax(0,1fr))}
 #modal-mitarbeiter .form-group,#modal-mitarbeiter .form-input,#modal-mitarbeiter .form-select {min-width:0;max-width:100%}
+#modal-mitarbeiter .ma-plan {margin-top:16px}
+#modal-mitarbeiter .ma-plan label {display:grid;gap:4px;min-width:0;font-size:13px;color:var(--text-muted)}
+#modal-mitarbeiter .ma-plan :is(input,select) {width:100%;min-height:44px;padding:7px;font-size:16px}
+#modal-mitarbeiter .ma-bereich {display:grid;grid-template-columns:minmax(0,1fr) 132px;gap:12px;margin:0 0 10px}
+#modal-mitarbeiter .ma-tag {display:grid;grid-template-columns:30px 90px minmax(0,1.4fr) repeat(2,minmax(0,1fr));align-items:end;gap:8px;padding:8px 0;border-top:1px solid var(--border)}
+#modal-mitarbeiter .ma-tag b {align-self:end;line-height:44px}
+#modal-mitarbeiter .ma-tag [hidden] {display:none}
+#modal-mitarbeiter .ma-tag input[type=time] {font-variant-numeric:tabular-nums}
+@media(max-width:660px){
+  #modal-mitarbeiter .ma-bereich {grid-template-columns:minmax(0,1fr)}
+  #modal-mitarbeiter .ma-tag {grid-template-columns:28px 68px minmax(0,1fr) calc(50% - 4px)}
+  #modal-mitarbeiter .ma-tag label:nth-child(3) {grid-column:3/-1}
+  #modal-mitarbeiter .ma-tag label:nth-child(4) {grid-column:1/4}
+  #modal-mitarbeiter .ma-tag label:nth-child(5) {grid-column:4/-1}
+}
 #modal-mitarbeiter .ma-frueher {border-left:2px solid var(--border);padding:0 0 0 10px;margin-top:8px}
 #modal-mitarbeiter .ma-hilfe {color:var(--text-muted);font-size:12px;line-height:1.45;margin-bottom:10px}
 #modal-mitarbeiter #ma-fehler {font-size:13px;color:var(--danger);font-weight:600}
@@ -15529,6 +15544,7 @@ document.querySelectorAll('.modal-overlay').forEach(o=>{
     e.stopImmediatePropagation();
     if(!tap?.up||tap.root!==root||e.timeStamp-tap.at>1200||!outside(root,e))return;
     if(root.id==='modal-confirm')return appConfirm.dismiss?.();
+    if(root.id==='modal-mitarbeiter'&&el('btn-ma-save')?.disabled)return;
     if(root.localName==='dialog'){
       // Native Dialoge liegen über appConfirm. Abbruch wie bei Escape, inklusive Sperren.
       if(dirty.has(root)&&!confirm('Ungespeicherte Änderungen verwerfen?'))return;
@@ -18341,7 +18357,12 @@ function fuocoCapacity(day,excludeId,hours,opts={}){
     if(!name)continue;
     const cfg=plans[name]||mechKapDefault();
     const capacity=valid?wpPersonHours(person,date,cfg,weekday):0;
-    const nonWorking=valid&&(!weekday||!wpPositiveHours(cfg.tage?.[weekday]));
+    const shift=wpWerkstatt(person,cfg,weekday);
+    const nonWorking=valid&&(!weekday||!shift.hours);
+    const start=timeToMin(opts.ankunft);
+    const outside=shift.fixed&&start!=null&&(start<shift.start||start>=shift.end||start>=720&&start<780||
+      end>shift.end-(shift.end>720?60:0));
+    const restricted=!!(shift.blocked||outside);
     const absence=valid&&!nonWorking&&(person.abwesenheiten||[]).some(x=>x?.von&&x.von<=date&&date<=x.bis);
     const absent=!!absence&&!capacity,partial=!!absence&&capacity>0;
     const aliases=new Set([name,...(Array.isArray(person.planNamen)?person.planNamen:[])].map(key).filter(Boolean));
@@ -18360,6 +18381,7 @@ function fuocoCapacity(day,excludeId,hours,opts={}){
     });
     let state='green',reason='';
     if(!valid){state='grey';reason='Datum wählen';}
+    else if(restricted){state='red';reason=outside?'Einsatz nur '+shift.label:shift.invalid?'Einsatzzeit prüfen':'Kein Werkstatteinsatz';}
     else if(nonWorking){state='red';reason='Arbeitsfrei';}
     else if(absent){state='red';reason='Abwesend';}
     else if(conflict){state='red';reason=fixed.some(a=>a.einsatz)?'Einsatz überschneidet sich':'Wartekunden überschneiden sich';}
@@ -18375,7 +18397,7 @@ function fuocoCapacity(day,excludeId,hours,opts={}){
     }else if(!opts.wartekunde&&(!opts.abholDatum||opts.abholDatum===date)&&arrival!=null&&end+l6Delay.closing>Math.min(960,workMinute(opts.abholung)??960)){
       state='amber';reason=opts.abholung?'Abholzeit prüfen':'Arbeitszeit prüfen';
     }
-    result.push({name,aliases,capacity,booked,free,after,missing,state,reason,absent,nonWorking,partial,conflict,jobs,movable});
+    result.push({name,aliases,capacity,booked,free,after,missing,state,reason,absent,nonWorking,partial,conflict,jobs,movable,shift,restricted});
   }
   return result;
 }
@@ -18536,13 +18558,16 @@ const acPlan=(()=>{
     field.value=choice.value;
     field.dispatchEvent(new Event('change',{bubbles:true}));
   };
-  function dayProblem(row,e,id){
+  function dayProblem(row,e,id,last){
     if(!row)return 'Nicht im Team';
     if(row.absent||row.nonWorking||row.partial||row.after<0||!row.capacity)
       return row.partial?'Teilabsenz prüfen':row.reason||'Zu wenig Kapazität';
     if(row.missing||wpUnverteilt(e.tag).some(a=>a.id!==id&&row.aliases.has(l6Delay.key(a.mechanikerName||a.internMech))))
       return 'Offene Planung prüfen';
     const start=timeToMin(e.beginn),end=l6Delay.sameDay(e.tag,start,e.minuten);
+    const finish=last?l6Delay.sameDay(e.tag,start,e.minuten+l6Delay.closing):end;
+    if(row.shift.fixed&&(start<row.shift.start||finish==null||finish>row.shift.end))
+      return 'Einsatz nur '+row.shift.label+(last?' inkl. 10 Min. Abnahme':'');
     for(const a of row.jobs.filter(mechIstArbeitsauftrag)){
       const work=wpArbeit(a,e.tag);
       const from=timeToMin(rlArrival(work.ankunft));
@@ -18558,7 +18583,7 @@ const acPlan=(()=>{
     const days=job.einsatzplan.map(e=>({e,team:fuocoCapacity(e.tag,job.id,e.minuten/60)}));
     return days[0].team.map(person=>{
       for(const {e,team} of days){
-        const problem=dayProblem(team.find(r=>r.name===person.name),e,job.id);
+        const problem=dayProblem(team.find(r=>r.name===person.name),e,job.id,e===job.einsatzplan.at(-1));
         if(problem)return {...person,state:'red',reason:formatDateDE(e.tag)+' · '+problem,after:0};
       }
       return {...person,state:'green',reason:'Alle Einsätze frei'};
@@ -18596,6 +18621,7 @@ const acPlan=(()=>{
     return [time>=60?Math.floor(time/60)+' h':'',time%60?time%60+' min':''].filter(Boolean).join(' ');
   }
   const top=row=>{
+    if(row.restricted)return row.reason;
     if(row.state==='green'&&row.reason==='Alle Einsätze frei')return row.reason;
     if(row.state==='green')return row.after?hours(row.after)+' übrig':'Passt genau';
     if(row.state==='red'&&row.conflict&&!row.absent&&!row.nonWorking)return 'Zeitkonflikt';
@@ -18643,7 +18669,7 @@ const acPlan=(()=>{
     render();
   }
   function paint(board,note,form,name,locked,isWork=true,current=null){
-    const rows=rowsFor(form);
+    const rows=rowsFor(form).filter(r=>!r.shift.office||r.name===name);
     const now=ahSyncNow();
     if(form.datum===garageClock(new Date(now)).day)for(const row of rows){
       if(row.state!=='green')continue;
@@ -18653,15 +18679,15 @@ const acPlan=(()=>{
       }
     }
     const stale=ahSyncUsesCloud()&&(!ahShared.ready||AH_SYNC.error||AH_SYNC.conflict||AH_SYNC.phase!=='ready');
-    if(stale)for(const row of rows){row.state='amber';row.reason='Stand prüfen';}
+    if(stale)for(const row of rows)if(!row.restricted){row.state='amber';row.reason='Stand prüfen';}
     const selected=rows.find(r=>r.name===name);
-    const full=!!selected&&selected.state==='red'&&isWork&&!locked;
+    const full=!!selected&&!selected.restricted&&selected.state==='red'&&isWork&&!locked;
     const canMove=!form.einsatzplan&&full&&selected.capacity>0&&selected.movable.length>0&&rows.some(r=>r!==selected&&r.capacity>0);
     const focus=board.contains(document.activeElement)?document.activeElement.dataset.person:null;
     const content=rows.map(r=>{
       const active=name===r.name;
-      const hint=r.name+' · '+top(r)+(r.partial?' · Teilabsenz':'');
-      return '<button type="button" data-person="'+esc(r.name)+'" data-tone="'+r.state+'" title="'+esc(hint)+'" aria-label="'+esc(hint)+'" aria-pressed="'+active+'"'+(locked?' disabled':'')+'><b>'+esc(short(r.name,rows))+'</b><span>'+esc(top(r))+'</span></button>';
+      const hint=[r.name,r.shift.label,top(r),r.partial?'Teilabsenz':''].filter(Boolean).join(' · ');
+      return '<button type="button" data-person="'+esc(r.name)+'" data-tone="'+r.state+'" title="'+esc(hint)+'" aria-label="'+esc(hint)+'" aria-pressed="'+active+'"'+(locked||r.restricted?' disabled':'')+'><b>'+esc(short(r.name,rows))+'</b><span>'+esc(top(r))+'</span></button>';
     }).join('');
     if(board.dataset.acHtml!==content){
       board.innerHTML=content;board.dataset.acHtml=content;
@@ -18670,12 +18696,13 @@ const acPlan=(()=>{
     let hint='';
     if(name&&!selected)hint=name+' · am gewählten Tag nicht im Team.';
     else if(!rows.length)hint='Keine Mechaniker für diesen Tag.';
+    else if(selected?.restricted)hint=selected.name+' · '+selected.reason+'. Zuteilung oder Zeit prüfen.';
     else if(form.einsatzplan&&selected?.state==='red')hint=selected.reason;
     else if(locked&&started(current))hint='Bereits begonnen. Weitergabe in der Werkstatt.';
     else if(stale)hint='Kapazität noch nicht abgeglichen.';
     else if(full&&selected.conflict&&!selected.absent&&!selected.nonWorking)hint=selected.reason+' bei '+selected.name+'.';
     else if(!form.geplantH&&rows.some(r=>r.reason==='Dauer offen'))hint='Dauer wählen, um die Zuteilung zu prüfen.';
-    note.dataset.tone=full?'red':selected?.state==='amber'?'amber':'grey';
+    note.dataset.tone=full||selected?.restricted?'red':selected?.state==='amber'?'amber':'grey';
     if(note.textContent!==hint)note.textContent=hint;
     return {full,canMove};
   }
@@ -18720,8 +18747,11 @@ const acPlan=(()=>{
       }
       return true;
     }
-    if(next&&(changed||fields.datum!==current?.datum)){
-      const matches=rowsFor({...current,...fields}).filter(r=>r.name===next);
+    const job={...current,...fields};
+    if(next&&(changed||!!current?.einsatzplan||job.datum!==current?.datum||
+       (job.ankunft||'')!==(current?.ankunft||'')||wpPositiveHours(job.geplantH)!==wpPositiveHours(current?.geplantH))){
+      const matches=rowsFor(job).filter(r=>r.name===next);
+      if(matches[0]?.restricted){showToast(matches[0].reason,'warning');return false;}
       if(matches.length!==1){aeShowPane('plan');ahRevealFormDetails(el('a-mechaniker'));showToast('Bitte die Zuteilung für diesen Tag prüfen.','warning');return false;}
     }
     return true;
@@ -18735,7 +18765,7 @@ const acPlan=(()=>{
   }
   function targets(a,from){
     const rank={green:0,amber:1,red:2};
-    return rowsFor(a).filter(r=>r.name!==from&&r.capacity>0)
+    return rowsFor(a).filter(r=>r.name!==from&&r.capacity>0&&!r.restricted)
       .sort((x,y)=>rank[x.state]-rank[y.state]||y.free-x.free);
   }
   function suggestions(anchor,source){
@@ -20769,6 +20799,8 @@ const ahBooking=(()=>{
       if(dow===0||dow===6||getSchweizFeiertage(+day.slice(0,4))[day]||(worker.abwesenheiten||[]).some(x=>x.von<=day&&day<=x.bis))continue;
       const net=Math.min(8.5,wpPersonHours(worker,day,cap,dow));
       if(!(net>=hours))continue;
+      const shift=wpWerkstatt(worker,cap,dow);
+      const limit=shift.end-450-(shift.end>720?60:0);
       const blocks=[],daily=[];
       let mins=needed;
       for(const b of db.auftraege){
@@ -20787,6 +20819,7 @@ const ahBooking=(()=>{
         for(let t=from;t<(from===0?270:510)&&t+needed<=510;t+=30){
           if(blocks.some(([l,r])=>l<t+needed&&r>t))continue;
           const clock=t+450+(t>=270?60:0);
+          if(clock<shift.start||t+needed>limit)continue;
           const time=String(Math.floor(clock/60)).padStart(2,'0')+':'+String(clock%60).padStart(2,'0');
           const entry={at:day+' '+time,capacity:net};
           const warning=tmConflict({...a,datum:day,ankunft:time,geplantH:hours},daily);
@@ -20825,8 +20858,10 @@ const ahBooking=(()=>{
       if(!eligible(a)||AH_SYNC.error||AH_SYNC.conflict||AH_SYNC.outbox.length)throw Error();
       const revision=AH_SYNC.revision;
       const from=isoDate(1),to=isoDate(90);
-      const workers=loadMitarbeiter().filter(m=>m.vorname&&maAngestellt(m,from,to));
       const name=m=>[m.vorname,m.nachname].filter(Boolean).join(' ');
+      const plans=loadMechKap();
+      const workers=loadMitarbeiter().filter(m=>m.vorname&&maAngestellt(m,from,to)&&
+        !wpWerkstatt(m,plans[name(m)]||{},1).office);
       const history=await rpc('read');if(!alive())return;
       form.innerHTML=`${history?.valid?'Ein Link ist noch offen.<button id="ahb-revoke" class="btn btn-secondary">Link widerrufen</button>':''}
         ${history?.chosen?'<small>Letzte digitale Terminwahl · '+stamp(history.chosen)+'</small>':''}
@@ -25697,7 +25732,7 @@ function stWindows(form,team,jobs,cap,now,vehicleId,withPickup=true){
   const actual=a=>a.eingetroffenAm||a.zeiterfassung?.length;
   function schedule(p){
     const intervals=[],current=live.filter(a=>owns(p,a));
-    let cursor=450,budget=Math.round(p.free*60),unclear=current.length>1;
+    let cursor=p.shift?.start??450,budget=Math.round(p.free*60),unclear=current.length>1;
     const unplanned=unallocated.some(a=>owns(p,a));
     for(const a of current){
       const progress=l6Delay.progress(a,at),part=wpArbeit(a,day);
@@ -25705,7 +25740,7 @@ function stWindows(form,team,jobs,cap,now,vehicleId,withPickup=true){
       const left=wpEinsaetze(a)&&!part?null:l6Delay.remaining(a,progress,plan,at);
       const buffer=part?.letzter===false?0:l6Delay.closing;
       if(!left){unclear=true;continue;}
-      cursor=l6Delay.sameDay(day,minute,left+buffer)??1020;
+      cursor=l6Delay.sameDay(day,Math.max(minute,cursor),left+buffer)??1020;
       intervals.push({start:minute,end:cursor});
       budget+=(p.jobs.includes(a)?plan:0)-progress.today-left-buffer;
     }
@@ -25760,6 +25795,9 @@ function stWindows(form,team,jobs,cap,now,vehicleId,withPickup=true){
         if(workEnd==null){slot.reason='Ausserhalb der Arbeitszeit';continue;}
         const carry=Math.max(0,workEnd+close-1020);
         const finish=carry?1020:l6Delay.sameDay(day,start,p.duration+close);
+        if(p.shift?.fixed&&(start<p.shift.start||finish==null||finish>p.shift.end)){
+          slot.reason='Ausserhalb der Einsatzzeit';continue;
+        }
         if(form.wartekunde&&start<720&&finish>720){slot.reason='Wartekunde über Mittag';continue;}
         if(pickup!=null&&(carry||finish>pickup)){
           slot.reason=carry?'Abholung zu früh · Abschluss am nächsten Arbeitstag':'Abholung zu früh · frühestens '+clock(finish);
@@ -25795,6 +25833,7 @@ function stClosingDay(day,name,minutes){
     if(people.length!==1)return null;
     const person=people[0];
     if(person.absent||person.partial||person.nonWorking||!person.capacity)continue;
+    if(person.shift?.fixed&&(person.shift.start>450||person.shift.end<450+minutes))return null;
     const jobs=calJobsAmTag(next),cap=wpCapacity(next,jobs);
     if(cap.missing||cap.free*60<minutes||person.free*60<minutes)return null;
     if(wpUnverteilt(next).some(a=>{
@@ -25820,7 +25859,8 @@ function garageClock(date=new Date()){
 function stSlotList(form){
   if(!maDatumGueltig(form.datum)||!form.geplantH||!acPlan.admin())return [];
   if(ahSyncUsesCloud()&&(AH_SYNC.phase!=='ready'||AH_SYNC.error||AH_SYNC.storageError||AH_SYNC.conflict||
-    AH_SYNC.outbox.length||!ahShared.ready||ahShared.unreviewed||navigator.onLine===false))return [];
+    AH_SYNC.outbox.length||!ahShared.ready||ahShared.unreviewed||ahShared.busy||ahShared.checkLocal('capacity')||
+    navigator.onLine===false))return [];
   const jobs=calJobsAmTag(form.datum);
   const carJobs=_st.fahrzeugId?db.auftraege.filter(a=>(a.fahrzeugId===_st.fahrzeugId||a.internFahrzeugId===_st.fahrzeugId)&&
     a.datum<=(form.abholDatum||form.datum)&&(a.abholDatum||a.datum)>=form.datum&&!jobs.includes(a)):[];
@@ -26860,7 +26900,7 @@ async function stSave(move=false) {
   }
   if(_st.mechanikerName){
     if(!acPlan.admin()){showToast('Keine Berechtigung für die Zuteilung.','warning');return;}
-    if(!acPlan.allow(null,_st)){stTeamRefresh();return;}
+    if(!acPlan.allow(null,{..._st,geplantH:_st.dauer??_st.geplantH})){stTeamRefresh();return;}
   }
   let materialPlan;
   const editor=el('st-mp-editor');
@@ -30246,7 +30286,7 @@ const dnaCapacity=(()=>{
       if(!weekday)continue;
       for(const {person,cfg,full} of rows){
         capacity+=wpPersonHours(person,date,cfg,weekday);
-        shift+=wpPersonHours(person,date,full,weekday);
+        shift+=wpPersonHours(person,date,full,weekday,true);
       }
     }
     return {capacity:round(capacity),shift:round(shift)};
@@ -32660,7 +32700,8 @@ const l6Delay=(()=>{
       let at=Math.max(d===start.day?start.minute:450,state.cursor[d]??450);
       let free=Math.max(0,cap.minutes-(state.used[d]||0));
       for(const [lo,hi] of [[450,720],[780,1020]]){
-        const begin=Math.max(lo,at),available=Math.max(0,Math.min(hi-begin,free));
+        const begin=Math.max(lo,at,cap.start??450);
+        const available=Math.max(0,Math.min(Math.min(hi,cap.end??1020)-begin,free));
         if(!available)continue;
         const worked=Math.min(need,available);need-=worked;free-=worked;
         state.used[d]=(state.used[d]||0)+worked;
@@ -32840,8 +32881,9 @@ globalThis.ahDelay=(()=>{
     const people=staff.filter(local).map(p=>{
       const name=personName(p),cap={};
       for(const d of days){
-        const hours=wpPersonHours(p,d,plans[name]);
-        cap[d]={minutes:Math.floor(hours*60),partial:hours>0&&(p.abwesenheiten||[]).some(x=>x.von<=d&&d<=x.bis)};
+        const wd=wpWeekday(d),plan=plans[name]||mechKapDefault();
+        const hours=wpPersonHours(p,d,plan,wd),{start,end}=wpWerkstatt(p,plan,wd);
+        cap[d]={start,end,minutes:Math.floor(hours*60),partial:hours>0&&(p.abwesenheiten||[]).some(x=>x.von<=d&&d<=x.bis)};
       }
       return {name,cap};
     });
@@ -36658,7 +36700,8 @@ function renderMechanik() {
       if(ma)kapazitaet=wpPersonHours(ma,navDatum,kap[person]);
     }
     var geplantStr = Number(totalH.toFixed(2)) + 'h';
-    if (kapazitaet > 0) {
+    // Der gemeinsame Personalplan ist nur für die Verwaltung lesbar.
+    if (kapazitaet > 0 && (!ahSyncUsesCloud()||CURRENT_PROFILE?.rolle==='admin'&&ahShared.ready)) {
       geplantStr += ' / ' + kapazitaet.toFixed(1).replace('.0','') + 'h';
     }
     totalEl.textContent = geplantStr;
@@ -42953,7 +42996,7 @@ function openKapazitaetModal() {
 
   el('btn-kap-close')?.addEventListener('click', () => overlay.classList.remove('open'));
   el('btn-kap-save')?.addEventListener('click', async () => {
-    const neu = {};
+    const neu = structuredClone(kap);
     overlay.querySelectorAll('.kap-tag-input').forEach(inp => {
       const name = inp.dataset.mech;
       const tag  = parseInt(inp.dataset.tag);
@@ -42963,7 +43006,7 @@ function openKapazitaetModal() {
     overlay.querySelectorAll('.kap-prod-input').forEach(inp => {
       const name = inp.dataset.mech;
       if (!neu[name]) neu[name] = { ...mechKapDefault(), tage: {...mechKapDefault().tage} };
-      neu[name].produktivitaet = parseFloat(inp.value) || 80;
+      neu[name].produktivitaet = inp.value===''?80:Number(inp.value);
     });
     if(!await saveMechKap(neu,sharedVer))return;
     overlay.classList.remove('open');
@@ -43386,9 +43429,10 @@ function renderMitarbeiter() {
     const name = ma.vorname + ' ' + ma.nachname;
     const cfg = kap[name] || mechKapDefault();
     const tagBadges = [1,2,3,4,5,6].map((t,i) => {
-      const h = cfg.tage[t] || 0;
+      const h = wpPositiveHours(cfg.tage[t]),shift=wpWerkstatt(ma,cfg,t);
+      const detail=shift.office?'':shift.invalid?' · Zeit prüfen':shift.blocked?' · ohne Werkstatt':shift.fixed?' · '+shift.label:' · flexibel';
       return h > 0
-        ? `<span style="font-size:10px;background:var(--surface3);border:1px solid var(--border);border-radius:4px;padding:2px 5px;color:var(--text-muted)">${TAGE[i]}&nbsp;${h}h</span>`
+        ? `<span style="font-size:10px;background:var(--surface3);border:1px solid var(--border);border-radius:4px;padding:2px 5px;color:var(--text-muted)">${TAGE[i]}&nbsp;${h}h${detail}</span>`
         : `<span style="font-size:10px;color:var(--text-subtle);padding:2px 5px">${TAGE[i]}&nbsp;–</span>`;
     }).join('');
 
@@ -43419,7 +43463,7 @@ function renderMitarbeiter() {
           ${verwaltung ? `<div class="ma-geburt">${maKuchen()} Geburtsdatum ${geburt}
             ${maHatGeburtstag(ma,heute)?'<span class="ma-geburtstag-heute">Heute Geburtstag</span>':''}</div>` : ''}
           ${!istArchiv ? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px">${tagBadges}</div>
-          <div style="font-size:11px;color:var(--text-muted);margin-bottom:4px">Produktivität: <strong style="color:var(--accent-ink)">${cfg.produktivitaet}%</strong></div>` : ''}
+          <div style="font-size:11px;color:var(--text-muted);margin-bottom:4px"><strong style="color:var(--accent-ink)">${wpWerkstatt(ma,cfg,1).office?'Kein Werkstatteinsatz':'Werkstatt · '+esc(String(cfg.produktivitaet??80))+' % produktiv'}</strong></div>` : ''}
           ${abwHtml ? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px">${abwHtml}</div>` : ''}
           ${verwaltung ? `<details class="ma-historie">
             <summary>Ein- und Austritte (${zeiten.length})</summary>
@@ -43454,6 +43498,10 @@ function renderMitarbeiter() {
 // Mitarbeiter werden nicht gelöscht, nur via Austrittsdatum archiviert
 
 // ---- Mitarbeiter Modal ----
+window.addEventListener('beforeunload',e=>{
+  const profile=el('modal-mitarbeiter');
+  if(profile?.classList.contains('open')&&profile.maDirty?.()){e.preventDefault();e.returnValue='';}
+});
 function openMitarbeiterModal(editId = null, wiedereintritt = false) {
   if (!maVerwaltungErlaubt()) return;
   const sharedVer=ahShared.rev('capacity');
@@ -43471,18 +43519,22 @@ function openMitarbeiterModal(editId = null, wiedereintritt = false) {
   const cfg = ma ? (kap[ma.vorname+' '+ma.nachname] || mechKapDefault()) : mechKapDefault();
   const TAGE_LABEL = ['Mo','Di','Mi','Do','Fr','Sa'];
 
+  const days=[1,2,3,4,5,6];
   let overlay = el('modal-mitarbeiter');
+  if(overlay?.classList.contains('open')&&!overlay.maClose())return;
   if (!overlay) {
     overlay = document.createElement('div');
     overlay.className = 'modal-overlay';
     overlay.id = 'modal-mitarbeiter';
     document.body.appendChild(overlay);
-    overlay.addEventListener('click', e => { if(e.target===overlay) overlay.classList.remove('open'); });
+    overlay.addEventListener('keydown',e=>{
+      if(e.key==='Escape'){e.preventDefault();overlay.maClose();}
+    });
   }
 
   overlay.innerHTML = `
     <div class="modal modal-wide">
-      <div class="modal-header" style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h2>${wiedereintritt ? 'Wiedereintritt' : ma ? 'Mitarbeiter bearbeiten' : 'Neuer Mitarbeiter'}</h2><button class="btn btn-secondary" onclick="this.closest('.modal-overlay').classList.remove('open')" style="font-size:11px;flex-shrink:0">&#10005;</button></div>
+      <div class="modal-header" style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h2>${wiedereintritt ? 'Wiedereintritt' : ma ? 'Mitarbeiter bearbeiten' : 'Neuer Mitarbeiter'}</h2><button class="btn btn-secondary" id="ma-close-x" aria-label="Schliessen" style="font-size:11px;flex-shrink:0">&#10005;</button></div>
       <div class="modal-body">
         <div class="form-section-label">Personalien</div>
         <div class="form-row">
@@ -43529,26 +43581,36 @@ function openMitarbeiterModal(editId = null, wiedereintritt = false) {
           letzte.austritt?'Für eine neue Anstellung im Mitarbeiterverzeichnis «Wiedereintritt» wählen. Hier kannst du das bestehende Datum korrigieren.':
           'Der Austritt zählt als letzter Arbeitstag. Für eine unbefristete Anstellung das Austrittsdatum leer lassen.'}</div>
         ${maZeile(letzte,frueher.length,true)}
-        <div id="ma-fehler" role="alert"></div>
-        <div class="form-section-label">Kapazität</div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
-          ${[1,2,3,4,5,6].map((t,i) => `
-            <div style="text-align:center">
-              <div style="font-size:9px;color:var(--text-subtle);margin-bottom:4px">${TAGE_LABEL[i]}</div>
-              <input type="number" min="0" max="12" step="0.5" value="${cfg.tage[t]||0}"
-                id="ma-tag-${t}" class="form-input"
-                style="width:58px;text-align:center;padding:6px 4px;font-size:13px" />
-            </div>`).join('')}
-          <div style="text-align:center;margin-left:8px">
-            <div style="font-size:9px;color:var(--text-subtle);margin-bottom:4px">Produktivität</div>
-            <div style="display:flex;align-items:center;gap:4px">
-              <input type="number" min="0" max="100" step="5" value="${cfg.produktivitaet}"
-                id="ma-prod" class="form-input"
-                style="width:64px;text-align:center;padding:6px 4px;font-size:13px;border-color:var(--accent);color:var(--accent-ink)" />
-              <span style="color:var(--text-muted);font-size:13px">%</span>
-            </div>
+        <div class="ma-plan">
+          <div class="form-section-label">Anwesenheit und Werkstatteinsatz</div>
+          <div class="ma-bereich">
+            <label>Aufgabe in der Planung
+              <select id="ma-bereich" class="form-select">
+                <option value="">Nach Beruf</option>
+                <option value="werkstatt">Werkstatt</option>
+                <option value="ohne">Ohne Werkstatt</option>
+              </select>
+            </label>
+            <label>Produktivität %<input type="number" min="0" max="100" step="any" value="${esc(String(cfg.produktivitaet??80))}" id="ma-prod" class="form-input"></label>
           </div>
+          <div class="ma-hilfe" id="ma-plan-info"></div>
+          ${days.map((t,i)=>{
+            const slot=cfg.werkstattzeiten?.[t],day=TAGE_LABEL[i];
+            return `<div class="ma-tag">
+              <b>${day}</b>
+              <label>Vor Ort h<input type="number" min="0" max="12" step="any" value="${wpPositiveHours(cfg.tage?.[t])}"
+                id="ma-tag-${t}" class="form-input" aria-label="${day} Anwesenheit in Stunden"></label>
+              <label>Werkstatt<select id="ma-modus-${t}" class="form-select" aria-label="${day} Werkstatteinsatz">
+                <option value="">Flexibel</option>
+                <option value="fest">Zeitfenster</option>
+                <option value="frei">Kein Einsatz</option>
+              </select></label>
+              ${['von','bis'].map(k=>`<label hidden>${k==='von'?'Von':'Bis'}<input type="time" class="form-input"
+                id="ma-${k}-${t}" value="${esc(String(slot?.[k]||''))}" aria-label="${day} Werkstatt ${k}"></label>`).join('')}
+            </div>`;
+          }).join('')}
         </div>
+        <div id="ma-fehler" role="alert"></div>
       </div>
       <div class="modal-actions">
         <button class="btn btn-secondary" id="btn-ma-close">Abbrechen</button>
@@ -43574,8 +43636,39 @@ function openMitarbeiterModal(editId = null, wiedereintritt = false) {
       else { inp.style.display = 'none'; inp.value = ''; }
     });
   })();
-  el('btn-ma-close')?.addEventListener('click', () => overlay.classList.remove('open'));
-  const saveBtn = el('btn-ma-save');
+  const saveBtn=el('btn-ma-save'),area=el('ma-bereich');
+  area.value=cfg.einsatzbereich==null?'':cfg.einsatzbereich==='werkstatt'?'werkstatt':'ohne';
+  for(const t of days){
+    const slot=cfg.werkstattzeiten?.[t];
+    el('ma-modus-'+t).value=slot===undefined?'':slot==='frei'?'frei':'fest';
+  }
+  function refreshPlan(){
+    const role={rolle:el('ma-rolle').value};
+    const auto=wpWerkstatt(role,{},1).office;
+    area.options[0].textContent=auto?'Nach Beruf · ohne Werkstatt':'Nach Beruf · Werkstatt';
+    const office=area.value==='ohne'||!area.value&&auto;
+    el('ma-plan-info').textContent=office?
+      'Nur die Anwesenheit zählt. Diese Person erhält keine Werkstatttermine.':
+      'Flexibel erlaubt Vorschläge über den ganzen Arbeitstag. Für halbe Tage ein Zeitfenster wählen. Es gilt 07.30–17.00 Uhr mit Pause von 12.00 bis 13.00 Uhr.';
+    el('ma-prod').disabled=office;
+    for(const t of days){
+      const mode=el('ma-modus-'+t);
+      mode.disabled=office;
+      for(const k of ['von','bis'])el('ma-'+k+'-'+t).parentElement.hidden=office||mode.value!=='fest';
+    }
+  }
+  refreshPlan();
+  overlay.onchange=refreshPlan;
+  el('ma-rolle').oninput=refreshPlan;
+  const values=()=>JSON.stringify([...overlay.querySelectorAll('input,select')].map(f=>f.value));
+  const initial=values();
+  overlay.maDirty=()=>initial!==values();
+  overlay.maClose=()=>{
+    if(saveBtn.disabled||overlay.maDirty()&&!confirm('Änderungen am Mitarbeiterprofil verwerfen?'))return false;
+    overlay.classList.remove('open');
+    return true;
+  };
+  el('btn-ma-close').onclick=el('ma-close-x').onclick=overlay.maClose;
   const fehler = (text,feld=el('ma-eintritt')) => {
     const details=feld.closest('details');
     if (details) details.open=true;
@@ -43608,10 +43701,27 @@ function openMitarbeiterModal(editId = null, wiedereintritt = false) {
       if (frueher.length) el('ma-historie').open=true;
       return fehler(problem);
     }
+    const presence={},times={};
+    const prod=el('ma-prod');
+    if(!prod.disabled&&(prod.value===''||!prod.validity.valid))return fehler('Produktivität von 0 bis 100 % eintragen.',prod);
+    for(const t of days){
+      const day=el('ma-tag-'+t),mode=el('ma-modus-'+t),von=el('ma-von-'+t),bis=el('ma-bis-'+t);
+      if(!day.validity.valid||day.value==='')return fehler(TAGE_LABEL[t-1]+' · Anwesenheit von 0 bis 12 Stunden eintragen.',day);
+      presence[t]=Number(day.value);
+      if(mode.disabled)continue;
+      if(mode.value==='frei')times[t]='frei';
+      if(mode.value==='fest'){
+        times[t]={von:von.value,bis:bis.value};
+        if(wpWerkstatt(null,{tage:presence,werkstattzeiten:times},t).invalid)
+          return fehler(TAGE_LABEL[t-1]+' · Zeitfenster von 07.30 bis 17.00 Uhr prüfen. Die Arbeitszeit ohne Mittagspause darf die Anwesenheit nicht überschreiten.',!bis.value&&von.value?bis:von);
+      }
+    }
     const neu = anstellungen.at(-1);
     if (!wiedereintritt && letzte.austritt && !neu.austritt &&
         !confirm('Austritt vom '+formatDateDE(letzte.austritt)+' als Fehleintrag entfernen? Bei einer Rückkehr bitte abbrechen und «Wiedereintritt» wählen.')) return;
     const name = vn + ' ' + nn;
+    if(loadMitarbeiter().some(m=>m.id!==ma?.id&&[m.vorname,m.nachname].filter(Boolean).join(' ').trim().toLowerCase()===name.toLowerCase()))
+      return fehler('Der Name ist bereits vergeben. Für den Arbeitsplan braucht jede Person einen eindeutigen Namen.',el('ma-nachname'));
     const neuMa = { ...ma, id: ma ? ma.id : nextMaId(), vorname:vn, nachname:nn,
       rolle: el('ma-rolle').value.trim(), geburtsdatum:geburt.value,
       anstellungen, eintritt:neu.eintritt, austritt:neu.austritt,
@@ -43628,9 +43738,15 @@ function openMitarbeiterModal(editId = null, wiedereintritt = false) {
       if(alt)neuMa.planNamen=[...new Set([...(Array.isArray(ma.planNamen)?ma.planNamen:[]),alt])].filter(n=>n!==name);
     }
     kapNeu[name] = { ...cfg,
-      produktivitaet: el('ma-prod').value==='' ? 80 : Number(el('ma-prod').value),
-      tage: Object.fromEntries([1,2,3,4,5,6].map(t => [t, parseFloat(el('ma-tag-'+t).value)||0]))
+      produktivitaet:prod.disabled?(cfg.produktivitaet??80):Number(prod.value),
+      tage:presence
     };
+    if(area.value)kapNeu[name].einsatzbereich=area.value;
+    else delete kapNeu[name].einsatzbereich;
+    if(!prod.disabled){
+      if(Object.keys(times).length)kapNeu[name].werkstattzeiten=times;
+      else delete kapNeu[name].werkstattzeiten;
+    }
     saveBtn.disabled=true;
     try {
       if (!ahSyncEqual(kapNeu,kap) && !await saveMechKap(kapNeu,sharedVer)) return;
@@ -43847,10 +43963,28 @@ function wpPositiveHours(value){
 function wpWeekday(day){
   return getSchweizFeiertage(Number(day.slice(0,4)))[day]?0:new Date(day+'T12:00:00').getDay();
 }
-function wpPersonHours(ma,day,cfg,weekday=wpWeekday(day)){
+// Die Berufsbezeichnung ist nur der Rückfall für Profile ohne ausdrückliche Wahl.
+function wpWerkstatt(ma,plan,weekday){
+  const auto=plan.einsatzbereich==null;
+  const office=auto?/büro|buero|verkauf|administration|buchhaltung/i.test(ma?.rolle||''):plan.einsatzbereich!=='werkstatt';
+  const hours=wpPositiveHours(plan.tage?.[weekday]);
+  const times=plan.werkstattzeiten;
+  const entry=times?.[weekday];
+  const off={office,hours:0,blocked:true,start:450,end:1020};
+  if(office||entry==='frei')return off;
+  if(times!==undefined&&(!times||typeof times!=='object'||Array.isArray(times)))return {...off,invalid:true};
+  if(entry===undefined)return {office,hours,start:450,end:1020};
+  const minute=t=>typeof t==='string'&&/^\d{2}:[0-5]\d$/.test(t)?Number(t.slice(0,2))*60+Number(t.slice(3)):NaN;
+  const start=minute(entry?.von),end=minute(entry?.bis);
+  const duration=end-start-(start<720&&end>780?60:0);
+  if(!(start>=450&&start<end&&end<=1020&&(start<720||start>=780)&&(end<=720||end>780)&&duration<=hours*60))
+    return {...off,invalid:true};
+  return {office,hours:duration/60,start,end,fixed:true,label:entry.von+'–'+entry.bis};
+}
+function wpPersonHours(ma,day,cfg,weekday=wpWeekday(day),attendance=false){
   if(!weekday||!maAktivAm(ma,day))return 0;
   const plan=cfg||mechKapDefault();
-  let shift=wpPositiveHours(plan.tage?.[weekday]);
+  let shift=attendance?wpPositiveHours(plan.tage?.[weekday]):wpWerkstatt(ma,plan,weekday).hours;
   // Stunden pro erfasstem Tag abziehen. Ohne Stundenangabe fehlt die ganze Schicht.
   for(const absence of ma.abwesenheiten||[]){
     if(!absence?.von||absence.von>day||!(day<=absence.bis))continue;
@@ -43942,15 +44076,16 @@ function openTagAnsicht(dateStr,restore=null) {
   const absenzZahl=maAbsenzenAm(personal,dateStr).length;
   const team=personal.filter(m=>maAktivAm(m,dateStr)).map(m=>{
     const name=[m.vorname,m.nachname].filter(Boolean).join(' ');
-    const max=wpPersonHours(m,dateStr,capacity[name]);
+    const plan=capacity[name]||mechKapDefault(),wd=wpWeekday(dateStr);
+    const max=wpPersonHours(m,dateStr,plan,wd),shift=wpWerkstatt(m,plan,wd);
     const absent=!max&&(m.abwesenheiten||[]).some(x=>x.von<=dateStr&&x.bis>=dateStr);
     const names=[name,...(m.planNamen||[])];
     const mine=jobs.map(a=>wpArbeit(a,dateStr)).filter(a=>a&&names.includes(a.mechanikerName||a.internMech));
     const work=mine.reduce((sum,a)=>sum+wpPositiveHours(a.geplantH),0);
     if (!max&&!absent&&!mine.length) return '';
-    const status=absent?'Abwesend':!max?'Arbeitsfrei':mine.some(a=>!(parseFloat(a.geplantH)>0))?'Dauer offen':
+    const status=shift.blocked?'Kein Werkstatteinsatz':absent?'Abwesend':!max?'Arbeitsfrei':mine.some(a=>!(parseFloat(a.geplantH)>0))?'Dauer offen':
       work>max?hours(work-max)+' überbucht':hours(max-work)+' frei';
-    return `<div class="cd-person"><strong>${esc(name)}</strong><span>${max&&!absent?hours(work)+' von '+hours(max)+' · ':''}${status}</span></div>`;
+    return `<div class="cd-person"><strong>${esc(name)}${shift.fixed?` · ${shift.label}`:''}</strong><span>${max&&!absent?hours(work)+' von '+hours(max)+' · ':''}${status}</span></div>`;
   }).join('');
   const cars=loadErsatzwagen();
   const customer=a=>db.kunden.find(k=>k.id===a.kundeId);

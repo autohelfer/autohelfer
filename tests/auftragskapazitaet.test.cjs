@@ -5,7 +5,7 @@ const path = require('node:path');
 
 const lines = fs.readFileSync(path.resolve(__dirname,'../index.html'),'utf8').split(/\r?\n/);
 const functions = [
-  'fuocoCapacity','wpPersonHours','wpWeekday','wpPositiveHours','timeToMin',
+  'fuocoCapacity','wpWerkstatt','wpPersonHours','wpWeekday','wpPositiveHours','timeToMin',
   'maAnstellungen','maAngestellt','maAktivAm','maDatumGueltig','mechKapDefault',
   'calJobsAmTag','mechIstArbeitsauftrag','ahPendingQuestions','ahQuestions','ahQuestionPending','wpHours'
 ];

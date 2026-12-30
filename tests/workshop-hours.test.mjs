@@ -1,0 +1,61 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {randomUUID,randomBytes} from 'node:crypto';
+import {workshopDatabase,seedWorkshop,users} from './support/workshop-db.mjs';
+
+test('W-06 · Bestehender Link, neue Zeiten, Geschäftsbereiche und Umteilung',async t=>{
+  const migration='20261230232208_workshop_hours.sql';
+  const {db,rpc,authenticated,close}=await workshopDatabase({stopBefore:migration});
+  t.after(close);
+  const seed=seedWorkshop(),now=new Date();
+  const day=new Date(+now+86400000*(15-now.getUTCDay())).toISOString().slice(0,10);
+  const worker=seed.auftraege[0].mechanikerName,second=seed.auftraege[2].mechanikerName;
+  seed.mitarbeiter[1].rolle='Büro';
+  const job=seed.auftraege[2];
+  Object.assign(job,{datum:day,ankunft:'15:00',mechanikerName:second});
+  const init=await rpc('ah_workshop_import',{p_data:seed,p_request_id:randomUUID()});
+  const snapshot=()=>rpc('ah_workshop_snapshot');
+  const send=async(time,mechanic=worker,hours=2)=>{
+    const token=randomBytes(32).toString('hex');
+    const data={token,company:'Test',mechanic,hours,revision:init.revision,slots:[{at:day+' '+time,capacity:8.5}]};
+    await rpc('ah_book_manage',{p_action:'create',p_job:1,p_data:data});
+    return token;
+  };
+  const customer=(token,at=null)=>db.transaction(async tx=>{
+    await tx.exec('set local role anon');
+    return (await tx.query('select public.ah_book_customer($1,$2) as r',[token,at])).rows[0].r;
+  });
+  const legacy={tage:{1:8.5},produktivitaet:100};
+  const write=(cfg,rev,who=users.admin)=>rpc('ah_shared',{p_area:'capacity',p_rev:rev,p_value:{[worker]:cfg}},who);
+  await write(legacy,0);
+  const token=await send('15:00');
+  await db.exec(await readFile(new URL('../supabase/migrations/'+migration,import.meta.url),'utf8'));
+  assert.deepEqual((await customer(token)).slots,[day+' 15:00']);
+  assert.deepEqual((await snapshot()).data,init.data);
+  const morning={...legacy,werkstattzeiten:{1:{von:'08:00',bis:'12:00'}}};
+  await assert.rejects(write(morning,1,users.pascal),/ADMIN_REQUIRED/);
+  await write(morning,1);
+  await assert.rejects(write(legacy,1),/AH_SHARED_CHANGED/);
+  assert.deepEqual((await customer(token)).slots,[]);
+  assert.equal((await customer(token,day+' 15:00')).chosen,null);
+  for(const time of ['07:30','10:30','15:00'])await assert.rejects(send(time),/AH_BOOK_TAKEN/);
+  await assert.rejects(send('08:00',second),/AH_BOOK_TAKEN/);
+  const move=rev=>authenticated(users.admin,tx=>tx.query(
+    'select public.ah_workshop_reassign($1,$2,$3,$4,$5,$6,$7)',[job.id,second,worker,day,init.revision,randomUUID(),rev]));
+  await assert.rejects(move(2),/AH_MECHANIC_UNAVAILABLE/);
+  const fresh=await send('10:00');
+  assert.deepEqual((await customer(fresh)).slots,[day+' 10:00']);
+  await write({...morning,produktivitaet:40},2);
+  assert.deepEqual((await customer(fresh)).slots,[]);
+  await write({...legacy,werkstattzeiten:{1:'frei'}},3);
+  assert.deepEqual((await customer(fresh)).slots,[]);
+  await write({...legacy,einsatzbereich:'ohne'},4);
+  await assert.rejects(move(5),/AH_MECHANIC_UNAVAILABLE/);
+  assert.deepEqual((await customer(fresh)).slots,[]);
+  assert.deepEqual((await snapshot()).data,init.data);
+  await write({...legacy,werkstattzeiten:{1:{von:'11:00',bis:'17:00'}}},5);
+  await send('11:00');
+  await move(6);
+  assert.equal((await snapshot()).data.auftraege.find(a=>a.id===job.id).mechanikerName,worker);
+});
