@@ -1,0 +1,29 @@
+{
+  "areas": [
+    "finanzen",
+    "rpc-rechnung",
+    "bankabgleich"
+  ],
+  "paths": [
+    "index.html",
+    "lib/finanzen.js",
+    "lib/finanzen.css",
+    "supabase/migrations/20261229001620_invoice_settlements.sql",
+    "tests/finanzen.test.mjs",
+    "tests/finanzen-browser.py",
+    "tests/invoices.test.mjs",
+    "tests/review-finance.test.cjs",
+    "tests/regression-workshop-browser.py",
+    "docs/teile-und-finanzen.md",
+    "docs/projektstand.md",
+    "tests/support/workshop-server.mjs",
+    "tests/camt-browser.py",
+    "tests/invoice-list.test.cjs",
+    "tests/contact-adapters.test.cjs",
+    "tests/regression-flow.test.cjs",
+    "tests/support/workshop-db.mjs",
+    "tests/finanzfreigabe-browser.py",
+    "docs/datenmodell.md"
+  ],
+  "after": []
+}
