@@ -63,7 +63,7 @@ Bei internen Arbeiten zeigt der Kalender die Beschreibung einmal an. Ein abweich
 - **Wartekunde** · Aktiviere diese Option nur bei einem Kunden, der vor Ort wartet. Ein Termin, der mit Abschluss über die Mittagspause reicht, erscheint mit einem Hinweis. Die Suche schlägt eine Zeit ausserhalb der Pause vor. Wartekunde und Ersatzwagen schliessen sich aus.
 - **Zuteilung** · Wähle einen Mechaniker oder lasse die Auswahl offen. Speichere den Termin und kontrolliere im Kalender, ob Dauer, Zuteilung und eine allfällige Wagenreservation bestätigt sind.
 
-Bei einer eindeutigen Fahrzeugauswahl genügt auf dem iPhone die Zeile mit Kontrollschild und Fahrzeug. Über **Ändern** öffnest Du die ganze Auswahl. Tippe eine häufige Arbeit an oder wähle **Diktieren** neben dem Arbeitsfeld. Beim Schliessen kannst Du eine begonnene Eingabe behalten.
+Nach der Fahrzeugwahl siehst Du auf iPhone, iPad und PC nur noch das gewählte Fahrzeug mit Kontrollschild. Stehen mehrere Fahrzeuge zur Wahl, bleibt die Auswahl offen, bis Du eines auswählst. Über **Ändern** öffnest Du die ganze Auswahl. Tippe eine häufige Arbeit an oder wähle **Diktieren** neben dem Arbeitsfeld. Beim Schliessen kannst Du eine begonnene Eingabe behalten.
 
 **Freie Zeit wählen** zeigt nach Eingabe von Arbeit und Dauer je eine passende Ankunft am Vormittag und Nachmittag, soweit verfügbar. Eine eingetippte Ankunft gilt als frühester Wunsch. Unter **Alle Zeiten** findest Du das ganze Tagesraster mit freien und belegten Zeiten. Tippe auf eine freie Zeit, um Ankunft und Mechaniker zu übernehmen. Die von Dir gewählte Dauer bleibt erhalten.
 

@@ -28,7 +28,7 @@ Lokale [Prüffälle](werkstatt.md#prüffälle-für-änderungen) mit synthetische
 
 **Zeitwahl im Schnelltermin · privat vorbereitet am 31. Dezember 2026**
 
-Im [Schnelltermin](werkstatt.md#termin-im-kalender) kann der Kundendienst eine freie Zeit am Vormittag und eine am Nachmittag anbieten. Bei der Wahl einer anderen Zeit wird die berechnete Abholung angepasst. Eine von Hand erfasste Abholung und eine manuell gesetzte Dauer bleiben erhalten.
+Im [Schnelltermin](werkstatt.md#termin-im-kalender) kann der Kundendienst eine freie Zeit am Vormittag und eine am Nachmittag anbieten. Bei der Wahl einer anderen Zeit wird die berechnete Abholung angepasst. Eine von Hand erfasste Abholung und eine manuell gesetzte Dauer bleiben erhalten. Das gewählte Fahrzeug erscheint auf allen Bildschirmgrössen in einer kompakten Zeile mit **Ändern**.
 
 Der [Browsertest zur Zeitwahl](../tests/schnelltermin-zeitwahl-browser.py) prüft mit Beispieldaten auch den Wechsel über Nacht, die feste Abholung und das erneute Laden. Der [Test der Arbeitsdauer](../tests/learn-time-browser.py) prüft die getrennte Übernahme von Dauer und Uhrzeit. Die Änderung braucht keine Datenbankmigration.
 

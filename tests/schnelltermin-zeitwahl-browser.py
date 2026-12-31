@@ -63,6 +63,21 @@ try:
         choose('#st-kunde-list .at-direct')
         field('#st-work').fill('Service')
         field('#st-duration').select_option('1.00')
+        # Eindeutige Wahl kompakt, bei mehreren Fahrzeugen keine automatische Neuzuteilung.
+        compact = '#st-content .st-car-choice'
+        expect(field(compact)).to_be_visible()
+        expect(field(compact)).to_contain_text('VW Golf')
+        expect(field('#st-vehicle-choices')).to_be_hidden()
+        choose(compact)
+        choose('[data-st-fz=""]')
+        expect(field(compact)).to_be_hidden()
+        expect(field('#st-fz')).to_have_value('')
+        expect(field('[data-st-fz="2"]')).to_be_visible()
+        choose('[data-st-fz="1"]')
+        expect(field('#st-vehicle-choices')).to_be_hidden()
+        expect(field(compact)).to_have_attribute('aria-expanded', 'false')
+        expect(field('#st-work')).to_have_value('Service')
+        expect(field('#st-duration')).to_have_value('1.00')
         expect(field('#st-learn-apply')).to_be_hidden()
         offers = '#st-slots .st-offers'
         menu = '#st-slots details'
@@ -133,6 +148,7 @@ try:
         page.wait_for_function(ready)
         jobs = page.evaluate('day=>db.auftraege.filter(a=>a.datum===day)', day)
         assert len(jobs) == 1 and jobs[0]['abholDatum'] == day, jobs
+        assert jobs[0]['fahrzeugId'] == 1
         assert (jobs[0]['ankunft'], jobs[0]['abholung'], jobs[0]['geplantH']) == ('13:00', '14:10', 1)
         ctx.close()
         print(f'Schnelltermin · {width} px · Zeitwechsel, Abholzusage und Speicherung geprüft', flush=True)
