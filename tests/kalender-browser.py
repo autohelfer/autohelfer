@@ -25,6 +25,19 @@ try:
     for i in range(5,23):
         seed['data']['fahrzeuge'].append(dict(seed['data']['fahrzeuge'][0],id=i,kennzeichen=f'BL{123450+i}'))
         jobs.append(dict(jobs[0], id=i, fahrzeugId=i, datum=busy, geplantH=1))
+    part = dict(typ='material',beschreibung='Bremsbeläge vorne (Satz)',menge=1,bestellStatus='offen')
+    received = dict(part, bestellStatus='eingetroffen')
+    ordered = dict(part, bestellStatus='bestellt',lieferDatum=day)
+    jobs[4]['positionen'] = [part]
+    jobs[5]['material'] = [ordered]
+    jobs[6]['material'] = [received]
+    jobs[7]['material'] = [received,dict(ordered,beschreibung='Ölfilter')]
+    jobs[8]['materialPlan'] = dict(mode='plan',items=[dict(name='Filter',days=1,qty=1)])
+    jobs[9]['materialPlan'] = dict(mode='none',items=[])
+    jobs[10]['material'] = [dict(ordered,lieferDatum='')]
+    jobs[11]['materialPlan'] = dict(mode='check',items=[])
+    jobs[12].update(material=[received],teileLogistik={'material:0':dict(ref='alt',bestellStatus='eingetroffen')})
+    jobs[13]['ersatzwagen'] = True
     seed['data']['_c'].update(a=22,f=22)
     request = urllib.request.Request(base+'__test/rpc',
         headers={'content-type':'application/json','x-test-user':seed['users']['admin']},
@@ -62,7 +75,8 @@ try:
             if w==375:
                 box = row.bounding_box()
                 assert box['y']<350 and box['y']+box['height']<=p.locator('#mobile-bottombar').bounding_box()['y'], box
-            expect(row.locator('.delay-status')).to_contain_text('Voraussichtlich fertig')
+            expect(row.locator('.wp-handover .delay-status')).to_contain_text('Fertig ca. ')
+            expect(row.locator('.wp-task .delay-status')).to_have_count(0)
             expect(plan.locator('[data-filter=check]')).to_be_visible()
             expect(plan.locator('[data-wp="absent"]')).to_be_hidden()
             plan.locator('[data-wp="more"]').click()
@@ -83,6 +97,33 @@ try:
             # Auch nach weit unten gescrollten Aufträgen muss das Datum bedienbar bleiben.
             plan.locator(f'[data-day="{busy}"]').click()
             expect(plan.locator('.wp-row')).to_have_count(18)
+            def material(job):
+                return plan.locator(f'.wp-row[data-job="{job}"] [data-wp=material]')
+            expect(plan.locator('.wp-head')).to_contain_text('Material')
+            expect(plan.locator('[data-job="5"] .wp-work')).not_to_contain_text('Bremsbeläge')
+            expect(material(5)).to_contain_text('Bestellen bis')
+            expect(material(5)).to_contain_text('überfällig')
+            expect(material(6)).to_contain_text('Bestellt')
+            expect(material(6)).to_contain_text('Lieferung 29.12.')
+            expect(material(7)).to_have_text('Da')
+            expect(material(8)).to_contain_text('Bestellt')
+            expect(material(9)).to_contain_text('29.12. · heute')
+            expect(material(10)).to_have_text('Kein Bedarf')
+            expect(material(11)).to_contain_text('Lieferung prüfen')
+            expect(material(12)).to_have_text('Bedarf prüfen')
+            expect(material(13)).to_have_text('Zuordnung prüfen')
+            expect(plan.locator('[data-job="14"] .wp-car')).to_contain_text('Zuteilung fehlt')
+            expect(plan.locator('[data-job="5"] .wp-car')).to_have_count(0)
+            assert plan.evaluate("""e=>e.scrollWidth<=e.clientWidth+1 &&
+                [...e.querySelectorAll('.wp-row,[data-wp=material]')].every(x=>x.scrollWidth<=x.clientWidth+1)""")
+            assert material(7).evaluate("b=>b.offsetWidth>=44 && b.offsetHeight>=44")
+            original = p.evaluate("JSON.stringify(db.auftraege)")
+            material(5).click()
+            expect(p.locator('#ah-mp[open] [data-order="5"]')).to_contain_text('Bremsbeläge vorne')
+            expect(p.locator('#modal-auftrag.open')).to_have_count(0)
+            p.keyboard.press('Escape')
+            expect(p.locator('#ah-mp')).not_to_be_visible()
+            assert p.evaluate("JSON.stringify(db.auftraege)") == original
             plan.evaluate("root=>root.closest('.content').scrollTop=730")
             action = plan.locator('[data-wp=new]:visible')
             assert action.evaluate("""b=>{

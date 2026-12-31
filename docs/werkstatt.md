@@ -48,7 +48,9 @@ Wähle den Tag in der Wochenleiste oder tippe direkt auf das Datum. Die einfache
 
 Mit **+ Termin** öffnest Du den Schnelltermin für den ausgewählten Tag. Datum, Tageswechsel und **+ Termin** bleiben auch beim Scrollen sichtbar. Prüfe das Datum und gib die vereinbarten Uhrzeiten ein.
 
-**Ankunft** und **Abholung** zeigen die geplanten Zeiten. **Voraussichtlich fertig** ist eine Schätzung der Werkstatt. Sie ändert den vereinbarten Abholtermin nicht. Tippe auf die freie Zeit für die Kapazität pro Person oder auf **prüfen** für offene Punkte. Unter **Mehr** findest Du die Absenzen, die zusätzlichen Filter für Wartekunden und Ersatzwagen sowie **+ Auftrag**.
+**Ankunft** und **Abholung** zeigen die geplanten Zeiten. **Fertig ca.** unter der Abholung ist eine Schätzung der Werkstatt. Sie ändert den vereinbarten Abholtermin nicht. Tippe auf die freie Zeit für die Kapazität pro Person oder auf **prüfen** für offene Punkte. Unter **Mehr** findest Du die Absenzen, die zusätzlichen Filter für Wartekunden und Ersatzwagen sowie **+ Auftrag**.
+
+**Material** zeigt pro Auftrag die nächste Bestellfrist, den Lieferstand oder einen offenen Prüfpunkt. «Bestellen bis» nennt die früheste offene Frist. Bei «Bestellt» steht der nächste bekannte Liefertermin oder ein Hinweis zur Prüfung. «Da» bedeutet, dass alle benötigten Teile als vorhanden oder reserviert bestätigt sind. Tippe auf den Status, um die [Materialplanung](teile-und-finanzen.md#1-material-planen) mit den einzelnen Teilen zu öffnen. Das löst keine Bestellung aus.
 
 Auf dem iPhone öffnet sich für **Ankunft** und **Abholung** die Zeitauswahl des Geräts. Auch einzelne Minuten sind möglich. Am PC kannst Du weiterhin eine Viertelstunde aus der Liste wählen oder beispielsweise `815` für 08.15 Uhr eingeben.
 
@@ -67,7 +69,7 @@ Bei einer eindeutigen Fahrzeugauswahl genügt auf dem iPhone die Zeile mit Kontr
 
 Endet die Arbeit um 17.00 Uhr, prüft die Suche den nächsten Einsatz derselben Person. Ist der Morgen frei, siehst Du das Abholdatum und 07.40 Uhr. Erst mit **übernehmen** wechseln Datum und Uhrzeit der Abholung. Der Beginn bleibt am ursprünglichen Tag. Bei einem Wartekunden, einem Ersatzwagen oder unklarer Verfügbarkeit gibt es keinen automatischen Vorschlag über Nacht.
 
-In der Tagesliste stehen Ankunft und Abholung für die Anwesenheit des Fahrzeugs. **Plan** bezeichnet die vorgesehene Arbeit an diesem Tag. **Total** ist die Dauer aller Einsätze. **Ist** zeigt die bisher gestempelte Zeit für den ganzen Auftrag. Hinweise zu Radsatz, Material und Montiermaschine stehen direkt bei der Arbeit.
+In der Tagesliste stehen Ankunft und Abholung für die Anwesenheit des Fahrzeugs. **Plan** bezeichnet die vorgesehene Arbeit an diesem Tag. **Total** ist die Dauer aller Einsätze. **Ist** zeigt die bisher gestempelte Zeit für den ganzen Auftrag. Hinweise zu Radsatz und Montiermaschine stehen direkt bei der Arbeit. Angaben zum Ersatzwagen findest Du beim Fahrzeug, sobald ein Ersatzwagen benötigt wird oder zugeteilt ist.
 
 ### Mehrtägige Aufträge
 

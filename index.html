@@ -8074,7 +8074,7 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
 #page-dashboard #wp-plan[hidden],#page-dashboard #wp-back[hidden]{display:none}
 #page-dashboard #wp-back{margin-left:auto;font:600 16px var(--at-font);color:var(--text);background:var(--surface);border:1px solid var(--border);padding:0 16px;min-height:44px;border-radius:12px;cursor:pointer}
 #wp-plan{font:16px/1.32 var(--at-font);color:var(--text);font-variant-numeric:tabular-nums;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;
- --wp-cols:72px 78px minmax(0,1.4fr) minmax(0,1.25fr) minmax(0,2fr) 65px minmax(0,1.1fr) minmax(0,1.1fr) 40px}
+ --wp-cols:76px minmax(118px,1fr) minmax(0,1.22fr) minmax(0,1.25fr) minmax(0,1.5fr) minmax(0,1.22fr) minmax(0,1.12fr) 40px}
 #wp-plan :is(button,a,label){-webkit-tap-highlight-color:transparent;cursor:pointer}
 #wp-plan button{display:inline-flex;align-items:center;justify-content:center;gap:6px;margin:0;background:transparent;min-height:42px;color:inherit;padding:0 9px;font:600 15px/1.25 var(--at-font);border:0;border-radius:10px;touch-action:manipulation}
 #wp-plan :is(button,a,summary):focus-visible,#wp-plan .wp-date label:focus-within{outline:3px solid var(--blue);outline-offset:-2px}
@@ -8146,7 +8146,20 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
 #wp-plan .wp-status .done{color:var(--green)}
 #wp-plan .wp-row-action{color:var(--text-muted);padding:0;min-height:44px}
 #wp-plan .wp-empty{display:flex;align-items:center;flex-direction:column;gap:12px;padding:44px 12px;border-top:1px solid var(--border)}
-#page-dashboard #wp-plan .wp-work .delay-status{font-size:14px;line-height:1.35;margin-top:3px;white-space:normal}
+#page-dashboard #wp-plan .wp-handover .delay-status{font-size:14px;line-height:1.35;color:var(--text-muted);font-weight:500}
+#page-dashboard #wp-plan .wp-handover [data-delay-level=red]{color:var(--danger);font-weight:650}
+#page-dashboard #wp-plan .wp-handover [data-delay-level=amber]{color:var(--accent-ink);font-weight:650}
+#wp-plan .wp-task .wp-duration{font-size:14px;color:var(--text-muted);display:flex;flex-wrap:wrap;gap:0 7px}
+#wp-plan .wp-task .wp-duration.wp-alert{color:var(--accent-ink)}
+#wp-plan .wp-car{font-size:14px;margin-top:4px}
+#wp-plan .wp-material{min-width:0}
+#wp-plan .wp-material button{display:block;min-width:44px;max-width:100%;text-align:left;font-size:14px;padding:4px 0;overflow-wrap:anywhere}
+#wp-plan .wp-material .wp-tag{display:inline-block;max-width:100%;background:var(--surface2);border-radius:7px;padding:4px 7px}
+#wp-plan .wp-material [data-tone=ready] .wp-tag{color:var(--green)}
+#wp-plan .wp-material :is([data-tone=due],[data-tone=check]) .wp-tag{color:var(--accent-ink);background:var(--accent-dim)}
+#wp-plan .wp-material [data-tone=late] .wp-tag{color:var(--danger)}
+#wp-plan .wp-material button:hover .wp-tag{text-decoration:underline}
+#wp-plan .wp-material button small{padding-left:7px}
 /* Materialbedarf in Schnelltermin und Auftrag */
 #st-mp{margin:10px 0;border:1px solid var(--border);border-radius:12px;padding:0 10px;background:var(--surface)}
 #st-mp summary{display:flex;align-items:center;gap:6px;cursor:pointer;min-height:44px;list-style:none}
@@ -8202,7 +8215,7 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
   #wp-plan [data-wp=new]:hover{background:var(--accent-hover)}
 }
 @container wp (max-width:1110px){
-  #wp-plan{--wp-cols:66px 78px minmax(0,1.25fr) minmax(0,1.15fr) minmax(0,1.65fr) 58px minmax(0,1.06fr) minmax(0,1.08fr) 36px}
+  #wp-plan{--wp-cols:66px minmax(108px,1fr) minmax(0,1.18fr) minmax(0,1.18fr) minmax(0,1.16fr) minmax(0,1.23fr) minmax(0,1.1fr) 36px}
   #wp-plan .wp-row,#wp-plan .wp-head{padding-inline:10px 3px;gap:7px}
   #wp-plan .wp-row{font-size:15px}
   #wp-plan .wp-wait{padding:4px}
@@ -8214,16 +8227,15 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
   #wp-plan .wp-cap b{font-size:16px}
   #wp-plan .wp-strip .wp-day{padding-inline:1px}
   #wp-plan .wp-day small{font-size:14px}
-  #wp-plan .wp-row,#wp-plan .wp-head{grid-template-columns:66px 78px minmax(0,1fr) minmax(0,1.25fr) 56px minmax(0,1fr) 40px}
-  #wp-plan .wp-head span:nth-child(4),#wp-plan .wp-head span:nth-child(8){display:none}
-  #wp-plan .wp-row{grid-template-areas:"in out client work duration car edit" "in out vehicle status duration car edit";row-gap:4px}
+  #wp-plan .wp-row,#wp-plan .wp-head{grid-template-columns:66px 108px minmax(0,1.2fr) minmax(0,1.25fr) minmax(0,1fr) 40px}
+  #wp-plan .wp-head .wp-secondary{display:none}
+  #wp-plan .wp-row{grid-template-areas:"in out client work material edit" "in out vehicle status material edit";row-gap:3px}
   #wp-plan .wp-in{grid-area:in}
-  #wp-plan .wp-out{grid-area:out}
+  #wp-plan .wp-handover{grid-area:out}
   #wp-plan .wp-client{grid-area:client}
-  #wp-plan .wp-vehicle{grid-area:vehicle}
-  #wp-plan .wp-work{grid-area:work}
-  #wp-plan .wp-duration{grid-area:duration}
-  #wp-plan .wp-car{grid-area:car}
+  #wp-plan .wp-auto{grid-area:vehicle}
+  #wp-plan .wp-task{grid-area:work}
+  #wp-plan .wp-material{grid-area:material}
   #wp-plan .wp-status{grid-area:status}
   #wp-plan .wp-row-action{grid-area:edit}
 }
@@ -8248,10 +8260,18 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
   #wp-plan .wp-list{border:0;background:transparent}
   #wp-plan .wp-head{display:none}
   #wp-plan .wp-list .wp-row{font-size:16px;grid-template-columns:auto 1fr auto 40px;
-    grid-template-areas:"in out duration edit" "client client client client" "vehicle vehicle vehicle vehicle" "work work work work" "car car car car" "status status status status";
+    grid-template-areas:"in out duration edit" "forecast forecast forecast forecast" "client client client client" "vehicle vehicle vehicle vehicle" "work work work work" "material material material material" "status status status status";
     border:1px solid var(--border);border-radius:14px;background:var(--surface);padding:4px 10px 12px 13px;margin-bottom:10px;gap:4px 6px}
   #wp-plan .wp-in button,#wp-plan .wp-out{display:flex;flex-direction:column;align-items:flex-start;gap:2px;font-size:17px;font-weight:700}
   #wp-plan .wp-caption{display:block;font-size:14px;font-weight:500;color:var(--text-muted)}
+  #wp-plan .wp-task,#wp-plan .wp-handover{display:contents}
+  #wp-plan .wp-out{grid-area:out}
+  #wp-plan .delay-status{grid-area:forecast}
+  #wp-plan .wp-work{grid-area:work}
+  #wp-plan .wp-task .wp-duration{grid-area:duration;display:block}
+  #wp-plan .wp-material:not(.wp-none){display:flex;align-items:center;justify-content:space-between;gap:8px}
+  #wp-plan .wp-material button{display:flex;gap:2px 5px;align-items:center;justify-content:flex-end;flex-wrap:wrap;text-align:right}
+  #wp-plan .wp-material button small{padding:0;font-size:14px}
   #wp-plan .wp-client,#wp-plan .wp-vehicle,#wp-plan .wp-car,#wp-plan .wp-status{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;justify-content:space-between}
   #wp-plan .wp-client b{font-size:17px}
   #wp-plan .wp-duration:not(.wp-alert){color:var(--text-muted);font-weight:600}
@@ -8280,12 +8300,15 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
   }
 }
 @container wp (min-width:505px) and (max-width:710px){
-  #wp-plan .wp-list .wp-row{grid-template-columns:84px minmax(0,1fr) minmax(0,1.24fr) 40px;
-    grid-template-areas:"in client work edit" "out vehicle car edit" "duration status status edit";padding:9px 7px 9px 12px;gap:2px 9px}
+  #wp-plan .wp-list .wp-row{grid-template-columns:106px minmax(0,1fr) minmax(0,1.04fr) 40px;
+    grid-template-areas:"in client work edit" "out vehicle material edit" "out status material edit";padding:9px 7px 9px 12px;gap:5px 9px}
+  #wp-plan .wp-task,#wp-plan .wp-handover{display:block}
+  #wp-plan .wp-handover,#wp-plan .wp-material{align-self:start}
+  #wp-plan .wp-material:not(.wp-none){flex-direction:column;align-items:flex-start;gap:0}
+  #wp-plan .wp-material button{justify-content:flex-start;text-align:left}
   #wp-plan .wp-in button{min-height:30px}
   #wp-plan .wp-client,#wp-plan .wp-vehicle,#wp-plan .wp-car,#wp-plan .wp-status{justify-content:flex-start;gap:1px 10px}
   #wp-plan .wp-car svg{flex-shrink:0}
-  #wp-plan .wp-in button,#wp-plan .wp-out{flex-direction:row;align-items:baseline;justify-content:flex-start;flex-wrap:wrap;gap:1px}
   #wp-plan .wp-row .wp-duration{display:flex;align-items:center;gap:4px;flex-wrap:wrap;text-align:left}
 }
 @container wp (max-width:640px){
@@ -42426,6 +42449,32 @@ function wpJob(a,day,fleet){
   const departureKey=wait?'0'+arrival:departure||later?'1'+(a.abholDatum||day)+(departure||'99'):'2';
   return {a,day,work,car,pickup,wait,duration,missing,check,later,arrival,departure,arrivalKey,departureKey};
 }
+function wpMaterial(job){
+  const {a,material:m}=job;
+  if(!m)return job.partWarning?'<div class="wp-material wp-alert">'+esc(job.partWarning)+'</div>':
+    '<div class="wp-material wp-none">–</div>';
+  let label=m.label,detail='',tone=m.tone;
+  if(m.ready)label='Da';
+  else if(tone==='sent'){
+    label='Bestellt';
+    detail=m.label;
+  }else if(m.deadline&&['late','due','future'].includes(tone)){
+    label='Bestellen bis';
+    detail=formatDateDE(m.deadline).slice(0,6)+(m.late?' · überfällig':m.now?' · heute':'');
+  }else if(m.label==='Lieferung prüfen'&&m.waiting){
+    detail=m.label;
+    label='Bestellt';
+  }else if(!a.materialPlan&&!job.partWarning&&m.label==='Bedarf prüfen'){
+    label='Planen';
+    tone='neutral';
+  }
+  const title=[m.label,m.detail].filter(Boolean).join(' · ');
+  return `<div class="wp-material"><span class="wp-caption">Material</span>
+    <button type="button" data-wp="material" data-tone="${esc(tone)}" title="${esc(title)}"
+      aria-label="${esc(['Material',auftragNr(a),label,detail,m.detail].filter(Boolean).join(' · '))}" aria-haspopup="dialog">
+      <span class="wp-tag">${esc(label)}</span>${detail?'<small>'+esc(detail)+'</small>':''}
+    </button></div>`;
+}
 function wpRow(job){
   const {a,car,pickup,wait,duration,missing,later,arrival,departure}=job;
   const internal=a.auftragstyp==='intern'||a.typ==='intern';
@@ -42437,10 +42486,9 @@ function wpRow(job){
   const tel=phone.replace(/[^+0-9]/g,'');
   const vehicle=[v?.marke,v?.modell].filter(Boolean).join(' ')||temp?.car||ahObjectLabel(a);
   const plate=s=>esc(String(s||'').replace(/^([A-Z]{2})\s*(\d+)$/,'$1 $2'));
-  const tasks=(a.positionen||[]).map(p=>p.beschreibung?.trim()).filter(Boolean);
+  const tasks=(a.positionen||[]).filter(p=>p.typ!=='material').map(p=>p.beschreibung?.trim()).filter(Boolean);
   const work=String(a.beschreibung||temp?.work||tasks.shift()||auftragNr(a));
   const more=[...new Set(tasks.filter(t=>!work.includes(t)))];
-  const summary=more.length&&work.length+more[0].length<72?work+' · '+more.shift():work;
   const mfk=a.mfkZeit||a.mfkDatum?['MFK',a.mfkDatum&&a.mfkDatum!==wpState.day?formatDateDE(a.mfkDatum):'',a.mfkZeit].filter(Boolean).join(' '):'';
   const mech=a.mechanikerName||a.internMech;
   const status=calAuftragsStand(a);
@@ -42461,19 +42509,27 @@ function wpRow(job){
   const actual=worked>0?'Ist '+Math.floor(worked/3600000)+' h '+Math.floor(worked/60000%60)+' min':'';
   const risks=job.risks||[];
   const delay=job.delay;
-  const forecast=delay&&[
-    delay.level!=='green'||!delay.eta?delay.label:'',
-    delay.eta?'Voraussichtlich fertig '+delay.eta:'',
-    delay.lateMinutes>0?delay.lateMinutes+' Min. später':''
-  ].filter(Boolean).join(' · ');
+  const prefix=shortDate(job.day)+'. ';
+  const eta=delay?.eta?.startsWith(prefix)?delay.eta.slice(prefix.length):delay?.eta;
+  const warning=delay?.level==='red'?(delay.lateMinutes>0?'+'+delay.lateMinutes+' Min.':'Später erwartet'):
+    delay?.level==='amber'?'Zeit knapp':'';
+  const forecast=eta?['Fertig ca. '+eta,warning].filter(Boolean).join(' · '):warning||delay?.label;
   return `<div class="wp-row" data-job="${Number(a.id)}">
     <div class="wp-in"><button type="button" data-wp="open" aria-label="${esc('Auftrag bearbeiten, '+customer+', '+caption+' '+time)}"><span class="wp-caption">${caption}</span>${esc(time)}</button></div>
-    <div class="wp-out"><span class="wp-caption">Abholung</span>${wait?'<span class="wp-wait">Wartet</span>':esc(departure||pickupDate||'Offen')}${sub(wait?[pickupDate,departure].filter(Boolean).join(' '):departure?pickupDate:'')}</div>
+    <div class="wp-handover">
+      <div class="wp-out"><span class="wp-caption">Abholung</span>${wait?'<span class="wp-wait">Wartet</span>':esc(departure||pickupDate||'Offen')}${sub(wait?[pickupDate,departure].filter(Boolean).join(' '):departure?pickupDate:'')}</div>
+      ${forecast?`<span class="delay-status" data-delay-level="${delay.level}" title="${esc([delay.label,delay.eta&&'Voraussichtlich fertig '+delay.eta,...delay.details].filter(Boolean).join(' · '))}">${esc(forecast)}</span>`:''}
+    </div>
     <div class="wp-client"><b>${esc(customer)}</b>${tel?`<a href="tel:${tel}">${esc(phone)}</a>`:temp?sub('Kurztermin'):''}</div>
-    <div class="wp-vehicle${internal&&!vehicle&&!v?.kennzeichen?' wp-none':''}">${esc(vehicle||'–')}${v?.kennzeichen?`<small>${plate(v.kennzeichen)}</small>`:''}</div>
-    <div class="wp-work">${esc(summary)}${forecast?`<span class="delay-status" data-delay-level="${delay.level}" title="${esc(delay.details.join(' · '))}">${esc(forecast)}</span>`:''}${job.machine?'<small class="wp-alert">'+esc(job.machine)+'</small>':''}${risks.length?'<small class="wp-supply">'+esc(risks.join(' · '))+'</small>':''}${sub(info)}${more.length?`<details><summary>+ ${more.length} weitere</summary>${more.map(sub).join('')}</details>`:''}</div>
-    <div class="wp-duration${missing?' wp-alert':''}" aria-label="Arbeitszeit">${duration||missing?sub('Plan'):''}${h}${sub(actual)}${wpEinsaetze(a)?sub('Total '+wpHours(a.geplantH)):''}</div>
-    <div class="wp-car${car?'':' wp-none'}">${car?`<span>${icn('ersatzwagen','',17)}${esc(car.warning&&!car.plate?'Ersatzwagen':car.label)}</span>${car.plate?`<small>${plate(car.plate)}</small>`:''}${car.warning?`<small class="wp-alert">${esc(car.warning)}</small>`:''}`:'–'}</div>
+    <div class="wp-auto">
+      <div class="wp-vehicle${internal&&!vehicle&&!v?.kennzeichen?' wp-none':''}">${esc(vehicle||'–')}${v?.kennzeichen?`<small>${plate(v.kennzeichen)}</small>`:''}</div>
+      ${car?`<div class="wp-car"><span>${icn('ersatzwagen','',17)}Ersatzwagen</span>${car.label!=='Ersatzwagen'?sub(car.label):''}${car.plate?`<small>${plate(car.plate)}</small>`:''}${car.warning?`<small class="wp-alert">${esc(car.warning)}</small>`:''}</div>`:''}
+    </div>
+    <div class="wp-task">
+      <div class="wp-work">${esc(work)}${job.machine?'<small class="wp-alert">'+esc(job.machine)+'</small>':''}${risks.length?'<small class="wp-supply">'+esc(risks.join(' · '))+'</small>':''}${sub(info)}${more.length?`<details><summary>+ ${more.length} weitere</summary>${more.map(sub).join('')}</details>`:''}</div>
+      <div class="wp-duration${missing?' wp-alert':''}" aria-label="Arbeitszeit"><span>${duration||missing?'Plan ':''}${h}</span>${sub(actual)}${wpEinsaetze(a)?sub('Total '+wpHours(a.geplantH)):''}</div>
+    </div>
+    ${wpMaterial(job)}
     <div class="wp-status">${ahPendingQuestions(a).length?'<button type="button" class="ahq-mark" data-wp="reply">Rückfrage</button>':'<span class="'+tone+'">'+esc(label)+'</span>'}${sub(mech)}</div>
     ${ahSyncUsesCloud()
       ? `<button type="button" class="wp-row-action" data-wp="actions" aria-label="Weitere Aktionen, ${esc(customer)}" aria-haspopup="dialog" title="Weitere Aktionen">${icn('mehr','',22)}</button>`
@@ -42570,16 +42626,25 @@ function wpRender(){
   const cap=wpCapacity(day,jobs);
   const pct=cap.capacity?Math.min(100,100*cap.booked/cap.capacity):cap.booked?100:0;
   const tires=ahSales.allowed()&&rlTodayReady()?rlPlanFor(loadReifenlager(),day).items:[];
-  const checks=ahSales.allowed()?bmCheck(jobs,day,garageClock().day,fleet,tires,[],a=>a.materialPlan?ahMP.summary(a):null):[];
+  const current=garageClock().day;
+  const materials=new Map();
+  if(ahSales.allowed()){
+    const index={customers:new Map(db.kunden.map(k=>[k.id,k])),cars:new Map(db.fahrzeuge.map(f=>[f.id,f])),
+      billed:new Set(db.rechnungen.filter(r=>!r.geloescht&&r.status!=='storniert').map(r=>r.auftragId)),approvals:ahApproval.pendingView()};
+    for(const a of jobs)materials.set(a.id,ahMP.summary(a,current,index));
+  }
+  const checks=ahSales.allowed()?bmCheck(jobs,day,current,fleet,tires,[],a=>a.materialPlan?materials.get(a.id):null):[];
   const missingSets=new Set(tires.filter(t=>t.reason==='Kein passender eingelagerter Satz gefunden').map(t=>t.order.id));
-  const issues=new Map(checks.map(r=>[r.job.id,r.issues.filter(i=>['bedarf','parts','tires'].includes(i.kind))
-    .map(i=>i.kind==='tires'&&missingSets.has(r.job.id)?'Räder fehlen · Mitbringen klären':i.text)]));
+  const issues=new Map(checks.map(r=>[r.job.id,r.issues]));
   const items=jobs.map(a=>{
     const job=wpJob(a,day,fleet);
-    job.risks=issues.get(a.id)||[];
+    const warnings=issues.get(a.id)||[];
+    job.material=materials.get(a.id);
+    job.partWarning=warnings.find(i=>i.kind==='bedarf'||i.kind==='parts')?.text;
+    job.risks=warnings.filter(i=>i.kind==='tires').map(i=>missingSets.has(a.id)?'Räder fehlen · Mitbringen klären':i.text);
     job.delay=globalThis.ahDelay?.risk(a.id);
     if(globalThis.ahDelay?.red(job.delay))job.check=true;
-    if(job.risks.length)job.check=true;
+    if(job.partWarning||job.risks.length)job.check=true;
     if(job.work)job.machine=tmConflict(job.work,jobs);
     if(job.machine)job.check=true;
     return job;
@@ -42640,7 +42705,7 @@ function wpRender(){
   </div>
   ${cap.missing?`<div class="wp-alert">${calAnzahl(cap.missing)} ohne Dauer · Kapazität vorläufig</div>`:''}
   <div class="wp-list">
-    <div class="wp-head">${sort('arrival','Ankunft')}${sort('departure','Abholung')}<span>Kunde</span><span>Fahrzeug</span><span>Arbeiten</span><span>Zeit</span><span>Ersatzwagen</span><span>Status / Team</span></div>
+    <div class="wp-head">${sort('arrival','Ankunft')}${sort('departure','Abholung')}<span>Kunde</span><span class="wp-secondary">Fahrzeug</span><span>Arbeit</span><span>Material</span><span class="wp-secondary">Status / Team</span></div>
     ${rows.length?rows.map(wpRow).join(''):`<div class="wp-empty">Keine Termine am ${esc(formatDateDE(day))}</div>`}
   </div>`;
   if(root.wpLast===html)return;
@@ -42861,6 +42926,7 @@ function wpInit(){
       case 'detail':return openTagAnsicht(day);
       case 'week':wpState.classic=true;return renderKalender();
     }
+    if(row&&data.wp==='material')return ahMP.open(Number(row.dataset.job));
     if(row&&data.wp==='reply'){
       const id=Number(row.dataset.job),q=ahPendingQuestions(db.auftraege.find(a=>a.id===id))[0];
       if(q)ahQ.detail(id,q.id);return;
