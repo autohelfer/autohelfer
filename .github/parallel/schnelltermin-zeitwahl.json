@@ -1,0 +1,16 @@
+{
+  "areas": [
+    "schnelltermin-dauer",
+    "schnelltermin-zeitwahl"
+  ],
+  "paths": [
+    "index.html",
+    "docs/werkstatt.md",
+    "docs/projektstand.md",
+    "tests/learn-time-browser.py",
+    "tests/schnelltermin-zeitwahl-browser.py"
+  ],
+  "after": [
+    "termin-verschieben"
+  ]
+}
