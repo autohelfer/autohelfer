@@ -70,7 +70,7 @@ Beim Lesen begrenzt `p_seen` die Antwort auf geänderte Bereiche. Beim Schreiben
 
 **Termin verschieben** · Der Dialog sendet genau eine Operation an `ah_workshop_patch`. `move_appointment` setzt voraus, dass keine offene Ausgabe zum Auftrag besteht. `move_loaner` bindet zusätzlich Wagenbuchrevision, Reservations-ID und gewählte Fahrzeug-ID. Beide Wege prüfen unter der Garagensperre den vorherigen Auftragsstand, die Administratorrolle, den Arbeitsbeginn, die Annahme und offene Terminlinks. Der bisherige Kernpatch bleibt für den Auftrag zuständig. Bei einem Fehler wird die gesamte Transaktion zurückgerollt. Die ursprüngliche Anfrage-ID dient auch bei verlorener Antwort zur Statusprüfung.
 
-Nur eine unveränderte, eindeutig verknüpfte Schnellterminreservation kann mitwandern. Die Belegungsprüfung umfasst beide Randtage und überfällige Ausgaben. Bereits gespeicherte Daten bleiben bei der [Migration](../supabase/migrations/20261231011700_move_loaner.sql) unverändert. Der Trigger `verify_loaner_dates` schützt vor abweichenden Datums- oder Kundenänderungen über ältere Auftragswege. Die Migration muss vor der neuen Oberfläche verfügbar sein. Keine automatische Korrektur früherer Abweichungen.
+Nur eine unveränderte, eindeutig verknüpfte Schnellterminreservation kann mitwandern. Die Belegungsprüfung umfasst beide Randtage und überfällige Ausgaben. Bereits gespeicherte Daten bleiben bei der [Migration](../supabase/migrations/20261231221416_move_loaner.sql) unverändert. Der Trigger `verify_loaner_dates` schützt vor abweichenden Datums- oder Kundenänderungen über ältere Auftragswege. Die Migration muss vor der neuen Oberfläche verfügbar sein. Keine automatische Korrektur früherer Abweichungen.
 
 ### Konkrete Reifenplanung und Befund
 
