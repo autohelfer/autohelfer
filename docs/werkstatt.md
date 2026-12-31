@@ -321,7 +321,7 @@ Die folgenden Fälle eignen sich für automatisierte Tests und eine Sichtprüfun
 
 ### Selbstlernende Arbeitszeiten im Schnelltermin
 
-Ab fünf abgeschlossenen, vergleichbaren Aufträgen zeigt der Schnelltermin eine Empfehlung. Mit **Details anzeigen** siehst Du, wie viel Zeit bisher typisch geplant und gestempelt wurde. Wenn Du die Dauer selbst wählst, bleibt Deine Eingabe stehen. Mit **Übernehmen** kannst Du wieder zum Vorschlag wechseln. Ohne genügend Fälle gilt die bisherige Planung. Der Reifenablauf bleibt separat.
+Ab fünf abgeschlossenen, vergleichbaren Aufträgen zeigt der Schnelltermin eine Empfehlung. Mit **Details anzeigen** siehst Du, wie viel Zeit bisher typisch geplant und gestempelt wurde. Wenn Du die Dauer selbst wählst, bleibt Deine Eingabe stehen. Die Taste zum Übernehmen nennt die empfohlene Dauer, zum Beispiel **Dauer auf 90 Min. setzen**. Ohne genügend Fälle gilt die bisherige Planung. Der Reifenablauf bleibt separat.
 
 Es zählen bis zu 30 Aufträge der letzten drei Jahre mit gleicher Fahrzeugkonfiguration und exakt gleicher Arbeit. Wenn für den gewählten Mechaniker genügend Fälle vorliegen, werden seine Zeiten verwendet. Es gibt keine Rangliste. Starke Ausreisser, unklare oder manuelle Stempelungen und Aufträge mit mehreren Mechanikern fallen weg. Der Vorschlag nimmt den höheren Wert aus der typischen Arbeitszeit (Median) plus 8 % Reserve und der Zeit, die für 80 % der Fälle gereicht hat. Er wird auf fünf Minuten aufgerundet.
 

@@ -76,6 +76,7 @@ try:
             assert p.locator('#st-duration').input_value()==manual
             p.locator('#st-work').fill('Zahnriemenwechsel')
             expect(p.locator('#st-learn-time')).to_contain_text('manuell')
+            expect(p.locator('#st-learn-apply')).to_have_text('Dauer auf 65 Min. setzen')
             p.locator('#st-learn-apply').click()
             assert abs(float(p.locator('#st-duration').input_value())*60-65)<.001
             p.evaluate('name=>{_st.mechanikerName=name;stTireUpdate();stBalance()}',name)
