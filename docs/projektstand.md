@@ -125,6 +125,8 @@ Erweiterung des bestehenden L5-Werkstattlernmoduls auf Grundlage des getesteten 
 
 Der [Schnelltermin](werkstatt.md#selbstlernende-arbeitszeiten-im-schnelltermin) erklärt bisherige Planung, typische Stempelzeit und Reserve. Nur die Geschäftsleitung kann die verrechnete Zeit und die einzelnen Vergleichsaufträge im Schnelltermin oder über die Kugel einsehen. Erkennbar gemischte Arbeiten werden ausgeschlossen. Ein unmarkierter Zeitblock lässt sich nicht nachträglich aufteilen. Die ergänzten Tests verwenden synthetische Aufträge und Rechnungen. Keine Migration oder automatische Änderung bestehender Daten.
 
+Die Werkstatt kann die [Zeit einer Zusatzarbeit](werkstatt.md#zeit-aufteilen) direkt markieren oder die eigenen Zeiten bis zur Freigabe nachträglich aufteilen. Bildtasten, Minutenwahl und korrigierbares Diktat stehen im Dialog auf Deutsch, Italienisch, Französisch und Englisch bereit. Der Lernwert berücksichtigt nur den verbleibenden Hauptanteil. Die ursprünglichen Stempel bleiben unverändert. Lokale Prüfungen mit Testdaten in `zeit-aufteilen.test.cjs` und `zeit-aufteilen-browser.py` simulieren die Spracheingabe.
+
 ## Intelligentes Frühwarnsystem · 27.12.2026
 
 Auf Basis des produktiv bestätigten Arbeitszeiten-Commits `612bbc0ff7723c91a2649ac8867b8e648931c85c`: Abholprognose im Tagesplan und der klassischen Tagesansicht, Warnbereich auf der Startseite, Abfrage in der Kugel und bearbeitbarer Nachrichtenentwurf im bestehenden Kontaktprozess. Kein neuer Server-Schreibweg und keine Migration. Tests: `delay-warning.test.cjs` sowie `delay-warning-browser.py` mit synthetischen Daten. Veröffentlichung erst nach vollständiger Abnahme.

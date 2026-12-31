@@ -1,13 +1,17 @@
 {
   "areas": [
-    "lernzeit-details"
+    "lernzeit-details",
+    "werkstatt-zeitaufteilung"
   ],
   "paths": [
     "index.html",
     "tests/learn-time.test.cjs",
     "tests/learn-time-browser.py",
     "docs/werkstatt.md",
-    "docs/projektstand.md"
+    "docs/projektstand.md",
+    "docs/datenmodell.md",
+    "tests/zeit-aufteilen.test.cjs",
+    "tests/zeit-aufteilen-browser.py"
   ],
   "after": []
 }
