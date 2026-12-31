@@ -12136,29 +12136,28 @@ function mfsRender(auftragId) {
   const timings=[auftrag.ankunft&&'Ankunft '+auftrag.ankunft,auftrag.abholung&&'Abholung '+
     (auftrag.abholDatum&&auftrag.abholDatum!==auftrag.datum?formatDateDE(auftrag.abholDatum)+' ':'')+auftrag.abholung,
     auftrag.geplantH>0&&Math.round(auftrag.geplantH*60)+' Min. geplant'].filter(Boolean);
-  let h='<div class="mfs-section mf-job">';
-  h+='<div class="mf-car">'+esc(mechFahrzeug(auftrag,fz))+(fz?.kennzeichen?'<strong>'+esc(ahToday.plate(fz))+'</strong>':'')+'</div>';
-  if(customer||auftrag.wartekunde) h+='<div>'+[customer?esc(customer):'',auftrag.wartekunde?'<strong class="mf-wait">Kunde wartet</strong>':''].filter(Boolean).join(' · ')+'</div>';
-  if(timings.length)h+='<div class="mf-schedule">'+timings.map(t=>'<span>'+esc(t)+'</span>').join('')+'</div>';
-  h+='<div class="mf-work">'+esc(auftrag.beschreibung||'Arbeit offen')+'</div>';
-  const jobChecks=()=>{
-    let h='';
-    if(auftrag.notizen) h+='<div class="mf-hint">'+esc(auftrag.notizen)+'</div>';
-    if(auftrag.fahrzeugannahme)h+='<div class="mf-hint">'+esc(faSummary(auftrag)).replaceAll('\n','<br>')+'</div>';
-    if(auftrag.reifenwechsel)h+='<div class="mf-hint">'+esc(rwSummary(auftrag.reifenwechsel)).replaceAll('\n','<br>')+'</div>';
-    else h+=mechReifenInfo(auftrag);
-    h+='<div data-ah-feedback="'+Number(auftragId)+'">'+ahWorkshopFeedback(auftrag)+'</div>';
-    if(auftrag.checkliste.length) {
-      h+='<div class="mf-checks"><strong>Checkliste'+(pending?' · '+pending+' offen':'')+'</strong>';
-      auftrag.checkliste.forEach((item,i)=>{
-        h+='<label class="mf-check"><input type="checkbox" data-ci="'+i+'" '+(item.erledigt?'checked ':'')+(!act?'disabled ':'')+
-          'onchange="mfsToggleChk(this.dataset.ci)"><span>'+esc(item.text)+'</span></label>';
-      });
-      h+='</div>';
-    }
-    h+=ahFitPanel(auftrag);
-    return h;
-  };
+  let jobHeader='<div class="mfs-section mf-job">';
+  jobHeader+='<div class="mf-car">'+esc(mechFahrzeug(auftrag,fz))+(fz?.kennzeichen?'<strong>'+esc(ahToday.plate(fz))+'</strong>':'')+'</div>';
+  if(customer||auftrag.wartekunde) jobHeader+='<div>'+[customer?esc(customer):'',auftrag.wartekunde?'<strong class="mf-wait">Kunde wartet</strong>':''].filter(Boolean).join(' · ')+'</div>';
+  if(timings.length)jobHeader+='<div class="mf-schedule">'+timings.map(t=>'<span>'+esc(t)+'</span>').join('')+'</div>';
+  jobHeader+='<div class="mf-work">'+esc(auftrag.beschreibung||'Arbeit offen')+'</div>';
+  let h='';
+  if(auftrag.notizen) h+='<div class="mf-hint">'+esc(auftrag.notizen)+'</div>';
+  if(auftrag.fahrzeugannahme)h+='<div class="mf-hint">'+esc(faSummary(auftrag)).replaceAll('\n','<br>')+'</div>';
+  if(auftrag.reifenwechsel)h+='<div class="mf-hint">'+esc(rwSummary(auftrag.reifenwechsel)).replaceAll('\n','<br>')+'</div>';
+  else h+=mechReifenInfo(auftrag);
+  h+='<div data-ah-feedback="'+Number(auftragId)+'">'+ahWorkshopFeedback(auftrag)+'</div>';
+  if(auftrag.checkliste.length) {
+    h+='<div class="mf-checks"><strong>Checkliste'+(pending?' · '+pending+' offen':'')+'</strong>';
+    auftrag.checkliste.forEach((item,i)=>{
+      h+='<label class="mf-check"><input type="checkbox" data-ci="'+i+'" '+(item.erledigt?'checked ':'')+(!act?'disabled ':'')+
+        'onchange="mfsToggleChk(this.dataset.ci)"><span>'+esc(item.text)+'</span></label>';
+    });
+    h+='</div>';
+  }
+  h+=ahFitPanel(auftrag);
+  const jobChecks=h;
+  h=jobHeader;
   if(!act&&stillWorking)h+='<div class="mf-time">Arbeitszeit<strong id="mfs-clock">'+mechFormatMs(gesamtMs)+'</strong></div>';
   if(act){
     if(stillWorking){
@@ -12180,7 +12179,7 @@ function mfsRender(auftragId) {
     const gruende = [...new Set([auftrag.zeitPause.grund,'Manuell pausiert','Warten auf Ersatzteil','Warten auf Kundenfreigabe','Fahrzeug gewechselt'])];
     h += gruende.map(g => '<option value="' + esc(g) + '"' + (g === auftrag.zeitPause.grund ? ' selected' : '') + '>' + esc(g) + '</option>').join('') + '</select>';
   }
-  h+=jobChecks();
+  h+=jobChecks;
   if(act&&!stillWorking){
     h+='<div class="mf-actions"><button type="button" class="mfs-btn-start" onclick="mfsTimerStart()">Start</button></div>';
   }else if(act){
