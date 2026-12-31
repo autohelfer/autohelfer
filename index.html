@@ -23643,9 +23643,11 @@ const ahMove=(()=>{
     const person=b.mechanikerName||b.internMech;
     const overlap=planOverlap(b),machine=tmConflict(b),warnings=[overlap?.text,machine];
     if(b.mfkDatum)warnings.push('MFK bleibt am '+formatDateDE(b.mfkDatum)+'.');
-    const rows=acPlan.rowsFor(b),row=rows.find(r=>r.name===person);
-    if(person&&(!row||row.state==='red'&&b.einsatzplan?.length))
-      return {error:(row?.reason||'Zuteilung prüfen')+' · Bitte den Auftrag bearbeiten.'};
+    const rows=acPlan.rowsFor(b),matches=rows.filter(r=>r.name===person);
+    if(person&&matches.length!==1)return {error:'Bitte die Zuteilung im Auftrag prüfen.'};
+    const row=matches[0];
+    if(row?.restricted||row?.state==='red'&&b.einsatzplan?.length)
+      return {error:person+' · '+row.reason+'. Bitte Zeit oder Zuteilung prüfen.'};
     if(row&&row.state!=='green')warnings.push(person+' · '+row.reason);
     if(!b.einsatzplan?.length&&b.geplantH&&b.ankunft&&(!row||row.state==='green')){
       const jobs=calJobsAmTag(b.datum).filter(j=>j.id!==b.id);
