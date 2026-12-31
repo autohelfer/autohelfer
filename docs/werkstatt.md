@@ -44,6 +44,8 @@ Das Archiv zeigt den neuesten und frühere Ausweise mit Datum. Dort kannst Du ei
 
 ## Termin im Kalender
 
+Bestehenden Termin ändern · [Termin verschieben](#termin-verschieben)
+
 Wähle den Tag in der Wochenleiste oder tippe direkt auf das Datum. Die einfachen Pfeile neben dem Datum wechseln den Tag, die Doppelpfeile neben der Woche wechseln die Woche. Du kannst die Wochenleiste auch seitlich wischen. **Heute** bringt Dich zum aktuellen Tag zurück. **Woche** öffnet die Wochenübersicht.
 
 Mit **+ Termin** öffnest Du den Schnelltermin für den ausgewählten Tag. Datum, Tageswechsel und **+ Termin** bleiben auch beim Scrollen sichtbar. Prüfe das Datum und gib die vereinbarten Uhrzeiten ein.
@@ -106,6 +108,19 @@ Bei einem offenen oder geplanten Kundenauftrag mit Fahrzeug kann der Kundendiens
 1. Wähle Mechaniker, benötigte Stunden und das früheste Datum. Prüfe die angebotenen Zeiten und Ressourcen. Bei belegter Reifenmontiermaschine ist der betroffene Vorschlag gesperrt.
 2. Markiere passende Zeiten, bestätige die Prüfung und erstelle den Link. Kopiere ihn direkt oder bereite die Nachricht vor. Wer den Link erhält, kann über die [Terminseite](../termin.html) buchen. Behandle ihn vertraulich.
 3. Der Link gilt sieben Tage und reserviert noch keinen Platz. Die bestätigte Buchung ersetzt die bisherige Planung dieses Auftrags. Prüfe das Ergebnis im Kalender. Bei einer Planänderung lässt sich ein noch offener Link widerrufen oder ersetzen.
+
+## Termin verschieben
+
+Im **Kalender** öffnest Du beim Auftrag **… → Termin verschieben**. Die gleiche Aktion findest Du in den Auftragsdetails. Sie ist für offene und geplante Aufträge vor der Fahrzeugannahme und vor Arbeitsbeginn verfügbar.
+
+1. Wähle den neuen Ankunftstag und bei Bedarf die Uhrzeit. Die Abholung wandert um dieselbe Anzahl Kalendertage mit. Du kannst sie separat anpassen. Bei einem Wartekunden genügt die Ankunft.
+2. Vergleiche **Bisher** und **Neu**. Prüfe Hinweise zu Mechaniker, Fahrzeug und Reifenmontiermaschine. Passt die Arbeit nicht in die festgelegte Einsatzzeit, wähle eine andere Zeit oder ändere die Zuteilung im Auftrag. Auch bei einer unklaren Zuteilung bleibt das Speichern gesperrt. Bei mehreren geplanten Arbeitstagen verschieben sich die Einsätze um dieselbe Zahl Tage. Bei einer unpassenden Aufteilung bearbeitest Du den Einsatzplan im Auftrag. Ein MFK-Termin bleibt unverändert.
+3. Ist der reservierte Ersatzwagen bis einschliesslich Rückgabetag frei, bleibt er ausgewählt. Bei einem Konflikt wählst Du einen anderen freien Wagen oder ein anderes Datum. Eine noch offene Zuteilung bleibt offen. Bereits ausgegebene oder bearbeitete Wagen klärst Du im Wagenbuch.
+4. Bestätige **Termin und Wagen verschieben** oder **Termin verschieben**. **Abbrechen** lässt alles unverändert. Bei einem offenen Terminlink musst Du zuerst die angebotenen Termine klären. Es wird keine Nachricht verschickt.
+
+Änderst Du den Ankunftstag direkt im **Auftrag**, wandern bei einem verschiebbaren Termin auch die Abholung und geplante Arbeitstage mit. Aus Dienstag bis Mittwoch wird beispielsweise Donnerstag bis Freitag. Prüfe vor dem Speichern die neuen Zeiten und den Ersatzwagen. **Zurück** bringt Dich zu Deinen Eingaben. Auch ohne Wagen prüft Autohelfer beim Verschieben, ob ein Terminlink offen ist. Der Auftrag muss offen oder geplant bleiben.
+
+Änderungen am Fahrzeug oder an der Mängelliste speicherst Du vor einer gemeinsamen Verschiebung separat. Bei einer neuen Belegung auf einem anderen Gerät öffnest Du den Auftrag erneut und prüfst die Auswahl.
 
 ## Kunden- und Fahrzeugdaten ergänzen
 
