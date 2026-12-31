@@ -8516,16 +8516,24 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
 :is(#modal-auftrag #ac-team,#schnelltermin-overlay #st-team) button {display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start}
 #st-content .st-team-head {display:flex;align-items:center;justify-content:space-between;min-height:44px;gap:6px}
 #st-content .st-team-head .st-label {margin:0}
-#st-slots:not([hidden]){display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:15px;margin-top:6px}
+#st-slots:not([hidden]){font-size:15px;margin-top:10px}
 #st-slots button,#st-slots summary{min-height:44px;color:var(--text);font:600 15px/1.3 var(--at-font);padding:9px;cursor:pointer;overflow-wrap:anywhere}
 #st-slots button{background:var(--surface);border:1px solid var(--border);border-radius:10px;text-align:left}
-#st-slots button.st-first{flex:1 1 215px;background:var(--accent-dim);border-color:var(--accent)}
+#st-slots .st-time-title{font-weight:650;margin-bottom:6px}
+#st-slots .st-offers{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+#st-slots .st-offers button{padding:9px 10px;font-variant-numeric:tabular-nums}
+#st-slots .st-offers b{font-size:18px;display:block}
+#st-slots .st-offers span{display:block;font-size:14px;font-weight:500;color:var(--text-muted)}
+#st-slots .st-offers [aria-pressed=true]{background:var(--accent-dim);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+#st-slots .st-offers [aria-pressed=true] b::after{content:' ✓';color:var(--accent-ink)}
+#st-slots button:focus-visible{outline:3px solid var(--blue);outline-offset:-3px}
+#st-slots .wp-alert{margin-block:4px}
 #st-slots summary{color:var(--accent-ink);padding-inline:0}
 #st-slots details[open]{width:100%}
 #st-slots details div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:4px;max-height:200px;overflow:auto}
 #st-slots button:disabled{color:var(--text-muted);font-weight:400;cursor:default}
 #st-content .st-team-head .st-optional {margin-left:4px}
-#schnelltermin-overlay :is(#st-clear-mech,#st-save-move)[hidden] {display:none}
+#schnelltermin-overlay :is(#st-clear-mech,#st-save-move,#st-learn-apply)[hidden] {display:none}
 #schnelltermin-overlay #st-team button:only-child {grid-column:1/-1}
 :is(#modal-auftrag #ac-team,#schnelltermin-overlay #st-team) button:focus-visible {outline:3px solid var(--blue);outline-offset:-3px}
 #schnelltermin-overlay #st-btn-row button {flex:1;min-width:0;min-height:50px;font:650 16px/1.25 var(--at-font);padding:10px 8px;white-space:normal}
@@ -8568,10 +8576,10 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
   #schnelltermin-overlay #st-balance {text-align:left}
 }
 @media(min-width:701px) and (max-height:690px){
-  #st-content>.st-vpick:has(.st-vcard:only-child) {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px}
-  #st-content>.st-vpick:has(.st-vcard:only-child) .st-vhead {display:contents}
-  #st-content>.st-vpick:has(.st-vcard:only-child) .st-vgrid {grid-column:2;grid-row:1}
-  #st-content>.st-vpick:has(.st-vcard:only-child) .st-vhead .st-link {grid-column:3;grid-row:1}
+  #st-content>.st-vpick:has(.st-vcard:only-child):not(:has(.st-car-choice:not([hidden]))) {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px}
+  #st-content>.st-vpick:has(.st-vcard:only-child):not(:has(.st-car-choice:not([hidden]))) .st-vhead {display:contents}
+  #st-content>.st-vpick:has(.st-vcard:only-child):not(:has(.st-car-choice:not([hidden]))) .st-vgrid {grid-column:2;grid-row:1}
+  #st-content>.st-vpick:has(.st-vcard:only-child):not(:has(.st-car-choice:not([hidden]))) .st-vhead .st-link {grid-column:3;grid-row:1}
 }
 </style>
 
@@ -9772,11 +9780,11 @@ body:has(#ah-sheet[open],#schnelltermin-overlay.open,#avd-dialog[open]) #aa-bubb
 #schnelltermin-overlay .st-work label {margin:0}
 #schnelltermin-overlay .st-work textarea {grid-column:1/-1}
 #schnelltermin-overlay .st-car-choice {display:none}
+#schnelltermin-overlay .st-vpick .st-car-choice:not([hidden]) {display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;width:100%;min-height:46px;padding:6px 10px;border:1px solid var(--accent);border-radius:11px;background:var(--accent-dim);font:600 15px/1.3 var(--at-font);color:var(--text)}
+#schnelltermin-overlay .st-car-choice span {overflow-wrap:anywhere}
+#schnelltermin-overlay .st-car-choice b {color:var(--accent-ink)}
+#schnelltermin-overlay .st-car-choice:not([hidden])[aria-expanded=false] ~ :is(.st-vhead,.st-vgrid,.st-vsearch,.st-vempty) {display:none}
 @media(max-width:700px){
-  #schnelltermin-overlay .st-vpick .st-car-choice:not([hidden]) {display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;width:100%;min-height:46px;padding:6px 10px;border:1px solid var(--accent);border-radius:11px;background:var(--accent-dim);font:600 15px/1.3 var(--at-font);color:var(--text)}
-  #schnelltermin-overlay .st-car-choice span {overflow-wrap:anywhere}
-  #schnelltermin-overlay .st-car-choice b {color:var(--accent-ink)}
-  #schnelltermin-overlay .st-car-choice:not([hidden])[aria-expanded=false] ~ :is(.st-vhead,.st-vgrid,.st-vsearch,.st-vempty) {display:none}
   #mobile-bottombar button.mobile-bottombar-item {min-width:44px;min-height:48px;touch-action:manipulation}
   #mobile-bottombar :is(button,#btn-assistent-bar) .mob-label {font-size:clamp(12px,3.55vw,14px)}
   #mehr-sheet .more-head {position:sticky;top:0;background:var(--surface);padding-top:4px;z-index:1}
@@ -26349,7 +26357,9 @@ function stTireUpdate(suggestion){
     plan.season=plan.source==='stock'?stock.row?.saison||null:new Set(namedSeasons).size===1?namedSeasons[0]:null;
     plan.stockRev=typeof ahShared!=='undefined'?ahShared.rev('tires'):0;
     el('st-tire-extra').value=String(plan.extra);
-    el('st-tire-auto').hidden=!_st.durationEdited||!proposed;
+    const resetTime=el('st-tire-auto');
+    resetTime.hidden=!_st.durationEdited||!proposed;
+    if(!resetTime.hidden)resetTime.textContent='Auf '+plan.minutes+' Min. zurücksetzen';
     el('st-tire-time').textContent=(_st.durationEdited?'Berechnet · ':'')+(plan.minutes==null?'Bitte Zeiten prüfen':plan.minutes+' Min.');
     el('st-tire-breakdown').textContent=plan.steps.join(' · ');
     el('st-order-note').hidden=!plan.order&&choice.request!=='offer';
@@ -26380,6 +26390,11 @@ function stTireUpdate(suggestion){
     duration.add(opt,[...duration.options].find(o=>Number(o.value)>Number(hours))||null);
   }
   duration.value=_st.dauer=hours||'';
+  const applyDuration=el('st-learn-apply');
+  if(applyDuration){
+    applyDuration.disabled=!learned||!_st.durationEdited||!!_st.saving;
+    if(learned&&_st.durationEdited)applyDuration.textContent='Dauer auf '+learned.minutes+' Min. setzen';
+  }
   el('st-duration-label').textContent=intent?.mixed?'Gesamtdauer':!_st.durationEdited&&hours?'Dauer (Vorschlag)':'Dauer';
 }
 // Während des Abgleichs bleibt der Entwurf bedienbar. Nur die beim
@@ -26623,21 +26638,39 @@ function stSlotPaint(form){
   if(!box)return;
   box.hidden=!form.geplantH||!form.beschreibung.trim();
   if(box.hidden){box.replaceChildren();return;}
-  const slots=stSlotList(form);
+  // Eine berechnete Abholung begrenzt die nächste Suche nicht. Nur die
+  // Auswahl eines neuen Zeitfensters darf sie im Formular ersetzen.
+  const automatic=!!_st.autoPickup&&!form.wartekunde;
+  const search=automatic?{...form,abholung:'',abholDatum:form.datum}:form;
+  const slots=stSlotList(search);
   const current=slots.find(s=>s.time===form.ankunft);
-  const first=slots.find(s=>s.name&&s.time>=form.ankunft);
-  const pickup=!form.wartekunde&&!form.abholung&&(!form.abholDatum||form.abholDatum===form.datum);
+  const pickup=!form.wartekunde&&!search.abholung&&search.abholDatum===form.datum;
+  const picked=_st.slot?.time===form.ankunft&&_st.slot.day===form.datum;
+  // Nach einer Auswahl soll auch der Wechsel zurück auf den Vormittag
+  // ohne Löschen der Ankunft möglich bleiben. Getippte Wunschzeit beachten.
+  const free=slots.filter(s=>s.name&&(picked||s.time>=form.ankunft));
+  const offer=morning=>{
+    const fits=s=>(s.time<'12:00')===morning;
+    return current?.name&&fits(current)?current:free.find(fits);
+  };
+  const offers=[offer(true),offer(false)].filter(Boolean);
   const opened=box.querySelector('details')?.open;
-  const label=s=>s.time+' · '+s.name+(pickup?' · Abholung '+(s.pickupDay?formatDateDE(s.pickupDay)+' ':'')+s.end:
-    form.wartekunde?' · bis '+s.end:'');
-  const selected=first&&first.time===form.ankunft&&first.name===form.mechanikerName&&!pickup;
-  const date=formatDateDE(form.datum)+' · ';
+  const finish=s=>form.wartekunde?'Bis '+s.end:pickup?
+    'Abholung '+(s.pickupDay?formatDateDE(s.pickupDay)+' ':'')+s.end:'';
+  const label=s=>[s.time,s.name,finish(s)].filter(Boolean).join(' · ');
+  const selected=s=>s===current&&s.name===form.mechanikerName&&
+    (!pickup||automatic&&form.abholung===s.end&&form.abholDatum===(s.pickupDay||form.datum));
+  const fixed=!pickup&&!form.wartekunde?
+    [form.abholDatum!==form.datum?formatDateDE(form.abholDatum):'',form.abholung].filter(Boolean).join(' '):'';
   const status=current?.reason?current.time+' · '+current.reason:!slots.length?'Kalender abgleichen':
-    !first?'Kein freier Vorschlag'+(form.ankunft?' ab '+form.ankunft:''):'';
+    !offers.length?'Kein freier Vorschlag'+(form.ankunft?' ab '+form.ankunft:''):'';
   box.innerHTML=(status?'<div class="wp-alert">'+esc(status)+'</div>':'')+
-    (first?selected?'<div>Im Plan frei · '+esc(date+label(first))+'</div>':
-      '<button type="button" class="st-first" data-slot="'+first.time+'">Frei · '+esc(date+label(first))+' übernehmen</button>':'')+
-    (slots.length?'<details'+(opened?' open':'')+'><summary>Zeiten prüfen</summary><div></div></details>':'');
+    (offers.length?'<div class="st-time-title" id="st-time-title">Freie Zeit wählen · '+esc(stDatumKurz(form.datum))+'</div>'+
+      '<div class="st-offers" role="group" aria-labelledby="st-time-title">'+offers.map((s,i)=>
+        '<button type="button" class="'+(i?'st-next':'st-first')+'" data-slot="'+s.time+'" aria-pressed="'+selected(s)+'">'+
+        '<b>'+s.time+'</b> '+esc(finish(s))+' <span>'+esc(s.name)+'</span></button>').join('')+'</div>':'')+
+    (fixed?'<div>Abholung fest · '+esc(fixed)+'</div>':'')+
+    (slots.length?'<details'+(opened?' open':'')+'><summary>Alle Zeiten</summary><div></div></details>':'');
   const details=box.querySelector('details');
   function fill(){
     if(details.open)details.querySelector('div').innerHTML=slots.map(s=>'<button type="button" data-slot="'+s.time+'"'+
@@ -26648,15 +26681,14 @@ function stSlotPaint(form){
     const t=e.target.closest('[data-slot]')?.dataset.slot;
     if(!t||_st.saving)return;
     const item=slots.find(s=>s.time===t&&s.name);
-    if(!item||!stSlotList(form).some(s=>s.time===t&&s.name===item.name&&s.end===item.end&&s.pickupDay===item.pickupDay)){
+    if(!item||!stSlotList(search).some(s=>s.time===t&&s.name===item.name&&s.end===item.end&&s.pickupDay===item.pickupDay)){
       stTeamRefresh();showToast('Plan geändert. Bitte Zeit neu wählen.','warning');return;
     }
     el('st-ankunft').value=t;
     if(pickup){
-      if(item.pickupDay){
-        _st.abholDatum=item.pickupDay;
-        el('st-abholdatum-btn').value=item.pickupDay;
-      }
+      _st.autoPickup=true;
+      _st.abholDatum=item.pickupDay||form.datum;
+      el('st-abholdatum-btn').value=_st.abholDatum;
       el('st-abholung').value=item.end;
     }
     _st.mechanikerName=item.name;
@@ -26664,7 +26696,7 @@ function stSlotPaint(form){
     _st.slot={day:form.datum,time:t,name:item.name,pickup:_st.abholung};
     if(details)details.open=false;
     stTeamRefresh();
-    box.focus({preventScroll:true});
+    (box.querySelector('[aria-pressed=true]')||box).focus({preventScroll:true});
   };
 }
 function stTeamRefresh(){
@@ -26965,9 +26997,14 @@ function stResizeWork(field) {
 function stTimeField(key,label) {
   const id='st-'+key;
   if(matchMedia('(pointer: coarse)').matches){
-    return `<div class="st-time"><input type="time" step="60" aria-label="${label}" id="${id}" class="form-input" value="${esc(_st[key]||'')}" oninput="stTeamRefresh()"></div>`;
+    return `<div class="st-time"><input type="time" step="60" aria-label="${label}" id="${id}" class="form-input" value="${esc(_st[key]||'')}" oninput="stTimeEdited(this.id)"></div>`;
   }
-  return `<div class="st-time"><input type="text" inputmode="numeric" maxlength="5" aria-label="${label}" placeholder="Uhrzeit" id="${id}" class="form-input" value="${esc(_st[key]||'')}" onfocus="stZeitFokus(this)" oninput="el(this.id+'-liste').style.display='none';stTeamRefresh()" onblur="stZeitBlur(this)">${stZeitListeHTML(id)}</div>`;
+  return `<div class="st-time"><input type="text" inputmode="numeric" maxlength="5" aria-label="${label}" placeholder="Uhrzeit" id="${id}" class="form-input" value="${esc(_st[key]||'')}" onfocus="stZeitFokus(this)" oninput="el(this.id+'-liste').style.display='none';stTimeEdited(this.id)" onblur="stZeitBlur(this)">${stZeitListeHTML(id)}</div>`;
+}
+function stTimeEdited(id){
+  // Auch eine nochmals eingetippte identische Uhrzeit ist eine feste Zusage.
+  if(id==='st-abholung')_st.autoPickup=false;
+  stTeamRefresh();
 }
 
 function stRender() {
@@ -27400,6 +27437,7 @@ function stDatum(field,key){
     return;
   }
   stSyncFelder();
+  if(key==='abholDatum')_st.autoPickup=false;
   if(key==='datum'&&(!_st.abholDatum||_st.abholDatum===_st.datum||_st.abholDatum<value))_st.abholDatum=value;
   _st[key]=value;
   stRender();
@@ -27513,14 +27551,15 @@ function stZeitFokus(inp) {
 }
 function stZeitBlur(inp) {
   inp.value = stZeitNorm(inp.value);
-  if(inp.id==='st-ankunft'||inp.id==='st-abholung')stTeamRefresh();
+  // Bereits beim Tippen normalisiert geprüft. Der Klick auf einen Vorschlag
+  // darf sein Ziel zwischen Mousedown und Click nicht durch Neuzeichnen verlieren.
   var box = document.getElementById(inp.id + '-liste');
   if (box) setTimeout(function(){ if(document.activeElement!==inp)box.style.display = 'none'; }, 150);
 }
 function stZeitPick(feldId, z) {
   var inp = document.getElementById(feldId);
   if (inp) inp.value = z;
-  if(feldId==='st-ankunft'||feldId==='st-abholung')stTeamRefresh();
+  if(feldId==='st-ankunft'||feldId==='st-abholung')stTimeEdited(feldId);
   var box = document.getElementById(feldId + '-liste');
   if (box) box.style.display = 'none';
 }
@@ -43928,6 +43967,7 @@ function calPickSelectDate(isoDate) {
   if (_calPickMode === 'schnelltermin') {
     // Schnelltermin: Datum speichern + wieder öffnen
     var ziel = window._calPickZiel || 'datum';
+    if(ziel==='abholDatum')_st.autoPickup=false;
     if(ziel==='datum'&&_st.abholDatum===_st.datum)_st.abholDatum=isoDate;
     _st[ziel] = isoDate;
     // Konsistenz: Abholung nie vor Ankunft (auto-korrigieren statt Fehler)
