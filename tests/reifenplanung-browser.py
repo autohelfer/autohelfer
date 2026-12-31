@@ -134,6 +134,7 @@ try:
             duration.select_option('1.50')
             page.locator('#st-toggle-warte').click()
             check_minutes(90)
+            page.locator('#st-content .st-car-choice').click()
             page.locator('[data-st-fz="2"]').click()
             assert work.input_value() == 'Winterräder montieren'
             check_minutes(90)
@@ -142,6 +143,7 @@ try:
             work.fill('Winterreifen montieren')
             check_minutes(75)
             assert 'Interner Testhinweis' not in work.input_value()
+            page.locator('#st-content .st-car-choice').click()
             page.locator('[data-st-fz="3"]').click()
             work.fill('Radwechsel')
             check_minutes(30)
