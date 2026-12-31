@@ -39,6 +39,12 @@ Die Funktionsnamen bezeichnen die Schnittstellen der Anwendung. Die Implementier
 | Pilot und Abos | `ah_billing.pilots`, `subscription_terms`, `subscription_months`, `subscription_log` | `ah_pilot_manage`, `ah_pilot_check`, `ah_pilot_accept`, `ah_subscriptions` |
 | AUTEON | `ah_core.auteon_connections` für die Kontoverknüpfung, `auteon_claims` als Nachweis externer Vorgänge | [Serverseitige Anbindung](../supabase/functions/auteon/README.md) mit eigener Prüfung von Konto, Garage und Betriebsart |
 
+### Fällige Rückrufe
+
+Die Rückrufzeit gehört zur gemeinsamen Notiz. Der bestehende Aufruf `ah_callbacks_v2` speichert Termin und Text zusammen mit einer einzigen Revision. Garage, Betriebsart und Adminrechte werden wie bei anderen Notizen auf dem Server geprüft. Es gibt keine zusätzliche Tabelle und keinen separaten Schreibvorgang.
+
+Bei einer terminierten Notiz steht zuerst eine eigene Zeile wie `Rückruf am 01.02.2027 um 10:00 Uhr (Schweiz)`. Ältere Geräte und Archivexporte zeigen diese Zeile als Text. [Die Zeitprüfung](../lib/callback-time.js) wertet das exakte Format in `Europe/Zurich` aus. Fehlende oder doppelte Minuten bei der Zeitumstellung sind für die Planung gesperrt. Die ganze Notiz einschliesslich Terminzeile darf höchstens 700 Zeichen lang sein. Die Oberfläche kürzt keine Notiz automatisch.
+
 ### Fahrzeugausweise
 
 Die lokale Erkennung liest JPEG, PNG, WebP und erste PDF-Seiten. Nur ausgewählte Felder aus der Positivliste gelangen über `ah_registration` in den üblichen Werkstattabgleich. Die Funktion prüft aktive Adminrolle, Konto und effektive Garage einschliesslich Betriebsart. Bei `save` werden beide Vorzustände unter Sperre verglichen. Stammdatenänderung über `ah_workshop_patch` und Archivierung erfolgen in derselben Transaktion mit Wiederholungsschutz. Treibstoff ist kein Scanwert, sondern ein explizit bestätigtes Listenfeld. Policennummer bleibt manuell.

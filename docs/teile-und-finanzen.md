@@ -73,6 +73,17 @@ Die zugeteilte Werkstattkraft oder ein berechtigter Admin wählt pro relevantem 
 
 Das Register steht aktiven Admins zur Verfügung. Es löst weder eine Rücksendung noch eine Buchung in der Finanzbuchhaltung aus. Die Zahlung einer Kundenrechnung und der Einbauentscheid bleiben unverändert.
 
+### Rechnung per E-Mail vorbereiten
+
+1. Öffne unter **Rechnungen** den gespeicherten Beleg und **Rechnung per E-Mail**. Vergleiche den Namen auf der Rechnung mit dem Kundenprofil. Die Rechnungsadresse hat Vorrang vor der allgemeinen E-Mail-Adresse. Prüfe Empfänger, Betreff und persönlichen Text. Die Sprache der Nachricht kannst Du zwischen Deutsch, Französisch und Italienisch wechseln.
+2. Bei einer vollständig offenen Rechnung ohne Mahnung kannst Du die **PDF einzeln laden** und Betrag, Frist, Adresse und QR-Zahlteil prüfen. Der Anhang enthält den Stand bei der Ausstellung. Nach Deiner Prüfung erstellt **Mailentwurf mit PDF laden** eine EML-Datei mit genau einem PDF-Anhang.
+3. Öffne die EML-Datei in einer kompatiblen Mail-App. Zeigt sie nur eine Vorschau, wähle **Nur Text in der Mail-App öffnen** und hänge die separat geladene PDF selbst an. Bei WhatsApp fügst Du die Datei ebenfalls selbst hinzu. Autohelfer behält den Text für den Versand mit PDF und den Text für den manuellen Versand getrennt, solange das Fenster geöffnet ist. Falls sich die PDF nicht erzeugen lässt, prüfe den Originalbeleg und nutze gegebenenfalls die Druckansicht.
+4. Kontrolliere Empfänger, Text, aktuellen Saldo und Anhang direkt vor dem Senden. Sende selbst und bestätige erst danach in Autohelfer, dass Du die Rechnung mitgeschickt hast. Öffnen, Herunterladen und Abbrechen erzeugen keinen Versandvermerk. Geladene Dateien enthalten Kundendaten und gehören auf ein geschütztes Gerät.
+
+**Geänderter Stand** · Wenn Zahlung, Kontaktdaten oder Freigabe inzwischen geändert wurden, verwirf auch schon geladene Dateien und öffne den Vorgang neu. Nach der Übergabe kann Autohelfer Dateien in der Mail-App nicht zurückholen.
+
+**Teilzahlung oder Mahnung** · Der Entwurf nennt den offenen Saldo einschliesslich der aktuellen Mahngebühr und eine allfällige Teilzahlung. Der ursprüngliche Zahlteil wird nicht angehängt. Bei vollständiger Zahlung entfällt die Zahlungsaufforderung. Solche Mitteilungen und Hinweise zu alten Belegen ohne vollständige Originaldaten zählen nicht als Rechnungsversand. Stornierte Belege und unklare Zahlungen bleiben gesperrt.
+
 ### Rechnung erstellen
 
 Öffne in der gespeicherten Rechnung **Begleittext**. Wähle einen der vier Stile und tippe auf **Text vorbereiten**. Du kannst den Entwurf bearbeiten und kopieren. **Als Auftragsnotiz speichern** hängt ihn nach Deiner Bestätigung an die Notizen des zugehörigen Auftrags an. Die Rechnung bleibt unverändert.
