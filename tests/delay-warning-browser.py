@@ -49,6 +49,63 @@ try:
             expect(tile).to_be_visible()
             expect(tile.locator('[data-delay-job="2"]')).to_contain_text('Abholung')
             expect(tile.locator('[data-delay-job="3"]')).to_have_count(0)
+            panel=p.locator('#ahd-shift')
+            expect(panel).to_be_visible()
+            first=panel.locator('[data-delay-job]').first
+            expect(first).to_have_attribute('data-delay-job','2')
+            expect(first.locator('.shift-when')).to_contain_text('14:00')
+            expect(first.locator('.shift-main')).to_contain_text('Zuständig · Pascal Runser')
+            expect(first.locator('.shift-main')).to_contain_text('Audi')
+            assert first.locator('.shift-main').bounding_box()['y']<760
+            assert panel.evaluate('e=>e.scrollWidth<=e.clientWidth+1')
+            # Frühere orange Abholung vor roter. Eine Rückfrage ohne Abholzeit bleibt separat erreichbar.
+            p.evaluate("""()=>{
+              const [a,b,c]=AH_SYNC.server.auftraege;
+              window.beforeShift=structuredClone([a,b,c]);
+              Object.assign(a,{abholung:'12:15',mechanikerName:'',wartekunde:true,
+                eingetroffenAm:new Date(ahSyncNow()-900000).toISOString()});
+              Object.assign(c,{abholung:'',zeitPause:{start:new Date(ahSyncNow()).toISOString()}});
+              ahDelay.reset();ahDelay.render();
+            }""")
+            expect(first).to_have_attribute('data-delay-job','1')
+            expect(first.locator('.delay-status')).to_have_attribute('data-delay-level','amber')
+            expect(first).to_contain_text('Zuteilung offen')
+            expect(first).to_contain_text('Wartet seit 15 Min.')
+            expect(panel.locator('[data-at-job="1"]')).to_have_count(1)
+            expect(panel.locator('#ahd-blocked')).to_contain_text('Arbeit pausiert')
+            expect(panel.locator('#ahd-blocked [data-delay-message]')).to_have_count(0)
+            expect(panel.locator('#ahd-blocked')).to_contain_text('Ruben Costa')
+            expect(tile.locator('[data-delay-job="2"]')).to_be_hidden()
+            expect(tile.locator('summary')).to_contain_text('1 voraussichtlich verspätet')
+            if os.getenv('TEST_ARTIFACT_DIR'):
+                panel.screenshot(path=str(Path(os.environ['TEST_ARTIFACT_DIR'])/f'uebersicht-{width}.png'))
+            tile.locator('summary').click()
+            expect(tile.locator('[data-delay-job="2"]')).to_be_visible()
+            for theme in ['light','dark']:
+                if p.evaluate('document.documentElement.dataset.theme')!=theme:
+                    p.locator('.at-header [data-ah-theme]').click()
+                assert panel.evaluate('e=>e.scrollWidth<=e.clientWidth+1')
+                if os.getenv('TEST_ARTIFACT_DIR'):
+                    panel.screenshot(path=str(Path(os.environ['TEST_ARTIFACT_DIR'])/f'werkstatt-{width}-{theme}.png'))
+            p.locator('.at-header [data-ah-theme]').click()
+            assert p.evaluate("""()=>{
+              const target=()=>document.querySelector('#ahd-delay [data-at-job="2"]');
+              target().focus();
+              AH_SYNC.server.auftraege[0].eingetroffenAm=new Date(ahSyncNow()-960000).toISOString();
+              ahDelay.tick();
+              return document.activeElement===target()&&target().closest('details').open;
+            }""")
+            expect(first).to_contain_text('Wartet seit 16 Min.')
+            p.evaluate("""()=>{
+              AH_SYNC.conflict=true;ahDelay.render();
+            }""")
+            expect(panel).to_be_hidden()
+            assert not panel.locator('[data-at-job]').count()
+            p.evaluate("""()=>{
+              AH_SYNC.conflict=false;
+              AH_SYNC.server.auftraege=window.beforeShift;delete window.beforeShift;
+              ahDelay.reset();ahDelay.render();
+            }""")
             assert p.evaluate("ahDelay.answer('welche termine sind gefahrdet').includes('Audi')")
             if width==1440:
                 p.evaluate('aaToggle();ixHub.voice()')
@@ -81,6 +138,9 @@ try:
             assert not p.evaluate("ahDelay.risk(3)")
             p.evaluate("AH_SYNC.server.auftraege[2].zeiterfassung=[{start:new Date(ahSyncNow()).toISOString()}];ahDelay.tick()")
             expect(wait).to_be_hidden()
+            p.locator('#ahd-shift [data-at-job="2"]').click()
+            expect(p.locator('#modal-auftrag.open')).to_be_visible()
+            expect(p.locator('#a-abholung')).to_have_value('14:00')
             ctx.close()
             print(f'Frühwarnsystem {width}px geprüft',flush=True)
         ctx,p=session('pascal',390)
@@ -97,6 +157,8 @@ try:
           renderMechanik();ahDelay.render();
           return first()==='1'&&el('ahd-wait').hidden;
         }''')
+        expect(p.locator('#ahd-shift')).to_be_hidden()
+        expect(p.locator('#ahd-shift [data-at-job]')).to_have_count(0)
         ctx.close();browser.close()
     assert not errors,errors
     assert not external,external
