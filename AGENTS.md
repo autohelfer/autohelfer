@@ -4,6 +4,8 @@ Du arbeitest an einer produktiv genutzten Schweizer Garagenanwendung. Erkläre �
 
 ## Auftrag beginnen
 
+Lies zuerst die [Projektübergabe](PROJECT_CONTEXT.md). Beachte die verbindlichen Werkstattregeln und unterscheide den damaligen Prüfstand von den noch offenen Praxisprüfungen.
+
 Lies vor paralleler Arbeit den [gemeinsamen Ablauf](docs/parallel/README.md). Prüfe das aktuelle Aufgabenregister, auch übernommene ältere Arbeitszweige, und die tatsächliche Aktivierung der Schutzregeln. Verwende je Auftrag eine eigene Arbeitskopie und Kennung. Keine Änderung an fremden Zweigen oder laufenden Freigaben. Eine reine Vorbereitung bleibt privat. Nach Aktivierung nur den koordinierten Freigabeweg verwenden.
 
 1. Lies [CLAUDE.md](CLAUDE.md), [Projektstand](docs/projektstand.md) und den passenden Abschnitt im [Handbuch](README.md). Der alte Kampfplan ist historisch. Prüfe Annahmen im aktuellen Code und in den Tests. Ein offener Wunsch ist kein Arbeitsauftrag.
