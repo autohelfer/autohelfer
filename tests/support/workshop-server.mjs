@@ -75,11 +75,12 @@ const server=http.createServer(async(request,response)=>{
       } catch(error) {response.writeHead(200,{'content-type':'application/json'});response.end(JSON.stringify({data:null,error:{message:error.message,code:error.code}}));}
       return;
     }
-    if(['/lib/voice-draft.js','/lib/voice-draft-ui.js','/lib/contact-review-ui.js','/lib/contact-review.css',
+    if(['/lib/assist-local.js','/lib/voice-draft.js','/lib/voice-draft-ui.js','/lib/contact-review-ui.js','/lib/contact-review.css',
         '/lib/registration-ui.js','/lib/registration-match.js','/lib/registration-ocr.js','/lib/registration.css',
         '/lib/supplier-returns.js','/lib/supplier-returns.css',
         '/lib/quote-followup-core.js','/lib/quote-followup.js','/lib/quote-followup.css','/lib/quote-planning.js',
         '/lib/margin-check.js','/lib/margin-check.css',
+        '/lib/invoice-delivery.js','/lib/invoice-pdf.js','/lib/callback-time.js',
         '/lib/gap-slots.js','/lib/gap-matches.js','/lib/gap-actions.js','/lib/gap-ui.js','/lib/gap-ui.css',
         '/lib/tire-read.js','/lib/tire-scan.js','/lib/tire-scan.css','/lib/tire-worker.js',
         '/lib/vehicle-history-ui.js','/lib/vehicle-history.css','/lib/vehicle-billing-ui.js','/lib/vehicle-billing.css',

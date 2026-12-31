@@ -45,3 +45,35 @@ test('Bei Teilabsenz, Zeitkonflikt, doppeltem Auftrag keine erfundene Prognose',
  const r=run([job(1,{zeiterfassung:[{mechanikerId:1,start:today+'T09:00:00+01:00',stop:today+'T11:00:00+01:00'}]})]).get(1);
  assert.equal(r.level,'amber');assert.equal(r.eta,'');
 });
+
+test('Gemeldete Restzeit verlegt auch Folgeaufträge. Abgelaufene und fremde Meldungen geben keine Sicherheit',()=>{
+ const j=job(1,{status:'in_arbeit',zeiterfassung:[{start:today+'T10:00:00+01:00',mechanikerId:1}]});
+ const after=job(2,{ankunft:'13:00',abholung:'14:30'});
+ const risks=()=>run([after,j]);
+ assert.equal(risks().get(1).eta,'');
+ assert.equal(risks().get(2).eta,'');
+ const report=j.a.restzeitPlan={session:core.sessionKey(j.a),am:today+'T11:45:00+01:00',minuten:30};
+ const copy=structuredClone(j);
+ assert.equal(risks().get(1).eta,'13:25');
+ assert.equal(risks().get(2).eta,'14:35');
+ assert.equal(risks().get(2).level,'red');
+ assert.deepEqual(j,copy);
+ for(const change of [{session:'fremd'},{minuten:null},{am:today+'T11:30:00+01:00'},{am:today+'T12:05:00+01:00'}]){
+   j.a.restzeitPlan={...report,...change};
+   assert.equal(risks().get(1).eta,'');
+ }
+ j.a.restzeitPlan=report;
+ j.a.zeiterfassung[0].stop=today+'T11:57:00+01:00';
+ assert.equal(core.sessionKey(j.a),'');
+ assert.equal(risks().get(1).eta,'');
+});
+test('Wartezeit ab tatsächlicher Ankunft und nur bis zum ersten Arbeitsbeginn',()=>{
+ const a=job(1,{wartekunde:true,abholung:'',eingetroffenAm:new Date(now-600000).toISOString()}).a;
+ assert.equal(core.waitMinutes(a,now-1),9);
+ assert.equal(core.waitMinutes(a,now),10);
+ for(const change of [{wartekunde:false},{eingetroffenAm:null},{eingetroffenAm:'ungültig'},
+   {eingetroffenAm:new Date(now+1000).toISOString()},{status:'fertig'},{geloescht:true},
+   {status:'in_arbeit'},{zeitPause:{start:'x'}},{zeiterfassung:[{start:'x',stop:'y'}]}]){
+   assert.equal(core.waitMinutes({...a,...change},now),null);
+ }
+});

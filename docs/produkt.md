@@ -55,6 +55,16 @@ Bei **FILAKS PLUS** müssen Kunden- und Fahrzeugnummern über mehrere Exporte hi
 6. **Vorlagen** für Checklisten und wiederkehrende interne Arbeiten nutzen. Bei einer wiederkehrenden Aufgabe Intervall, nächste Fälligkeit und Zuordnung prüfen. Bei zwei gleichzeitig geöffneten Geräten soll nur ein Auftrag pro Fälligkeit entstehen. Nach einer Pause auf übersprungene Termine achten.
 7. Vor Feierabend «Bereit für morgen?» und das [Bereitstellen der Räder](werkstatt.md#vor-dem-termin) prüfen. Fehlendes Material, offene Entscheide, Ersatzwagen und noch laufende Uhren einzeln klären.
 
+### Rückrufe planen
+
+Als Geschäftsleitung kannst Du unter **To-Dos** eine Rufnummer und eine Notiz erfassen. Unter **Rückruf planen** bei Bedarf Datum und Uhrzeit in Schweizer Ortszeit eintragen. Prüfe Rufnummer und Notiz vor dem Speichern. Bei einem zweiten offenen Rückruf für dieselbe Nummer siehst Du einen Hinweis.
+
+Ab der gewählten Minute zeigt **Heute** die fälligen Rückrufe. Öffne den Hinweis für die ganze Liste. Überfällige Einträge bleiben auch am Folgetag sichtbar. Bei **Nicht erreicht** wählst Du einen neuen, zukünftigen Termin und speicherst den nächsten Versuch im selben Eintrag. **Termin entfernen** lässt die Notiz offen. **Erledigt** beendet die Erinnerung. Ein versehentlich erledigter Eintrag lässt sich während sieben Tagen wieder öffnen.
+
+Auf einem älteren Gerät steht der Termin in der ersten Zeile der Notiz. Erhalte diese Zeile beim Bearbeiten, damit die Erinnerung bestehen bleibt. Ändere den Zeitpunkt auf einem aktuellen Gerät über **Rückruf planen**.
+
+Die Erinnerung erscheint im geöffneten CRM. Es gibt keinen automatischen Anruf, keine Nachricht an Kunden und keine Benachrichtigung bei geschlossener App.
+
 ## Verkauf und persönliche Nachrichten
 
 Im **Verkauf** zuerst gespeicherte Zielgruppen und aktuelle Treffer prüfen. Regeln, bewusste Auswahl und persönliche Vorschauen: [Kundenkampagnen](crm-kampagnen.md) (lokaler Entwicklungsstand, Abnahme läuft). Kundenprofile, Import und bisherige Einzelkundenauswahl bleiben unter **Mehr** erreichbar.
@@ -74,6 +84,7 @@ Dort Kunden auswählen, Fahrzeuge und Kaufwünsche prüfen und die Auswahl auf p
 
 | Beispiel für die Spracheingabe | Nächster Schritt |
 | --- | --- |
+| «Morgen um 10 Uhr Müller zurückrufen.» | Als Geschäftsleitung **Rückruf prüfen** öffnen. «Morgen» bezieht sich auf den Tag des Diktats in der Schweiz. Datum, Uhrzeit und Nummer prüfen und erst dann speichern. Bei mehreren passenden Kontakten die Nummer selbst eintragen. |
 | «Verschiebe den Golf auf morgen Nachmittag.» | Wähle den vorhandenen Auftrag und die genaue Zeit. Prüfe im Entwurf auch Abholung, Kapazität und Ersatzwagen. |
 | «Welche Arbeiten hat Pascal heute noch offen?» | Bei mehreren gleichen Vornamen die Person klären. Als Mechaniker siehst Du nur die eigenen offenen Arbeiten über diese Abfrage. |
 | «Was fehlt uns für morgen?» | Öffne die gemeinsame Vorbereitung für den nächsten Kalendertag. Der Stand muss abgeglichen sein. |
@@ -93,7 +104,9 @@ Bei Rollen-, Garagen- oder Benutzerwechsel wird der Sprachentwurf geschlossen un
 
 Eine frühere Prognose muss für den Vergleich mit dem späteren Ergebnis erhalten bleiben. Bei geändertem Fahrzeug, Arbeitsumfang oder Betrieb die Aussagekraft erneut prüfen. Eine ausdrückliche Übernahme aus einem Vorschlag bezieht sich auf den offenen Entwurf.
 
-**Datenwege beachten.** Viele Auswertungen berechnet das CRM direkt aus dem verfügbaren Bestand. Die optionale Text-KI und die Spracherkennung können externe Dienste verwenden. Beim Scannen mit Tesseract werden Bibliothek und Sprachdaten nachgeladen. Erkannte Werte am Original prüfen. Für Funktionstests weder Originaldokumente noch fremde Kontaktdaten verwenden.
+**Texte im Assistenten.** Gib «Text verbessern» zusammen mit Deinem Text ein. Autohelfer bereinigt die Schreibweise und ergänzt auf Wunsch mit **Als Nachricht vorbereiten** eine Anrede und einen Gruss. Bei der Teamübergabe kannst Du eine **Kurzfassung** wählen und sie vor dem Teilen im Teamformular prüfen. «Hilfe» zeigt Beispiele für unterstützte Anfragen.
+
+**Datenwege beachten.** Fahrzeugfilter, Textvorlagen und Diagnoseprüflisten laufen direkt im Browser. Der Assistent beantwortet unterstützte Fragen zum CRM. Es gibt keinen externen Textdienst mehr. Ein früher gespeicherter Zugangsschlüssel wird beim nächsten Verbinden des jeweiligen Betriebs aus dem zugänglichen Browserspeicher entfernt. Beim Anbieter bleibt der Schlüssel bis zum Widerruf gültig. Die Spracherkennung kann je nach Browser externe Dienste verwenden. Beim Scannen mit Tesseract werden Bibliothek und Sprachdaten nachgeladen. Erkannte Werte am Original prüfen. Für Funktionstests weder Originaldokumente noch fremde Kontaktdaten verwenden.
 
 ## Relevante Gegenproben
 

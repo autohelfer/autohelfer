@@ -14,6 +14,7 @@ const load=new Function('globalThis','db','staff','plans','AH_SYNC','ahShared','
   'const loadMitarbeiter=()=>staff,loadMechKap=()=>plans,ahSyncNow=()=>Date.parse(AH_SYNC.now);',
   'const CURRENT_PROFILE={aktiv:true},_mechMode=false,ahSettings={manager:()=>AH_SYNC.admin};',
   section('function fuocoCapacity(','function planWarning('),
+  section('// L6-DELAY-START','// L6-DELAY-END'),
   section('function stWindows(','function stSlotList('),
   section('function mechIstArbeitsauftrag(','function mechStartklar('),
   section('function formatDateDE(','function formatDateLong('),
@@ -151,4 +152,26 @@ test('Uneindeutige oder unvollständige Altdaten dürfen keinen Vorschlag auslö
     {materialPlan:{mode:'plan',items:[null]}},{positionen:[null]},{geplantH:true}]){
     assert.equal(context(fields).check().slot,null);
   }
+});
+
+test('W-05 · Offertenvorschlag nutzt freie Zeit nach der Diagnose und schützt dasselbe Fahrzeug',()=>{
+  const a=visit(52,'07:30',4,{abholDatum:'2026-12-30',einsatzplan:[
+    {tag:monday,beginn:'07:30',minuten:90},{tag:'2026-12-30',beginn:'08:00',minuten:150}]});
+  const c=context({},[a]);
+  assert.equal(c.check().slot.day,monday);
+  assert.equal(c.check().slot.start,'09:00');
+  a.fahrzeugId=3;
+  assert.equal(c.check().slot.day,'2026-12-31');
+});
+
+test('W-06 · Offerte nutzt dieselbe Aufgabe und das persönliche Zeitfenster',()=>{
+  const c=context();
+  c.staff[0].rolle='Büro und Verkauf';
+  assert.equal(c.check().slot,null);
+  Object.assign(c.plans[name],{einsatzbereich:'werkstatt',werkstattzeiten:{1:{von:'14:15',bis:'16:00'}}});
+  assert.deepEqual(c.check().slot,{day:monday,start:'14:15',minutes:105,need:90,staff:name});
+  c.plans[name].werkstattzeiten[1]='frei';
+  assert.equal(c.check().slot.day,'2026-12-29');
+  c.plans[name].einsatzbereich='ohne';
+  assert.equal(c.check().slot,null);
 });

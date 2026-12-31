@@ -1,0 +1,17 @@
+{
+  "areas": [
+    "kalender-verschieben",
+    "rpc-werkstatt-verschieben",
+    "ersatzwagen-reservation"
+  ],
+  "paths": [
+    "index.html",
+    "docs/werkstatt.md",
+    "docs/projektstand.md",
+    "docs/datenmodell.md",
+    "tests/termin-verschieben-browser.py",
+    "tests/termin-verschieben.test.mjs",
+    "supabase/migrations/20261231221416_move_loaner.sql"
+  ],
+  "after": []
+}

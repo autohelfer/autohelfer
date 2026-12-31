@@ -5,7 +5,7 @@ const path = require('node:path');
 
 const lines = fs.readFileSync(path.resolve(__dirname,'../index.html'),'utf8').split(/\r?\n/);
 const functions = [
-  'fuocoCapacity','wpPersonHours','wpWeekday','wpPositiveHours','timeToMin',
+  'fuocoCapacity','wpWerkstatt','wpPersonHours','wpWeekday','wpPositiveHours','timeToMin',
   'maAnstellungen','maAngestellt','maAktivAm','maDatumGueltig','mechKapDefault',
   'calJobsAmTag','mechIstArbeitsauftrag','ahPendingQuestions','ahQuestions','ahQuestionPending','wpHours'
 ];
@@ -17,7 +17,7 @@ function extract(name){
   assert(end>=i,name+' ist unvollständig');
   return lines.slice(i,end+1).join('\n');
 }
-const definitions=functions.map(extract).join('\n');
+const definitions=lines.slice(lines.indexOf('// L6-DELAY-START'),lines.indexOf('// L6-DELAY-END')).concat(functions.map(extract)).join('\n');
 
 test('Speichern & umteilen übernimmt die frische Zuteilung vor dem laufenden Abgleich',()=>{
   const day='2026-12-17';
@@ -68,18 +68,18 @@ test('Tageskapazität, Wartekunden, Absenzen und umteilbare Aufträge',()=>{
     const check=(h=4,o=opt)=>fuocoCapacity(day,2,h,o)[0];
     const rows=fuocoCapacity(day,2,4,opt);
     eq(rows.map(r=>r.name),[name,'Person 2','Person 3','Person 7']);
-    eq(rows.map(r=>r.state),['green','amber','red','green']);
+    eq(rows.map(r=>r.state),['amber','amber','red','amber']);
     eq(rows.map(r=>r.capacity),[6.4,5.2,0,6.8]);
     eq(rows[2].absent,true);
     eq(rows[0].booked,2);eq(rows[0].free,4.4);eq(rows[0].after,.4);
-    eq(check(4.4).state,'green');eq(check(4.5).state,'red');
+    eq(check(4.4).reason,'Wartekunde über Mittag');eq(check(4.5).state,'red');
     eq(check(0).state,'amber');eq(fuocoCapacity('',2,4)[0].state,'grey');
     eq(fuocoCapacity('2026-12-25',2,4)[0].nonWorking,true);
     eq(fuocoCapacity('2026-12-20',2,4)[0].state,'red');
     eq(check().movable.map(r=>r.id),[1]);
-    db.auftraege[0].ankunft='09:30';eq(check().state,'green');
+    db.auftraege[0].ankunft='09:30';eq(check(1).state,'green');
     db.auftraege[0].wartekunde=true;eq(check().conflict,true);eq(check().state,'red');
-    eq(check(1,{wartekunde:true,ankunft:'11:30'}).state,'green');
+    eq(check(1,{wartekunde:true,ankunft:'11:30'}).state,'amber');
     eq(check(2,{ankunft:'11:00',abholung:'13:30'}).state,'amber');
     db.auftraege[0].geplantH=0;eq(check(1,{}).state,'amber');
     db.auftraege.push(job(8,1,{status:'in_arbeit'}),job(9,1,{zeiterfassung:[{start:'1',stop:'2'}]}),job(10,1,{werkstattFragen:[{id:'t',status:'offen'}]}),job(11,1,{zeitPause:{start:'3'}}),job(12,1,{status:'fertig'}));

@@ -1,5 +1,5 @@
 """Test der Alltagsfunktionen mit synthetischen Daten und isolierten Browsern."""
-import json,subprocess,urllib.request,os,shutil
+import json,subprocess,urllib.request,os,shutil,re
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -96,21 +96,22 @@ try:
           db.rechnungen=[{id:1,auftragId:3,kundeId:1,datum:isoDate(0),total:300,bezahlt:200,status:'ausstehend'}]}""")
         assert 'Beleg fehlt' in ask(phone,'Rechnungskontrolle')
         assert 'CHF 100 offen' in ask(phone,'Welche Rechnungen sind noch nicht verschickt?')
-        phone.evaluate("""()=>{window.testCalls=[];getApiKey=()=>'test';aiCall=async text=>{testCalls.push(text);return text}}""")
-        assert 'Entwurf' in ask(phone,'Bitte Teamübergabe')
-        phone.once('dialog',lambda d:d.dismiss())
-        click(phone,'Mit Text-KI kürzen')
-        assert phone.evaluate("!testCalls.length")
-        phone.once('dialog',lambda d:d.accept())
-        click(phone,'Mit Text-KI kürzen')
-        phone.wait_for_function("testCalls.length===1")
-        assert phone.evaluate("!/Meier|BL 123|CHF|Runser/.test(testCalls[0]) && !loadTeamMsgs().length")
-        assert 'KI-Vorschlag' in phone.locator('#aa-messages .aa-bot').last.inner_text()
-        phone.evaluate("aiCall=async text=>text+' 9876'")
+        long_text=ask(phone,'Bitte Teamübergabe')
+        assert 'Entwurf' in long_text
+        click(phone,'Kurzfassung')
+        short=phone.locator('#aa-messages .aa-bot').last.inner_text()
+        assert 'Kurzfassung' in short and 'Offene Kundenaufträge' in short
+        assert re.findall(r'\d+',long_text)==re.findall(r'\d+',short)
+        assert not re.search('Meier|BL 123|CHF|Runser',short)
+        assert phone.evaluate('!loadTeamMsgs().length')
         ask(phone,'Teamübergabe')
-        phone.once('dialog',lambda d:d.accept())
-        click(phone,'Mit Text-KI kürzen')
-        assert 'Originalzahlen' in phone.locator('#aa-messages .aa-bot').last.inner_text()
+        phone.evaluate("db.auftraege[2].status='erledigt'")
+        click(phone,'Kurzfassung')
+        assert 'Stand hat sich geändert' in phone.locator('#aa-messages .aa-bot').last.inner_text()
+        assert 'Hilfe' in ask(phone,'Wie hoch ist der Mount Everest?')
+        assert 'Probefahrt durchgeführt' in ask(phone,'Text verbessern: Probefahrt gemacht')
+        click(phone,'Als Nachricht vorbereiten')
+        assert 'Freundliche Grüsse' in phone.locator('#aa-messages .aa-bot').last.inner_text()
         for t in ['Tagesplan','Rechnungskontrolle','Teamübergabe','Ersatzwagen heute','Wo liegen die Räder von BL 123450?']:
             assert mechanic.evaluate("t=>{ahDesk.answer(t);return el('aa-messages').lastElementChild.textContent.includes('Geschäftsleitung')}",t)
         assert phone.evaluate("db.auftraege.length===4&&loadTeamMsgs().length===0")

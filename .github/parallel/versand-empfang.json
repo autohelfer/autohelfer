@@ -1,0 +1,30 @@
+{
+  "areas": [
+    "rechnungsversand",
+    "kostendach",
+    "rueckrufzeit"
+  ],
+  "paths": [
+    "docs/datenmodell.md",
+    "docs/produkt.md",
+    "docs/projektstand.md",
+    "docs/teile-und-finanzen.md",
+    "docs/werkstatt.md",
+    "index.html",
+    "lib/callback-time.js",
+    "lib/invoice-delivery.js",
+    "lib/invoice-pdf.js",
+    "tests/callbacks-browser.py",
+    "tests/callbacks.test.mjs",
+    "tests/contact-adapters.test.cjs",
+    "tests/contact-browser.py",
+    "tests/fahrzeugannahme-browser.py",
+    "tests/invoice-delivery.test.cjs",
+    "tests/invoice-pdf-browser.py",
+    "tests/kostendach.test.cjs",
+    "tests/operation-scope.test.mjs",
+    "tests/review-finance.test.cjs",
+    "tests/support/workshop-server.mjs"
+  ],
+  "after": []
+}

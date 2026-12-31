@@ -127,7 +127,7 @@ test('19 · Arbeitsplan ohne Produktivität bietet dieselben Zeiten wie ein 80-P
   const context={db:{auftraege:[]},loadMechKap:()=>({'Lara Neu':plan}),
     maAktivAm:()=>true,getSchweizFeiertage:()=>({}),
     isoDate:i=>new Date(Date.UTC(2027,0,3+i)).toISOString().slice(0,10)};
-  execute([code('wpPositiveHours'),code('wpPersonHours'),code('tmConflict'),code('tmWindow'),code('mechIstArbeitsauftrag'),code('rlArrival'),code('timeToMin'),code('tmMounting'),
+  execute([code('wpPositiveHours'),code('wpWerkstatt'),code('wpPersonHours'),code('tmConflict'),code('tmWindow'),code('mechIstArbeitsauftrag'),code('rlArrival'),code('timeToMin'),code('tmMounting'),
     section('const ahBooking=(()=>{','// Es wird keine Bestellung ausgelöst.'),'this.api=ahBooking;'].join('\n'),context);
   const get=hours=>context.api.options({id:1,fahrzeugId:2},worker,hours,'2027-01-04');
   const legacy=get(1);
@@ -145,7 +145,7 @@ test('20 · Freie Zeit im Assistenten stimmt bei Teilabsenz und Abholung mit dem
   const db={auftraege:[{datum:'2027-01-04',abholDatum:d,geplantH:6,mechanikerName:'Lara Neu',status:'geplant'}]};
   const context={db,loadMitarbeiter:()=>[worker],closed:()=>false,maAktivAm:()=>true,getSchweizFeiertage:()=>({}),
     fullName:m=>m.vorname+' '+m.nachname,loadMechKap:()=>({'Lara Neu':{tage:{2:8},produktivitaet:100}})};
-  functions('wpPositiveHours wpWeekday wpPersonHours calJobsAmTag mechIstArbeitsauftrag',context);
+  functions('wpPositiveHours wpWeekday wpWerkstatt wpPersonHours calJobsAmTag mechIstArbeitsauftrag',context);
   execute(section('  function capacity(iso) {','  function openings(t) {'),context);
   assert.equal(context.capacity(d)[0].remaining,7);
   db.auftraege.push({status:'geplant',datum:d,geplantH:2,mechanikerName:'Lara NEU'});
@@ -334,7 +334,7 @@ test('18 · Trotz belegter Maschine bleiben sechs spätere, freie Vorschläge w�
   const worker={id:1,vorname:'Lara',nachname:'Neu'},db={auftraege:[]};
   const context={db,loadMechKap:()=>({'Lara Neu':{tage:{1:8,2:8,3:8}}}),maAktivAm:()=>true,
     getSchweizFeiertage:()=>({}),isoDate:i=>new Date(Date.UTC(2027,0,3+i)).toISOString().slice(0,10)};
-  functions('wpPositiveHours wpPersonHours tmMounting tmWindow tmConflict mechIstArbeitsauftrag rlArrival timeToMin',context);
+  functions('wpPositiveHours wpWerkstatt wpPersonHours tmMounting tmWindow tmConflict mechIstArbeitsauftrag rlArrival timeToMin',context);
   execute(section('const ahBooking=(()=>{','// Es wird keine Bestellung ausgelöst.')+'\nthis.api=ahBooking;',context);
   const days=['2027-01-04','2027-01-05','2027-01-06'];
   for(const datum of days)for(const ankunft of ['07:30','13:00'])
