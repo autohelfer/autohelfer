@@ -58,6 +58,7 @@ test('Termin und Ersatzwagen im selben Schreibvorgang',async t=>{
     for(const invalid of [{issue:12},{after:{...op.after,kundeId:2}},{after:{...op.after,ersatzwagen:false}}])
       await denied(command({...op,...invalid}),/AH_CONFLICT_CAR_ISSUE/);
     await denied(command({...op,vehicle:99}),/AH_SHARED_BUSY/);
+    await denied(command(move(original,{...dates(2,3),status:'offerte'},1)),/AH_INVALID_PATCH/);
     await denied(command({...op,id:2}),/AH_INVALID_PATCH/);
     for(const span of [dates(-1),dates(3,2),{datum:'2027-02-30'}])
       await denied(command(move(original,span,1)),/AH_SHARED_DATE/);
