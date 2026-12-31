@@ -63,6 +63,10 @@ Die lokale Erkennung liest JPEG, PNG, WebP und erste PDF-Seiten. Nur ausgewählt
 
 `ahShared` unterscheidet `cars` (Ersatzwagen und Ausgaben), `tires` (Radsätze), `capacity` (Kapazität), `vendors` (Lieferanten), `team` (Beiträge) und `recurring` (wiederkehrende Arbeiten). Über den allgemeinen Ressourcenaufruf ist für Mechaniker nur `team` freigegeben. Die auftragsbezogene Reifenprüfung hat ihren eigenen Zugriff.
 
+`capacity[Name].tage` enthält die Anwesenheit in Stunden für Montag bis Samstag (Schlüssel 1–6). `einsatzbereich` ist optional und nimmt `werkstatt` oder `ohne` an. Fehlt die Angabe, gilt die Berufsbezeichnung. `werkstattzeiten` ist ein optionales Objekt mit denselben Wochentagsschlüsseln. `"frei"` sperrt die Werkstatt an diesem Tag, `{"von":"08:00","bis":"12:00"}` setzt ein lokales Zeitfenster. Ein fehlender Tag bleibt zeitlich flexibel. Ungültige Fenster liefern keine Werkstattstunden. Präsenz, Produktivität, Absenzen und Anstellungen bleiben getrennt. Die Einstellung gilt wöchentlich ohne eigene Gültigkeitsperiode.
+
+[Die Migration für die Einsatzzeiten](../supabase/migrations/20261230233706_workshop_hours.sql) ergänzt die Prüfungen für Terminlinks und Umteilungen. `ah_core.workshop_minutes` liefert ohne Zeitgrenze SQL-NULL, bei Sperre 0 und sonst die Arbeitsminuten des Fensters ohne Mittagspause. Die bisherigen Prüfungen für Anwesenheit und Belegung bleiben bestehen. Die Migration muss vor der neuen Oberfläche aktiv sein, damit bereits ausgegebene Links beim Lesen und Buchen den neuen Plan beachten. Sie schreibt keine Profile, Aufträge oder Links um.
+
 Beim Lesen begrenzt `p_seen` die Antwort auf geänderte Bereiche. Beim Schreiben muss `p_rev` der Bereichsrevision entsprechen. Bei Abweichung zuerst neu laden und die Änderung abgleichen. Die Anlage eines geplanten Auftrags mit Ersatzwagen kann zusammen mit der Reservation in einer Transaktion erfolgen. Dasselbe Prinzip schützt fällige Serienarbeiten und die Fortschreibung der nächsten Fälligkeit. Diese Vorgänge als Einheit testen.
 
 ### Konkrete Reifenplanung und Befund
