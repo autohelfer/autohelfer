@@ -4,7 +4,7 @@ import {randomUUID,randomBytes} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {workshopDatabase,seedWorkshop,users,garages} from './support/workshop-db.mjs';
 
-const migration='20261231011700_move_loaner.sql';
+const migration='20261231221416_move_loaner.sql';
 const command=(...p_operations)=>({p_operations,p_request_id:randomUUID()});
 const business=({updatedAt,zeiterfassung,zeitPause,...job})=>job;
 const stored=({revision,data})=>({revision,data});

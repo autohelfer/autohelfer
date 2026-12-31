@@ -163,3 +163,15 @@ test('W-05 · Offertenvorschlag nutzt freie Zeit nach der Diagnose und schützt 
   a.fahrzeugId=3;
   assert.equal(c.check().slot.day,'2026-12-31');
 });
+
+test('W-06 · Offerte nutzt dieselbe Aufgabe und das persönliche Zeitfenster',()=>{
+  const c=context();
+  c.staff[0].rolle='Büro und Verkauf';
+  assert.equal(c.check().slot,null);
+  Object.assign(c.plans[name],{einsatzbereich:'werkstatt',werkstattzeiten:{1:{von:'14:15',bis:'16:00'}}});
+  assert.deepEqual(c.check().slot,{day:monday,start:'14:15',minutes:105,need:90,staff:name});
+  c.plans[name].werkstattzeiten[1]='frei';
+  assert.equal(c.check().slot.day,'2026-12-29');
+  c.plans[name].einsatzbereich='ohne';
+  assert.equal(c.check().slot,null);
+});

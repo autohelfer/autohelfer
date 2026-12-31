@@ -72,6 +72,11 @@ try:
                  ausgaben=[reservation(1, 1, mon), reservation(3, 1, wed), reservation(4, 2, thu)],
                  _c=4)
     rpc('ah_shared', p_area='cars', p_rev=0, p_value=fleet)
+    # Am Dienstag arbeitet die eingeteilte Person nur am Vormittag.
+    worker = data['auftraege'][0]['mechanikerName']
+    rpc('ah_shared', p_area='capacity', p_rev=0, p_value={
+        worker: dict(tage={str(i): 8 for i in range(1, 6)}, produktivitaet=100,
+                     werkstattzeiten={'2': dict(von='08:00', bis='12:00')})})
 
     def saved():
         jobs = rpc('ah_workshop_snapshot')['data']['auftraege']
@@ -138,6 +143,10 @@ try:
             expect(dialog.locator('#tm-day')).to_have_value(mon)
             expect(dialog.locator('#tm-arrival')).to_have_value('08:00')
             dialog.locator('#tm-day').fill(tue)
+            dialog.locator('#tm-arrival').fill('15:00')
+            expect(dialog.locator('#tm-info')).to_contain_text('08:00–12:00')
+            expect(dialog.locator('#tm-save')).to_be_disabled()
+            assert saved() == before
             dialog.locator('#tm-arrival').fill('09:15')
             dialog.locator('#tm-pickup').fill('16:30')
             expect(dialog.locator('#tm-until')).to_have_value(tue)
@@ -177,7 +186,19 @@ try:
         before_cars = saved()[1]
         dialog = open_move(tablet, calendar(tablet, fri, 2))
         expect(dialog.locator('#tm-car')).to_be_hidden()
+        # Zwei gleichnamige Personen im geladenen Team sind keine eindeutige Zuteilung.
+        tablet.evaluate("""() => {
+            const people = AH_SYNC.people;
+            AH_SYNC.people = [...people, {...people.find(m => m.id === 1), id: 99}];
+            try {
+                el('tm-arrival').value = '11:00';
+                el('tm-arrival').dispatchEvent(new Event('input', {bubbles:true}));
+            } finally { AH_SYNC.people = people; }
+        }""")
+        expect(dialog.locator('#tm-info')).to_contain_text('Zuteilung im Auftrag prüfen')
+        expect(dialog.locator('#tm-save')).to_be_disabled()
         dialog.locator('#tm-arrival').fill('13:00')
+        expect(dialog.locator('#tm-save')).to_be_enabled()
         dialog.locator('#tm-pickup').fill('16:45')
         dialog.locator('#tm-save').tap()
         expect(dialog).to_be_hidden(timeout=15000)

@@ -118,7 +118,7 @@ Bei einem offenen oder geplanten Kundenauftrag mit Fahrzeug kann der Kundendiens
 Im **Kalender** öffnest Du beim Auftrag **… → Termin verschieben**. Die gleiche Aktion findest Du in den Auftragsdetails. Sie ist für offene und geplante Aufträge vor der Fahrzeugannahme und vor Arbeitsbeginn verfügbar.
 
 1. Wähle den neuen Ankunftstag und bei Bedarf die Uhrzeit. Die Abholung wandert um dieselbe Anzahl Kalendertage mit. Du kannst sie separat anpassen. Bei einem Wartekunden genügt die Ankunft.
-2. Vergleiche **Bisher** und **Neu**. Prüfe Hinweise zu Mechaniker, Fahrzeug und Reifenmontiermaschine. Bei mehreren geplanten Arbeitstagen verschieben sich die Einsätze um dieselbe Zahl Tage. Bei einer unpassenden Aufteilung bearbeitest Du den Einsatzplan im Auftrag. Ein MFK-Termin bleibt unverändert.
+2. Vergleiche **Bisher** und **Neu**. Prüfe Hinweise zu Mechaniker, Fahrzeug und Reifenmontiermaschine. Passt die Arbeit nicht in die festgelegte Einsatzzeit, wähle eine andere Zeit oder ändere die Zuteilung im Auftrag. Auch bei einer unklaren Zuteilung bleibt das Speichern gesperrt. Bei mehreren geplanten Arbeitstagen verschieben sich die Einsätze um dieselbe Zahl Tage. Bei einer unpassenden Aufteilung bearbeitest Du den Einsatzplan im Auftrag. Ein MFK-Termin bleibt unverändert.
 3. Ist der reservierte Ersatzwagen bis einschliesslich Rückgabetag frei, bleibt er ausgewählt. Bei einem Konflikt wählst Du einen anderen freien Wagen oder ein anderes Datum. Eine noch offene Zuteilung bleibt offen. Bereits ausgegebene oder bearbeitete Wagen klärst Du im Wagenbuch.
 4. Bestätige **Termin und Wagen verschieben** oder **Termin verschieben**. **Abbrechen** lässt alles unverändert. Bei einem offenen Terminlink musst Du zuerst die angebotenen Termine klären. Es wird keine Nachricht verschickt.
 
@@ -156,6 +156,23 @@ Unter **Reifenoptionen** bleiben Montageart, Ziel des demontierten Satzes, Offer
 **Zeitberechnung** · Das CRM verwendet die gemeinsam gespeicherte Grundzeit für Radwechsel oder Reifenmontage, dazu je einmal Lagerarbeit beim eingelagerten Satz und Auswuchten, sofern gewählt. Fehlen eigene Garagenzeiten, zeigt es ausdrücklich die bisherigen Standardzeiten **30 / 45 / 15 / 15 Minuten**. Damit ergeben Kompletträder aus dem Lager mit Auswuchten **60 Minuten**. Vorhandene ungültige Einstellungen werden zur Prüfung angehalten. [Planungszeiten einstellen](produkt.md#planungszeiten-für-räder-und-reifen).
 
 Eine manuell gewählte Dauer bleibt erhalten. **Zur berechneten Dauer** übernimmt den Vorschlag erneut. Bei «Arbeit und Auswahl widersprechen sich» zuerst Text und Auswahl angleichen. Vor dem Speichern werden Einstellungen, Bestand und Halter erneut abgeglichen. Bei einer Änderung den Entwurf prüfen und erneut speichern. Die konkrete Satzwahl bleibt auch bei Zusatzarbeiten, manuell gewählter Dauer und Offertwünschen im Auftrag erhalten. Die Terminbuchung bewegt keine Räder.
+
+## Anwesenheit und Werkstatteinsatz
+
+Öffne als Admin **Mitarbeiter → Bearbeiten → Anwesenheit und Werkstatteinsatz**. Unter **Vor Ort h** stehen die Anwesenheitsstunden je Wochentag. Die Aufgabe in der Planung bestimmt, ob Du diese Person für die Werkstatt einteilen kannst. Die Zugriffsrechte bleiben gleich.
+
+| Situation | Einstellung |
+| --- | --- |
+| Nur Büro oder Verkauf | Wähle **Ohne Werkstatt**. Die Anwesenheit bleibt erfasst. |
+| Büro und Werkstatt | Wähle **Werkstatt** und stelle unten je Tag das Zeitfenster ein. An reinen Bürotagen wählst Du **Kein Einsatz**. |
+| Mittwoch nur vormittags | Trage am Mittwoch 4 Stunden ein. Wähle **Zeitfenster** und trage 08.00 bis 12.00 Uhr ein. Um 15.00 Uhr wird diese Person nicht vorgeschlagen. |
+| Einsatzzeit frei wählbar | Wähle **Flexibel**. Die Tagesstunden begrenzen die Arbeitsmenge. Termine sind vormittags und nachmittags möglich. |
+
+Bei **Nach Beruf** gelten Büro, Verkauf, Administration und Buchhaltung als Tätigkeiten ausserhalb der Werkstatt. Bei anderen Berufsbezeichnungen gilt Werkstatt. Prüfe deshalb bei gemischten Aufgaben die Zuordnung. Für alte Profile ohne Uhrzeiten gilt weiterhin **Flexibel**. Trage die tatsächlichen Zeiten für feste Halbtage ein.
+
+Je Tag ist ein Zeitfenster von 07.30 bis 17.00 Uhr möglich. Die Pause von 12.00 bis 13.00 Uhr zählt nicht zur Arbeit. Ein Zeitfenster darf kürzer sein als die Anwesenheit. Vier Stunden Werkstatteinsatz bei 80 % Produktivität ergeben 3 Stunden und 12 Minuten planbare Arbeitszeit. Absenzen werden vor der Produktivität abgezogen. Bei Teilabsenzen ohne Uhrzeit bietet der Schnelltermin keine automatische Zuteilung an.
+
+Das Wochenprofil gilt über alle Wochen. Prüfe nach einer Änderung die bestehenden Aufträge im Kalender. Ihre Zuteilung bleibt erhalten. Bei offenen Terminlinks werden noch wählbare Zeiten erneut geprüft. Bereits gebuchte Termine bleiben bestehen.
 
 ## Kapazität und Ersatzwagen
 

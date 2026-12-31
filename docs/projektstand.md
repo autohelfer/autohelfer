@@ -8,6 +8,10 @@
 
 Bei [mehrtägigen Aufträgen](werkstatt.md#mehrtägige-aufträge) kann der Kundendienst pro Arbeitstag Beginn, Dauer und Tätigkeit erfassen. Kalender, Tagesliste, Mechanikeransicht und freie Zeiten berücksichtigen dieselbe Aufteilung. Das Fahrzeug bleibt bis zur Abholung belegt. Keine automatische Änderung bestehender Aufträge. Die [Prüfung mit zwei Anmeldungen](../tests/einsatzplan-browser.py) deckt die Verteilung von sechs Stunden auf drei Tage, Neuladen, Stempeln und Pausieren ab. Das optionale Feld im Auftragsdokument erfordert keine Migration. Die Prüfung öffentlicher Terminlinks bleibt unverändert.
 
+**Werkstatt und Terminplanung W-06 · zur Veröffentlichung freigegeben am 31. Dezember 2026**
+
+[Anwesenheit und Werkstatteinsatz](werkstatt.md#anwesenheit-und-werkstatteinsatz) lassen sich pro Person und Wochentag trennen. Kalender, Schnelltermin, Werkstattlücken, Offerten, Abholprognose und Terminlinks berücksichtigen den Einsatz. Ohne Zeitfenster bleiben bisherige Tagesstunden zeitlich flexibel. Die [Datenbankmigration](../supabase/migrations/20261230233706_workshop_hours.sql) ist installiert. Terminlinks und Umteilungen prüfen die neuen Einsatzzeiten.
+
 **Werkstatt und Terminplanung W-01 bis W-04 · lokal geprüft am 29. Dezember 2026**
 
 Die [Werkstatt](werkstatt.md#restzeit-melden) kann die Restzeit einer laufenden Arbeit melden. Bei ungeklärtem Überzug sperren Schnelltermin und Lückensuche die betroffene Person für weitere Vorschläge am selben Tag. Die [Abholplanung](werkstatt.md#termin-im-kalender) berücksichtigt zehn Minuten Abschluss, Mittagspause und den nächsten Einsatz. Die Vorbereitung für morgen prüft Ankunft, Dauer und Zuteilung einzeln. Der Kundendienst sieht ab zehn Minuten bestätigter Wartezeit einen Hinweis bis zum Arbeitsbeginn.
@@ -34,9 +38,9 @@ Der [Browsertest zur Zeitwahl](../tests/schnelltermin-zeitwahl-browser.py) prüf
 
 **Termin und Ersatzwagen verschieben · lokal geprüft am 31. Dezember 2026**
 
-Unter [Termin verschieben](werkstatt.md#termin-verschieben) lassen sich Ankunft und Abholung vor der Fahrzeugannahme gemeinsam ändern. Die Prüfung schliesst den Rückgabetag ein. Wo der bisherige Wagen belegt ist, wählt der Kundendienst einen freien Wagen. Auch bei direkter Bearbeitung im Auftrag wandern Abholtag und geplante Einsätze mit. Die Prüfung auf offene Terminlinks gilt auch ohne Ersatzwagen. Bereits erfasste Ausgaben bleiben im Wagenbuch.
+Unter [Termin verschieben](werkstatt.md#termin-verschieben) lassen sich Ankunft und Abholung vor der Fahrzeugannahme gemeinsam ändern. Der Dialog prüft feste Werkstattzeiten und sperrt eine mehrdeutige Zuteilung. Die Prüfung schliesst den Rückgabetag ein. Wo der bisherige Wagen belegt ist, wählt der Kundendienst einen freien Wagen. Auch bei direkter Bearbeitung im Auftrag wandern Abholtag und geplante Einsätze mit. Die Prüfung auf offene Terminlinks gilt auch ohne Ersatzwagen. Bereits erfasste Ausgaben bleiben im Wagenbuch.
 
-[Lokale Datenbanktests](../tests/termin-verschieben.test.mjs) prüfen unter anderem Garagentrennung, Betriebsarten, konkurrierende Änderungen und Rücknahme bei Fehlern. Der [Browsertest](../tests/termin-verschieben-browser.py) prüft mit Beispieldaten auf simulierten 390, 820 und 1255 Pixeln die Wagenwahl, Abbruch, mehrtägige Einsätze, Antwortverlust und erneutes Laden. Die [Migration](../supabase/migrations/20261231011700_move_loaner.sql) ist lokal vorbereitet. Keine Veröffentlichung und keine Änderung an einer Betriebsdatenbank.
+[Lokale Datenbanktests](../tests/termin-verschieben.test.mjs) prüfen unter anderem Garagentrennung, Betriebsarten, konkurrierende Änderungen und Rücknahme bei Fehlern. Der [Browsertest](../tests/termin-verschieben-browser.py) prüft mit Beispieldaten auf simulierten 390, 820 und 1255 Pixeln die Wagenwahl, Abbruch, mehrtägige Einsätze, Antwortverlust und erneutes Laden. Die [Migration](../supabase/migrations/20261231221416_move_loaner.sql) wurde installiert. Funktionsinhalte, Rechte und die Prüfung verknüpfter Reservationen wurden abgeglichen. Die Oberfläche folgt mit der App-Freigabe.
 
 **Material im Kalender · zur Veröffentlichung freigegeben am 31. Dezember 2026**
 

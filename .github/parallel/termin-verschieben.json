@@ -11,7 +11,7 @@
     "docs/datenmodell.md",
     "tests/termin-verschieben-browser.py",
     "tests/termin-verschieben.test.mjs",
-    "supabase/migrations/20261231011700_move_loaner.sql"
+    "supabase/migrations/20261231221416_move_loaner.sql"
   ],
   "after": []
 }

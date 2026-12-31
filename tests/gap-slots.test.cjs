@@ -408,3 +408,66 @@ test('W-05 · Frühere Namen und Maschinenbelegung zählen am Einsatztag, auch n
   assert.ok(c.api.fits(free,service));
   assert.equal(c.api.fits(free,{...service,kind:'tire'}),false);
 });
+
+test('W-06 · Vier Stunden am Vormittag, Abschluss und neue Prüfung bei Änderung',()=>{
+  const c=context(),cfg=c.plans[name];
+  cfg.tage[1]=4;
+  cfg.werkstattzeiten={1:{von:'08:00',bis:'12:00'}};
+  assert.deepEqual(c.today().map(s=>[s.start,s.end]),[['08:00','12:00']]);
+  const old=c.today()[0];
+  const times=()=>quick(c,'07:00').filter(w=>w.name).map(w=>w.time);
+  assert.equal(times()[0],'08:00');
+  assert.equal(times().at(-1),'10:45');
+  assert.equal(times().includes('15:00'),false);
+  assert.equal(c.api.fuocoCapacity(day,null,1,{ankunft:'15:00'})[0].restricted,true);
+  cfg.werkstattzeiten[1]={von:'13:00',bis:'17:00'};
+  assert.equal(c.api.fits(old,service),false);
+  assert.equal(times()[0],'13:00');
+  assert.ok(times().includes('15:00'));
+  assert.equal(c.api.wpCapacity(day).capacity,4);
+  assert.equal(c.api.wpCapacity('2026-12-29').capacity,8.5);
+});
+
+test('W-06 · Büro, gemischter Einsatz und keine Änderung der bisherigen Belegung',()=>{
+  const job=visit(1,'09:00',1),c=context([job]),cfg=c.plans[name];
+  c.staff[0].rolle='Büro';
+  const before=structuredClone(c.db);
+  assert.equal(c.api.wpCapacity(day).capacity,0);
+  assert.equal(c.api.wpCapacity(day).booked,1);
+  assert.equal(quick(c,'07:00').some(s=>s.name),false);
+  assert.deepEqual(c.today(),[]);
+  cfg.einsatzbereich='werkstatt';
+  cfg.werkstattzeiten={1:{von:'10:00',bis:'15:00'},2:'frei'};
+  cfg.produktivitaet=75;
+  assert.equal(c.api.wpCapacity(day).capacity,3);
+  assert.equal(c.api.wpCapacity('2026-12-29').capacity,0);
+  assert.equal(quick(c,'07:00').find(s=>s.name).time,'11:15');
+  assert.ok(c.today().length);
+  c.staff[0].abwesenheiten=[{von:day,bis:day,stunden:1}];
+  assert.equal(c.api.wpCapacity(day).capacity,2.25);
+  assert.equal(quick(c,'07:00').some(s=>s.name),false);
+  c.staff[0].rolle='Mechaniker';
+  cfg.einsatzbereich='ohne';
+  assert.equal(c.api.wpCapacity(day).capacity,0);
+  assert.deepEqual(c.db,before);
+});
+
+test('W-06 · Defekte oder zu lange Zeitfenster führen zu keiner Zusage',()=>{
+  const c=context(),cfg=c.plans[name];
+  cfg.tage[1]=4;
+  for(const slot of [null,{},'frei',{von:'08:00',bis:'17:00'},{von:'11:00',bis:'12:30'},
+    {von:'12:00',bis:'14:00'},{von:'10:00',bis:'08:00'},{von:'07:20',bis:'08:00'}]){
+    cfg.werkstattzeiten={1:slot};
+    assert.equal(c.api.wpCapacity(day).capacity,0);
+    assert.deepEqual(c.today(),[]);
+    assert.ok(!quick(c,'07:00').some(s=>s.name));
+  }
+});
+
+test('W-06 · Verspätung zählt nur die persönlichen Arbeitsfenster',()=>{
+  const a=visit(1,'08:00',2,{abholung:'11:00'}),c=context([a]);
+  const result=c.api.forecast({today:day,minute:450,now:Date.parse(moment('07:30')),garage:'test',
+    people:[{name,cap:{[day]:{minutes:240,start:660,end:720},[tue]:{minutes:240,start:840,end:1020}}}],
+    jobs:[{a,planned:120}]});
+  assert.equal(result.get(a.id).eta,'29.12. 15:10');
+});
