@@ -121,9 +121,9 @@ Lokal mit Testdaten geprüft, einschliesslich Berechtigungen, Betriebswechsel un
 
 Erweiterung des bestehenden L5-Werkstattlernmoduls auf Grundlage des getesteten Scanner-Commits `9995832308ea19df0bd7814f877889f640a2b946`. Gepufferter Vorschlag im Schnelltermin, optional mechanikerspezifisch, manuelle Dauer hat Vorrang; drei lokale Auswertungen in der Kugel. Keine neue Tabelle oder Migration. Neue automatisierte Tests: `learn-time.test.cjs` und `learn-time-browser.py`. Veröffentlichung erst nach vollständiger Abnahme.
 
-**Punkt 9 · lokal umgesetzt, noch nicht veröffentlicht**
+**Punkt 9 · Lernzeiten und Zeitaufteilung zur Veröffentlichung freigegeben**
 
-Der [Schnelltermin](werkstatt.md#selbstlernende-arbeitszeiten-im-schnelltermin) erklärt bisherige Planung, typische Stempelzeit und Reserve. Nur die Geschäftsleitung kann die verrechnete Zeit und die einzelnen Vergleichsaufträge im Schnelltermin oder über die Kugel einsehen. Erkennbar gemischte Arbeiten werden ausgeschlossen. Ein unmarkierter Zeitblock lässt sich nicht nachträglich aufteilen. Die ergänzten Tests verwenden synthetische Aufträge und Rechnungen. Keine Migration oder automatische Änderung bestehender Daten.
+Der [Schnelltermin](werkstatt.md#selbstlernende-arbeitszeiten-im-schnelltermin) erklärt bisherige Planung, typische Stempelzeit und Reserve. Nur die Geschäftsleitung kann die verrechnete Zeit und die einzelnen Vergleichsaufträge im Schnelltermin oder über die Kugel einsehen. Erkennbar gemischte Arbeiten ohne eindeutige Zuordnung werden ausgeschlossen. Die Werkstatt kann einen Zeitblock nachträglich aufteilen und bestätigt die Zuordnung selbst. Die ergänzten Tests verwenden synthetische Aufträge und Rechnungen. Keine Migration oder automatische Änderung bestehender Daten.
 
 Die Werkstatt kann die [Zeit einer Zusatzarbeit](werkstatt.md#zeit-aufteilen) direkt markieren oder die eigenen Zeiten bis zur Freigabe nachträglich aufteilen. Bildtasten, Minutenwahl und korrigierbares Diktat stehen im Dialog auf Deutsch, Italienisch, Französisch und Englisch bereit. Der Lernwert berücksichtigt nur den verbleibenden Hauptanteil. Die ursprünglichen Stempel bleiben unverändert. Lokale Prüfungen mit Testdaten in `zeit-aufteilen.test.cjs` und `zeit-aufteilen-browser.py` simulieren die Spracheingabe.
 
