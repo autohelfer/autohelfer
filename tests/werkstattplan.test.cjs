@@ -8,7 +8,7 @@ const html=readFileSync(join(__dirname,'..','index.html'),'utf8');
 const source=[
   'calKapazitaetFuerDatum','calJobsAmTag','getSchweizFeiertage','mechKapDefault',
   'maAnstellungen','maAngestellt','maAktivAm','maAbsenzenAm','mechIstArbeitsauftrag',
-  'wpPositiveHours','wpWeekday','wpPersonHours','wpCapacity','kz','wpFleetReady','wpFleet','wpCar','ewVergeben'
+  'wpPositiveHours','wpWeekday','wpWerkstatt','wpPersonHours','wpCapacity','kz','wpFleetReady','wpFleet','wpCar','ewVergeben'
 ].map(name=>{
   const start=html.indexOf('function '+name+'(');
   assert.ok(start>=0,name);
@@ -123,4 +123,11 @@ test('32 · Wartekunde und Ersatzwagen schliessen sich aus. Vertragsdaten bleibe
   assert.equal(ctx.aeReleaseLoaner(job,{ersatzwagen:false}).ausgaben.length,0);
   r.kmAusgabe=100;
   assert.equal(ctx.aeReleaseLoaner(job,{ersatzwagen:false}),false);
+});
+
+test('W-06 · Ein Tag im Büro zählt weiterhin für die Anwesenheit',()=>{
+  const app=setup(),ma={...person,rolle:'Büro',abwesenheiten:[{von:day,bis:day,stunden:1}]};
+  const cfg={tage:{4:8},produktivitaet:100};
+  assert.equal(app.wpPersonHours(ma,day,cfg,4),0);
+  assert.equal(app.wpPersonHours(ma,day,cfg,4,true),7);
 });

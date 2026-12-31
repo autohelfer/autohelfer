@@ -153,6 +153,23 @@ Unter **Reifenoptionen** bleiben Montageart, Ziel des demontierten Satzes, Offer
 
 Eine manuell gewählte Dauer bleibt erhalten. **Zur berechneten Dauer** übernimmt den Vorschlag erneut. Bei «Arbeit und Auswahl widersprechen sich» zuerst Text und Auswahl angleichen. Vor dem Speichern werden Einstellungen, Bestand und Halter erneut abgeglichen. Bei einer Änderung den Entwurf prüfen und erneut speichern. Die konkrete Satzwahl bleibt auch bei Zusatzarbeiten, manuell gewählter Dauer und Offertwünschen im Auftrag erhalten. Die Terminbuchung bewegt keine Räder.
 
+## Anwesenheit und Werkstatteinsatz
+
+Öffne als Admin **Mitarbeiter → Bearbeiten → Anwesenheit und Werkstatteinsatz**. Unter **Vor Ort h** stehen die Anwesenheitsstunden je Wochentag. Die Aufgabe in der Planung bestimmt, ob Du diese Person für die Werkstatt einteilen kannst. Die Zugriffsrechte bleiben gleich.
+
+| Situation | Einstellung |
+| --- | --- |
+| Nur Büro oder Verkauf | Wähle **Ohne Werkstatt**. Die Anwesenheit bleibt erfasst. |
+| Büro und Werkstatt | Wähle **Werkstatt** und stelle unten je Tag das Zeitfenster ein. An reinen Bürotagen wählst Du **Kein Einsatz**. |
+| Mittwoch nur vormittags | Trage am Mittwoch 4 Stunden ein. Wähle **Zeitfenster** und trage 08.00 bis 12.00 Uhr ein. Um 15.00 Uhr wird diese Person nicht vorgeschlagen. |
+| Einsatzzeit frei wählbar | Wähle **Flexibel**. Die Tagesstunden begrenzen die Arbeitsmenge. Termine sind vormittags und nachmittags möglich. |
+
+Bei **Nach Beruf** gelten Büro, Verkauf, Administration und Buchhaltung als Tätigkeiten ausserhalb der Werkstatt. Bei anderen Berufsbezeichnungen gilt Werkstatt. Prüfe deshalb bei gemischten Aufgaben die Zuordnung. Für alte Profile ohne Uhrzeiten gilt weiterhin **Flexibel**. Trage die tatsächlichen Zeiten für feste Halbtage ein.
+
+Je Tag ist ein Zeitfenster von 07.30 bis 17.00 Uhr möglich. Die Pause von 12.00 bis 13.00 Uhr zählt nicht zur Arbeit. Ein Zeitfenster darf kürzer sein als die Anwesenheit. Vier Stunden Werkstatteinsatz bei 80 % Produktivität ergeben 3 Stunden und 12 Minuten planbare Arbeitszeit. Absenzen werden vor der Produktivität abgezogen. Bei Teilabsenzen ohne Uhrzeit bietet der Schnelltermin keine automatische Zuteilung an.
+
+Das Wochenprofil gilt über alle Wochen. Prüfe nach einer Änderung die bestehenden Aufträge im Kalender. Ihre Zuteilung bleibt erhalten. Bei offenen Terminlinks werden noch wählbare Zeiten erneut geprüft. Bereits gebuchte Termine bleiben bestehen.
+
 ## Kapazität und Ersatzwagen
 
 **Mechaniker** · Bei einem [mehrtägigen Auftrag](#mehrtägige-aufträge) zählt der Einsatz des jeweiligen Tages. Ohne Aufteilung bleibt die ganze Dauer am Ankunftstag. Für die verfügbare Zeit zählen Anstellungsperioden, Arbeitsplan, Absenzen und Produktivität. Prüfe bei einem Wiedereintritt die neuen Beschäftigungsdaten im Bereich Mitarbeiter und erhalte die früheren Perioden.
