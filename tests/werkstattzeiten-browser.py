@@ -70,8 +70,11 @@ try:
         expect(profile).to_be_hidden()
         page.wait_for_function("ahShared.rev('capacity')===2 && !AH_SYNC.outbox.length")
         page.reload()
-        page.wait_for_function("AH_SYNC.phase==='ready'&& ahShared.ready && ahShared.rev('capacity')===2")
-        page.evaluate("ahSyncNow=()=>Date.now();showPage('mitarbeiter');openMitarbeiterModal(1)")
+        # Die Ressourcen können schon vor dem ersten vollständigen Werkstattstand geladen sein.
+        page.wait_for_function("AH_SYNC.phase==='ready'&&!!AH_SYNC.channel&&db.auftraege.length===4&&ahShared.ready&&ahShared.rev('capacity')===2")
+        page.evaluate("ahSyncNow=()=>Date.now();showPage('mitarbeiter')")
+        page.locator('#mitarbeiter-list .btn-ma-edit[data-id="1"]').click()
+        expect(profile).to_be_visible()
         expect(page.locator('#ma-modus-4')).to_have_value('frei')
         expect(page.locator('#ma-von-3')).to_have_value('08:00')
         expect(page.locator('#ma-bis-3')).to_have_value('12:00')
