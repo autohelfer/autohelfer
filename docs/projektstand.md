@@ -26,6 +26,12 @@ Lokale [Prüffälle](werkstatt.md#prüffälle-für-änderungen) mit synthetische
 
 [Gesamtlauf](https://github.com/autohelfer/autohelfer/actions/runs/52111192208) mit 988 bestandenen Tests, zehn weiteren SQL-Prüfungen und allen 70 Browserprogrammen. Der lokale Bildtest lief zusätzlich in [WebKit](https://github.com/autohelfer/autohelfer/actions/runs/52111366433) mit simulierter mobiler Ansicht. Migration `20261227131406_tire_scan` eingespielt. Zugriffsrechte, Einbindung in beide Abläufe und Auswertung eines synthetischen Radsatzes geprüft.
 
+**Termin und Ersatzwagen verschieben · lokal geprüft am 31. Dezember 2026**
+
+Unter [Termin verschieben](werkstatt.md#termin-verschieben) lassen sich Ankunft und Abholung vor der Fahrzeugannahme gemeinsam ändern. Die Prüfung schliesst den Rückgabetag ein. Wo der bisherige Wagen belegt ist, wählt der Kundendienst einen freien Wagen. Der Auftragseditor prüft die Reservation ebenfalls vor dem Speichern. Bereits erfasste Ausgaben bleiben im Wagenbuch.
+
+[Lokale Datenbanktests](../tests/termin-verschieben.test.mjs) prüfen unter anderem Garagentrennung, Betriebsarten, konkurrierende Änderungen und Rücknahme bei Fehlern. Der [Browsertest](../tests/termin-verschieben-browser.py) prüft mit Beispieldaten auf simulierten 390, 820 und 1255 Pixeln die Wagenwahl, Abbruch, mehrtägige Einsätze, Antwortverlust und erneutes Laden. Die [Migration](../supabase/migrations/20261231011700_move_loaner.sql) ist lokal vorbereitet. Keine Veröffentlichung und keine Änderung an einer Betriebsdatenbank.
+
 **Material im Kalender · zur Veröffentlichung freigegeben am 31. Dezember 2026**
 
 Die [Tagesliste](werkstatt.md#termin-im-kalender) trennt Material, Arbeit und Abholprognose. Der Materialstatus öffnet direkt die vorhandene Planung. Der [Kalendertest](../tests/kalender-browser.py) prüft unter anderem Bestellfristen, Teillieferungen, unklare Zuordnungen und das Öffnen ohne Änderung des Auftrags.

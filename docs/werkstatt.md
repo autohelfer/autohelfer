@@ -44,6 +44,8 @@ Das Archiv zeigt den neuesten und frühere Ausweise mit Datum. Dort kannst Du ei
 
 ## Termin im Kalender
 
+Bestehenden Termin ändern · [Termin verschieben](#termin-verschieben)
+
 Wähle den Tag in der Wochenleiste oder tippe direkt auf das Datum. Die einfachen Pfeile neben dem Datum wechseln den Tag, die Doppelpfeile neben der Woche wechseln die Woche. Du kannst die Wochenleiste auch seitlich wischen. **Heute** bringt Dich zum aktuellen Tag zurück. **Woche** öffnet die Wochenübersicht.
 
 Mit **+ Termin** öffnest Du den Schnelltermin für den ausgewählten Tag. Datum, Tageswechsel und **+ Termin** bleiben auch beim Scrollen sichtbar. Prüfe das Datum und gib die vereinbarten Uhrzeiten ein.
@@ -137,6 +139,17 @@ Unter **Reifenoptionen** bleiben Montageart, Ziel des demontierten Satzes, Offer
 **Zeitberechnung** · Das CRM verwendet die gemeinsam gespeicherte Grundzeit für Radwechsel oder Reifenmontage, dazu je einmal Lagerarbeit beim eingelagerten Satz und Auswuchten, sofern gewählt. Fehlen eigene Garagenzeiten, zeigt es ausdrücklich die bisherigen Standardzeiten **30 / 45 / 15 / 15 Minuten**. Damit ergeben Kompletträder aus dem Lager mit Auswuchten **60 Minuten**. Vorhandene ungültige Einstellungen werden zur Prüfung angehalten. [Planungszeiten einstellen](produkt.md#planungszeiten-für-räder-und-reifen).
 
 Eine manuell gewählte Dauer bleibt erhalten. **Zur berechneten Dauer** übernimmt den Vorschlag erneut. Bei «Arbeit und Auswahl widersprechen sich» zuerst Text und Auswahl angleichen. Vor dem Speichern werden Einstellungen, Bestand und Halter erneut abgeglichen. Bei einer Änderung den Entwurf prüfen und erneut speichern. Die konkrete Satzwahl bleibt auch bei Zusatzarbeiten, manuell gewählter Dauer und Offertwünschen im Auftrag erhalten. Die Terminbuchung bewegt keine Räder.
+
+## Termin verschieben
+
+Im **Kalender** öffnest Du beim Auftrag **… → Termin verschieben**. Die gleiche Aktion findest Du in den Auftragsdetails. Sie ist für offene und geplante Aufträge vor der Fahrzeugannahme und vor Arbeitsbeginn verfügbar.
+
+1. Wähle den neuen Ankunftstag und bei Bedarf die Uhrzeit. Die Abholung wandert um dieselbe Anzahl Kalendertage mit. Du kannst sie separat anpassen. Bei einem Wartekunden genügt die Ankunft.
+2. Vergleiche **Bisher** und **Neu**. Prüfe Hinweise zu Mechaniker, Fahrzeug und Reifenmontiermaschine. Bei mehreren geplanten Arbeitstagen verschieben sich die Einsätze um dieselbe Zahl Tage. Bei einer unpassenden Aufteilung bearbeitest Du den Einsatzplan im Auftrag. Ein MFK-Termin bleibt unverändert.
+3. Ist der reservierte Ersatzwagen bis einschliesslich Rückgabetag frei, bleibt er ausgewählt. Bei einem Konflikt wählst Du einen anderen freien Wagen oder ein anderes Datum. Eine noch offene Zuteilung bleibt offen. Bereits ausgegebene oder bearbeitete Wagen klärst Du im Wagenbuch.
+4. Bestätige **Termin und Wagen verschieben** oder **Termin verschieben**. **Abbrechen** lässt alles unverändert. Bei einem offenen Terminlink musst Du zuerst die angebotenen Termine klären. Es wird keine Nachricht verschickt.
+
+Auch wenn Du das Datum direkt im **Auftrag** änderst, prüft Autohelfer die verknüpfte Reservation. **Zurück** bringt Dich zu Deinen Eingaben. Änderungen am Fahrzeug oder an der Mängelliste speicherst Du vor einer gemeinsamen Verschiebung separat. Bei einer neuen Belegung auf einem anderen Gerät öffnest Du den Auftrag erneut und prüfst die Auswahl.
 
 ## Kapazität und Ersatzwagen
 
