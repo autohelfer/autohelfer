@@ -12141,44 +12141,49 @@ function mfsRender(auftragId) {
   if(customer||auftrag.wartekunde) h+='<div>'+[customer?esc(customer):'',auftrag.wartekunde?'<strong class="mf-wait">Kunde wartet</strong>':''].filter(Boolean).join(' · ')+'</div>';
   if(timings.length)h+='<div class="mf-schedule">'+timings.map(t=>'<span>'+esc(t)+'</span>').join('')+'</div>';
   h+='<div class="mf-work">'+esc(auftrag.beschreibung||'Arbeit offen')+'</div>';
-  if(act&&stillWorking){
-    h+='<div class="mf-actions"><div class="mf-time">'+(laufend?'Zeit läuft':'Arbeitszeit')+
-      '<strong id="mfs-clock" role="timer">'+mechFormatMs(gesamtMs)+'</strong></div>';
-    h+=laufend?'<button type="button" class="mfs-btn-stop" onclick="mfsTimerStop()">Pause</button>':
-      '<button type="button" class="mfs-btn-start" onclick="mfsTimerStart()">Fortsetzen</button>';
-    h+='<button type="button" onclick="ahAskWorkshop('+Number(auftragId)+')">Rückfrage</button>'+
-      '<button type="button" onclick="mfsAddPos(\'material\')">Material erfassen</button></div>';
-    if(laufend)h+='<div class="mf-remaining" role="group" aria-label="Restzeit ab jetzt">'+
-      '<strong aria-live="polite">'+esc(workTimeLabel(auftrag))+'</strong>'+
-      [15,30,60].map(n=>'<button type="button" data-remaining="'+n+'" title="'+n+' Minuten ab jetzt">+'+n+' Min.</button>').join('')+
-      '<button type="button" data-remaining="unknown">Noch unklar</button></div>';
-  }
+  const jobChecks=()=>{
+    let h='';
+    if(auftrag.notizen) h+='<div class="mf-hint">'+esc(auftrag.notizen)+'</div>';
+    if(auftrag.fahrzeugannahme)h+='<div class="mf-hint">'+esc(faSummary(auftrag)).replaceAll('\n','<br>')+'</div>';
+    if(auftrag.reifenwechsel)h+='<div class="mf-hint">'+esc(rwSummary(auftrag.reifenwechsel)).replaceAll('\n','<br>')+'</div>';
+    else h+=mechReifenInfo(auftrag);
+    h+='<div data-ah-feedback="'+Number(auftragId)+'">'+ahWorkshopFeedback(auftrag)+'</div>';
+    if(auftrag.checkliste.length) {
+      h+='<div class="mf-checks"><strong>Checkliste'+(pending?' · '+pending+' offen':'')+'</strong>';
+      auftrag.checkliste.forEach((item,i)=>{
+        h+='<label class="mf-check"><input type="checkbox" data-ci="'+i+'" '+(item.erledigt?'checked ':'')+(!act?'disabled ':'')+
+          'onchange="mfsToggleChk(this.dataset.ci)"><span>'+esc(item.text)+'</span></label>';
+      });
+      h+='</div>';
+    }
+    h+=ahFitPanel(auftrag);
+    return h;
+  };
+  if(!act&&stillWorking)h+='<div class="mf-time">Arbeitszeit<strong id="mfs-clock">'+mechFormatMs(gesamtMs)+'</strong></div>';
+  if(act){
+    if(stillWorking){
+      h+='<div class="mf-actions"><div class="mf-time">'+(laufend?'Zeit läuft':'Arbeitszeit')+
+        '<strong id="mfs-clock" role="timer">'+mechFormatMs(gesamtMs)+'</strong></div>';
+      h+=laufend?'<button type="button" class="mfs-btn-stop" onclick="mfsTimerStop()">Pause</button>':
+        '<button type="button" class="mfs-btn-start" onclick="mfsTimerStart()">Fortsetzen</button>';
+      h+='<button type="button" onclick="ahAskWorkshop('+Number(auftragId)+')">Rückfrage</button>'+
+        '<button type="button" onclick="mfsAddPos(\'material\')">Material erfassen</button></div>';
+      if(laufend)h+='<div class="mf-remaining" role="group" aria-label="Restzeit ab jetzt">'+
+        '<strong aria-live="polite">'+esc(workTimeLabel(auftrag))+'</strong>'+
+        [15,30,60].map(n=>'<button type="button" data-remaining="'+n+'" title="'+n+' Minuten ab jetzt">+'+n+' Min.</button>').join('')+
+        '<button type="button" data-remaining="unknown">Noch unklar</button></div>';
+    }
+  }else h+='<strong class="mf-wait">'+(open?'Fahrzeug noch nicht da':auftrag.status==='fertig'?'Zur Abnahme beim Kundendienst':esc(A_STATUS[auftrag.status]?.[1]||auftrag.status))+'</strong>';
   if (mechIstPausiert(auftrag)) {
     h += '<div class="mfs-zeit-state" id="mfs-pause-text">' + esc(mechPauseText(auftrag,false)) + '</div>';
     h += '<select aria-label="Pausengrund (optional)" class="mfs-pause-grund" id="mfs-pause-grund" onchange="mechSetzePausengrund(' + auftragId + ',this.value)">';
     const gruende = [...new Set([auftrag.zeitPause.grund,'Manuell pausiert','Warten auf Ersatzteil','Warten auf Kundenfreigabe','Fahrzeug gewechselt'])];
     h += gruende.map(g => '<option value="' + esc(g) + '"' + (g === auftrag.zeitPause.grund ? ' selected' : '') + '>' + esc(g) + '</option>').join('') + '</select>';
   }
-  if(auftrag.notizen) h+='<div class="mf-hint">'+esc(auftrag.notizen)+'</div>';
-  if(auftrag.fahrzeugannahme)h+='<div class="mf-hint">'+esc(faSummary(auftrag)).replaceAll('\n','<br>')+'</div>';
-  if(auftrag.reifenwechsel)h+='<div class="mf-hint">'+esc(rwSummary(auftrag.reifenwechsel)).replaceAll('\n','<br>')+'</div>';
-  else h+=mechReifenInfo(auftrag);
-  h+='<div data-ah-feedback="'+Number(auftragId)+'">'+ahWorkshopFeedback(auftrag)+'</div>';
-  if(auftrag.checkliste.length) {
-    h+='<div class="mf-checks"><strong>Checkliste'+(pending?' · '+pending+' offen':'')+'</strong>';
-    auftrag.checkliste.forEach((item,i)=>{
-      h+='<label class="mf-check"><input type="checkbox" data-ci="'+i+'" '+(item.erledigt?'checked ':'')+(!act?'disabled ':'')+
-        'onchange="mfsToggleChk(this.dataset.ci)"><span>'+esc(item.text)+'</span></label>';
-    });
-    h+='</div>';
-  }
-  h+=ahFitPanel(auftrag);
-  if(!act){
-    if(stillWorking)h+='<div class="mf-time">Arbeitszeit<strong id="mfs-clock">'+mechFormatMs(gesamtMs)+'</strong></div>';
-    h+='<strong class="mf-wait">'+(open?'Fahrzeug noch nicht da':auftrag.status==='fertig'?'Zur Abnahme beim Kundendienst':esc(A_STATUS[auftrag.status]?.[1]||auftrag.status))+'</strong>';
-  }else if(!stillWorking){
+  h+=jobChecks();
+  if(act&&!stillWorking){
     h+='<div class="mf-actions"><button type="button" class="mfs-btn-start" onclick="mfsTimerStart()">Start</button></div>';
-  }else{
+  }else if(act){
     const label=rwIsChange(auftrag)&&ahSyncUsesCloud()?'Reifenwechsel prüfen':
       auftrag.auftragstyp==='intern'?'Intern abschliessen':'Zur Abnahme melden';
     h+='<div class="mf-actions mf-finish"><button type="button" class="mfs-complete-btn" data-s="fertig" onclick="mfsAbschliessen()"'+
