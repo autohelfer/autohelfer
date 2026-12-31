@@ -77,7 +77,7 @@ try:
             expect(learned).to_be_hidden()
             expect(reset).to_contain_text('30 Min.')
             slot=p.locator('#st-slots .st-first')
-            expect(slot).to_contain_text('Freie Zeit wählen')
+            expect(p.locator('#st-slots .st-time-title')).to_contain_text('Freie Zeit wählen')
             expect(slot).to_contain_text('Abholung 08:40')
             slot.click()
             expect(p.locator('#st-ankunft')).to_have_value('07:30')

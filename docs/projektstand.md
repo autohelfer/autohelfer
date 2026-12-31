@@ -26,6 +26,12 @@ Lokale [Prüffälle](werkstatt.md#prüffälle-für-änderungen) mit synthetische
 
 [Gesamtlauf](https://github.com/autohelfer/autohelfer/actions/runs/52111192208) mit 988 bestandenen Tests, zehn weiteren SQL-Prüfungen und allen 70 Browserprogrammen. Der lokale Bildtest lief zusätzlich in [WebKit](https://github.com/autohelfer/autohelfer/actions/runs/52111366433) mit simulierter mobiler Ansicht. Migration `20261227131406_tire_scan` eingespielt. Zugriffsrechte, Einbindung in beide Abläufe und Auswertung eines synthetischen Radsatzes geprüft.
 
+**Zeitwahl im Schnelltermin · privat vorbereitet am 31. Dezember 2026**
+
+Im [Schnelltermin](werkstatt.md#termin-im-kalender) kann der Kundendienst eine freie Zeit am Vormittag und eine am Nachmittag anbieten. Bei der Wahl einer anderen Zeit wird die berechnete Abholung angepasst. Eine von Hand erfasste Abholung und eine manuell gesetzte Dauer bleiben erhalten.
+
+Der [Browsertest zur Zeitwahl](../tests/schnelltermin-zeitwahl-browser.py) prüft mit Beispieldaten auch den Wechsel über Nacht, die feste Abholung und das erneute Laden. Der [Test der Arbeitsdauer](../tests/learn-time-browser.py) prüft die getrennte Übernahme von Dauer und Uhrzeit. Die Änderung braucht keine Datenbankmigration.
+
 **Termin und Ersatzwagen verschieben · lokal geprüft am 31. Dezember 2026**
 
 Unter [Termin verschieben](werkstatt.md#termin-verschieben) lassen sich Ankunft und Abholung vor der Fahrzeugannahme gemeinsam ändern. Die Prüfung schliesst den Rückgabetag ein. Wo der bisherige Wagen belegt ist, wählt der Kundendienst einen freien Wagen. Der Auftragseditor prüft die Reservation ebenfalls vor dem Speichern. Bereits erfasste Ausgaben bleiben im Wagenbuch.
