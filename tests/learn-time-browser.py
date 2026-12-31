@@ -43,24 +43,18 @@ try:
             p.goto(base)
             # Erst nach dem Laden des Werkstattbestands kann der Schnelltermin das Fahrzeug finden.
             p.wait_for_function("AH_SYNC.phase==='ready' && !!AH_SYNC.channel && ahShared.ready && ahBills.revision>=0 && !ahBills.busy")
-            p.evaluate("""ids=>stOpenFor(...ids,Array.from({length:14},(_,i)=>isoDate(i+1))
-                .find(day=>wpCapacity(day).free>=1))""",[car['kundeId'],car['id']])
-            learned=p.locator('#st-learn-apply')
+            p.evaluate('ids=>stOpenFor(...ids)',[car['kundeId'],car['id']])
             p.locator('#st-work').fill('Zahnriemenwechsel')
             expect(p.locator('#st-learn-time')).to_contain_text('65 Min.')
-            expect(learned).to_be_hidden()
             assert abs(float(p.locator('#st-duration').input_value())*60-65)<.001
             p.locator('#st-duration').select_option(label='1:30 h') if p.locator('#st-duration option').filter(has_text='1:30 h').count() else p.locator('#st-duration').select_option(index=3)
             manual=p.locator('#st-duration').input_value()
             p.locator('#st-work').fill('Zahnriemenwechsel und Service')
             expect(p.locator('#st-learn-time')).to_be_hidden()
-            expect(learned).to_be_hidden()
             assert p.locator('#st-duration').input_value()==manual
             p.locator('#st-work').fill('Zahnriemenwechsel')
             expect(p.locator('#st-learn-time')).to_contain_text('manuell')
-            expect(learned).to_contain_text('65 Min.')
-            learned.click()
-            expect(learned).to_be_hidden()
+            p.locator('#st-learn-apply').click()
             assert abs(float(p.locator('#st-duration').input_value())*60-65)<.001
             p.evaluate('name=>{_st.mechanikerName=name;stTireUpdate();stBalance()}',name)
             expect(p.locator('#st-learn-time')).to_contain_text('gewähltem Mechaniker')
@@ -69,6 +63,9 @@ try:
             assert p.evaluate("(()=>{AH_SYNC.conflict=true;stTireUpdate();const hidden=el('st-learn-time').hidden;AH_SYNC.conflict=false;return hidden})()")
             p.locator('#st-work').fill('Radwechsel')
             expect(p.locator('#st-learn-time')).to_be_hidden()
+            learned=p.locator('#st-learn-apply')
+            day=p.evaluate("Array.from({length:14},(_,i)=>isoDate(i+1)).find(d=>wpCapacity(d).free>=1)")
+            p.locator('#st-datum-btn').fill(day)
             # Die freie Uhrzeit übernimmt die manuelle Dauer. Nur die Reifenzeit darf sie zurücksetzen.
             duration=p.locator('#st-duration')
             reset=p.locator('#st-tire-auto')

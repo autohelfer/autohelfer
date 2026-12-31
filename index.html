@@ -25990,10 +25990,7 @@ function stTireUpdate(suggestion){
     learnedHint.textContent=learned?'Gelernt: '+learned.minutes+' Min. · '+learned.n+' vergleichbare Aufträge'+
       (learned.personal?' mit gewähltem Mechaniker':'')+(_st.durationEdited?' · Dauer manuell gewählt':''):'';
   }
-  if(learnedApply){
-    learnedApply.hidden=!learned||!_st.durationEdited;
-    if(!learnedApply.hidden)learnedApply.textContent='Dauer auf '+learned.minutes+' Min. setzen';
-  }
+  if(learnedApply)learnedApply.hidden=!learned||!_st.durationEdited;
   const hours=_st.durationEdited?_st.dauer:proposed;
   // Das normale Raster enthält über zwei Stunden nicht alle Viertelstunden.
   for(const opt of duration.querySelectorAll('[data-tire]'))if(opt.value!==hours)opt.remove();
@@ -26004,6 +26001,11 @@ function stTireUpdate(suggestion){
     duration.add(opt,[...duration.options].find(o=>Number(o.value)>Number(hours))||null);
   }
   duration.value=_st.dauer=hours||'';
+  const applyDuration=el('st-learn-apply');
+  if(applyDuration){
+    applyDuration.disabled=!learned||!_st.durationEdited||!!_st.saving;
+    if(learned&&_st.durationEdited)applyDuration.textContent='Dauer auf '+learned.minutes+' Min. setzen';
+  }
   el('st-duration-label').textContent=intent?.mixed?'Gesamtdauer':!_st.durationEdited&&hours?'Dauer (Vorschlag)':'Dauer';
 }
 // Während des Abgleichs bleibt der Entwurf bedienbar. Nur die beim
@@ -26667,7 +26669,7 @@ function stRender() {
     <div id="st-mp-slot"></div>
     ${stTireHTML()}
     <div class="st-hours"><label id="st-duration-label" for="st-duration">Dauer</label><select class="form-select" id="st-duration">${el('a-geplant').innerHTML}</select>
-      <output id="st-balance" for="st-duration" aria-live="polite"></output><small id="st-learn-time" class="st-optional" aria-live="polite" hidden></small><button type="button" class="st-link" id="st-learn-apply" hidden></button></div>
+      <output id="st-balance" for="st-duration" aria-live="polite"></output><small id="st-learn-time" class="st-optional" aria-live="polite" hidden></small><button type="button" class="st-link" id="st-learn-apply" hidden>Vorschlag übernehmen</button></div>
     <div id="st-slots" tabindex="-1" hidden></div>
     ${stTeamHTML()}
     <div class="st-dates">
@@ -26712,8 +26714,7 @@ function stRender() {
     _st.durationEdited=true;_st.dauer=el('st-duration').value;
     stTireUpdate();stBalance();
   };
-  el('st-learn-apply').onclick=e=>{
-    if(e.currentTarget.hidden||_st.saving)return;
+  el('st-learn-apply').onclick=()=>{
     _st.durationEdited=false;stTireUpdate();stBalance();
   };
   const picks=el('st-picks');
