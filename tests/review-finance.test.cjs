@@ -38,7 +38,7 @@ test('07 · PDF, QR, Mahnung, Detail und Kundenentwurf verwenden auch bei Textwe
     assert.match(c.reminder,/Rechnungsbetrag<\/span><span>108\.10</);
     assert.equal(c.qrAmountSent,'128.10');
     const draft=section('const date=src.a?.datum?formatDateDE','const link=share?new URL(share)');
-    assert.equal(vm.runInNewContext(draft+'amount',{...c,src:{r}}),'CHF 108.10');
+    assert.equal(vm.runInNewContext(draft+'amount',{...c,src:{r}}),'CHF 128.10');
     const detail=section('function showRechnungDetail(id){','// Auftragsname aus Snapshot');
     assert.equal(vm.runInNewContext(detail+'return tot;} showRechnungDetail(1)',c),108.10);
   }

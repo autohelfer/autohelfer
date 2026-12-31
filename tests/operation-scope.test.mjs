@@ -1,4 +1,5 @@
 import {test} from 'node:test';
+import callbackTime from '../lib/callback-time.js';
 import assert from 'node:assert/strict';
 import {randomUUID,randomBytes} from 'node:crypto';
 import {workshopDatabase,seedWorkshop,users,garages} from './support/workshop-db.mjs';
@@ -207,7 +208,13 @@ test('Getrennte Betriebsarten am selben Zugang',async t=>{
     await run('ah_sales_save',sales('a:learn.history','Echtprognose'));
     await run('ah_shared',resources('vendors',[{id:1,name:'Echtlieferant'}]));
     await run('ah_shared',resources('capacity',{'Lara Neu':{tage:{1:8}}}));
-    await run('ah_callbacks_v2',{p_action:'create',p_id:callback,p_data:{phone:'+41615550123',topic:'Termin',note:'Echtnotiz'}});
+    const call={phone:'+41615550123',topic:'Termin',note:'Echtnotiz'};
+    await run('ah_callbacks_v2',{p_action:'create',p_id:callback,p_data:call});
+    const due='2027-02-01T10:00';
+    const timed=callbackTime.encode({...call,paper:'yellow',urgent:false,due});
+    await run('ah_callbacks_v2',{p_action:'update',p_id:callback,p_rev:1,p_data:timed});
+    assert.equal(callbackTime.decode((await run('ah_callbacks_v2'))[0]).due,due);
+    assert.equal(callbackTime.decode((await rpc('ah_callbacks_v2'))[0]).due,null);
     const order=['orders','calls','work','week','waiting','cash','bday','list','approvals'];
     const layout={order,off:['cash'],sizes:Object.fromEntries(order.map(k=>[k,'medium']))};
     const values={p_garage:live,p_actor:admin,p_rev:0,p_layout:layout};
@@ -225,7 +232,7 @@ test('Getrennte Betriebsarten am selben Zugang',async t=>{
     assert.equal(testArchive.sales[key].data.label,'Testziel');
     assert.equal(archive.sales['a:learn.history'].data.label,'Echtprognose');
     assert.equal(archive.sales['a:learn.feedback'],undefined);
-    assert.equal(archive.callbacks[0].note,'Echtnotiz');
+    assert.equal(archive.callbacks[0].note,timed.note);
     assert.equal(testArchive.callbacks[0].note,'Testnotiz');
     assert.doesNotMatch(JSON.stringify(archive),/Meier|Runser|Testziel|Testnotiz|Testprognose/);
     assert.doesNotMatch(JSON.stringify(testArchive),/Echtkunde|Echtauftrag|Echtziel|Echtnotiz|Echtprognose/);
@@ -249,7 +256,7 @@ test('Getrennte Betriebsarten am selben Zugang',async t=>{
     const current=await run(snapshot);
     const imported=await run('ah_workshop_import',{p_data:testData,p_request_id:randomUUID()});
     assert.deepEqual(imported.data,current.data);
-    assert.equal((await run('ah_callbacks'))[0].note,'Echtnotiz');
+    assert.equal((await run('ah_callbacks'))[0].note,'Rückruf am 01.02.2027 um 10:00 Uhr (Schweiz)\nEchtnotiz');
     assert.deepEqual(await run('ah_cost_sheet'),[]);
     assert.deepEqual(await run('ah_approval_manage',{p_action:'read',p_job:1}),[]);
     assert.equal((await run('ah_vehicle_intake',{p_job:1})).protocol,null);

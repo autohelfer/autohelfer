@@ -197,7 +197,15 @@ Bei der Schlüsselübergabe kannst Du **Fahrzeug da** beziehungsweise **Fahrzeug
 
 1. **Auftrag & Wünsche** · Prüfe die Arbeit, trage den Kilometerstand ein und ergänze die Wünsche. Ein vereinbartes Kostendach ist der Gesamtbetrag in CHF inkl. MwSt. Ohne Vereinbarung bleibt das Feld leer.
 2. **Rundgang** · Wähle den Zustand. Dokumentiere Vorschäden durch eine Beschreibung oder markiere sie auf einem Foto. Bei fehlender Prüfung wähle «Nicht geprüft». Es gibt vier Fahrzeugseiten und bis zu vier Detailfotos.
-3. **Prüfen & signieren** · Gehe die Angaben gemeinsam durch. Lass den Kunden unterschreiben und wähle «Annahme bestätigen». Prüfe danach das gespeicherte **Annahmeprotokoll**. Die signierte Fassung gehört zu diesem Auftrag. Vor Mehrarbeit über dem vereinbarten Kostendach Rücksprache halten.
+3. **Prüfen & signieren** · Gehe die Angaben gemeinsam durch. Lass den Kunden unterschreiben und wähle «Annahme bestätigen». Prüfe danach das gespeicherte **Annahmeprotokoll**. Die signierte Fassung gehört zu diesem Auftrag.
+
+**Zusatzarbeit prüfen** · Bei vereinbartem Kostendach öffnest Du die Vorschau im Annahmeprotokoll. Passt die jüngste bestätigte Offerte noch zum laufenden Auftrag, kannst Du den Betrag inkl. MwSt. mit einem Tipp übernehmen. Bei einer Teilfreigabe sind abgewählte Teile bereits abgezogen. Prüfe weitere Absprachen. Den vereinbarten Betrag kannst Du jederzeit von Hand eingeben oder korrigieren.
+
+Die Vorschau zeigt den Rest. Gib den Preis der neuen Arbeit separat inkl. MwSt. ein. Bei CHF 900 Kostendach, CHF 800 vereinbarten Arbeiten und CHF 110 Zusatzkosten liegt das Total CHF 10 über dem Limit. Kläre dann auch das neue Kostendach mit dem Kunden. CHF 0 ist ein vereinbartes Limit. Ohne Kostendach entfällt die Berechnung.
+
+Bei einer Überschreitung öffnet **Rückruf vorbereiten** eine Notiz zum Auftrag mit dem bisherigen Kostendach und dem vorgeschlagenen Total. Prüfe Name und Nummer, ergänze bei Bedarf Datum und Uhrzeit und speichere die Notiz. Beim Schliessen ohne Speichern bleibt die Vorschau erhalten.
+
+Halte vor jeder Zusatzarbeit Rücksprache, auch wenn der Betrag ins Kostendach passt. Die Vorschau erteilt keine Freigabe und ändert weder Auftrag noch Protokoll. **Fertig** schliesst die Vorschau und verwirft die eingegebenen Beträge.
 
 ## Arbeit und Zeit
 

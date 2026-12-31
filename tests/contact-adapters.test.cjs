@@ -121,8 +121,9 @@ function jobMessage(options={}){
       confirm:async t=>events.push(['confirm',t])},
     rechnungVersand:async(...args)=>{events.push(['bill',...args]);return true;},
     close:()=>events.push(['closed']),showToast(){}};
+  Object.assign(env,{withFile:()=>false,pdfButton:{},delivery:{kind:options.kind||'pdf'},billCurrent:()=>!options.stale});
   const block=section('const ahMessage=(()=>{','const ahBooking=(()=>{');
-  const from=block.indexOf('    go.onclick=async()=>{'),to=block.indexOf('\n  }\n  return {close,open};',from);
+  const from=block.indexOf('    let preparing=false;'),to=block.indexOf('\n  }\n  return {close,open};',from);
   assert.ok(to>from);vm.runInNewContext(block.slice(from,to),env);
   return {env,events,go,done,...app};
 }
@@ -151,6 +152,8 @@ test('Verzögerungsvorlage bleibt im bestehenden Auftragskontakt und sperrt entf
   assert.ok(!s.events.some(x=>x[0]==='confirm'));assert.equal(s.done.hidden,false);
 });
 test('Rechnungsnachrichten behalten ihren vorhandenen Finanzweg',async()=>{
+  const stale=jobMessage({bill:12,stale:true});await stale.go.onclick();
+  assert.ok(!stale.events.some(x=>x[0]==='navigate'||x[0]==='bill'));
   const s=jobMessage({bill:12});await s.go.onclick();await s.done.onclick();
   assert.ok(!s.events.some(x=>x[0]==='claim'||x[0]==='confirm'));
   assert.deepEqual(s.events.find(x=>x[0]==='bill'),['bill',12,'whatsapp']);
@@ -193,5 +196,12 @@ test('Reifenbefund stoppt blockierte Freigaben und veränderte Identitäten ohne
     const s=tires(opts);await s.env.run('handoff',s.row,{});assert.ok(s.popup.closed);
     assert.ok(!s.events.some(x=>x[0]==='navigate'||x[0]==='confirm'||x[0]==='ah_sales_save'));
     assert.equal(s.text.value,'Reifenbefund Entwurf');assert.equal(s.confirm.hidden,true);
+  }
+});
+
+test('Reine Saldohinweise und Bestätigungen zählen nicht als Rechnungsversand',async()=>{
+  for(const kind of ['legacy','paid','balance']){
+    const s=jobMessage({bill:12,kind});await s.go.onclick();await s.done.onclick();
+    assert.equal(s.done.hidden,true);assert.ok(!s.events.some(x=>x[0]==='bill'));
   }
 });
