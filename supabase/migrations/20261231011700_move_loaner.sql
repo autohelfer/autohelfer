@@ -59,6 +59,8 @@ begin
      or exists(select from public.ah_workshop_sessions where garage_id=g and order_id=(op->>'id')::bigint
                and voided_at is null)
     then raise exception 'AH_CONFLICT: Auftrag bereits begonnen'; end if;
+  if coalesce(dst->>'status','') not in ('offen','geplant')
+    then raise exception 'AH_INVALID_PATCH'; end if;
   if exists(select from ah_approvals.bookings b where b.garage=g and b.job=(op->>'id')::bigint
        and b.revoked is null and b.chosen is null and b.expires>clock_timestamp()
        and b.basis=ah_approvals.plan(saved_job))

@@ -122,7 +122,9 @@ Im **Kalender** öffnest Du beim Auftrag **… → Termin verschieben**. Die gle
 3. Ist der reservierte Ersatzwagen bis einschliesslich Rückgabetag frei, bleibt er ausgewählt. Bei einem Konflikt wählst Du einen anderen freien Wagen oder ein anderes Datum. Eine noch offene Zuteilung bleibt offen. Bereits ausgegebene oder bearbeitete Wagen klärst Du im Wagenbuch.
 4. Bestätige **Termin und Wagen verschieben** oder **Termin verschieben**. **Abbrechen** lässt alles unverändert. Bei einem offenen Terminlink musst Du zuerst die angebotenen Termine klären. Es wird keine Nachricht verschickt.
 
-Auch wenn Du das Datum direkt im **Auftrag** änderst, prüft Autohelfer die verknüpfte Reservation. **Zurück** bringt Dich zu Deinen Eingaben. Änderungen am Fahrzeug oder an der Mängelliste speicherst Du vor einer gemeinsamen Verschiebung separat. Bei einer neuen Belegung auf einem anderen Gerät öffnest Du den Auftrag erneut und prüfst die Auswahl.
+Änderst Du den Ankunftstag direkt im **Auftrag**, wandern bei einem verschiebbaren Termin auch die Abholung und geplante Arbeitstage mit. Aus Dienstag bis Mittwoch wird beispielsweise Donnerstag bis Freitag. Prüfe vor dem Speichern die neuen Zeiten und den Ersatzwagen. **Zurück** bringt Dich zu Deinen Eingaben. Auch ohne Wagen prüft Autohelfer beim Verschieben, ob ein Terminlink offen ist. Der Auftrag muss offen oder geplant bleiben.
+
+Änderungen am Fahrzeug oder an der Mängelliste speicherst Du vor einer gemeinsamen Verschiebung separat. Bei einer neuen Belegung auf einem anderen Gerät öffnest Du den Auftrag erneut und prüfst die Auswahl.
 
 ## Kunden- und Fahrzeugdaten ergänzen
 

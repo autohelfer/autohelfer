@@ -18991,7 +18991,12 @@ function aeInit(job){
 function aeChangeDay(previous,day){
    const pickup=el('a-abholdatum');
    pickup.min=day;
-   if(!pickup.value||pickup.value===previous||pickup.value<day)pickup.value=day;
+   if(aeSnapshot?.job&&ahMove.eligible(aeSnapshot.job)&&maDatumGueltig(previous)&&maDatumGueltig(day)){
+     // Den Aufenthalt samt Arbeitstagen auch bei direkter Bearbeitung als Ganzes verschieben.
+     for(const field of [pickup,...el('ae-day-rows').querySelectorAll('input[type=date]')]){
+       if(maDatumGueltig(field.value))field.value=ahMove.shiftDay(field.value,previous,day);
+     }
+   }else if(!pickup.value||pickup.value===previous||pickup.value<day)pickup.value=day;
    aeWorkers(val('a-mechaniker'));
    acPlan.render();
  }
@@ -19771,8 +19776,8 @@ function saveAuftrag(event){
       }
       if(['erledigt','freigegeben','fakturiert'].includes(fields.status)&&ahBlockRelease({...a,...fields}))return;
       if(fields.status==='fertig'&&ahStillChecking({...a,...fields})){showToast('Die Checkliste ist noch offen.','warning');return;}
-      if((a.datum!==fields.datum||(a.abholDatum||a.datum)!==(fields.abholDatum||fields.datum)||a.kundeId!==fields.kundeId)&&
-          ahSyncUsesCloud()&&ahMove.reviewEdit(a,{...a,...fields},move))return;
+      if(['datum','abholDatum','ankunft','abholung','kundeId'].some(k=>a[k]!==fields[k])&&
+         ahSyncUsesCloud()&&ahMove.reviewEdit(a,{...a,...fields},move))return;
       Object.assign(a,fields,{updatedAt:now});
     }
   }
@@ -23488,6 +23493,7 @@ const ahMove=(()=>{
   }
   const days=(from,to)=>(Date.parse(to)-Date.parse(from))/86400000;
   const shift=(date,n)=>new Date(Date.parse(date)+n*86400000).toISOString().slice(0,10);
+  const shiftDay=(date,from,to)=>shift(date,days(from,to));
   const carLabel=f=>[f.bezeichnung||[f.marke,f.modell].filter(Boolean).join(' '),kz(f.kennzeichen)].filter(Boolean).join(' · ')||'Wagen '+f.id;
   const carCheck='Bitte die Zuordnung und den Zeitraum unter «Ersatzwagen» prüfen.';
   const stale='Der Stand hat sich geändert. Bitte den Auftrag erneut öffnen.';
@@ -23502,15 +23508,29 @@ const ahMove=(()=>{
   // Im Auftragseditor bleiben eine ausdrückliche Abwahl und schon im
   // Wagenbuch korrigierte Ausgaben auf ihrem bisherigen Speicherweg.
   function reviewEdit(a,b,move){
+    const dates=datesChanged(a,b);
+    const reschedule=dates||a.ankunft&&time(a.ankunft)!==time(b.ankunft)||
+      a.abholung&&!b.wartekunde&&time(a.abholung)!==time(b.abholung);
+    if(!reschedule&&a.kundeId===b.kundeId)return false;
     if(a.ersatzwagen&&!b.ersatzwagen)return false;
     const fleet=loadErsatzwagen(),issues=openIssues(a,fleet);
+    // Eine Uhrzeit allein ändert die tageweise Reservation nicht.
+    if(!dates&&a.kundeId===b.kundeId&&issues.length)return false;
     if(!wpFleetReady(fleet)&&(a.ersatzwagen||issues.length)){
       showToast('Bitte zuerst das Wagenbuch abgleichen.','warning');return true;
     }
-    if(!issues.length)return false;
-    if(issues.length===1&&issues[0].kundeId===b.kundeId&&issues[0].von===b.datum&&issues[0].bis===until(b))return false;
-    if(!a.ersatzwagen||!b.ersatzwagen||a.kundeId!==b.kundeId){
-      showToast(carCheck,'warning');return true;
+    if(!issues.length){
+      // Eine bestehende Terminvereinbarung ohne Wagen ebenfalls gegen einen
+      // offenen Kundenlink und zwischenzeitliche Zeiterfassung prüfen.
+      if(!reschedule||!acPlan.admin()||!eligible(aeSnapshot.job))return false;
+    }else{
+      if(issues.length===1&&issues[0].kundeId===b.kundeId&&issues[0].von===b.datum&&issues[0].bis===until(b))return false;
+      if(!a.ersatzwagen||!b.ersatzwagen||a.kundeId!==b.kundeId){
+        showToast(carCheck,'warning');return true;
+      }
+    }
+    if(!['offen','geplant'].includes(b.status)){
+      showToast('Nur offene oder geplante Aufträge lassen sich verschieben. Bitte den Status prüfen.','warning');return true;
     }
     // Neue Fahrzeugmängel ändern zusätzlich den Fahrzeugstamm und gehören
     // deshalb in den normalen Speichervorgang vor der Verschiebung.
@@ -23524,10 +23544,11 @@ const ahMove=(()=>{
     if(state||!acPlan.admin())return;
     const a=ahSyncCopy(job),b=edit?ahSyncCopy(edit.job):a;
     if(!eligible(a)){
-      showToast('Die Arbeit läuft bereits oder der Auftrag ist abgeschlossen. Bitte den Ersatzwagen separat prüfen.','warning');return;
+      showToast('Die Arbeit läuft bereits oder der Auftrag ist abgeschlossen.','warning');return;
     }
     const d=dialog(),fleet=loadErsatzwagen();
-    state={a,edit,epoch:AH_SYNC.epoch,rev:ahShared.rev('cars'),issues:openIssues(a,fleet),busy:false};
+    state={a,edit,epoch:AH_SYNC.epoch,rev:ahShared.rev('cars'),issues:openIssues(a,fleet),busy:false,
+      span:maDatumGueltig(until(b))?Math.max(0,days(b.datum,until(b))):0};
     el('tm-job').textContent=acPlan.taskLabel(a)+(a.geplantH?' · '+wpHours(a.geplantH):'');
     el('tm-old').textContent='Bisher · '+when(a);
     el('tm-new').hidden=true;
@@ -23551,7 +23572,7 @@ const ahMove=(()=>{
     const b={...a,datum,ankunft:val('tm-arrival'),abholDatum:a.wartekunde?datum:val('tm-until'),
       abholung:a.wartekunde?'':val('tm-pickup')};
     if(a.einsatzplan?.length&&maDatumGueltig(datum)&&wpEinsaetze(a)){
-      b.einsatzplan=a.einsatzplan.map(e=>({...e,tag:shift(e.tag,days(a.datum,datum))}));
+      b.einsatzplan=a.einsatzplan.map(e=>({...e,tag:shiftDay(e.tag,a.datum,datum)}));
     }
     return b;
   }
@@ -23591,7 +23612,7 @@ const ahMove=(()=>{
     if(options.some(c=>String(c.id)===selected))select.value=selected;
     return {issue:r.id,vehicle:Number(select.value)};
   }
-  function planning(b,edit){
+  function planning(b){
     const person=b.mechanikerName||b.internMech;
     const overlap=planOverlap(b),machine=tmConflict(b),warnings=[overlap?.text,machine];
     if(b.mfkDatum)warnings.push('MFK bleibt am '+formatDateDE(b.mfkDatum)+'.');
@@ -23599,14 +23620,14 @@ const ahMove=(()=>{
     if(person&&(!row||row.state==='red'&&b.einsatzplan?.length))
       return {error:(row?.reason||'Zuteilung prüfen')+' · Bitte den Auftrag bearbeiten.'};
     if(row&&row.state!=='green')warnings.push(person+' · '+row.reason);
-    if(!edit&&!b.einsatzplan?.length&&b.geplantH&&b.ankunft&&(!row||row.state==='green')){
+    if(!b.einsatzplan?.length&&b.geplantH&&b.ankunft&&(!row||row.state==='green')){
       const jobs=calJobsAmTag(b.datum).filter(j=>j.id!==b.id);
       const slots=stWindows({...b,mechanikerName:person},rows,jobs,wpCapacity(b.datum,jobs),
         garageClock(new Date(ahSyncNow())),b.fahrzeugId||b.internFahrzeugId);
-      const slot=slots.find(t=>t.time===b.ankunft);
+      const slot=slots.find(t=>t.time===time(b.ankunft));
       if(slot?.reason&&!overlap&&!machine)warnings.push((person||'Werkstatt')+' · '+slot.reason);
     }
-    if(!edit&&b.einsatzplan?.length)warnings.push('Einsätze · '+b.einsatzplan.map(e=>formatDateDE(e.tag)+' '+e.beginn).join(', '));
+    if(b.einsatzplan?.length)warnings.push('Einsätze · '+b.einsatzplan.map(e=>formatDateDE(e.tag)+' '+e.beginn).join(', '));
     return {info:warnings.filter(Boolean).join('\n')};
   }
   function render(){
@@ -23639,7 +23660,7 @@ const ahMove=(()=>{
     if(car.error)return stop(car.error);
     if(car.issue)save.textContent='Termin und Wagen verschieben';
     if(el('tm-new').hidden)return stop('');
-    const result=planning(b,edit);
+    const result=planning(b);
     if(result.error)return stop(result.error);
     info.textContent=result.info;
     save.disabled=!!car.issue&&!car.vehicle;
@@ -23692,9 +23713,9 @@ const ahMove=(()=>{
   d.oninput=e=>{
     if(!state||state.busy)return;
     if(e.target.id==='tm-day'&&maDatumGueltig(e.target.value)){
-      const from=el('tm-until').min,to=val('tm-until');
-      const span=maDatumGueltig(from)&&maDatumGueltig(to)?Math.max(0,days(from,to)):0;
-      el('tm-until').value=shift(e.target.value,span);
+      el('tm-until').value=shift(e.target.value,state.span);
+    }else if(e.target.id==='tm-until'&&maDatumGueltig(val('tm-day'))&&maDatumGueltig(e.target.value)){
+      state.span=Math.max(0,days(val('tm-day'),e.target.value));
     }
     if(['tm-day','tm-until'].includes(e.target.id))el('tm-car').value='';
     render();
@@ -23724,7 +23745,7 @@ const ahMove=(()=>{
       void ahSyncRefresh();
     }
   };
-  return {open,close,eligible,reviewEdit};
+  return {open,close,eligible,reviewEdit,shiftDay};
 })();
 
 const ahSheet=(()=>{
@@ -26031,7 +26052,7 @@ function stWindows(form,team,jobs,cap,now,vehicleId,withPickup=true){
   const at=ahSyncNow(),minute=timeToMin(now.time),today=day===now.day;
   const running=a=>Array.isArray(a.zeiterfassung)&&a.zeiterfassung.some(z=>z?.start&&!z.stop);
   const active=jobs.filter(a=>mechIstArbeitsauftrag(a)&&!a.abgeholtAm&&wpArbeit(a,day));
-  const unallocated=wpUnverteilt(day);
+  const unallocated=wpUnverteilt(day).filter(a=>form.id==null||a.id!==form.id);
   const live=today?db.auftraege.filter(a=>mechIstArbeitsauftrag(a)&&!a.abgeholtAm&&running(a)):[];
   const owns=(p,a)=>{
     const name=l6Delay.key(a.mechanikerName||a.internMech);
@@ -26115,7 +26136,7 @@ function stWindows(form,team,jobs,cap,now,vehicleId,withPickup=true){
         if(p.after<0||p.budget<p.duration+close-carry||p.intervals.some(w=>w.start<finish&&w.end>start))continue;
         if(carry){
           // Nur der Abschluss darf auf den nächsten Einsatz fallen. Das Übernehmen bleibt ausdrücklich.
-          const next=!form.wartekunde&&!form.ersatzwagen&&stClosingDay(day,p.name,carry);
+          const next=!form.wartekunde&&!form.ersatzwagen&&stClosingDay(day,p.name,carry,form.id);
           if(!next){slot.reason='Abschluss am nächsten Arbeitstag prüfen';continue;}
           const until=clock(l6Delay.roundFinish(450+carry));
           if(form.abholDatum>day&&(form.abholDatum<next||form.abholDatum===next&&form.abholung&&form.abholung<until)){
@@ -26134,21 +26155,25 @@ function stWindows(form,team,jobs,cap,now,vehicleId,withPickup=true){
   }
   return slots;
 }
-function stClosingDay(day,name,minutes){
+function stClosingDay(day,name,minutes,excludeId=null){
   for(let i=1;i<15;i++){
     const next=new Date(Date.parse(day)+i*86400000).toISOString().slice(0,10);
-    const staff=fuocoCapacity(next,null,minutes/60);
+    const staff=fuocoCapacity(next,excludeId,minutes/60);
     const people=staff.filter(p=>p.name===name);
     if(people.length!==1)return null;
     const person=people[0];
     if(person.absent||person.partial||person.nonWorking||!person.capacity)continue;
     const jobs=calJobsAmTag(next),cap=wpCapacity(next,jobs);
-    if(cap.missing||cap.free*60<minutes||person.free*60<minutes)return null;
+    const remaining=excludeId!=null&&jobs.some(a=>a.id===excludeId)?
+      wpCapacity(next,jobs.filter(a=>a.id!==excludeId)):cap;
+    if(remaining.missing||remaining.free*60<minutes||person.free*60<minutes)return null;
     if(wpUnverteilt(next).some(a=>{
+      if(excludeId!=null&&a.id===excludeId)return false;
       const who=l6Delay.key(a.mechanikerName||a.internMech);
       return person.aliases.has(who)||!staff.some(p=>p.aliases.has(who));
     }))return null;
     for(const job of jobs){
+      if(excludeId!=null&&job.id===excludeId)continue;
       if(!mechIstArbeitsauftrag(job)||job.abgeholtAm)continue;
       const part=wpArbeit(job,next);
       if(!part)continue;

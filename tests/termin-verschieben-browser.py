@@ -46,7 +46,8 @@ try:
 
     # Eine normale Arbeitswoche in der Zukunft, auch nach einem Jahreswechsel.
     data = seed['data']
-    year = date.fromisoformat(data['auftraege'][0]['datum']).year + 2
+    today = date.fromisoformat(data['auftraege'][0]['datum'])
+    year = today.year + 2
     start = date(year, 1, 10)
     monday = start + timedelta(days=(-start.weekday()) % 7)
     mon, tue, wed, thu, fri = [(monday + timedelta(days=i)).isoformat() for i in range(5)]
@@ -146,6 +147,13 @@ try:
             expect(dialog.locator('#tm-save')).to_be_disabled()
             expect(dialog.locator('#tm-car')).to_be_hidden()
             dialog.locator('#tm-until').fill(wed)
+            # Auch wenn der Ankunftstag beim Tippen kurz leer ist, bleibt die Dauer erhalten.
+            dialog.locator('#tm-day').fill('')
+            expect(dialog.locator('#tm-save')).to_be_disabled()
+            dialog.locator('#tm-day').fill(thu)
+            expect(dialog.locator('#tm-until')).to_have_value(fri)
+            dialog.locator('#tm-day').fill(tue)
+            expect(dialog.locator('#tm-until')).to_have_value(wed)
             blocked_car(dialog, 1).select_option('2')
             expect(dialog.locator('#tm-save')).to_be_enabled()
             assert saved() == before
@@ -201,8 +209,15 @@ try:
         pc.locator('#a-datum-btn').click()
         pc.locator(f'.cal-day[data-date="{thu}"] .cw-open').click()
         expect(pc.locator('#a-datum')).to_have_value(thu)
-        pc.locator('#btn-save-auftrag').click()
+        expect(pc.locator('#a-abholdatum')).to_have_value(fri)
         dialog = pc.locator('#modal-terminmove')
+        pc.locator('#a-status').select_option('offerte')
+        pc.locator('#btn-save-auftrag').click()
+        expect(dialog).to_be_hidden()
+        expect(pc.locator('#modal-auftrag')).to_be_visible()
+        check_move(tue, wed, 2)
+        pc.locator('#a-status').select_option('geplant')
+        pc.locator('#btn-save-auftrag').click()
         expect(dialog).to_be_visible()
         check_move(tue, wed, 2)
         blocked_car(dialog, 2).select_option('1')
@@ -211,7 +226,7 @@ try:
         pc.wait_for_function(ready)
         pc.reload()
         expect(calendar(pc, thu).locator('.wp-car')).to_contain_text('Testwagen 1')
-        check_move(thu, thu, 1)
+        check_move(thu, fri, 1)
 
         # Der bisherige Wagen ist am Montag frei. Die Antwort geht erst nach
         # dem Commit verloren. Den Status nachschlagen, nicht erneut schreiben.
@@ -238,7 +253,7 @@ try:
         dialog.locator('#tm-save').click()
         expect(dialog).to_be_hidden(timeout=15000)
         assert requests == ['ah_workshop_patch', 'ah_workshop_command_status'], requests
-        check_move(mon, mon, 1)
+        check_move(mon, tue, 1)
         assert rpc('ah_shared')['areas']['cars']['rev'] == previous_rev + 1
         expect(pc.locator('#wp-plan .wp-date input')).to_have_value(mon)
         pc.unroute(base + '/__test/rpc', lose_reply)
@@ -254,6 +269,27 @@ try:
         expect(dialog.locator('#tm-info')).to_contain_text('Ausgabe')
         expect(dialog.locator('#tm-save')).to_be_disabled()
         dialog.locator('#tm-cancel').click()
+        assert saved()[1] == occupied['value']
+
+        # Auch im Editor und ohne Wagen darf ein offener Terminlink nicht übergangen werden.
+        pc.locator('#ah-sheet [data-sheet=close]').click()
+        calendar(pc, fri, 2).locator('[data-wp=open]').click()
+        pc.locator('#a-ankunft').select_option('14:00')
+        snap = rpc('ah_workshop_snapshot')
+        # Der Kundenlink akzeptiert Vorschläge für die nächsten 90 Tage.
+        offer = today + timedelta(days=15-today.weekday())
+        rpc('ah_book_manage', p_action='create', p_job=2, p_data=dict(
+            company='Testgarage', mechanic=data['auftraege'][1]['mechanikerName'], hours=2,
+            revision=snap['revision'], token=uuid4().hex + uuid4().hex,
+            slots=[dict(at=offer.isoformat()+' 09:00', capacity=6.8)]))
+        pc.locator('#btn-save-auftrag').click()
+        expect(dialog).to_be_visible()
+        expect(dialog.locator('#tm-car')).to_be_hidden()
+        dialog.locator('#tm-save').click()
+        expect(dialog.locator('#tm-info')).to_contain_text('Terminlink')
+        dialog.locator('#tm-cancel').click()
+        expect(pc.locator('#a-ankunft')).to_have_value('14:00')
+        assert saved()[0][2]['ankunft'] == '13:00'
         assert saved()[1] == occupied['value']
         pc.context.close()
         browser.close()
