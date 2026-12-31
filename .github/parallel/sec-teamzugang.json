@@ -1,0 +1,34 @@
+{
+  "areas": [
+    "kontosicherheit",
+    "teamzugang",
+    "sicherungsstatus"
+  ],
+  "paths": [
+    "docs/betrieb.md",
+    "docs/projektstand.md",
+    "docs/zugriffsmatrix.md",
+    "index.html",
+    "lib/backup-status.js",
+    "lib/team-access.css",
+    "lib/team-access.js",
+    "supabase/functions/_shared/team-invite.mjs",
+    "supabase/functions/_shared/team-login.mjs",
+    "supabase/functions/team-login/index.ts",
+    "supabase/migrations/20261231222903_team_access.sql",
+    "supabase/migrations/20261231222905_team_credentials.sql",
+    "tests/pilot-load.test.mjs",
+    "tests/privacy.test.cjs",
+    "tests/recovery-team.test.mjs",
+    "tests/support/workshop-db.mjs",
+    "tests/support/workshop-server.mjs",
+    "tests/team-access-browser.py",
+    "tests/team-access.test.mjs",
+    "tests/team-invite-mail.test.mjs",
+    "tests/team-login.test.mjs"
+  ],
+  "after": [
+    "gedaechtnis-radar-20261228",
+    "termin-verschieben"
+  ]
+}
