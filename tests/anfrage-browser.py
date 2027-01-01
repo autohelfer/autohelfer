@@ -154,8 +154,10 @@ with sync_playwright() as pw:
     assert len(mobile.writes) == 1
     expect(mobile.field('note')).to_have_value('Winterräder\nim Lager')
     expect(mobile.field('loaner')).to_be_checked()
-    mobile.send.click()
-    mobile.page.wait_for_function("document.querySelector('#aq-error').textContent.includes('unklar')")
+    with mobile.page.expect_response(lambda response: response.url == endpoint and response.request.method == 'POST'):
+        mobile.send.click()
+    expect(mobile.error).to_contain_text('unklar')
+    expect(mobile.send).to_be_enabled()
     assert len(mobile.writes) == 2
     mobile.send.click()
     expect(mobile.status).to_contain_text('Anfrage eingegangen')
