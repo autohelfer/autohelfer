@@ -294,6 +294,7 @@ try:
         mechanic.evaluate('id=>mfsOpen(id)', internal['id'])
         mechanic.locator('.mfs-btn-start').click()
         mechanic.locator('.mfs-complete-btn').click()
+        mechanic.locator('#mf-split-dialog [data-save]').click()
         a.wait_for_function('id=>db.auftraege.find(a=>a.id===id)?.status===\'erledigt\'', arg=internal['id'])
         assert a.evaluate('id=>!ahCanInvoice(db.auftraege.find(a=>a.id===id))', internal['id'])
         bill_before = rpc('ah_invoice_state')
