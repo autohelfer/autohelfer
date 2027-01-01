@@ -1,0 +1,15 @@
+#acr-today {background:var(--surface);border:1px solid var(--border);border-inline-start:4px solid #e8a020;border-radius:14px;color:var(--text);font:500 15px/1.45 var(--at-font);overflow-wrap:anywhere}
+#acr-today .ahe-head {display:flex;align-items:center;padding:0 14px;gap:0 14px;flex-wrap:wrap}
+#acr-today .ahe-head strong {margin-right:auto;padding-block:9px}
+#acr-today .ahe-head button,#acr-today summary {width:auto;min-height:44px;line-height:24px;padding:10px 0;cursor:pointer;border:0;background:transparent;font-weight:600}
+#acr-today .ahe-head button:hover,#acr-today summary:hover {text-decoration:underline}
+#acr-today button.ahe-case {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:center;gap:4px 14px;border:0;border-top:1px solid var(--border);border-radius:0;padding:10px 14px;background:transparent}
+#acr-today button.ahe-case:hover {background:color-mix(in srgb,#e8a020 8%,var(--surface))}
+#acr-today .ahe-case small {display:block;font-size:14px;color:var(--text-muted)}
+#acr-today details {border-top:1px solid var(--border)}
+#acr-today summary {padding-inline:14px}
+#acr-today :is(button,summary):focus-visible {outline:2px solid currentColor;outline-offset:-3px}
+@media(max-width:760px){
+  #acr-today button.ahe-case {grid-template-columns:minmax(0,1fr);font-size:16px}
+  #acr-today .ahe-case b {margin-top:3px}
+}
