@@ -4,7 +4,7 @@ import {randomUUID, randomBytes} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {workshopDatabase,seedWorkshop,users,garages} from './support/workshop-db.mjs';
 
-const migration='20270101002200_online_anfragen.sql';
+const migration='20270101020500_online_anfragen.sql';
 const adminRpc='ah_anfragen_v1',publicRpc='ah_anfrage_public';
 const cfg={enabled:true,name:'Testgarage',contact:'info@example.test',privacy:'Nur für Terminanfragen.\nKontakt siehe oben.'};
 const input={version:1,consent:true,name:'Alina Beispiel',phone:'+41 (0)77 123 45 67',vehicle:'Testmobil',work:'Radwechsel',window:'Montag früh'};
