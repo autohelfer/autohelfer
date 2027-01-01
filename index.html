@@ -8607,8 +8607,14 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
 #modal-auftrag .ae-lift label,#schnelltermin-overlay .st-lift label {margin:0;color:var(--text);font:600 15px/1.3 var(--at-font)}
 #modal-auftrag .ae-lift small,#schnelltermin-overlay .st-lift small {color:var(--text-muted);font:400 14px/1.3 var(--at-font)}
 #modal-auftrag #a-lift,#schnelltermin-overlay #st-lift {width:100px;min-width:74px;min-height:44px;font-size:16px}
+@media(min-width:701px){
+  #modal-auftrag .modal .ae-plan {grid-template-columns:minmax(0,1fr) auto auto;column-gap:14px}
+  #modal-auftrag .ae-plan .ae-lift {margin:0}
+  #modal-auftrag .ae-plan #a-lift {width:82px}
+}
 #schnelltermin-overlay #st-btn-row #st-save-move {flex:1.35}
 @media(max-width:700px){
+  #modal-auftrag .ae-plan .ae-lift {grid-column:1/-1}
   #schnelltermin-overlay #st-team {grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
   #schnelltermin-overlay #st-balance {text-align:left;flex:1 1 100%}
   #st-content .st-team-head:has(#st-clear-mech:not([hidden])) .st-optional {display:none}
@@ -11090,11 +11096,11 @@ body:has(#ah-sheet[open],#schnelltermin-overlay.open,#avd-dialog[open]) #aa-bubb
             <option value="8.00">8 h</option>
           </select>
         </div>
-      </div>
-      <div class="ae-lift hide-for-mech">
-        <label for="a-lift">Hebebühne <small>(optional)</small></label>
-        <input class="form-input" type="text" id="a-lift" inputmode="numeric" maxlength="3" list="a-lifts" autocomplete="off" placeholder="Nr.">
-        <datalist id="a-lifts"></datalist>
+        <div class="ae-lift">
+          <label for="a-lift">Hebebühne <small>(optional)</small></label>
+          <input class="form-input" type="text" id="a-lift" inputmode="numeric" maxlength="3" list="a-lifts" autocomplete="off" placeholder="Nr.">
+          <datalist id="a-lifts"></datalist>
+        </div>
       </div>
       <details id="ae-einsaetze" class="hide-for-mech" hidden>
         <summary>Einsätze planen <output id="ae-day-total"></output></summary>
