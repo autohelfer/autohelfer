@@ -8,11 +8,17 @@
 
 Bei [mehrtägigen Aufträgen](werkstatt.md#mehrtägige-aufträge) kann der Kundendienst pro Arbeitstag Beginn, Dauer und Tätigkeit erfassen. Kalender, Tagesliste, Mechanikeransicht und freie Zeiten berücksichtigen dieselbe Aufteilung. Das Fahrzeug bleibt bis zur Abholung belegt. Keine automatische Änderung bestehender Aufträge. Die [Prüfung mit zwei Anmeldungen](../tests/einsatzplan-browser.py) deckt die Verteilung von sechs Stunden auf drei Tage, Neuladen, Stempeln und Pausieren ab. Das optionale Feld im Auftragsdokument erfordert keine Migration. Die Prüfung öffentlicher Terminlinks bleibt unverändert.
 
-**Werkstatt und Terminplanung W-06 · zur Veröffentlichung freigegeben am 31. Dezember 2026**
+[GitHub bestätigte die Auslieferung von W-05 am 30. Dezember 2026.](https://github.com/autohelfer/autohelfer/actions/runs/52648280077)
+
+**Werkstatt und Terminplanung W-07 · zur Veröffentlichung freigegeben am 1. Januar 2027**
+
+[Werkstatt im Blick](werkstatt.md#werkstatt-im-blick) bündelt Abholrisiken, Wartezeiten und blockierte Arbeiten unter **Heute**. Angezeigt werden die nächste gefährdete Abholung, das Fahrzeug, die Zuteilung und der Grund. Die Übersicht übernimmt die vorhandenen Prognosen und ändert weder die Planungsreihenfolge noch die Aufträge.
+
+**Werkstatt und Terminplanung W-06 · [Auslieferung bestätigt](https://github.com/autohelfer/autohelfer/actions/runs/53046638029)**
 
 [Anwesenheit und Werkstatteinsatz](werkstatt.md#anwesenheit-und-werkstatteinsatz) lassen sich pro Person und Wochentag trennen. Kalender, Schnelltermin, Werkstattlücken, Offerten, Abholprognose und Terminlinks berücksichtigen den Einsatz. Ohne Zeitfenster bleiben bisherige Tagesstunden zeitlich flexibel. Die [Datenbankmigration](../supabase/migrations/20261230233706_workshop_hours.sql) ist installiert. Terminlinks und Umteilungen prüfen die neuen Einsatzzeiten.
 
-**Werkstatt und Terminplanung W-01 bis W-04 · lokal geprüft am 29. Dezember 2026**
+**Werkstatt und Terminplanung W-01 bis W-04 · [Auslieferung bestätigt](https://github.com/autohelfer/autohelfer/actions/runs/52435330072)**
 
 Die [Werkstatt](werkstatt.md#restzeit-melden) kann die Restzeit einer laufenden Arbeit melden. Bei ungeklärtem Überzug sperren Schnelltermin und Lückensuche die betroffene Person für weitere Vorschläge am selben Tag. Die [Abholplanung](werkstatt.md#termin-im-kalender) berücksichtigt zehn Minuten Abschluss, Mittagspause und den nächsten Einsatz. Die Vorbereitung für morgen prüft Ankunft, Dauer und Zuteilung einzeln. Der Kundendienst sieht ab zehn Minuten bestätigter Wartezeit einen Hinweis bis zum Arbeitsbeginn.
 
@@ -60,9 +66,17 @@ Der Empfang kann eine [Rechnung mit QR-Zahlteil als E-Mail vorbereiten](teile-un
 
 Der Termin wird in der [gemeinsamen Rückrufnotiz](datenmodell.md#fällige-rückrufe) gespeichert. Die bisherigen Zugriffsrechte bleiben bestehen. Die Anwendung versendet keine Nachricht von selbst und startet keinen Anruf. Öffnet die Mail-App die EML-Datei nur als Vorschau, PDF separat laden und selbst anhängen.
 
+**Erinnerungen am Empfang · zur Veröffentlichung freigegeben am 1. Januar 2027**
+
+[Heute](crm-kontaktpruefung.md#fällige-hinweise-unter-heute) führt Admins direkt zum fälligen Fall mit Person, Fahrzeug, Grund und Datum. Die bisherigen Prüfungen, Zurückstellungen und der persönliche Versand bleiben erhalten. Offerten und Rechnungen nutzen die bestehenden Listen. Die [Fachprüfung](../tests/empfang-hinweise.test.cjs) und der [lokale Browsertest](../tests/empfang-hinweise-browser.py) verwenden erfundene Fälle. Keine neue Datenbankfunktion.
+
 **Offertennachverfolgung · zur Veröffentlichung freigegeben am 26. Dezember 2026**
 
 [Offerten nachfassen](teile-und-finanzen.md#offerten-nachfassen) verbindet bestätigten Versand, Terminprüfung, Kontaktverlauf, Rückrufe, Reifenverkauf und Kundenentscheid. Versand und Buchung bleiben manuell. Die [Gesamtprüfung](https://github.com/autohelfer/autohelfer/actions/runs/52019459920) bestand mit 969 Fachtests, 10 weiteren SQL-Fällen und 68 Browserprogrammen. Der erste Lauf stoppte während eines Datenabgleichs in der Fahrzeugaktenprüfung. Der Test wartet nun auf den Abgleich und kontrolliert genau einen Schreibaufruf. Geräte und Nachrichtenübergaben wurden simuliert. Die Migration `20261226230112_quote_followups.sql` ist eingespielt und die Zugriffstrennung geprüft.
+
+**Mechanikeransicht · 1. Januar 2027**
+
+Im [laufenden Auftrag](werkstatt.md#arbeit-und-zeit) steht «Pause» neben der Uhr. Rückfragen und Material sind direkt erreichbar. Bei laufender Uhr bleiben alle vier Angaben zur Restzeit verfügbar. Der Abschluss steht unter den Kontrollen und benennt den nächsten Schritt. Der [Bedienungstest](../tests/mechanikeransicht-browser.py) prüft mit Beispieldaten unter anderem den Schutz offener Eingaben, die Wahl beim Teileeinbau und die Meldung zur Abnahme.
 
 **Margenkontrolle · zur Veröffentlichung freigegeben am 26. Dezember 2026**
 

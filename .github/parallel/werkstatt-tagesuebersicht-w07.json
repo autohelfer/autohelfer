@@ -1,0 +1,14 @@
+{
+  "areas": [
+    "werkstatt-tagesuebersicht",
+    "abholwarnung"
+  ],
+  "paths": [
+    "index.html",
+    "docs/werkstatt.md",
+    "docs/projektstand.md",
+    "tests/delay-warning-browser.py",
+    "tests/delay-warning.test.cjs"
+  ],
+  "after": []
+}

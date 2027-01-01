@@ -1,0 +1,12 @@
+{
+  "areas": [
+    "mechanikeransicht"
+  ],
+  "paths": [
+    "index.html",
+    "tests/mechanikeransicht-browser.py",
+    "docs/werkstatt.md",
+    "docs/projektstand.md"
+  ],
+  "after": []
+}

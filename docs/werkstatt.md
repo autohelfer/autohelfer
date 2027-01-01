@@ -30,6 +30,14 @@ Unter **Heute** siehst Du als Admin die Anzahl eindeutig zugeordneter Fahrzeuge 
 
 **Bereit für morgen?** zeigt den nächsten Arbeitstag mit Datum, Zeit, Zuständigkeit und offenen Punkten. Fehlen Ankunft, Dauer oder Mechaniker, siehst Du für jede Lücke eine eigene Schaltfläche. Tippe darauf und ergänze die Angabe im Auftrag. Bei **Mechaniker zuteilen** wählst Du die Person im Team. Erst nach dem Speichern und Abgleich gilt der Punkt als erledigt. Die ausdrückliche Sprachfrage nach morgen meint den nächsten Kalendertag in der Schweiz, auch am Wochenende. Ein ausstehender Abgleich bedeutet, dass die Bereitschaft noch unklar ist.
 
+### Werkstatt im Blick
+
+Unter **Heute** findest Du als Admin gefährdete Abholungen, wartende Kunden und blockierte Arbeiten. Die Übersicht erscheint bei abgeglichenen Daten, sobald etwas zu prüfen ist. Die nächste gefährdete Abholung des heutigen Tages steht vorne. Danach folgen überfällige Abholungen und spätere Tage. Öffne **weitere Abholungen**, um die übrigen Fälle zu sehen. Schon die eingeklappte Zeile nennt überfällige oder voraussichtlich verspätete Abholungen.
+
+**Zuständig** bezeichnet die zugeteilte Person. Bei **Zuteilung offen** fehlt der Name, bei **Zuteilung prüfen** ist er nicht eindeutig im Team zu finden. Eine Alternative ist ein Vorschlag. Die vereinbarte Abholung und die geschätzte Fertigstellung bleiben getrennt.
+
+Ab zehn Minuten ohne Arbeitsbeginn erscheint die Wartezeit beim betreffenden Auftrag. Fehlt ein Abholtermin, siehst Du Wartezeiten, Pausen, offene Rückfragen und Materialprobleme auch ohne Prognose. Jeder Auftrag hat in dieser Übersicht höchstens eine Zeile. Tippe auf **Auftrag** oder auf die betreffende Arbeit. **Nachricht prüfen** öffnet den Entwurf. Die Übersicht verschiebt keine Termine und meldet niemandem automatisch eine Verspätung.
+
 ## Fahrzeugausweis scannen
 
 Die Funktion steht angemeldeten, aktiven Admins zur Verfügung. Öffne **Fahrzeugausweis scannen** beim Kunden, beim Fahrzeug oder im ersten Schritt des Schnelltermins. In der Fahrzeugakte führt **Fahrzeugausweis** zum Archiv und zu **Neuen Ausweis scannen**.
@@ -241,9 +249,10 @@ Halte vor jeder Zusatzarbeit Rücksprache, auch wenn der Betrag ins Kostendach p
 ## Arbeit und Zeit
 
 1. Öffne den zugeteilten Auftrag und kontrolliere Fahrzeug, Arbeitsumfang und Hinweise aus der Annahme. Bei «Fahrzeug noch nicht da» muss der Kundendienst die Ankunft bestätigen. Interne und undatierte Arbeiten können direkt begonnen werden.
-2. Prüfe die Uhr. Die Arbeitsaktion auf der Auftragskarte kann die Zeit bereits starten. Falls die Uhr noch steht, wähle im Auftrag **Start**. **Pause** unterbricht die Buchung. Ergänze bei Bedarf den Grund, etwa «Warten auf Ersatzteil». Mit **Fortsetzen** läuft die Zeit weiter. Wechselt derselbe Mechaniker die Arbeit, pausiert die bisherige Uhr. Frühere Zeitbuchungen bleiben auch nach einer Übergabe beim ausführenden Mechaniker.
-3. Erfasse bei einer Unklarheit über **Rückfrage** den Sachverhalt. Der Kundendienst bearbeitet offene Rückfragen. Prüfe die Antwort und die Freigabe vor Zusatzarbeiten.
-4. Arbeite die Checkliste ab und dokumentiere den Einbauentscheid bei den betroffenen Teilen. **Fertig** führt je nach Auftrag zum Reifenwechsel oder zur Abnahme. Kontrolliere den Abschluss und die gestoppte Uhr.
+2. **Details** lässt die Uhr unverändert. Wähle **Start** auf der Auftragskarte oder im Auftrag. Sobald «Zeit läuft» erscheint, kannst du neben der Uhr **Pause** wählen. Ergänze bei Bedarf einen Grund und wähle später **Fortsetzen**. Beim Wechsel der Arbeit pausiert die bisherige Uhr. Frühere Zeitbuchungen bleiben auch nach einer Übergabe beim ausführenden Mechaniker.
+3. Stelle bei Unklarheiten direkt unter der Uhr eine **Rückfrage** an den Kundendienst. Prüfe vor Zusatzarbeiten die Antwort und die Freigabe.
+4. Wähle **Material erfassen**. Gib die Beschreibung ein oder wähle einen passenden Treffer. Prüfe Menge und Einzelpreis und tippe auf **Material hinzufügen**. Wähle beim neuen Teil selbst **Verbaut** oder **Nicht verbaut**.
+5. Erledige die Checkliste und alle offenen Einbauentscheide. Mit **Zur Abnahme melden** übergibst du den Auftrag dem Kundendienst. Bei einem anstehenden Radwechsel führt **Reifenwechsel prüfen** zuerst zur Kontrolle von Montage und Einlagerung. Für interne Aufträge gibt es **Intern abschliessen**. Kontrolliere danach den Status und die gestoppte Uhr.
 
 Unter **Zeiten und Fahrzeug → Zeit nachtragen** lassen sich tatsächlich geleistete Minuten bewusst ergänzen. Kontrolliere vorher die laufende Uhr und vorhandene Buchungen. Der Nachtrag verändert die geplante Dauer nicht. Bei Auftrags-, Fahrzeug- oder Zugriffswechsel wird der alte Dialog geschlossen; ein verspäteter Klick trägt nichts im anderen Vorgang ein.
 
@@ -327,6 +336,7 @@ Die folgenden Fälle eignen sich für automatisierte Tests und eine Sichtprüfun
 | Ein laufender Auftrag mit unklarer Restzeit gibt kein freies Zeitfenster vor. | `stWindows`, `l6Delay` | [Zeitfenster](../tests/gap-slots.test.cjs), [zwei Geräte](../tests/workshop-browser.py) |
 | Übernommene Abholzeit und Prognose stimmen bei freiem Plan auch über Mittag und Nacht überein. | `stSlotPaint`, `stClosingDay` | [Schnelltermin](../tests/schnellplan-browser.py) |
 | Ankunft, Dauer und Zuteilung sind einzeln erreichbar. | `bmCheck`, `bmBoard` | [Tagescheck](../tests/werkstattcheck-browser.py) |
+| Die nächste gefährdete Abholung zeigt die Zuteilung. Ein Wartekunde mit Abholrisiko erscheint im selben Eintrag. | `l6Delay.overview`, `ahDelay` | [Reihenfolge](../tests/delay-warning.test.cjs), [Tagesübersicht](../tests/delay-warning-browser.py) |
 | Der Wartehinweis gilt ab zehn Minuten bis zum ersten Arbeitsbeginn. | `ahDelay`, `mechSortAuftraege` | [Wartezeit](../tests/delay-warning-browser.py) |
 | Gasttermin bleibt bis zur Zuordnung für die Rechnung gesperrt | `stQuickNote`, `stErgaenzen`, `stSave` | [Gasttermin](../tests/schnelltermin-gast.test.cjs) |
 | Mitgebrachte Räder lösen keine Lagerbereitstellung aus. Gemischte Arbeiten erfordern eine Gesamtdauer. | `stTireCalc`, `stTireStock`, `stTireCheck` | [Reifenplanung](../tests/reifenplanung.test.cjs) |
@@ -353,7 +363,7 @@ In der Kugel kannst Du nach der durchschnittlichen Dauer oder nach wiederholt zu
 
 ### Frühwarnsystem für Abholtermine
 
-Im Tagesplan erscheint eine beschriftete Ampel für eindeutig zugeordnete Aufträge mit vereinbarter Abholzeit: grün (im Zeitplan/abholbereit), orange (gefährdet) oder rot (voraussichtlich verspätet). Im Kalender ist eine fehlende Prognose kein Grün. Auf der Startseite werden nur gefährdete Abholungen aufgeführt; in der Kugel beispielsweise «Welche Termine sind gefährdet?». Die Anzeige aktualisiert sich bei Abgleich und minutenweise während die Anwendung geöffnet ist.
+Im Tagesplan erscheint eine beschriftete Ampel für eindeutig zugeordnete Aufträge mit vereinbarter Abholzeit: grün (im Zeitplan/abholbereit), orange (gefährdet) oder rot (voraussichtlich verspätet). Im Kalender ist eine fehlende Prognose kein Grün. Die Startseite bündelt die Warnungen unter [Werkstatt im Blick](#werkstatt-im-blick). In der Kugel kannst Du fragen «Welche Termine sind gefährdet?» Die Anzeige aktualisiert sich bei Abgleich und minutenweise während die Anwendung geöffnet ist.
 
 Die Schätzung berücksichtigt bestätigte Stempelungen, aktuelle und geplante Aufträge derselben Person, gelernte Zeiten bei eindeutig passendem Fahrzeug/Arbeitsumfang, bestehende Arbeitsfenster, Nettokapazität, Absenzen sowie zehn Minuten für den Abschluss. Vor Beginn gilt der längere von Planzeit und gelerntem Zeitansatz. Bei laufender Uhr zählt die aktuelle Restzeitmeldung, sonst die verbleibende Planzeit. Die gespeicherte Planzeit bleibt unverändert. Die Mittagspause wird ausgespart. Bei fehlender Dauer, offenen Freigaben, fehlendem Material, unklarer Stempelung oder Teilabsenz wird keine erfundene Fertigstellungszeit angezeigt. Bei möglicher freier Zuteilung erscheint ein Prüfhinweis, nicht eine automatische Umteilung.
 
