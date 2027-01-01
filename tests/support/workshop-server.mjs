@@ -47,9 +47,9 @@ const server=http.createServer(async(request,response)=>{
     if(url.pathname==='/__test/sdk.js') {response.writeHead(200,{'content-type':'text/javascript'});response.end(sdk);return;}
     if(url.pathname==='/__test/seed') {response.writeHead(200,{'content-type':'application/json'});response.end(JSON.stringify({data:seedWorkshop(),users}));return;}
     if(url.pathname==='/__test/rpc') {
-      const user=request.headers['x-test-user'];
       let body='';for await(const part of request)body+=part;
       const {name,args}=JSON.parse(body);
+      const user=name==='ah_anfrage_public'?null:request.headers['x-test-user'];
       if(process.env.AH_TEST_PILOT&&name==='ah_pilot_check'){
         const data=await database.db.transaction(async tx=>{
           await tx.exec('set local role anon');
@@ -57,15 +57,14 @@ const server=http.createServer(async(request,response)=>{
         });
         response.writeHead(200,{'content-type':'application/json'});response.end(JSON.stringify({data,error:null}));return;
       }
-      const inquiry=name==='ah_anfrage_public';
-      if(!inquiry&&!profiles[user]) {response.writeHead(401,{'content-type':'application/json'});response.end(JSON.stringify({error:{message:'Login required',code:'42501'}}));return;}
+      if(name!=='ah_anfrage_public'&&!profiles[user]) {response.writeHead(401,{'content-type':'application/json'});response.end(JSON.stringify({error:{message:'Login required',code:'42501'}}));return;}
       try {
-        const data=await database.rpc(name,args,inquiry?null:user);
+        const data=await database.rpc(name,args,user);
         response.writeHead(200,{'content-type':'application/json'});response.end(JSON.stringify({data,error:null}));
-        if(inquiry||name==='ah_anfragen_v1')return;
         // Beim Lesen des Modus und beim Abruf des Echtbetriebs keine weitere Synchronisation auslösen.
         const op=name==='ah_operation_rpc'?args.p_rpc:name;
         const input=name==='ah_operation_rpc'?args.p_args||{}:args;
+        if(op==='ah_anfrage_public'||op==='ah_anfragen_v1')return;
         if(op==='ah_garage_settings'){
           if(input.p_change){
             const msg={table:'ah_settings_signals',new:{actor:user,live:input.p_garage.startsWith('live-')}};
@@ -82,10 +81,10 @@ const server=http.createServer(async(request,response)=>{
         '/lib/registration-ui.js','/lib/registration-match.js','/lib/registration-ocr.js','/lib/registration.css',
         '/lib/supplier-returns.js','/lib/supplier-returns.css',
         '/lib/quote-followup-core.js','/lib/quote-followup.js','/lib/quote-followup.css','/lib/quote-planning.js',
+        '/lib/anfrage.js','/lib/anfrage.css','/lib/anfragen-empfang.js','/lib/anfragen-empfang.css',
         '/lib/margin-check.js','/lib/margin-check.css',
         '/lib/invoice-delivery.js','/lib/invoice-pdf.js','/lib/callback-time.js',
         '/lib/gap-slots.js','/lib/gap-matches.js','/lib/gap-actions.js','/lib/gap-ui.js','/lib/gap-ui.css',
-        '/lib/anfrage.js','/lib/anfrage.css','/lib/anfragen-empfang.js','/lib/anfragen-empfang.css',
         '/lib/tire-read.js','/lib/tire-scan.js','/lib/tire-scan.css','/lib/tire-worker.js',
         '/lib/vehicle-history-ui.js','/lib/vehicle-history.css','/lib/vehicle-billing-ui.js','/lib/vehicle-billing.css',
         '/lib/campaign-ui.js','/lib/campaign-ui.css','/lib/marketing-review-ui.js','/lib/marketing-review.css',
