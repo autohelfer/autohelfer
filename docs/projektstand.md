@@ -149,6 +149,12 @@ Lokal mit Testdaten geprüft, einschliesslich Berechtigungen, Betriebswechsel un
 
 Erweiterung des bestehenden L5-Werkstattlernmoduls auf Grundlage des getesteten Scanner-Commits `9995832308ea19df0bd7814f877889f640a2b946`. Gepufferter Vorschlag im Schnelltermin, optional mechanikerspezifisch, manuelle Dauer hat Vorrang; drei lokale Auswertungen in der Kugel. Keine neue Tabelle oder Migration. Neue automatisierte Tests: `learn-time.test.cjs` und `learn-time-browser.py`. Veröffentlichung erst nach vollständiger Abnahme.
 
+**Punkt 9 · Lernzeiten und Zeitaufteilung zur Veröffentlichung freigegeben**
+
+Der [Schnelltermin](werkstatt.md#selbstlernende-arbeitszeiten-im-schnelltermin) erklärt bisherige Planung, typische Stempelzeit und Reserve. Nur die Geschäftsleitung kann die verrechnete Zeit und die einzelnen Vergleichsaufträge im Schnelltermin oder über die Kugel einsehen. Erkennbar gemischte Arbeiten ohne eindeutige Zuordnung werden ausgeschlossen. Die Werkstatt kann einen Zeitblock nachträglich aufteilen und bestätigt die Zuordnung selbst. Die ergänzten Tests verwenden synthetische Aufträge und Rechnungen. Keine Migration oder automatische Änderung bestehender Daten.
+
+Die Werkstatt kann die [Zeit einer Zusatzarbeit](werkstatt.md#zeit-aufteilen) direkt markieren oder die eigenen Zeiten bis zur Freigabe nachträglich aufteilen. Bildtasten, Minutenwahl und korrigierbares Diktat stehen im Dialog auf Deutsch, Italienisch, Französisch und Englisch bereit. Der Lernwert berücksichtigt nur den verbleibenden Hauptanteil. Die ursprünglichen Stempel bleiben unverändert. Lokale Prüfungen mit Testdaten in `zeit-aufteilen.test.cjs` und `zeit-aufteilen-browser.py` simulieren die Spracheingabe.
+
 ## Intelligentes Frühwarnsystem · 27.12.2026
 
 Auf Basis des produktiv bestätigten Arbeitszeiten-Commits `612bbc0ff7723c91a2649ac8867b8e648931c85c`: Abholprognose im Tagesplan und der klassischen Tagesansicht, Warnbereich auf der Startseite, Abfrage in der Kugel und bearbeitbarer Nachrichtenentwurf im bestehenden Kontaktprozess. Kein neuer Server-Schreibweg und keine Migration. Tests: `delay-warning.test.cjs` sowie `delay-warning-browser.py` mit synthetischen Daten. Veröffentlichung erst nach vollständiger Abnahme.
