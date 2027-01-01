@@ -57,10 +57,12 @@ const server=http.createServer(async(request,response)=>{
         });
         response.writeHead(200,{'content-type':'application/json'});response.end(JSON.stringify({data,error:null}));return;
       }
-      if(!profiles[user]) {response.writeHead(401,{'content-type':'application/json'});response.end(JSON.stringify({error:{message:'Login required',code:'42501'}}));return;}
+      const inquiry=name==='ah_anfrage_public';
+      if(!inquiry&&!profiles[user]) {response.writeHead(401,{'content-type':'application/json'});response.end(JSON.stringify({error:{message:'Login required',code:'42501'}}));return;}
       try {
-        const data=await database.rpc(name,args,user);
+        const data=await database.rpc(name,args,inquiry?null:user);
         response.writeHead(200,{'content-type':'application/json'});response.end(JSON.stringify({data,error:null}));
+        if(inquiry||name==='ah_anfragen_v1')return;
         // Beim Lesen des Modus und beim Abruf des Echtbetriebs keine weitere Synchronisation auslösen.
         const op=name==='ah_operation_rpc'?args.p_rpc:name;
         const input=name==='ah_operation_rpc'?args.p_args||{}:args;
@@ -82,6 +84,7 @@ const server=http.createServer(async(request,response)=>{
         '/lib/margin-check.js','/lib/margin-check.css',
         '/lib/invoice-delivery.js','/lib/invoice-pdf.js','/lib/callback-time.js',
         '/lib/gap-slots.js','/lib/gap-matches.js','/lib/gap-actions.js','/lib/gap-ui.js','/lib/gap-ui.css',
+        '/lib/anfrage.js','/lib/anfrage.css','/lib/anfragen-empfang.js','/lib/anfragen-empfang.css',
         '/lib/tire-read.js','/lib/tire-scan.js','/lib/tire-scan.css','/lib/tire-worker.js',
         '/lib/vehicle-history-ui.js','/lib/vehicle-history.css','/lib/vehicle-billing-ui.js','/lib/vehicle-billing.css',
         '/lib/campaign-ui.js','/lib/campaign-ui.css','/lib/marketing-review-ui.js','/lib/marketing-review.css',
@@ -94,6 +97,7 @@ const server=http.createServer(async(request,response)=>{
       response.writeHead(200,{'content-type':url.pathname.endsWith('.wasm')?'application/wasm':url.pathname.endsWith('.onnx')?'application/octet-stream':'text/javascript'});
       response.end(await readFile(new URL('../..'+url.pathname,import.meta.url)));return;
     }
+    if(url.pathname==='/anfrage.html') {response.writeHead(200,{'content-type':'text/html'});response.end(await readFile(new URL('../../anfrage.html',import.meta.url)));return;}
     if(url.pathname==='/pilot.html') {response.writeHead(200,{'content-type':'text/html'});response.end(await readFile(new URL('../../pilot.html',import.meta.url)));return;}
     if(url.pathname==='/termin.html') {response.writeHead(200,{'content-type':'text/html'});response.end(await readFile(new URL('../../termin.html',import.meta.url)));return;}
     if(url.pathname==='/freigabe.html') {response.writeHead(200,{'content-type':'text/html'});response.end(await readFile(new URL('../../freigabe.html',import.meta.url)));return;}

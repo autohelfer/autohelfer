@@ -10002,6 +10002,7 @@ body:has(#ah-sheet[open],#schnelltermin-overlay.open,#avd-dialog[open]) #aa-bubb
         <div id="ahd-editor" hidden></div>
         <div id="ahd-status" role="status"></div>
         <div id="ahd-greeting"></div>
+        <section id="ane-today" aria-label="Online-Terminanfragen" hidden></section>
         <section id="ahq-alerts" aria-live="polite" aria-label="Rückmeldungen der Werkstatt"></section>
         <section id="ahd-tires" aria-label="Reifenservice heute" hidden></section>
         <section id="ahd-wait" aria-label="Wartekunden ohne Arbeitsbeginn" hidden></section>
@@ -49345,6 +49346,7 @@ function renderEinstellungen() {
         <button type="button" data-setting="zahlung">Zahlungen</button>
         ${ahAuteonSetup.allowed()?'<button type="button" data-setting="auteon">AUTEON</button>':''}
         <button type="button" data-setting="pdf">PDF</button>
+        ${globalThis.ahAnfragen?.available()?'<button type="button" id="ane-settings" onclick="ahAnfragen.open(true)">Online-Terminanfragen</button>':''}
       </div>
       ${ahSettings.panel()}
       ${ahArchive.settings()}
@@ -50318,6 +50320,9 @@ renderMitarbeiter();
 <script src="lib/registration-ocr.js"></script>
 <script src="lib/registration-match.js"></script>
 <script src="lib/registration-ui.js"></script>
+<link rel="stylesheet" href="lib/anfragen-empfang.css">
+<dialog id="ane-dialog" aria-labelledby="ane-title"></dialog>
+<script src="lib/anfragen-empfang.js"></script>
 
 <!-- Gemeinsamer Werkstattbestand: keine administrativen Zugangsdaten im Browser. -->
 <script id="ah-workshop-sync">
@@ -50512,6 +50517,7 @@ function ahSyncStatusText() {
   return AH_SYNC.outbox.length?'Änderungen werden gespeichert':'Gemeinsamer Werkstattbestand';
 }
 function ahSyncRenderStatus() {
+  void globalThis.ahAnfragen?.sync();
   stRlRefresh();
   rlRefreshToday();
   const banner=el('ah-sync-status');
@@ -50761,6 +50767,7 @@ function ahSyncDisconnect(clearData=false) {
   globalThis.ahQuotes?.reset();
   globalThis.ahGaps?.reset();
   globalThis.ahRegistration?.reset();
+  globalThis.ahAnfragen?.reset();
   globalThis.ahTireScan?.reset();
   mfsSpeechStop();_mfsSpeechDrafts.clear();
   ahAuteonSetup.close();

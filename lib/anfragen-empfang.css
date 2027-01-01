@@ -1,0 +1,53 @@
+#page-dashboard #ane-today[hidden],#ane-dialog [hidden]{display:none!important}
+#page-dashboard #ane-today{margin:10px 0}
+#page-dashboard #ane-today button{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;width:100%;padding:12px 16px;text-align:left;border-radius:14px;line-height:1.4;background:var(--surface);border:1px solid var(--border);font:inherit;font-size:15px;color:var(--text);cursor:pointer}
+#page-dashboard #ane-today span,#ane-dialog b{background:var(--accent-dim);color:var(--accent-ink);border-radius:9px;padding:6px 9px;font-size:13px;font-weight:650}
+#ane-dialog{margin:auto;padding:0;box-sizing:border-box;width:min(660px,96vw);max-width:96vw;max-height:94vh;max-height:94dvh;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:18px;overflow-y:auto;overflow-wrap:anywhere;overscroll-behavior:contain;scroll-padding:78px 0 16px;font:400 15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;box-shadow:0 16px 54px #101c3726}
+#ane-dialog::backdrop{background:rgba(15,25,43,.56)}
+#ane-dialog *{box-sizing:border-box;min-width:0;max-width:100%}
+#ane-dialog header,#ane-dialog .ane-name,#ane-dialog .ane-toolbar,#ane-dialog .ane-row,#ane-dialog .ane-item span{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#ane-dialog header,#ane-dialog .ane-name,#ane-dialog .ane-item span{justify-content:space-between}
+#ane-dialog header{position:sticky;top:0;z-index:2;padding:11px 17px;flex-wrap:nowrap;background:var(--surface);border-bottom:1px solid var(--border)}
+#ane-dialog header button{flex-shrink:0}
+#ane-dialog h2,#ane-dialog h3,#ane-dialog p,#ane-dialog dl,#ane-dialog dd{margin:0}
+#ane-dialog h2{font-size:20px;line-height:1.2;letter-spacing:-.4px;color:var(--text)}
+#ane-dialog h3{font-size:17px;line-height:1.3}
+#ane-dialog .ane-toolbar{padding:12px 17px 0}
+#ane-dialog .ane-toolbar button{font-size:13px;padding:8px 10px}
+#ane-dialog .ane-toolbar button:last-child{margin-left:auto}
+#ane-dialog #ane-body,#ane-dialog form,#ane-dialog #ane-picker,#ane-dialog #ane-newslot,#ane-dialog aside{display:grid;gap:12px}
+#ane-dialog #ane-body{padding:16px 17px 20px}
+#ane-dialog #ane-body[inert]{opacity:.65}
+#ane-dialog button,#ane-dialog summary{font:inherit;cursor:pointer;font-weight:600;font-size:14px;line-height:1.3;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:11px;min-height:44px;padding:10px 13px;white-space:normal;text-align:center}
+#ane-dialog button[aria-pressed=true]{color:var(--accent-ink);border-color:#e8a020;background:var(--accent-dim)}
+#ane-dialog button.ane-primary{border-color:#e8a020;background:#e8a020;color:#211806}
+#ane-dialog button:enabled:hover,#page-dashboard #ane-today button:hover{border-color:#e8a020}
+#ane-dialog :focus-visible,#page-dashboard #ane-today :focus-visible{outline:2px solid #e8a020;outline-offset:2px}
+#ane-dialog .ane-item{text-align:left;display:grid;gap:6px;font-weight:400;font-size:15px}
+#ane-dialog .ane-item strong{font-size:16px}
+#ane-dialog small,#ane-dialog .ane-help,#ane-dialog dt{color:var(--text-muted);font-size:13px;font-weight:450}
+#ane-dialog :is(small,.ane-help,#ane-similar,#ane-plan):empty{display:none}
+#ane-dialog #ane-plan{font-weight:600;background:var(--surface2);padding:11px;border-radius:10px}
+#ane-dialog dl{display:grid;gap:6px 10px;grid-template-columns:100px minmax(0,1fr);padding:13px;border-radius:11px;background:var(--surface2)}
+#ane-dialog dt{padding-top:1px}
+#ane-dialog dd{white-space:pre-wrap}
+#ane-dialog label{display:grid;gap:5px;font-size:14px;font-weight:600}
+#ane-dialog input,#ane-dialog select,#ane-dialog textarea{font:inherit;font-weight:400;font-size:16px;line-height:1.35;padding:9px 11px;width:100%;min-height:44px;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:10px;text-overflow:ellipsis}
+#ane-dialog textarea{resize:vertical}
+#ane-dialog select:disabled,#ane-dialog input:read-only{background:var(--surface2)}
+#ane-dialog .ane-check{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+#ane-dialog .ane-check input{width:20px;height:20px;min-height:20px;flex-shrink:0;accent-color:#e8a020}
+#ane-dialog aside,#ane-dialog #ane-status{border-left:3px solid #e8a020;border-radius:9px;padding:12px;background:var(--surface2);font-size:14px}
+#ane-dialog #ane-status{margin:12px 17px 0}
+#ane-dialog summary{text-align:left}
+#ane-dialog details[open]>:not(summary){margin-top:12px}
+@media(max-width:560px){
+  #ane-dialog h2{font-size:17px}
+  #ane-dialog header,#ane-dialog #ane-body{padding:11px}
+  #ane-dialog .ane-toolbar{gap:5px;padding:10px 11px 0}
+  #ane-dialog .ane-toolbar button{padding:7px;flex:auto}
+  #ane-dialog #ane-status{margin:10px 11px 0}
+  #ane-dialog dl{grid-template-columns:78px minmax(0,1fr);padding:10px;gap:7px}
+  #ane-dialog .ane-row>*{flex:auto}
+  #ane-dialog .ane-row span button{width:100%}
+}

@@ -11,7 +11,7 @@ test('Berechtigungen für Werkstatt und Pilotgaragen bleiben beim Upgrade erhalt
   const api=await db.query(`select proname,prosecdef,has_function_privilege('anon',oid,'execute') as guest,
       has_function_privilege('authenticated',oid,'execute') as member
     from pg_proc where pronamespace='public'::regnamespace order by proname`);
-  assert.deepEqual(api.rows.filter(r=>r.guest).map(r=>r.proname),['ah_approval_customer','ah_book_customer','ah_pilot_check']);
+  assert.deepEqual(api.rows.filter(r=>r.guest).map(r=>r.proname),['ah_anfrage_public','ah_approval_customer','ah_book_customer','ah_pilot_check']);
   assert.deepEqual(api.rows.filter(r=>r.prosecdef&&r.member),[]);
   const core=(await db.query(`select proname from pg_proc where pronamespace='ah_core'::regnamespace
     and prosecdef and not has_function_privilege('anon',oid,'execute') and has_function_privilege('authenticated',oid,'execute')`)).rows;

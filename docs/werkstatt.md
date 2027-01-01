@@ -105,6 +105,18 @@ Die Geschäftsleitung sieht auf der Startseite eine Kachel, sobald ein passender
 
 Wenn ein geplantes Zeitfenster durch Stornierung, Terminaufhebung oder Verschieben in den Papierkorb frei wird, erscheint bei eindeutiger Zuordnung ein kurzer Hinweis. **Kunden suchen** öffnet die Auswahl für diese Zeit. Der Kunde des abgesagten Termins bleibt dabei ausgeklammert.
 
+### Online-Terminanfragen
+
+**Einstellungen → Online-Terminanfragen** öffnet für die berechtigte Garage den Bereich **Formular & Link**. Das Formular ist anfangs ausgeschaltet. Im Testbetrieb eines Garagepaars ist es gesperrt. Prüfe vor dem Einschalten den öffentlichen Garagennamen, die Telefonnummer oder E-Mail für Datenschutzfragen, den Datenschutzhinweis und die Aufbewahrungsfrist. Trage nur freigegebene Angaben ein. Danach kannst Du den allgemeinen Formularlink für die Website kopieren. **Link ersetzen** und **Ausschalten** sperren den bisherigen Link.
+
+1. Die Kundin oder der Kunde gibt Fahrzeug, Arbeit, Wunschzeit, Name und einen Kontakt an. Kontrollschild, Alternative, Ersatzwagenwunsch und Bemerkung sind freiwillig. Das Formular gibt es auf Deutsch, Französisch und Italienisch. Die eigenen Angaben der Garage erscheinen wie erfasst. Eine bestätigte Anfrage reserviert keinen Termin. Bei unklarem Eingang im selben Formular nochmals versuchen.
+2. Öffne **Heute → Online-Terminanfragen**. Prüfe ähnliche Anfragen und vergleiche Kontakt, Kontrollschild und Halter. Ein Treffer ist ein Vorschlag. Wähle Kunde und Fahrzeug gemeinsam und bei Bedarf einen bestehenden Auftrag. Speichere die geprüfte Zuordnung mit **In Klärung**, bevor Du die Arbeit übernimmst.
+3. Fehlende Daten kannst Du als Entwurf für Kunde, Fahrzeug oder Schnelltermin übernehmen. Prüfe den Entwurf und speichere ihn separat. Kontrolliere die Zuordnung danach im Eingang. Für bestehende Aufträge öffne den Auftrag. Berücksichtige Dauer, Team, Abwesenheiten, Wagen und gemeinsame Ressourcen. Ein Änderungswunsch lässt die bisherige Reservation bestehen.
+4. Bei geeigneten Aufträgen über **Termine anbieten** persönlich Zeiten vorschlagen. Den persönlichen Buchungslink ausschliesslich an die betreffende Person geben. **Zeiten angeboten** hält den Stand fest. Abgelaufene oder widerrufene Angebote ohne Buchung stehen wieder zur Klärung an. Feste MFK-Termine, Ersatzwagen, mehrtägige Arbeiten und Änderungen persönlich klären.
+5. Erst nach der tatsächlichen Zusage den passenden geplanten Auftrag auswählen, Zeit und Arbeit prüfen und **Gebucht** bestätigen. Der Eingang ändert den Kalender nicht. Ohne Zusage die Anfrage **Ohne Buchung abgeschlossen** setzen. Bei einer späteren Absage zuerst den Kalender und laufende Angebote bereinigen. Danach unter den abgeschlossenen Anfragen die Absage vermerken.
+
+Eine gespeicherte offene Zuordnung hält die passende Einladung zurück. Bei einer unklaren Arbeit die Anfragen dieses Fahrzeugs vor einer Einladung prüfen. Es wird keine Werbeeinwilligung erteilt. Anfragen sind bis zu 90 Tage ab Eingang und höchstens 30 Tage nach Buchung oder Abschluss verfügbar. Separat gespeicherte Stammdaten und Aufträge bleiben erhalten.
+
 ### Kunde wählt die Zeit selbst
 
 Bei einem offenen oder geplanten Kundenauftrag mit Fahrzeug kann der Kundendienst **Termine anbieten**. Mehrtagestermine, Ersatzwagen, ein gesetzter MFK-Termin, erfasste Arbeitszeit oder eine bereits erfolgte Ankunft schliessen diese Auswahl aus.

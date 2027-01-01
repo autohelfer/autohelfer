@@ -36,6 +36,10 @@ Im [Schnelltermin](werkstatt.md#termin-im-kalender) kann der Kundendienst eine f
 
 Der [Browsertest zur Zeitwahl](../tests/schnelltermin-zeitwahl-browser.py) prüft mit Beispieldaten auch den Wechsel über Nacht, die feste Abholung und das erneute Laden. Der [Test der Arbeitsdauer](../tests/learn-time-browser.py) prüft die getrennte Übernahme von Dauer und Uhrzeit. Die Änderung braucht keine Datenbankmigration.
 
+**Online-Terminanfragen · zur Veröffentlichung freigegeben am 1. Januar 2027**
+
+Das [Anfrageformular und der Eingang](werkstatt.md#online-terminanfragen) trennen einen Wunschtermin von der verbindlichen Buchung. Das Formular bleibt je Garage ausgeschaltet, bis die verantwortliche Person die öffentlichen Angaben und Fristen geprüft und es eingeschaltet hat. Vor der Auslieferung den [Datenbankstand](datenmodell.md#online-terminanfragen), die Rechte und den automatischen Löschlauf gesondert bestätigen.
+
 **Termin und Ersatzwagen verschieben · lokal geprüft am 31. Dezember 2026**
 
 Unter [Termin verschieben](werkstatt.md#termin-verschieben) lassen sich Ankunft und Abholung vor der Fahrzeugannahme gemeinsam ändern. Der Dialog prüft feste Werkstattzeiten und sperrt eine mehrdeutige Zuteilung. Die Prüfung schliesst den Rückgabetag ein. Wo der bisherige Wagen belegt ist, wählt der Kundendienst einen freien Wagen. Auch bei direkter Bearbeitung im Auftrag wandern Abholtag und geplante Einsätze mit. Die Prüfung auf offene Terminlinks gilt auch ohne Ersatzwagen. Bereits erfasste Ausgaben bleiben im Wagenbuch.

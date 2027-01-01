@@ -4,20 +4,25 @@
     "rpc-anfragen"
   ],
   "paths": [
-    "index.html",
     "anfrage.html",
-    "lib/anfrage.js",
-    "lib/anfrage.css",
-    "lib/anfragen-empfang.js",
-    "lib/anfragen-empfang.css",
-    "docs/werkstatt.md",
     "docs/datenmodell.md",
     "docs/projektstand.md",
+    "docs/werkstatt.md",
+    "index.html",
+    "lib/anfrage.css",
+    "lib/anfrage.js",
+    "lib/anfragen-empfang.css",
+    "lib/anfragen-empfang.js",
+    "lib/contact-review-ui.js",
+    "supabase/migrations/20270101002200_online_anfragen.sql",
     "tests/anfrage-browser.py",
+    "tests/anfragen-empfang-browser.py",
     "tests/anfragen.test.mjs",
+    "tests/pilot-load.test.mjs",
     "tests/support/workshop-db.mjs",
-    "tests/support/workshop-server.mjs",
-    "supabase/migrations/20270101002200_online_anfragen.sql"
+    "tests/support/workshop-server.mjs"
   ],
-  "after": []
+  "after": [
+    "empfang-hinweise"
+  ]
 }
