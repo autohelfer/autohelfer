@@ -10,7 +10,11 @@ Bei [mehrtägigen Aufträgen](werkstatt.md#mehrtägige-aufträge) kann der Kunde
 
 [GitHub bestätigte die Auslieferung von W-05 am 30. Dezember 2026.](https://github.com/autohelfer/autohelfer/actions/runs/52648280077)
 
-**Werkstatt und Terminplanung W-07 · zur Veröffentlichung freigegeben am 1. Januar 2027**
+**Werkstatt und Terminplanung W-08 · in lokaler Prüfung**
+
+Die [Bühnennummer](werkstatt.md#hebebühne-reservieren) ist optional. Aufträge, Schnelltermine, Verschiebungen, freie Zeiten und Terminlinks berücksichtigen die geplante Belegung je Garage. Die [Migration](../supabase/migrations/20270101010400_workshop_lifts.sql) prüft konkurrierende Buchungen. Die produktive Installation und die Freigabe stehen aus.
+
+**Werkstatt und Terminplanung W-07 · [Auslieferung bestätigt](https://github.com/autohelfer/autohelfer/actions/runs/53066072045)**
 
 [Werkstatt im Blick](werkstatt.md#werkstatt-im-blick) bündelt Abholrisiken, Wartezeiten und blockierte Arbeiten unter **Heute**. Angezeigt werden die nächste gefährdete Abholung, das Fahrzeug, die Zuteilung und der Grund. Die Übersicht übernimmt die vorhandenen Prognosen und ändert weder die Planungsreihenfolge noch die Aufträge.
 

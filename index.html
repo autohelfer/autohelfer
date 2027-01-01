@@ -8282,7 +8282,7 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
 #st-content :is(#st-preview,#st-quick-info){font:500 16px/1.4 var(--at-font);overflow-wrap:anywhere;white-space:pre-line;color:var(--text-muted);margin:8px 0}
 #st-content #st-quick .st-fields{align-items:center}
 #schnelltermin-overlay #st-btn-row button.st-btn-save{white-space:normal}
-#schnelltermin-overlay #st-duration{width:105px;min-height:44px;padding-block:5px}
+#schnelltermin-overlay #st-duration{width:126px;min-height:44px;padding-block:5px}
 #schnelltermin-overlay #st-balance{flex:1 1 140px;color:var(--green);font:600 15px/1.3 var(--at-font);text-align:right}
 @media(hover:hover){
   #wp-plan .wp-row:hover,#wp-plan button:hover:not([aria-pressed=true],[aria-current=date],[data-wp=new]){background:var(--surface2)}
@@ -8599,6 +8599,10 @@ body:has(#page-dashboard.ahd-floating) #aa-bubble{visibility:hidden}
 #modal-auftrag .modal-actions:has(:is(#a-machine-warning,#a-duplicate):not([hidden])) {flex-wrap:wrap}
 #modal-auftrag :is(#a-machine-warning,#a-duplicate) {flex:0 0 100%}
 #ah-book .ahb-machine {display:block;margin-top:4px}
+#modal-auftrag .ae-lift,#schnelltermin-overlay .st-lift {display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0;min-width:0}
+#modal-auftrag .ae-lift label,#schnelltermin-overlay .st-lift label {margin:0;color:var(--text);font:600 15px/1.3 var(--at-font)}
+#modal-auftrag .ae-lift small,#schnelltermin-overlay .st-lift small {color:var(--text-muted);font:400 14px/1.3 var(--at-font)}
+#modal-auftrag #a-lift,#schnelltermin-overlay #st-lift {width:100px;min-width:74px;min-height:44px;font-size:16px}
 #schnelltermin-overlay #st-btn-row #st-save-move {flex:1.35}
 @media(max-width:700px){
   #schnelltermin-overlay #st-team {grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
@@ -11082,6 +11086,11 @@ body:has(#ah-sheet[open],#schnelltermin-overlay.open,#avd-dialog[open]) #aa-bubb
             <option value="8.00">8 h</option>
           </select>
         </div>
+      </div>
+      <div class="ae-lift hide-for-mech">
+        <label for="a-lift">Hebebühne <small>(optional)</small></label>
+        <input class="form-input" type="text" id="a-lift" inputmode="numeric" maxlength="3" list="a-lifts" autocomplete="off" placeholder="Nr.">
+        <datalist id="a-lifts"></datalist>
       </div>
       <details id="ae-einsaetze" class="hide-for-mech" hidden>
         <summary>Einsätze planen <output id="ae-day-total"></output></summary>
@@ -18885,6 +18894,63 @@ function tmConflict(draft,jobs=db.auftraege){
   const period=hit.start===hit.end?clock(hit.start)+' Uhr · Dauer offen':clock(hit.start)+'–'+clock(hit.end)+' Uhr';
   return 'Achtung, um diese Zeit ist die Reifenmontiermaschine besetzt.\n'+period;
 }
+// Eine Nummer pro Garage. Nur geplante Arbeit belegt die Bühne, keine Standzeit bis zur Abholung.
+function liftNumber(value){
+  const raw=String(value??'').trim();
+  return !raw?null:/^\d{1,3}$/.test(raw)&&Number(raw)>0?Number(raw):NaN;
+}
+function liftSetup(prefix,value){
+  const field=el(prefix+'-lift'),options=el(prefix+'-lifts');
+  field.value=value??'';
+  const used=new Set(db.auftraege.filter(a=>a&&!a.geloescht&&a.hebebuehne&&
+    [a.garageId,a.garage_id].every(g=>g==null||g===AH_SYNC.garage)).map(a=>liftNumber(a.hebebuehne)).filter(Boolean));
+  options.replaceChildren(...[...used].sort((a,b)=>a-b).map(n=>new Option('Bühne '+n,String(n))));
+}
+function liftTimes(a){
+  if(!mechIstArbeitsauftrag(a)||a.abgeholtAm||!a.datum)return [];
+  const plan=!a.einsatz&&a.einsatzplan?.length?wpEinsaetze(a):null;
+  if(!plan&&!a.einsatz&&a.einsatzplan?.length)return null;
+  const rows=plan||[{tag:a.datum,beginn:a.ankunft,minuten:a.einsatz?.minuten??Math.ceil(wpPositiveHours(a.geplantH)*60-1e-8)}];
+  const times=[];
+  for(const row of rows){
+    const start=timeToMin(rlArrival(row.beginn)),minutes=row.minuten;
+    if(start==null||!Number.isInteger(minutes)||minutes<=0)return null;
+    const pause=start<780&&start+minutes>720?780-Math.max(start,720):0;
+    const end=start+minutes+pause;
+    if(end>1440)return null;
+    times.push({day:row.tag,start,end});
+  }
+  return times;
+}
+function liftConflict(draft,jobs=db.auftraege){
+  const n=liftNumber(draft.hebebuehne);
+  if(n===null)return '';
+  if(!n)return 'Hebebühne · Nummer von 1 bis 999 eingeben oder das Feld leeren.';
+  const times=liftTimes(draft);
+  if(!times)return 'Bühne '+n+' · Beginn und Dauer der Arbeit prüfen.';
+  if(!times.length)return '';
+  const clock=t=>String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
+  const garage=draft.garageId??draft.garage_id??(typeof AH_SYNC!=='undefined'?AH_SYNC.garage:null);
+  let hit;
+  for(const a of jobs){
+    if(!a||liftNumber(a.hebebuehne)!==n||draft.id!=null&&String(a.id)===String(draft.id)||
+       garage!=null&&[a.garageId,a.garage_id].some(g=>g!=null&&g!==garage))continue;
+    const other=liftTimes(a);
+    if(!other){
+      if(times.some(t=>a.datum<=t.day&&t.day<=(a.abholDatum||a.datum)))return 'Bühne '+n+' · Belegung unklar. Bestehenden Termin prüfen.';
+      continue;
+    }
+    for(const b of other){
+      if(!times.some(t=>b.day===t.day&&t.start<b.end&&b.start<t.end))continue;
+      if(!hit||b.day<hit.day||b.day===hit.day&&b.start<hit.start)hit=b;
+    }
+  }
+  if(!hit)return '';
+  return 'Bühne '+n+' belegt · '+formatDateDE(hit.day)+' · '+clock(hit.start)+'–'+clock(hit.end)+' Uhr';
+}
+function equipmentWarning(draft,jobs=db.auftraege){
+  return [liftConflict(draft,jobs),tmConflict(draft,jobs)].filter(Boolean).join('\n');
+}
 // Auftrag und Schnelltermin prüfen die stabile Fahrzeug-ID. Eine gemeinsame
 // Telefonnummer ist bei Flotten und Familien kein Fahrzeugnachweis.
 function planOverlap(draft,orders=db.auftraege){
@@ -18929,7 +18995,7 @@ function planConfirm(current,fields){
   return !hit?.overlap||window.confirm(hit.text+'\nTrotzdem als separaten Auftrag speichern?');
 }
 function tmShow(id,draft){
-  const box=el(id),message=draft?tmConflict(draft):'';
+  const box=el(id),message=draft?equipmentWarning(draft):'';
   if(box.textContent!==message)box.textContent=message;
   box.hidden=!message;
 }
@@ -19079,6 +19145,7 @@ const acPlan=(()=>{
   function init(a){
     clear();
     list.replaceChildren();panel.open=false;panel.hidden=true;
+    liftSetup('a',!_mechMode&&admin()?a?.hebebuehne:null);
     if(_mechMode)return;
     if(admin()&&Array.isArray(a?.einsatzplan)){
       for(const e of a.einsatzplan)addDay(e||{});
@@ -19142,7 +19209,7 @@ const acPlan=(()=>{
     if(!formActive||_mechMode||!admin())return;
     planWarning('a-duplicate',{...dayData(),id:_editAuftragId,status:val('a-status'),auftragstyp:val('a-auftragstyp'),
       fahrzeugId:Number(val('a-fahrzeug')),internFahrzeugId:Number(val('a-intern-fahrzeug'))});
-    tmShow('a-machine-warning',{...get(_editAuftragId),...dayData(),einsatzplan:readPlan(),id:_editAuftragId,status:val('a-status'),
+    tmShow('a-machine-warning',{...get(_editAuftragId),...dayData(),hebebuehne:val('a-lift'),einsatzplan:readPlan(),id:_editAuftragId,status:val('a-status'),
       beschreibung:val('a-auftragstyp')==='intern'?val('a-intern-objekt'):val('a-beschreibung'),
       positionen:_apos,diverses:_adiv});
   }
@@ -19304,7 +19371,7 @@ const acPlan=(()=>{
     if(['a-auftragstyp','a-fahrzeug','a-intern-fahrzeug','a-mechaniker','a-intern-mech','a-datum','a-geplant','a-ankunft','a-abholung','a-abholdatum','a-wartekunde','a-status'].includes(e.target.id))render();
   });
   el('modal-auftrag').addEventListener('input',e=>{
-    if(e.target.matches('#a-beschreibung,#a-intern-objekt,#a-datum'))machine();
+    if(e.target.matches('#a-beschreibung,#a-intern-objekt,#a-datum,#a-lift'))machine();
   });
   return {init,clear,reset,render,allow,redistribute,admin,paint,machine,readPlan,rowsFor,taskLabel};
 })();
@@ -19977,6 +20044,8 @@ function aeDraft(source=aeSnapshot?.job){
   const _beschrFinal  = _auftragstyp === 'intern' ? (_internObjekt || 'Interner Auftrag') : _beschreibungAuto;
   const fields={auftragstyp:_auftragstyp,typ:_auftragstyp==='intern'?'intern':'kunde',internFahrzeugId:_auftragstyp==='intern'?Number(val('a-intern-fahrzeug'))||null:null,internObjekt:_internObjekt,internMech:_internMech,kundeId:_auftragstyp==='intern'?null:parseInt(val('a-kunde'))||null,fahrzeugId:_auftragstyp==='intern'?null:parseInt(val('a-fahrzeug'))||null,beschreibung:_beschrFinal,notizen:val('a-notizen'),maengel:[..._aMaengel],datum:val('a-datum'),status:val('a-status'),positionen,kosten,material:_matArr,diverses:_divArr,geplantH:parseFloat(val('a-geplant'))||0,ankunft:val('a-ankunft'),abholung:val('a-abholung'),mfkDatum:val('a-mfkdatum'),mfkZeit:val('a-mfkzeit'),ersatzwagen:_erWagen?_erWagen.checked:false,reifenhotel:_reHotel?_reHotel.checked:false,wartekunde:_warteK?_warteK.checked:false};
   if(!_mechMode&&acPlan.admin()){
+    const lift=val('a-lift');
+    if(lift||source?.hebebuehne!=null)fields.hebebuehne=liftNumber(lift);
     const plan=acPlan.readPlan();
     if(plan.length||source?.einsatzplan)fields.einsatzplan=plan.length?plan:null;
   }
@@ -20003,10 +20072,11 @@ function aeMerge(current,fields){
    if(['auftragstyp','typ','internFahrzeugId','kundeId','fahrzeugId','schnellinfo'].some(remote))return warn('Zuordnung');
    if((remote('teileLogistik')&&(local('material')||local('positionen')||local('teileLogistik')))||
       (local('teileLogistik')&&(remote('material')||remote('positionen'))))return warn('Bestellliste');
-   if(base.job.einsatzplan||current.einsatzplan||fields.einsatzplan){
-     const keys=['einsatzplan','datum','abholDatum','ankunft','abholung','wartekunde','geplantH','mechanikerName','internMech'];
+   if(base.job.einsatzplan||current.einsatzplan||fields.einsatzplan||base.job.hebebuehne||current.hebebuehne||fields.hebebuehne){
+     const keys=['hebebuehne','einsatzplan','datum','abholDatum','ankunft','abholung','wartekunde','geplantH','mechanikerName','internMech'];
      if(keys.some(remote)&&keys.some(local))return warn('Einsatzplanung');
      if(remote('einsatzplan'))fields.einsatzplan=current.einsatzplan;
+     if(remote('hebebuehne'))fields.hebebuehne=current.hebebuehne;
    }
    if(remote('status')&&['freigegeben','fakturiert','erledigt','storniert'].includes(current.status))return warn('Status');
    if(Object.hasOwn(fields,'kundeUnterschrift')&&(remote('kundeUnterschrift')||remote('kundeUnterschriftDatum')))return warn('Unterschrift');
@@ -20136,6 +20206,13 @@ function saveAuftrag(event){
   const nextJob={...current,...fields};
   if(['fertig','erledigt','freigegeben','fakturiert'].includes(nextJob.status)&&
      ahFitNeedsCheck(current,nextJob)&&!ahFitComplete(nextJob))return;
+  if(!_mechMode&&acPlan.admin()&&nextJob.hebebuehne!=null){
+    const issue=liftConflict(nextJob);
+    if(issue){
+      aeShowPane('plan');ahRevealFormDetails(el('a-lift'));el('a-lift').focus();
+      showToast(issue,'warning');return;
+    }
+  }
   if(!acPlan.allow(current,fields))return;
   if(!_mechMode&&acPlan.admin()&&!planConfirm(current,nextJob))return;
   const releaseLoaner=aeReleaseLoaner(current,fields);
@@ -21351,7 +21428,7 @@ const ahBooking=(()=>{
           if(clock<shift.start||t+needed>limit)continue;
           const time=String(Math.floor(clock/60)).padStart(2,'0')+':'+String(clock%60).padStart(2,'0');
           const entry={at:day+' '+time,capacity:net};
-          const warning=tmConflict({...a,datum:day,ankunft:time,geplantH:hours},daily);
+          const warning=equipmentWarning({...a,datum:day,abholDatum:day,ankunft:time,geplantH:hours},daily);
           // Einen Konflikt zur Orientierung zeigen und im selben Halbtag weitersuchen.
           if(warning){
             if(!blocked.length)blocked.push({...entry,warning});
@@ -24371,6 +24448,8 @@ const ahMove=(()=>{
   }
   function planning(b){
     const person=b.mechanikerName||b.internMech;
+    const lift=liftConflict(b);
+    if(lift)return {error:lift};
     const overlap=planOverlap(b),machine=tmConflict(b),warnings=[overlap?.text,machine];
     if(b.mfkDatum)warnings.push('MFK bleibt am '+formatDateDE(b.mfkDatum)+'.');
     const rows=acPlan.rowsFor(b),matches=rows.filter(r=>r.name===person);
@@ -24496,6 +24575,7 @@ const ahMove=(()=>{
       s.busy=false;
       el('tm-cancel').disabled=false;
       el('tm-info').textContent=/AH_SHARED_BUSY/.test(e.message)?'Wagen inzwischen belegt. Bitte die Auswahl erneut öffnen.':
+        /AH_CONFLICT_LIFT/.test(e.message)?'Hebebühne inzwischen belegt. Zeit oder Bühne ändern.':
         /AH_CONFLICT_CAR_ISSUE/.test(e.message)?carCheck:
         /AH_SHARED_CHANGED|AH_CONFLICT/.test(e.message)?stale:
         /AH_BOOK_LINK_OPEN/.test(e.message)?'Bitte den offenen Terminlink zuerst klären.':
@@ -26731,7 +26811,7 @@ function stTireUpdate(suggestion){
 // Speichertipp geprüfte Auswahl darf aus der laufenden Anfrage entstehen.
 function stPlanKey(draft){
   const material=el('st-mp-editor');
-  return JSON.stringify([draft.step,draft.tirePlan,draft.datum,draft.kundeId,draft.fahrzeugId,draft.dauer,
+  return JSON.stringify([draft.step,draft.hebebuehne,draft.tirePlan,draft.datum,draft.kundeId,draft.fahrzeugId,draft.dauer,
     draft.mechanikerName,draft.wartekunde,draft.ersatzwagen,draft.ersatzwagenFzId,draft.ewVersion,draft.abholDatum,
     el('st-duration')?.value,el('st-work')?.value,el('st-ankunft')?.value,el('st-abholung')?.value,
     material?.querySelector('[data-mpe-mode][aria-pressed=true]')?.dataset.mpeMode,
@@ -26874,6 +26954,7 @@ function stWindows(form,team,jobs,cap,now,vehicleId,withPickup=true){
     if(day<now.day||day===now.day&&time<now.time)slot.reason='Vorbei';
     else if(!need||!cap.capacity||start<450||start>=720&&start<780||end==null)slot.reason='Ausserhalb der Arbeitszeit';
     else if(onCar.length&&planOverlap({...form,fahrzeugId:vehicleId,ankunft:time},onCar))slot.reason='Fahrzeug belegt';
+    else if(form.hebebuehne&&liftConflict({...form,ankunft:time},active))slot.reason='Hebebühne belegt';
     else if(tmConflict({...form,ankunft:time},active))slot.reason='Maschine belegt';
     else if(cap.free<form.geplantH)slot.reason='Ausgebucht';
     else if(unknown||cap.missing||!busy.length)slot.reason='Plan prüfen';
@@ -27035,7 +27116,7 @@ function stTeamRefresh(){
   // Auch beim direkten Gasttermin dieselben Vorschläge verwenden wie beim Speichern.
   const suggestion=direct?stDefaults(stKurzinfo(el('st-suche').value).work):null;
   if(suggestion?.tires)suggestion.hours=stTireCalc(suggestion.tires,{}, {},ahSettings.tireTimes()).hours;
-  const form={datum:_st.datum,geplantH:wpPositiveHours(direct?suggestion.hours:el('st-duration').value),
+  const form={datum:_st.datum,...(_st.hebebuehne?{hebebuehne:_st.hebebuehne}:{}),geplantH:wpPositiveHours(direct?suggestion.hours:el('st-duration').value),
     wartekunde:direct?suggestion.waits:_st.wartekunde,ankunft:stZeitNorm(el('st-ankunft').value),
     abholDatum:direct?_st.datum:_st.abholDatum,abholung:direct||_st.wartekunde?'':stZeitNorm(el('st-abholung').value)};
   const raw=el('st-work')?.value||'';
@@ -27338,6 +27419,18 @@ function stTimeEdited(id){
   stTeamRefresh();
 }
 
+function stLiftField(){
+  return '<div class="st-lift"><label for="st-lift">Hebebühne <small>(optional)</small></label>'+
+    '<input class="form-input" type="text" id="st-lift" inputmode="numeric" maxlength="3" list="st-lifts" autocomplete="off" placeholder="Nr.">'+
+    '<datalist id="st-lifts"></datalist></div>';
+}
+function stBindLift(){
+  liftSetup('st',_st.hebebuehne);
+  el('st-lift').oninput=e=>{
+    _st.hebebuehne=e.target.value.trim();
+    stTeamRefresh();
+  };
+}
 function stRender() {
   const content=el('st-content'),btnRow=el('st-btn-row');
   if(!content||!btnRow)return;
@@ -27352,11 +27445,13 @@ function stRender() {
         <div id="st-quick-info" aria-live="polite"></div>
         <div id="st-mp-slot"></div>
         <div class="st-fields"><label for="st-ankunft">Ankunft · ${esc(formatDateDE(_st.datum))}</label>${stTimeField('ankunft','Ankunftszeit')}</div>
+        ${stLiftField()}
         ${stTeamHTML()}
       </div>
       ${globalThis.ahRegistration?.button('quick')||''}
       <button type="button" id="st-guest" class="btn btn-secondary" style="width:100%;min-height:46px;margin-top:8px" onclick="stOhneKunde()">Ohne Kundendaten fortfahren</button>
       <div class="st-kunde-list" id="st-kunde-list"></div>`;
+    stBindLift();
     const inp=el('st-suche');
     inp.oninput=()=>{
       _st.search=inp.value;
@@ -27396,6 +27491,7 @@ function stRender() {
       <button type="button" class="st-link" id="st-learn-toggle" aria-controls="st-learn-details" aria-expanded="false">Details anzeigen</button>
       <div id="st-learn-details" hidden></div>
     </div>
+    ${stLiftField()}
     <div id="st-slots" tabindex="-1" hidden></div>
     ${stTeamHTML()}
     <div class="st-dates">
@@ -27433,6 +27529,7 @@ function stRender() {
       h += '</div>';
     }
   content.innerHTML=h;
+  stBindLift();
   stBindCarPicker('st-fz');
   stBindCarPicker('st-ew-fz');
   stTireBind();
@@ -27968,7 +28065,7 @@ function stStep(to,move=false) {
       return;
     }
   }
-  if(to===0){_st.mechanikerName='';_st.tireChoice=null;_st.tirePlan=null;}
+  if(to===0){_st.hebebuehne='';_st.mechanikerName='';_st.tireChoice=null;_st.tirePlan=null;}
   _st.step = to;
   stRender();
   // Nur beim Schrittwechsel fokussieren, sonst springt die Tastatur bei Datumsänderungen.
@@ -28051,6 +28148,10 @@ async function stSave(move=false) {
     showToast('Ersatzwagen nicht bestätigt. Bitte den Stand prüfen und neu auswählen.','warning');
     stRender();return;
   }
+  if(_st.hebebuehne){
+    const issue=liftConflict({..._st,status:'geplant',geplantH:_st.dauer});
+    if(issue){stTeamRefresh();el('st-lift').focus();showToast(issue,'warning');return;}
+  }
   if(!planConfirm(null,{..._st,status:'geplant',geplantH:_st.dauer,schnellinfo:_st.gast?_st.beschreibung:''})){
     stTeamRefresh();return;
   }
@@ -28077,6 +28178,7 @@ async function stSave(move=false) {
     beschreibung: external?work+suffix:work,
     status:       'geplant',
     geplantH:Number(_st.dauer)||0,
+    ...(_st.hebebuehne?{hebebuehne:liftNumber(_st.hebebuehne)}:{}),
     ...(materialPlan?{materialPlan}:{}),
     ...(_st.gast?{schnellinfo:_st.beschreibung}:{}),
     ...(_st.mechanikerName?{mechanikerName:_st.mechanikerName}:{}),
@@ -43850,7 +43952,7 @@ function wpRow(job){
       ${car?`<div class="wp-car"><span>${icn('ersatzwagen','',17)}Ersatzwagen</span>${car.label!=='Ersatzwagen'?sub(car.label):''}${car.plate?`<small>${plate(car.plate)}</small>`:''}${car.warning?`<small class="wp-alert">${esc(car.warning)}</small>`:''}</div>`:''}
     </div>
     <div class="wp-task">
-      <div class="wp-work">${esc(work)}${job.machine?'<small class="wp-alert">'+esc(job.machine)+'</small>':''}${risks.length?'<small class="wp-supply">'+esc(risks.join(' · '))+'</small>':''}${sub(info)}${more.length?`<details><summary>+ ${more.length} weitere</summary>${more.map(sub).join('')}</details>`:''}</div>
+      <div class="wp-work">${esc(work)}${job.work?.hebebuehne&&mechIstArbeitsauftrag(a)&&!a.abgeholtAm?sub('Bühne '+liftNumber(a.hebebuehne)):''}${job.machine?'<small class="wp-alert">'+esc(job.machine)+'</small>':''}${risks.length?'<small class="wp-supply">'+esc(risks.join(' · '))+'</small>':''}${sub(info)}${more.length?`<details><summary>+ ${more.length} weitere</summary>${more.map(sub).join('')}</details>`:''}</div>
       <div class="wp-duration${missing?' wp-alert':''}" aria-label="Arbeitszeit"><span>${duration||missing?'Plan ':''}${h}</span>${sub(actual)}${wpEinsaetze(a)?sub('Total '+wpHours(a.geplantH)):''}</div>
     </div>
     ${wpMaterial(job)}
@@ -43969,7 +44071,7 @@ function wpRender(){
     job.delay=globalThis.ahDelay?.risk(a.id);
     if(globalThis.ahDelay?.red(job.delay))job.check=true;
     if(job.partWarning||job.risks.length)job.check=true;
-    if(job.work)job.machine=tmConflict(job.work,jobs);
+    if(job.work)job.machine=equipmentWarning(job.work,jobs);
     if(job.machine)job.check=true;
     return job;
   });
@@ -50662,6 +50764,7 @@ async function ahSyncRpc(name,args={}) {
 }
 function ahSyncMessage(error) {
   const text=String(error.message||error);
+  if (/AH_CONFLICT_LIFT/.test(text)) return 'Belegung der Hebebühne geändert. Bitte Termin und Bühne prüfen.';
   if (/AH_CONFLICT_FIT/.test(text)) return 'Teile geändert. Bitte den Einbau im aktuellen Auftrag prüfen.';
   if (/AH_PROFILE_REQUIRED/.test(text)) return 'Deinem Benutzer fehlt die Zuordnung zur Garage. Bitte bei der Geschäftsführung melden.';
   if (/AH_OWN_ORDER_REQUIRED|AH_ADMIN_REQUIRED|42501/.test(text)) return 'Diese Änderung ist für deinen Benutzer nicht freigegeben.';

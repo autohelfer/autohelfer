@@ -128,6 +128,7 @@ test('19 · Arbeitsplan ohne Produktivität bietet dieselben Zeiten wie ein 80-P
     maAktivAm:()=>true,getSchweizFeiertage:()=>({}),
     isoDate:i=>new Date(Date.UTC(2027,0,3+i)).toISOString().slice(0,10)};
   execute([code('wpPositiveHours'),code('wpWerkstatt'),code('wpPersonHours'),code('tmConflict'),code('tmWindow'),code('mechIstArbeitsauftrag'),code('rlArrival'),code('timeToMin'),code('tmMounting'),
+    section('function liftNumber(','// Auftrag und Schnelltermin prüfen'),
     section('const ahBooking=(()=>{','// Es wird keine Bestellung ausgelöst.'),'this.api=ahBooking;'].join('\n'),context);
   const get=hours=>context.api.options({id:1,fahrzeugId:2},worker,hours,'2027-01-04');
   const legacy=get(1);
@@ -335,7 +336,7 @@ test('18 · Trotz belegter Maschine bleiben sechs spätere, freie Vorschläge w�
   const context={db,loadMechKap:()=>({'Lara Neu':{tage:{1:8,2:8,3:8}}}),maAktivAm:()=>true,
     getSchweizFeiertage:()=>({}),isoDate:i=>new Date(Date.UTC(2027,0,3+i)).toISOString().slice(0,10)};
   functions('wpPositiveHours wpWerkstatt wpPersonHours tmMounting tmWindow tmConflict mechIstArbeitsauftrag rlArrival timeToMin',context);
-  execute(section('const ahBooking=(()=>{','// Es wird keine Bestellung ausgelöst.')+'\nthis.api=ahBooking;',context);
+  execute(section('function liftNumber(','// Auftrag und Schnelltermin prüfen')+section('const ahBooking=(()=>{','// Es wird keine Bestellung ausgelöst.')+'\nthis.api=ahBooking;',context);
   const days=['2027-01-04','2027-01-05','2027-01-06'];
   for(const datum of days)for(const ankunft of ['07:30','13:00'])
     db.auftraege.push({id:10+db.auftraege.length,fahrzeugId:8,status:'geplant',datum,ankunft,geplantH:1,mechanikerName:'Andere Person',beschreibung:'Reifenmontage'});

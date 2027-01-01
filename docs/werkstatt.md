@@ -85,6 +85,14 @@ Endet die Arbeit um 17.00 Uhr, prüft die Suche den nächsten Einsatz derselben 
 
 In der Tagesliste stehen Ankunft und Abholung für die Anwesenheit des Fahrzeugs. **Plan** bezeichnet die vorgesehene Arbeit an diesem Tag. **Total** ist die Dauer aller Einsätze. **Ist** zeigt die bisher gestempelte Zeit für den ganzen Auftrag. Hinweise zu Radsatz und Montiermaschine stehen direkt bei der Arbeit. Angaben zum Ersatzwagen findest Du beim Fahrzeug, sobald ein Ersatzwagen benötigt wird oder zugeteilt ist.
 
+### Hebebühne reservieren
+
+Als Admin kannst Du im **Schnelltermin** oder im **Auftrag** unter **Termin und Werkstattplanung** die Nummer der benötigten Hebebühne eintragen. Verwende für dieselbe Bühne immer dieselbe Nummer von 1 bis 999. Bereits verwendete Nummern erscheinen als Eingabehilfe. Das CRM führt kein Verzeichnis der vorhandenen Bühnen. Ein leeres Feld reserviert keine Bühne. Um sie freizugeben, lösche die Nummer und speichere. Die Tagesliste zeigt die zugeteilte Bühne.
+
+**Beispiel** · Bühne 1 ist von 08.00 bis 09.00 Uhr eingeplant. Auch wenn eine andere Person um 08.30 Uhr Zeit hat, kannst Du Bühne 1 erst ab 09.00 Uhr wieder buchen. Wähle einen späteren Beginn oder eine andere vorhandene Bühne. Beim Verschieben und bei der Wahl über einen Terminlink wird die Belegung erneut geprüft.
+
+Die Belegung beginnt zur geplanten Ankunft und endet nach der Arbeitsdauer. Bei einem Einsatz über Mittag bleibt die Bühne während der Pause belegt. Bei mehreren geplanten Arbeitstagen gilt die Nummer für jeden eingetragenen Einsatz. Ohne Aufteilung zählt die geplante Arbeit am Annahmetag. Tage ohne Einsatz und die Zeit bis zur Abholung bleiben frei. Die Nummer reserviert keine zusätzliche Standzeit über Nacht. Prüfe bei einer Verzögerung die Planung und passe die Dauer bei Bedarf an.
+
 ### Mehrtägige Aufträge
 
 Öffne den Auftrag und wähle ein Abholdatum nach dem Annahmetag. Unter **Einsätze planen** kannst Du die Arbeit mit **+ Arbeitstag** verteilen. Wähle pro Tag den Beginn, die Dauer in Minuten und bei Bedarf die Tätigkeit. Lass Tage aus, an denen das Auto nur in der Garage steht.

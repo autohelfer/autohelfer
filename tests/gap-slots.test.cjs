@@ -471,3 +471,14 @@ test('W-06 · Verspätung zählt nur die persönlichen Arbeitsfenster',()=>{
     jobs:[{a,planned:120}]});
   assert.equal(result.get(a.id).eta,'29.12. 15:10');
 });
+
+test('Hebebühne · Eine freie Person reicht bei einer Offerte mit belegter Bühne nicht aus',()=>{
+  const c=context([visit(2,'07:30',2,{mechanikerName:other,hebebuehne:1})],true);
+  const q={id:9,kundeId:3,fahrzeugId:6,status:'offerte',hebebuehne:1,geplantH:2};
+  c.db.auftraege.push(q);
+  const first=c.today()[0];
+  assert.equal(c.api.fits(first,{...service,kind:'quote',order:q}),false);
+  q.hebebuehne=2;
+  assert.ok(c.api.fits(first,{...service,kind:'quote',order:q}));
+  assert.ok(c.api.fits(first,service));
+});

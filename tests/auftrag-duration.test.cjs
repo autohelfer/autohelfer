@@ -88,3 +88,15 @@ test('W-05 · gleichzeitiges Verschieben oder Ändern der Dauer überschreibt ke
  const changed={...s.draft(),einsatzplan:[{...job.einsatzplan[0],beginn:'11:00'}]};
  assert.equal(s.merge({...job,abholDatum:'2026-12-29'},changed),false);
 });
+
+test('W-08 · Eine zwischenzeitlich zugeteilte Bühne übernehmen, bei zwei Planänderungen stoppen',()=>{
+ const job={id:20,datum:'2027-01-11',geplantH:1,ankunft:'08:00'};
+ const s=app(job),remote={...job,hebebuehne:1};
+ const fields={...s.draft(),notizen:'Kontrolle'};
+ assert.ok(s.merge(remote,fields));
+ assert.equal(fields.hebebuehne,1);
+ assert.equal(fields.notizen,'Kontrolle');
+ assert.equal(s.merge(remote,{...s.draft(),ankunft:'09:00'}),false);
+ assert.equal(s.merge(remote,{...s.draft(),hebebuehne:2}),false);
+ assert.match(s.warnings.at(-1),/Einsatzplanung/);
+});

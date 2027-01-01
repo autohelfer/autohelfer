@@ -6,6 +6,9 @@
   "paths": [
     "index.html",
     "lib/gap-slots.js",
+    "tests/regression-flow.test.cjs",
+    "tests/gap-slots.test.cjs",
+    "tests/auftrag-duration.test.cjs",
     "tests/hebebuehnen.test.cjs",
     "tests/hebebuehnen-browser.py",
     "tests/hebebuehnen-db.test.mjs",
