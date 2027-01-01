@@ -1,0 +1,15 @@
+{
+  "areas": [
+    "empfang-hinweise"
+  ],
+  "paths": [
+    "index.html",
+    "lib/empfang-hinweise.js",
+    "lib/empfang-hinweise.css",
+    "docs/crm-kontaktpruefung.md",
+    "docs/projektstand.md",
+    "tests/empfang-hinweise-browser.py",
+    "tests/empfang-hinweise.test.cjs"
+  ],
+  "after": []
+}
