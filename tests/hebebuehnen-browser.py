@@ -41,7 +41,9 @@ try:
         p.on('pageerror',lambda e: errors.append(str(e)))
         p.on('dialog',lambda d: (errors.append(d.message),d.dismiss()))
         p.goto(base)
-        ready="AH_SYNC.phase==='ready' && !AH_SYNC.outbox.length && ahShared.ready && !AH_SYNC.fetching"
+        # phase allein ist bereits vor ahSyncApply und der Anmeldung am Kanal gesetzt.
+        ready="""AH_SYNC.phase==='ready' && !!AH_SYNC.channel && ahShared.ready && ahBills.revision>=0 &&
+            !AH_SYNC.outbox.length && !AH_SYNC.fetching && !AH_SYNC.pump && !AH_SYNC.error && !AH_SYNC.conflict"""
         p.wait_for_function(ready)
         field=p.locator
 
@@ -121,6 +123,7 @@ try:
         field('#tm-arrival').fill('09:15')
         expect(field('#tm-save')).to_be_enabled()
         field('#tm-cancel').click()
+        field('#ah-sheet [data-sheet=close]').click()
         assert p.evaluate('id=>db.auftraege.find(a=>a.id===id).ankunft',new['id'])=='09:00'
         p.evaluate("openModal('auftrag',3)")
         expect(lift).to_have_value('2')
