@@ -94,7 +94,7 @@ try:
         expect(page.locator('#acr-proposals article')).to_have_count(1)
         expect(page.locator('#acr-proposals [data-acr-select]')).to_be_disabled()
         page.locator('#acr-close').click()
-        page.evaluate("""()=>{window.ahAnfragen={pendingMatches:()=>[{customer:1,vehicle:1,topic:'service'}],
+        page.evaluate("""()=>{window.ahAnfragen={...window.ahAnfragen,pendingMatches:()=>[{customer:1,vehicle:1,topic:'service'}],
              open:()=>window.inbox=true};document.dispatchEvent(new Event('ah-anfragen-changed'));}""")
         expect(box.locator('.ahe-case').first).to_contain_text('Anfrage prüfen')
         box.locator('.ahe-case').first.click()
