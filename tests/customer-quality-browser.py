@@ -182,10 +182,30 @@ def drafts(p):
     mail.click()
     p.wait_for_function("drafts.length===2")
     assert p.evaluate("drafts[1].startsWith('mailto:fibu@example.test?subject=')")
+    # Eine alte lokale Antwort zurückhalten, bis der neue STOP und der Abgleich bestätigt sind.
+    p.evaluate("""()=>{
+      const rpc=ahSyncRpc;
+      ahSyncRpc=async(name,args)=>{
+        if(name!=='ah_sales_read')return rpc(name,args);
+        ahSyncRpc=rpc;
+        const previous=await rpc(name,args);
+        await new Promise(resolve=>window.resumeProfileRead=resolve);
+        return previous;
+      };
+    }""")
+    mail.click()
+    p.wait_for_function("typeof window.resumeProfileRead==='function'")
+    expect(mail).to_be_disabled()
     p.evaluate("""async()=>{
       await ahSyncRpc('ah_sales_save',{p_key:'a:1',p_rev:0,p_data:{tone:'sie',mail:{
         state:'stop',dest:'kontakt@example.test',at:new Date().toISOString(),source:'Test'}}});
+      await ahSyncRefresh();
     }""")
+    wait_customer_rpc(p)
+    p.evaluate("window.resumeProfileRead();delete window.resumeProfileRead")
+    expect(mail).to_be_enabled()
+    assert p.evaluate("drafts.length===2 && !db.rechnungen[0].sent_log.length")
+    print('Verzögerte Antwort nach STOP und neuem Abgleich gesperrt', flush=True)
     mail.click()
     expect(mail).to_be_enabled()
     expect(p.locator('#app-toast')).to_contain_text('gesperrt')

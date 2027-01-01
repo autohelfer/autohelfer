@@ -186,6 +186,31 @@ test('Bei STOP oder fehlendem Nachweis gibt es keine Übergabe und keinen Versan
   }
 });
 
+test('Sperren vor und nach dem Rechnungsabgleich prüfen, auch ohne Änderungsmeldung',async()=>{
+  for(const change of ['profile','consent','first','clean','again','retry','offline','session']){
+    const s=jobMessage({bill:12}),{env}=s;
+    const calls={ah_sales_read:0,ah_contact_manage:0};
+    const stop={state:'stop',channel:'wa',customer:1};
+    env.AH_SYNC.refreshSerial=1;
+    env.ahSyncRpc=async name=>{
+      const n=++calls[name];
+      if(name==='ah_sales_read')return {'a:1':{rev:1,data:n===2&&change==='profile'?{wa:stop}:{}}};
+      // Die alte Antwort trifft erst nach dem Beginn des nächsten Abgleichs ein.
+      if(change==='again'||change==='retry'&&n===2||change==='clean'&&n===1)env.AH_SYNC.refreshSerial++;
+      if(change==='offline')env.AH_SYNC.error='offline';
+      if(change==='session')env.AH_SYNC.epoch=2;
+      return {consents:n===2&&change==='consent'||n===1&&change==='first'?[stop]:[]};
+    };
+    await s.go.onclick();
+    const allowed=change==='clean'||change==='retry';
+    assert.equal(s.events.filter(x=>x[0]==='navigate').length,allowed?1:0,change);
+    assert.equal(s.done.hidden,!allowed,change);
+    assert.equal(calls.ah_sales_read,['offline','session'].includes(change)?1:['retry','again'].includes(change)?3:2,change);
+    assert.equal(calls.ah_contact_manage,calls.ah_sales_read);
+    assert.ok(!s.events.some(x=>['bill','confirm','claim'].includes(x[0])));
+  }
+});
+
 // Empfänger und Beleg wie im Versanddialog gemeinsam prüfen, auch ohne neue Revision.
 function invoiceSource(){
   const db={kunden:[{id:1,email:'kunde@example.test',emailRechnung:'fibu@example.test',mobile:'079 000 09 99',mobPrefix:'+41'}],
