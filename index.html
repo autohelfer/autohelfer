@@ -21174,7 +21174,7 @@ const ahMessage=(()=>{
     const recipient=src.r?.snapshot?.kunde;
     const original=recipient&&(recipient.firma||[recipient.vorname,recipient.nachname].filter(Boolean).join(' '));
     const previous=bill?(Array.isArray(src.r.sent_log)?src.r.sent_log:[]).filter(e=>typeof e?.at==='string').map(e=>({ch:e.via==='whatsapp'?'wa':'mail',at:e.at,topic:'Rechnung'})).reverse():log.filter(e=>e.job===id);
-    el('ahx-body').innerHTML=(previous.length?'<details><summary>Bestätigter Versand · '+previous.length+'</summary>'+previous.slice(0,10).map(e=>'<small>'+esc(formatDateDE(e.at.slice(0,10))+' · '+(e.ch==='wa'?'WhatsApp':'E-Mail')+' · '+e.topic)+'</small>').join('')+'</details>':'')+
+    el('ahx-body').innerHTML=(previous.length?'<details><summary>Bestätigter Versand · '+previous.length+'</summary>'+previous.slice(0,10).map(e=>'<small>'+esc(formatDateDE(riSentDay(e.at))+' · '+(e.ch==='wa'?'WhatsApp':'E-Mail')+' · '+e.topic)+'</small>').join('')+'</details>':'')+
       (original?'<p>Rechnung ausgestellt auf <strong>'+esc(original)+'</strong>'+(original!==src.name?' · Name im Kundenprofil abweichend. Zuordnung prüfen.':'')+'</p>':'')+
       `<label>Empfänger und Kanal<select id="ahx-ch">${channels.map(ch=>'<option value="'+ch+'">'+(ch==='wa'?'WhatsApp · +':'E-Mail · ')+esc(src.dest[ch])+'</option>').join('')}</select></label>
       <label ${bill?'style="display:none"':''}>Vorlage<select id="ahx-mode">${options.map(key=>'<option value="'+key+'">'+modes[key]+'</option>').join('')}</select></label>
@@ -25902,6 +25902,14 @@ function mahnungTelLink(k) {
 }
 
 // ── Rechnungsversand ──────────────────────────────────────────
+// Ältere UTC-Einträge wurden nach den Minuten abgeschnitten, auch das Z.
+function riSentDay(at){
+  if(typeof at!=='string')return '';
+  if(/^\d{4}-\d\d-\d\d$/.test(at))return at;
+  const instant=new Date(/T\d\d:\d\d(?::\d\d(?:\.\d+)?)?$/.test(at)?at+'Z':at);
+  return Number.isFinite(instant.getTime())?
+    instant.toLocaleDateString('sv-SE',{timeZone:'Europe/Zurich'}):'';
+}
 // Loggt Versand in sent_log und speichert
 function rechnungVersand(rId, via) {
   const r = db.rechnungen.find(x => x.id === rId);
@@ -25909,7 +25917,7 @@ function rechnungVersand(rId, via) {
 
   const entry = {
     via: via,
-    at: new Date().toISOString().slice(0,16),
+    at: new Date().toISOString(),
     by: [CURRENT_PROFILE?.vorname,CURRENT_PROFILE?.nachname].filter(Boolean).join(' ')
   };
   return ahBills.change([{...r,sent_log:[...(Array.isArray(r.sent_log)?r.sent_log:[]),entry],updatedAt:new Date().toISOString()}]);
@@ -26110,7 +26118,7 @@ const ahRi=(()=>{
     const siblings=open&&r.kundeId!=null?db.rechnungen.filter(b=>!b.geloescht&&b.kundeId===r.kundeId)
       .map(rMahnInfo).filter(mi=>mi.offen):[];
     const via=sent?({whatsapp:'WhatsApp',email:'E-Mail',brief:'Brief'}[sent.via]||'Versand'):'';
-    const date=typeof sent?.at==='string'?formatDateDE(sent.at.slice(0,10)):'';
+    const date=typeof sent?.at==='string'?formatDateDE(riSentDay(sent.at)):'';
     const contactable=r.status!=='storniert'&&x.live&&!x.live.geloescht&&x.live.status!=='inaktiv';
     dialog.dataset.id=r.id;dialog.dataset.rev=String(r._rev);
     dialog.innerHTML=`<header><div><strong id="ri-title">${esc(x.name)}</strong><span>${esc(x.nr)} · ${esc(formatDateDE(r.datum))}</span></div>
@@ -50793,6 +50801,10 @@ function ahSyncSaveLocal(personnel=null) {
   return ahSyncEnqueue(ahSyncDiff(AH_SYNC.saved,desired));
 }
 function ahSyncEnqueue(operations) {
+  // Die bekannte Planrevision mit der Änderung einreihen und bei Wiederholungen beibehalten.
+  for(const op of operations){
+    if(op.kind==='auftraege'&&op.after&&op.planRevision==null)op.planRevision=AH_SYNC.revision;
+  }
   const requests=[];
   for (let i=0;i<operations.length;i+=200) requests.push({id:ahSyncUuid(),operations:operations.slice(i,i+200)});
   const queue=[...AH_SYNC.outbox,...requests],queueKey=ahSyncOutboxKey();
@@ -50861,6 +50873,7 @@ async function ahSyncReserve() {
   if (AH_SYNC.reserving) return AH_SYNC.reserving;
   const epoch=AH_SYNC.epoch;
   AH_SYNC.reserving=ahSyncRpc('ah_workshop_reserve_ids',{p_request_id:ahSyncUuid(),p_size:16}).then(blocks=>{
+    if(epoch!==AH_SYNC.epoch)return;
     // Jeder Tab erhaelt eigene Nummernbloecke. Nie in localStorage teilen.
     for (const key of Object.keys(blocks)) {
       if (!AH_SYNC.blocks[key] || AH_SYNC.blocks[key].next>AH_SYNC.blocks[key].end) AH_SYNC.blocks[key]=blocks[key];
@@ -50868,6 +50881,17 @@ async function ahSyncReserve() {
     }
   }).finally(()=>{if(epoch===AH_SYNC.epoch)AH_SYNC.reserving=null;});
   return AH_SYNC.reserving;
+}
+async function ahSyncInitialSnapshot() {
+  // Eine Nummernreservation erhöht die Revision. Erst danach den Kalender lesen.
+  const epoch=AH_SYNC.epoch;
+  try { await ahSyncReserve(); }
+  catch(error){
+    if(error.message==='AH_IMPORT_REQUIRED')return null;
+    throw error;
+  }
+  if(epoch!==AH_SYNC.epoch)return null;
+  return ahSyncRpc('ah_workshop_snapshot');
 }
 function ahSyncNextId(kind) {
   let block=AH_SYNC.blocks[kind];
@@ -50892,13 +50916,18 @@ function ahSyncShowSetup(message,canImport=false) {
 }
 async function ahSyncImport(empty) {
   if (ahStorage.live||AH_SYNC.phase==='importing') return;
+  const epoch=AH_SYNC.epoch;
   AH_SYNC.phase='importing';
   el('ah-sync-setup')?.querySelectorAll('button').forEach(b=>b.disabled=true);
   try {
     const data=empty?{kunden:[],fahrzeuge:[],auftraege:[],mitarbeiter:[],_c:{}}:AH_SYNC.importData;
-    const snapshot=await ahSyncRpc('ah_workshop_import',{p_data:data,p_request_id:ahSyncUuid()});
+    await ahSyncRpc('ah_workshop_import',{p_data:data,p_request_id:ahSyncUuid()});
+    if(epoch!==AH_SYNC.epoch)return;
+    const snapshot=await ahSyncInitialSnapshot();
+    if(epoch!==AH_SYNC.epoch)return;
+    if(!snapshot)throw Error('AH_IMPORT_REQUIRED');
     await ahSyncFinishConnection(snapshot,!empty);
-  } catch(error) {AH_SYNC.phase='needs_import';ahSyncShowSetup(ahSyncMessage(error),true);}
+  } catch(error) {if(epoch===AH_SYNC.epoch){AH_SYNC.phase='needs_import';ahSyncShowSetup(ahSyncMessage(error),true);}}
 }
 async function ahSyncFinishConnection(snapshot,keepLegacy=false) {
   const connection=AH_SYNC.epoch;
@@ -50924,7 +50953,6 @@ async function ahSyncFinishConnection(snapshot,keepLegacy=false) {
   if(connection!==AH_SYNC.epoch)return;
   ahSales.nav();
   ahSyncApply(snapshot);
-  await ahSyncReserve();
   if(connection!==AH_SYNC.epoch)return;
   await checkWiederkehrendeAuftraege();
   if(connection!==AH_SYNC.epoch)return;
@@ -50985,7 +51013,7 @@ async function ahSyncConnect() {
     const queue=await ahSyncRead(ahSyncOutboxKey())||[];
     if(epoch!==AH_SYNC.epoch)return;
     AH_SYNC.outbox=queue;
-    const snapshot=await ahSyncRpc('ah_workshop_snapshot');
+    const snapshot=await ahSyncInitialSnapshot();
     if(epoch!==AH_SYNC.epoch)return;
     if (snapshot) await ahSyncFinishConnection(snapshot);
     else if(m51.live())throw Error('AH_OPERATION_SCOPE');

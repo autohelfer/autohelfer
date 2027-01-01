@@ -1,0 +1,15 @@
+{
+  "areas": [
+    "rechnungsversand-datum",
+    "sync-planrevision"
+  ],
+  "paths": [
+    "index.html",
+    "docs/projektstand.md",
+    "docs/teile-und-finanzen.md",
+    "docs/datenmodell.md",
+    "tests/versand-sync.test.mjs",
+    "tests/contact-browser.py"
+  ],
+  "after": []
+}
