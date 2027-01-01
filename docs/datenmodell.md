@@ -39,6 +39,12 @@ Die Funktionsnamen bezeichnen die Schnittstellen der Anwendung. Die Implementier
 | Pilot und Abos | `ah_billing.pilots`, `subscription_terms`, `subscription_months`, `subscription_log` | `ah_pilot_manage`, `ah_pilot_check`, `ah_pilot_accept`, `ah_subscriptions` |
 | AUTEON | `ah_core.auteon_connections` für die Kontoverknüpfung, `auteon_claims` als Nachweis externer Vorgänge | [Serverseitige Anbindung](../supabase/functions/auteon/README.md) mit eigener Prüfung von Konto, Garage und Betriebsart |
 
+### Fällige Rückrufe
+
+Die Rückrufzeit gehört zur gemeinsamen Notiz. Der bestehende Aufruf `ah_callbacks_v2` speichert Termin und Text zusammen mit einer einzigen Revision. Garage, Betriebsart und Adminrechte werden wie bei anderen Notizen auf dem Server geprüft. Es gibt keine zusätzliche Tabelle und keinen separaten Schreibvorgang.
+
+Bei einer terminierten Notiz steht zuerst eine eigene Zeile wie `Rückruf am 01.02.2027 um 10:00 Uhr (Schweiz)`. Ältere Geräte und Archivexporte zeigen diese Zeile als Text. [Die Zeitprüfung](../lib/callback-time.js) wertet das exakte Format in `Europe/Zurich` aus. Fehlende oder doppelte Minuten bei der Zeitumstellung sind für die Planung gesperrt. Die ganze Notiz einschliesslich Terminzeile darf höchstens 700 Zeichen lang sein. Die Oberfläche kürzt keine Notiz automatisch.
+
 ### Fahrzeugausweise
 
 Die lokale Erkennung liest JPEG, PNG, WebP und erste PDF-Seiten. Nur ausgewählte Felder aus der Positivliste gelangen über `ah_registration` in den üblichen Werkstattabgleich. Die Funktion prüft aktive Adminrolle, Konto und effektive Garage einschliesslich Betriebsart. Bei `save` werden beide Vorzustände unter Sperre verglichen. Stammdatenänderung über `ah_workshop_patch` und Archivierung erfolgen in derselben Transaktion mit Wiederholungsschutz. Treibstoff ist kein Scanwert, sondern ein explizit bestätigtes Listenfeld. Policennummer bleibt manuell.
@@ -67,6 +73,10 @@ Die lokale Erkennung liest JPEG, PNG, WebP und erste PDF-Seiten. Nur ausgewählt
 [Die Migration für die Einsatzzeiten](../supabase/migrations/20261230233706_workshop_hours.sql) ergänzt die Prüfungen für Terminlinks und Umteilungen. `ah_core.workshop_minutes` liefert ohne Zeitgrenze SQL-NULL, bei Sperre 0 und sonst die Arbeitsminuten des Fensters ohne Mittagspause. Die bisherigen Prüfungen für Anwesenheit und Belegung bleiben bestehen. Die Migration muss vor der neuen Oberfläche aktiv sein, damit bereits ausgegebene Links beim Lesen und Buchen den neuen Plan beachten. Sie schreibt keine Profile, Aufträge oder Links um.
 
 Beim Lesen begrenzt `p_seen` die Antwort auf geänderte Bereiche. Beim Schreiben muss `p_rev` der Bereichsrevision entsprechen. Bei Abweichung zuerst neu laden und die Änderung abgleichen. Die Anlage eines geplanten Auftrags mit Ersatzwagen kann zusammen mit der Reservation in einer Transaktion erfolgen. Dasselbe Prinzip schützt fällige Serienarbeiten und die Fortschreibung der nächsten Fälligkeit. Diese Vorgänge als Einheit testen.
+
+**Termin verschieben** · Der Dialog sendet genau eine Operation an `ah_workshop_patch`. `move_appointment` setzt voraus, dass keine offene Ausgabe zum Auftrag besteht. `move_loaner` bindet zusätzlich Wagenbuchrevision, Reservations-ID und gewählte Fahrzeug-ID. Beide Wege prüfen unter der Garagensperre den vorherigen Auftragsstand, die Administratorrolle, den Arbeitsbeginn, die Annahme und offene Terminlinks. Der bisherige Kernpatch bleibt für den Auftrag zuständig. Bei einem Fehler wird die gesamte Transaktion zurückgerollt. Die ursprüngliche Anfrage-ID dient auch bei verlorener Antwort zur Statusprüfung.
+
+Nur eine unveränderte, eindeutig verknüpfte Schnellterminreservation kann mitwandern. Die Belegungsprüfung umfasst beide Randtage und überfällige Ausgaben. Bereits gespeicherte Daten bleiben bei der [Migration](../supabase/migrations/20261231221416_move_loaner.sql) unverändert. Der Trigger `verify_loaner_dates` schützt vor abweichenden Datums- oder Kundenänderungen über ältere Auftragswege. Die Migration muss vor der neuen Oberfläche verfügbar sein. Keine automatische Korrektur früherer Abweichungen.
 
 ### Konkrete Reifenplanung und Befund
 

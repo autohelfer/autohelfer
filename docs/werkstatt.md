@@ -44,6 +44,8 @@ Das Archiv zeigt den neuesten und frühere Ausweise mit Datum. Dort kannst Du ei
 
 ## Termin im Kalender
 
+Bestehenden Termin ändern · [Termin verschieben](#termin-verschieben)
+
 Wähle den Tag in der Wochenleiste oder tippe direkt auf das Datum. Die einfachen Pfeile neben dem Datum wechseln den Tag, die Doppelpfeile neben der Woche wechseln die Woche. Du kannst die Wochenleiste auch seitlich wischen. **Heute** bringt Dich zum aktuellen Tag zurück. **Woche** öffnet die Wochenübersicht.
 
 Mit **+ Termin** öffnest Du den Schnelltermin für den ausgewählten Tag. Datum, Tageswechsel und **+ Termin** bleiben auch beim Scrollen sichtbar. Prüfe das Datum und gib die vereinbarten Uhrzeiten ein.
@@ -61,13 +63,17 @@ Bei internen Arbeiten zeigt der Kalender die Beschreibung einmal an. Ein abweich
 - **Wartekunde** · Aktiviere diese Option nur bei einem Kunden, der vor Ort wartet. Ein Termin, der mit Abschluss über die Mittagspause reicht, erscheint mit einem Hinweis. Die Suche schlägt eine Zeit ausserhalb der Pause vor. Wartekunde und Ersatzwagen schliessen sich aus.
 - **Zuteilung** · Wähle einen Mechaniker oder lasse die Auswahl offen. Speichere den Termin und kontrolliere im Kalender, ob Dauer, Zuteilung und eine allfällige Wagenreservation bestätigt sind.
 
-Bei einer eindeutigen Fahrzeugauswahl genügt auf dem iPhone die Zeile mit Kontrollschild und Fahrzeug. Über **Ändern** öffnest Du die ganze Auswahl. Tippe eine häufige Arbeit an oder wähle **Diktieren** neben dem Arbeitsfeld. Beim Schliessen kannst Du eine begonnene Eingabe behalten.
+Nach der Fahrzeugwahl siehst Du auf iPhone, iPad und PC nur noch das gewählte Fahrzeug mit Kontrollschild. Stehen mehrere Fahrzeuge zur Wahl, bleibt die Auswahl offen, bis Du eines auswählst. Über **Ändern** öffnest Du die ganze Auswahl. Tippe eine häufige Arbeit an oder wähle **Diktieren** neben dem Arbeitsfeld. Beim Schliessen kannst Du eine begonnene Eingabe behalten.
 
-**Zeiten prüfen** zeigt, welche Zeiten laut Tagesplan frei, belegt oder noch zu klären sind. Der Vorschlag berücksichtigt die gewählte Dauer, Arbeitszeit, Mittagspause, Zuteilung, Tageskapazität und bei Reifenmontage die Maschine. Eine Teilabsenz ist kein Nachweis dafür, zu welcher Zeit jemand da ist. Ohne verlässliche Planung prüfst Du die Zeit selbst. Mit einem Tipp übernimmst Du Zeitpunkt und Mechaniker. Eine eingegebene Abholung bleibt erhalten. Ist sie zu früh, siehst Du einen Hinweis. Prüfe einen benötigten Ersatzwagen separat. Erst **Termin speichern** erfasst den Auftrag. Ein Vorschlag ist keine Reservation.
+**Freie Zeit wählen** zeigt nach Eingabe von Arbeit und Dauer je eine passende Ankunft am Vormittag und Nachmittag, soweit verfügbar. Eine eingetippte Ankunft gilt als frühester Wunsch. Unter **Alle Zeiten** findest Du das ganze Tagesraster mit freien und belegten Zeiten. Tippe auf eine freie Zeit, um Ankunft und Mechaniker zu übernehmen. Die von Dir gewählte Dauer bleibt erhalten.
+
+Ändert der Kunde seinen Wunsch, tippe auf eine andere freie Zeit. Die berechnete Abholung wechselt mit. Bei einer Stunde Arbeit ab 07.30 Uhr ist sie beispielsweise um 08.40 Uhr, nach einem Wechsel auf 14.00 Uhr um 15.10 Uhr. Hast Du die Abholung selber eingegeben, bleibt sie fest. Ist die Zeit zu knapp, siehst Du einen Hinweis.
+
+Die Vorschläge berücksichtigen Dauer, Arbeitszeit, Mittagspause, Zuteilung, Tageskapazität und bei Reifenmontage die Maschine. Eine Teilabsenz belegt keine bestimmte Anwesenheitszeit. Ohne verlässliche Planung prüfst Du die Zeit selbst. Prüfe einen benötigten Ersatzwagen separat. Erst **Termin speichern** erfasst den Auftrag. Ein Vorschlag ist keine Reservation.
 
 **Abholung vorschlagen** · Wenn das Abholfeld leer ist und niemand wartet, enthält der Vorschlag zehn Minuten für den Abschluss. Die angezeigte Uhrzeit wird wie die Prognose auf die nächsten fünf Minuten aufgerundet. Die Pause von 12 bis 13 Uhr bleibt frei. Für eine Stunde ab 08.00 Uhr ergibt sich bei freier Werkstatt 09.10 Uhr, ab 11.00 Uhr 13.10 Uhr. Das ist die früheste Abholung. Für mehr Reserve kannst Du eine spätere Zeit vereinbaren.
 
-Endet die Arbeit um 17.00 Uhr, prüft die Suche den nächsten Einsatz derselben Person. Ist der Morgen frei, siehst Du das Abholdatum und 07.40 Uhr. Erst mit **übernehmen** wechseln Datum und Uhrzeit der Abholung. Der Beginn bleibt am ursprünglichen Tag. Bei einem Wartekunden, einem Ersatzwagen oder unklarer Verfügbarkeit gibt es keinen automatischen Vorschlag über Nacht.
+Endet die Arbeit um 17.00 Uhr, prüft die Suche den nächsten Einsatz derselben Person. Ist der Morgen frei, siehst Du das Abholdatum und 07.40 Uhr. Erst beim Antippen der freien Zeit wechseln Datum und Uhrzeit der Abholung. Der Beginn bleibt am ursprünglichen Tag. Bei einem Wartekunden, einem Ersatzwagen oder unklarer Verfügbarkeit gibt es keinen automatischen Vorschlag über Nacht.
 
 In der Tagesliste stehen Ankunft und Abholung für die Anwesenheit des Fahrzeugs. **Plan** bezeichnet die vorgesehene Arbeit an diesem Tag. **Total** ist die Dauer aller Einsätze. **Ist** zeigt die bisher gestempelte Zeit für den ganzen Auftrag. Hinweise zu Radsatz und Montiermaschine stehen direkt bei der Arbeit. Angaben zum Ersatzwagen findest Du beim Fahrzeug, sobald ein Ersatzwagen benötigt wird oder zugeteilt ist.
 
@@ -106,6 +112,19 @@ Bei einem offenen oder geplanten Kundenauftrag mit Fahrzeug kann der Kundendiens
 1. Wähle Mechaniker, benötigte Stunden und das früheste Datum. Prüfe die angebotenen Zeiten und Ressourcen. Bei belegter Reifenmontiermaschine ist der betroffene Vorschlag gesperrt.
 2. Markiere passende Zeiten, bestätige die Prüfung und erstelle den Link. Kopiere ihn direkt oder bereite die Nachricht vor. Wer den Link erhält, kann über die [Terminseite](../termin.html) buchen. Behandle ihn vertraulich.
 3. Der Link gilt sieben Tage und reserviert noch keinen Platz. Die bestätigte Buchung ersetzt die bisherige Planung dieses Auftrags. Prüfe das Ergebnis im Kalender. Bei einer Planänderung lässt sich ein noch offener Link widerrufen oder ersetzen.
+
+## Termin verschieben
+
+Im **Kalender** öffnest Du beim Auftrag **… → Termin verschieben**. Die gleiche Aktion findest Du in den Auftragsdetails. Sie ist für offene und geplante Aufträge vor der Fahrzeugannahme und vor Arbeitsbeginn verfügbar.
+
+1. Wähle den neuen Ankunftstag und bei Bedarf die Uhrzeit. Die Abholung wandert um dieselbe Anzahl Kalendertage mit. Du kannst sie separat anpassen. Bei einem Wartekunden genügt die Ankunft.
+2. Vergleiche **Bisher** und **Neu**. Prüfe Hinweise zu Mechaniker, Fahrzeug und Reifenmontiermaschine. Passt die Arbeit nicht in die festgelegte Einsatzzeit, wähle eine andere Zeit oder ändere die Zuteilung im Auftrag. Auch bei einer unklaren Zuteilung bleibt das Speichern gesperrt. Bei mehreren geplanten Arbeitstagen verschieben sich die Einsätze um dieselbe Zahl Tage. Bei einer unpassenden Aufteilung bearbeitest Du den Einsatzplan im Auftrag. Ein MFK-Termin bleibt unverändert.
+3. Ist der reservierte Ersatzwagen bis einschliesslich Rückgabetag frei, bleibt er ausgewählt. Bei einem Konflikt wählst Du einen anderen freien Wagen oder ein anderes Datum. Eine noch offene Zuteilung bleibt offen. Bereits ausgegebene oder bearbeitete Wagen klärst Du im Wagenbuch.
+4. Bestätige **Termin und Wagen verschieben** oder **Termin verschieben**. **Abbrechen** lässt alles unverändert. Bei einem offenen Terminlink musst Du zuerst die angebotenen Termine klären. Es wird keine Nachricht verschickt.
+
+Änderst Du den Ankunftstag direkt im **Auftrag**, wandern bei einem verschiebbaren Termin auch die Abholung und geplante Arbeitstage mit. Aus Dienstag bis Mittwoch wird beispielsweise Donnerstag bis Freitag. Prüfe vor dem Speichern die neuen Zeiten und den Ersatzwagen. **Zurück** bringt Dich zu Deinen Eingaben. Auch ohne Wagen prüft Autohelfer beim Verschieben, ob ein Terminlink offen ist. Der Auftrag muss offen oder geplant bleiben.
+
+Änderungen am Fahrzeug oder an der Mängelliste speicherst Du vor einer gemeinsamen Verschiebung separat. Bei einer neuen Belegung auf einem anderen Gerät öffnest Du den Auftrag erneut und prüfst die Auswahl.
 
 ## Kunden- und Fahrzeugdaten ergänzen
 
@@ -197,7 +216,15 @@ Bei der Schlüsselübergabe kannst Du **Fahrzeug da** beziehungsweise **Fahrzeug
 
 1. **Auftrag & Wünsche** · Prüfe die Arbeit, trage den Kilometerstand ein und ergänze die Wünsche. Ein vereinbartes Kostendach ist der Gesamtbetrag in CHF inkl. MwSt. Ohne Vereinbarung bleibt das Feld leer.
 2. **Rundgang** · Wähle den Zustand. Dokumentiere Vorschäden durch eine Beschreibung oder markiere sie auf einem Foto. Bei fehlender Prüfung wähle «Nicht geprüft». Es gibt vier Fahrzeugseiten und bis zu vier Detailfotos.
-3. **Prüfen & signieren** · Gehe die Angaben gemeinsam durch. Lass den Kunden unterschreiben und wähle «Annahme bestätigen». Prüfe danach das gespeicherte **Annahmeprotokoll**. Die signierte Fassung gehört zu diesem Auftrag. Vor Mehrarbeit über dem vereinbarten Kostendach Rücksprache halten.
+3. **Prüfen & signieren** · Gehe die Angaben gemeinsam durch. Lass den Kunden unterschreiben und wähle «Annahme bestätigen». Prüfe danach das gespeicherte **Annahmeprotokoll**. Die signierte Fassung gehört zu diesem Auftrag.
+
+**Zusatzarbeit prüfen** · Bei vereinbartem Kostendach öffnest Du die Vorschau im Annahmeprotokoll. Passt die jüngste bestätigte Offerte noch zum laufenden Auftrag, kannst Du den Betrag inkl. MwSt. mit einem Tipp übernehmen. Bei einer Teilfreigabe sind abgewählte Teile bereits abgezogen. Prüfe weitere Absprachen. Den vereinbarten Betrag kannst Du jederzeit von Hand eingeben oder korrigieren.
+
+Die Vorschau zeigt den Rest. Gib den Preis der neuen Arbeit separat inkl. MwSt. ein. Bei CHF 900 Kostendach, CHF 800 vereinbarten Arbeiten und CHF 110 Zusatzkosten liegt das Total CHF 10 über dem Limit. Kläre dann auch das neue Kostendach mit dem Kunden. CHF 0 ist ein vereinbartes Limit. Ohne Kostendach entfällt die Berechnung.
+
+Bei einer Überschreitung öffnet **Rückruf vorbereiten** eine Notiz zum Auftrag mit dem bisherigen Kostendach und dem vorgeschlagenen Total. Prüfe Name und Nummer, ergänze bei Bedarf Datum und Uhrzeit und speichere die Notiz. Beim Schliessen ohne Speichern bleibt die Vorschau erhalten.
+
+Halte vor jeder Zusatzarbeit Rücksprache, auch wenn der Betrag ins Kostendach passt. Die Vorschau erteilt keine Freigabe und ändert weder Auftrag noch Protokoll. **Fertig** schliesst die Vorschau und verwirft die eingegebenen Beträge.
 
 ## Arbeit und Zeit
 

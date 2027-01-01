@@ -30,6 +30,18 @@ Lokale [Prüffälle](werkstatt.md#prüffälle-für-änderungen) mit synthetische
 
 [Gesamtlauf](https://github.com/autohelfer/autohelfer/actions/runs/52111192208) mit 988 bestandenen Tests, zehn weiteren SQL-Prüfungen und allen 70 Browserprogrammen. Der lokale Bildtest lief zusätzlich in [WebKit](https://github.com/autohelfer/autohelfer/actions/runs/52111366433) mit simulierter mobiler Ansicht. Migration `20261227131406_tire_scan` eingespielt. Zugriffsrechte, Einbindung in beide Abläufe und Auswertung eines synthetischen Radsatzes geprüft.
 
+**Zeitwahl im Schnelltermin · privat vorbereitet am 31. Dezember 2026**
+
+Im [Schnelltermin](werkstatt.md#termin-im-kalender) kann der Kundendienst eine freie Zeit am Vormittag und eine am Nachmittag anbieten. Bei der Wahl einer anderen Zeit wird die berechnete Abholung angepasst. Eine von Hand erfasste Abholung und eine manuell gesetzte Dauer bleiben erhalten. Das gewählte Fahrzeug erscheint auf allen Bildschirmgrössen in einer kompakten Zeile mit **Ändern**.
+
+Der [Browsertest zur Zeitwahl](../tests/schnelltermin-zeitwahl-browser.py) prüft mit Beispieldaten auch den Wechsel über Nacht, die feste Abholung und das erneute Laden. Der [Test der Arbeitsdauer](../tests/learn-time-browser.py) prüft die getrennte Übernahme von Dauer und Uhrzeit. Die Änderung braucht keine Datenbankmigration.
+
+**Termin und Ersatzwagen verschieben · lokal geprüft am 31. Dezember 2026**
+
+Unter [Termin verschieben](werkstatt.md#termin-verschieben) lassen sich Ankunft und Abholung vor der Fahrzeugannahme gemeinsam ändern. Der Dialog prüft feste Werkstattzeiten und sperrt eine mehrdeutige Zuteilung. Die Prüfung schliesst den Rückgabetag ein. Wo der bisherige Wagen belegt ist, wählt der Kundendienst einen freien Wagen. Auch bei direkter Bearbeitung im Auftrag wandern Abholtag und geplante Einsätze mit. Die Prüfung auf offene Terminlinks gilt auch ohne Ersatzwagen. Bereits erfasste Ausgaben bleiben im Wagenbuch.
+
+[Lokale Datenbanktests](../tests/termin-verschieben.test.mjs) prüfen unter anderem Garagentrennung, Betriebsarten, konkurrierende Änderungen und Rücknahme bei Fehlern. Der [Browsertest](../tests/termin-verschieben-browser.py) prüft mit Beispieldaten auf simulierten 390, 820 und 1255 Pixeln die Wagenwahl, Abbruch, mehrtägige Einsätze, Antwortverlust und erneutes Laden. Die [Migration](../supabase/migrations/20261231221416_move_loaner.sql) wurde installiert. Funktionsinhalte, Rechte und die Prüfung verknüpfter Reservationen wurden abgeglichen. Die Oberfläche folgt mit der App-Freigabe.
+
 **Material im Kalender · zur Veröffentlichung freigegeben am 31. Dezember 2026**
 
 Die [Tagesliste](werkstatt.md#termin-im-kalender) trennt Material, Arbeit und Abholprognose. Der Materialstatus öffnet direkt die vorhandene Planung. Der [Kalendertest](../tests/kalender-browser.py) prüft unter anderem Bestellfristen, Teillieferungen, unklare Zuordnungen und das Öffnen ohne Änderung des Auftrags.
@@ -37,6 +49,12 @@ Die [Tagesliste](werkstatt.md#termin-im-kalender) trennt Material, Arbeit und Ab
 **Kalender · zur Veröffentlichung freigegeben am 29. Dezember 2026**
 
 Im [Kalender](werkstatt.md#termin-im-kalender) bleiben Datum, Tageswechsel und **+ Termin** beim Scrollen sichtbar. Die Tagesliste trennt die vereinbarte Abholung von der geschätzten Fertigstellung. Offene Prüfungen sind direkt erreichbar. Unter **Mehr** stehen zusätzliche Filter, Absenzen und weitere Aktionen.
+
+**Rechnungsversand, Kostendach und Rückrufe · gemeinsam zur Veröffentlichung freigegeben am 31. Dezember 2026**
+
+Der Empfang kann eine [Rechnung mit QR-Zahlteil als E-Mail vorbereiten](teile-und-finanzen.md#rechnung-per-e-mail-vorbereiten). Bei Teilzahlungen nennt der Entwurf die bereits geleistete Zahlung und den Restbetrag ohne ursprünglichen QR-Zahlteil. Der Versand bleibt manuell. Im [Annahmeprotokoll](werkstatt.md) lässt sich eine Zusatzarbeit mit der aktuell bestätigten Voll- oder Teilfreigabe beziehungsweise einem manuell geprüften Betrag gegen das Kostendach rechnen. Bei Überschreitung öffnet sich auf Wunsch ein Rückrufentwurf. [Rückrufe](produkt.md) mit optionaler Schweizer Uhrzeit erscheinen bei Fälligkeit in **Heute**. Nach einem erfolglosen Anruf wird derselbe Eintrag verschoben.
+
+Der Termin wird in der [gemeinsamen Rückrufnotiz](datenmodell.md#fällige-rückrufe) gespeichert. Die bisherigen Zugriffsrechte bleiben bestehen. Die Anwendung versendet keine Nachricht von selbst und startet keinen Anruf. Öffnet die Mail-App die EML-Datei nur als Vorschau, PDF separat laden und selbst anhängen.
 
 **Offertennachverfolgung · zur Veröffentlichung freigegeben am 26. Dezember 2026**
 

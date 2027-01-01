@@ -7,7 +7,7 @@
   "paths": [
     "docs/betrieb.md",
     "docs/projektstand.md",
-    "docs/zugriffsmatrix.md",
+    "docs/teamzugang.md",
     "index.html",
     "lib/backup-status.js",
     "lib/team-access.css",

@@ -1,4 +1,5 @@
 import {test} from 'node:test';
+import callbackTime from '../lib/callback-time.js';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {workshopDatabase,seedWorkshop,users} from './support/workshop-db.mjs';
@@ -99,4 +100,104 @@ test('Telefonnotizen behalten Farbe und Priorität bei gleichzeitiger Nutzung be
   const restored=(await call({p_action:'reopen',p_id:old,p_rev:finished.revision})).find(row=>row.id===old);
   assert.equal(restored.note,'Antwort erhalten');
   assert.equal(restored.completed,null);
+});
+
+const {encode,decode,valid}=callbackTime;
+const phone='+41790000001';
+const winter='2027-02-01T10:00',summer='2027-06-01T14:30';
+const firstLine='Rückruf am 01.02.2027 um 10:00 Uhr (Schweiz)';
+
+test('Nur eindeutige Schweizer Ortszeiten lassen sich als Rückruf speichern',()=>{
+  for(const due of [winter,summer,'2028-02-29T00:00','2027-03-28T01:59','2027-03-28T03:00','2027-10-31T01:59','2027-10-31T03:00']){
+    assert.equal(valid(due),true,due);
+    const data={phone,note:'Zeit bestätigen',due};
+    assert.deepEqual(decode(encode(data)),data);
+  }
+  for(const due of ['2027-03-28T02:30','2027-10-31T02:30','2027-02-29T10:00','2027-10-10T24:00','2027-10-10T10:00Z',false,{}]){
+    assert.equal(valid(due),false,String(due));
+    assert.throws(()=>encode({phone,note:'Zeit bestätigen',due}),{code:'AH_CALL_DUE'});
+  }
+  assert.equal(valid(null),false);
+});
+
+test('Freie Notizen bleiben lesbar und erhalten keine versehentliche Fälligkeit',()=>{
+  for(const note of ['Morgen um 10 Uhr Meier zurückrufen.','Rückruf am 01.02.2027 um 10:00 Uhr','Vorschlag:\n'+firstLine+'\nZeit bestätigen']){
+    const row={phone,note,urgent:true};
+    assert.deepEqual(encode({...row,due:null}),row);
+    assert.deepEqual(decode(row),{...row,due:null});
+  }
+  for(const note of [firstLine,'Rückruf am 28.03.2027 um 02:30 Uhr (Schweiz)\nZeit bestätigen']){
+    assert.deepEqual(decode({phone,note}),{phone,note,due:null});
+  }
+  for(const note of [firstLine,firstLine+'\nDoppelte Terminzeile']){
+    assert.throws(()=>encode({phone,note,due:null}),{code:'AH_CALL_RESERVED'});
+    assert.throws(()=>encode({phone,note,due:summer}),{code:'AH_CALL_RESERVED'});
+  }
+});
+
+test('Kein geplanter Rückruf ohne gültige Rufnummer',()=>{
+  for(const value of [undefined,'','079 000 00 01','+4100']){
+    const row={phone:value,note:firstLine+'\nFrei erfasste Notiz'};
+    assert.deepEqual(decode(row),{...row,due:null});
+    assert.throws(()=>encode({phone:value,note:'Zeit bestätigen',due:winter}),{code:'AH_CALL_PHONE'});
+  }
+});
+
+test('Die 700 Zeichen umfassen die Terminzeile und zählen Unicode-Zeichen wie PostgreSQL',()=>{
+  for(const due of [null,winter]){
+    const maxLength=700-(due?firstLine.length+1:0);
+    const data={phone,note:'ü'.repeat(maxLength-1)+'🚗',due};
+    const encoded=encode(data);
+    assert.equal([...encoded.note].length,700);
+    assert.deepEqual(decode(encoded),data);
+    assert.throws(()=>encode({...data,note:data.note+'x'}),{code:'AH_CALL_LENGTH',maxLength});
+  }
+});
+
+test('Rückrufzeit mit bestehendem Schreibweg, älteren Geräten und erneutem Versuch',async t=>{
+  const {rpc,close}=await workshopDatabase();
+  t.after(close);
+  for(const user of [users.admin,users.other]){
+    await rpc('ah_workshop_import',{p_data:seedWorkshop(),p_request_id:randomUUID()},user);
+  }
+  const call=(args={},user)=>rpc('ah_callbacks_v2',args,user);
+  const old=randomUUID(),id=randomUUID();
+  const data={phone:'+41790000001',topic:'Rückruf',note:'Zeit bestätigen',paper:'blue',urgent:false};
+  const create={p_id:id,p_action:'create',p_data:encode({...data,due:winter})};
+  const [before]=await call({p_id:old,p_action:'create',p_data:data});
+  assert.deepEqual(decode(before),{...before,due:null});
+  assert.deepEqual(create.p_data,{...data,note:firstLine+'\n'+data.note});
+  await assert.rejects(call(create,users.ruben),/AH_ADMIN_REQUIRED/);
+  const record=rows=>rows.find(r=>r.id===id);
+  const created=await call(create);
+  assert.equal(decode(record(created)).due,winter);
+  assert.deepEqual(await call(create),created);
+  assert.equal(record(await rpc('ah_callbacks')).note,create.p_data.note);
+  const archiveNote=async()=>record((await rpc('ah_garage_archive')).callbacks).note;
+  assert.equal(await archiveNote(),create.p_data.note);
+  const retry={p_id:id,p_action:'update',p_rev:1,p_data:encode({...data,due:summer})};
+  await assert.rejects(call({...create,p_data:retry.p_data}),/AH_CALL_CONFLICT/);
+  await assert.rejects(call(retry,users.pascal),/AH_ADMIN_REQUIRED/);
+  await assert.rejects(call(retry,users.other),/AH_CALL_CONFLICT/);
+  assert.deepEqual(await call({},users.other),[]);
+  const updated=await call(retry);
+  assert.equal(updated.length,2);
+  assert.deepEqual(decode(record(updated)),{...decode(record(created)),due:summer,revision:2});
+  assert.equal(await archiveNote(),'Rückruf am 01.06.2027 um 14:30 Uhr (Schweiz)\n'+data.note);
+  await assert.rejects(call(retry),/AH_CALL_CONFLICT/);
+  // Ein älteres Gerät bearbeitet den sichtbaren Text ohne eigene Datumsfelder.
+  const legacy=await call({...retry,p_rev:2,p_data:{...retry.p_data,note:record(updated).note+'!',urgent:true}});
+  assert.equal(decode(record(legacy)).due,summer);
+  assert.equal(decode(record(legacy)).note,data.note+'!');
+  const finish=record(await call({...retry,p_rev:3,p_action:'update_done',p_data:create.p_data}));
+  assert.ok(finish.completed);
+  assert.equal(decode(finish).due,winter);
+  await assert.rejects(call({...retry,p_rev:finish.revision}),/AH_CALL_CONFLICT/);
+  const reopened=record(await call({p_action:'reopen',p_id:id,p_rev:finish.revision}));
+  assert.equal(reopened.completed,null);
+  assert.equal(decode(reopened).due,winter);
+  const cleared=record(await call({...retry,p_rev:reopened.revision,p_data:encode({...data,due:null})}));
+  assert.equal(decode(cleared).due,null);
+  assert.equal(cleared.note,data.note);
+  assert.equal(await archiveNote(),data.note);
 });
