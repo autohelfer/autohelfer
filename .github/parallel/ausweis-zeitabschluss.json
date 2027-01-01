@@ -14,7 +14,15 @@
     "tests/zeit-aufteilen-browser.py",
     "tests/garage-day-browser.py",
     "docs/werkstatt.md",
-    "docs/projektstand.md"
+    "docs/projektstand.md",
+    "tests/invoices-browser.py",
+    "tests/sheet-browser.py",
+    "tests/vehicle-history-browser.py",
+    "tests/tire-flow-browser.py",
+    "tests/tire-scan-browser.py",
+    "tests/reifenwechsel-browser.py",
+    "tests/schnellrechnung-browser.py",
+    "tests/zeit-aufteilen.test.cjs"
   ],
   "after": []
 }

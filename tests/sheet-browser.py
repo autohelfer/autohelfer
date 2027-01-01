@@ -100,6 +100,7 @@ try:
           await read;
         }""")
         mechanic.locator('.mfs-complete-btn').click()
+        mechanic.locator('#mf-split-dialog [data-save]').click()
         mechanic.wait_for_function("db.auftraege[0].status==='fertig' && !AH_SYNC.outbox.length")
         # Die Fertigmeldung aus dem zweiten Browser muss den laufenden Abruf überholen.
         admin.wait_for_function("AH_SYNC.refreshAgain && db.auftraege[0].status!=='fertig'",timeout=3500)

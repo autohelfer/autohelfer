@@ -75,6 +75,7 @@ def start(page, order):
 
 def open_change(page):
     page.locator('.mfs-complete-btn').click()
+    page.locator('#mf-split-dialog [data-save]').click()
     expect(page.locator('#rw-dialog')).to_be_visible()
     page.locator('#rw-mounted').select_option('stock')
 
@@ -268,6 +269,7 @@ try:
         # Der Bremsenauftrag behält seinen direkten Abschluss, auch mit einem Satz im Lager.
         start(mech, 2)
         complete.click()
+        mech.locator('#mf-split-dialog [data-save]').click()
         expect(dialog).to_be_hidden()
         admin.wait_for_function("db.auftraege.find(a=>a.id===2).status==='fertig'")
         assert admin.evaluate('!db.auftraege.find(a=>a.id===2).reifenwechsel')
@@ -292,6 +294,7 @@ try:
         mech.route(base + '/__test/rpc', lose_reply)
         start(mech, 3)
         complete.click()
+        mech.locator('#mf-split-dialog [data-save]').click()
         mech.locator('#rw-mounted').select_option('winter')
         mech.locator('#rw-store').select_option('none')
         expect(mech.locator('#rw-slot')).to_be_hidden()

@@ -46,6 +46,9 @@
 #reg-dialog .reg-field label{font-size:13px;font-weight:600;display:block;margin-bottom:3px}
 #reg-dialog .reg-field small:not(:empty){margin:3px 0 0 29px}
 #reg-dialog input[type="checkbox"]{width:20px;height:20px;flex:none;accent-color:#e8a020;margin:0;cursor:pointer}
+#reg-dialog .reg-attention{background:var(--accent-dim);padding:8px;border-radius:11px}
+#reg-dialog .reg-attention small,#reg-dialog .reg-attention label{color:var(--accent-ink);font-weight:600}
+#reg-dialog .reg-field[data-priority]{order:-1}
 #reg-dialog .reg-diff input:not([type="checkbox"]){border-color:#e8a020}
 #reg-dialog .reg-diff small,#reg-dialog summary{color:var(--accent-ink);font-weight:600}
 #reg-dialog summary{font-size:14px;padding:8px 0;cursor:pointer}
