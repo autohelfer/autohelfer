@@ -182,7 +182,13 @@ try:
         admin.locator('#ahx-done').click()
         panel.wait_for(state='hidden')
         assert admin.evaluate("db.rechnungen[0].sent_log[0].via")=='email'
+        stamp=admin.evaluate("db.rechnungen[0].sent_log[0].at")
+        assert stamp.endswith('Z')
         admin.evaluate("window.testUrl='';rechnungWaLink(db.rechnungen[0])")
+        admin.locator('#ahx-body details summary').click()
+        sent_day=admin.evaluate("at=>formatDateDE(new Date(at).toLocaleDateString('sv-SE',{timeZone:'Europe/Zurich'}))",stamp)
+        assert sent_day in admin.locator('#ahx-body details').inner_text()
+        assert 'Rechnung ausgestellt auf' in panel.inner_text()
         admin.locator('#ahx-ok').check()
         admin.evaluate("""async()=>{
           const profile=(await ahSyncRpc('ah_sales_read'))['a:1'];

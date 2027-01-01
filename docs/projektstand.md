@@ -50,6 +50,10 @@ Die [Tagesliste](werkstatt.md#termin-im-kalender) trennt Material, Arbeit und Ab
 
 Im [Kalender](werkstatt.md#termin-im-kalender) bleiben Datum, Tageswechsel und **+ Termin** beim Scrollen sichtbar. Die Tagesliste trennt die vereinbarte Abholung von der geschätzten Fertigstellung. Offene Prüfungen sind direkt erreichbar. Unter **Mehr** stehen zusätzliche Filter, Absenzen und weitere Aktionen.
 
+**Versandtag und Auftragsabgleich**
+
+Die [Versandhistorie](teile-und-finanzen.md#rechnung-per-e-mail-vorbereiten) zeigt den Schweizer Kalendertag. Bei der Anmeldung lädt der Browser den Werkstattstand nach der Nummernreservation. Die [Regressionstests](../tests/versand-sync.test.mjs) prüfen den Tageswechsel, den Sitzungswechsel und die Planrevision in der Warteschlange.
+
 **Rechnungsversand, Kostendach und Rückrufe · gemeinsam zur Veröffentlichung freigegeben am 31. Dezember 2026**
 
 Der Empfang kann eine [Rechnung mit QR-Zahlteil als E-Mail vorbereiten](teile-und-finanzen.md#rechnung-per-e-mail-vorbereiten). Bei Teilzahlungen nennt der Entwurf die bereits geleistete Zahlung und den Restbetrag ohne ursprünglichen QR-Zahlteil. Der Versand bleibt manuell. Im [Annahmeprotokoll](werkstatt.md) lässt sich eine Zusatzarbeit mit der aktuell bestätigten Voll- oder Teilfreigabe beziehungsweise einem manuell geprüften Betrag gegen das Kostendach rechnen. Bei Überschreitung öffnet sich auf Wunsch ein Rückrufentwurf. [Rückrufe](produkt.md) mit optionaler Schweizer Uhrzeit erscheinen bei Fälligkeit in **Heute**. Nach einem erfolglosen Anruf wird derselbe Eintrag verschoben.
