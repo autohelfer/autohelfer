@@ -2,6 +2,15 @@
 
 Die zentrale Kontaktprüfung unterscheidet eine Einladung zur Terminvereinbarung, einen Hinweis auf einen konkret bestätigten Termin, Marketing und vereinbarte Auftragsnachrichten. Eine Reparaturfreigabe ist keine Kontaktberechtigung. Eine gespeicherte Zielgruppe ist keine Versandfreigabe.
 
+## Fällige Hinweise unter Heute
+
+Die interne Liste ist für angemeldete Admins der eigenen Garage. Autohelfer übernimmt den Zürcher Tag und die aktuellen Fälle aus der gemeinsamen Kontaktprüfung. Bei einer offenen Synchronisation zuerst abgleichen. Bei einem Fehler **Erneut prüfen** wählen. Die Liste hat keinen eigenen Versand, Zeitplan oder lokalen Datenspeicher.
+
+- Beim **Service** zählt der Tag nach der bestätigten Fälligkeit, bei der **MFK** der Fälligkeitstag. Die längere Vorschau bleibt über die Kontaktprüfung zugänglich. Ein bestätigter **Termin** erscheint bei eingeschalteten Terminhinweisen am Vortag. Inhalt und Sprache kontrollieren, die ursprüngliche Terminvorlage ist deutsch.
+- Beim **Radwechsel** gilt der bestätigte Terminbedarf für den passenden Satz. Für eingelagerte Winterräder beginnt die Anzeige im November. Fehlt ein festgelegter Bedarf, kann im November und Dezember «Radsatz prüfen» erscheinen. Voraussetzung sind genau ein zugeordneter eingelagerter Winterradsatz und abgeschlossene Wechsel in mindestens zwei früheren Herbstsaisons beim heutigen Halter. Eine passende laufende Arbeit, Buchung oder aktuelle Montage hält ihn zurück. Nach Storno erneut prüfen. Dieser Hinweis öffnet die Datumsprüfung ohne Nachrichtenvorschlag. Erst nach Prüfung eine Fälligkeit erfassen oder ausdrücklich «Bewusst keine Fälligkeit» wählen.
+- Ein Klick öffnet den betroffenen Vorgang. Unter **Mehr** mit Begründung und Datum zurückstellen. Bei fehlendem Nachweis ist zuerst die Berechtigung zu klären. Eine zugeordnete offene Online-Anfrage führt bei verfügbarem Anfrageeingang zur Klärung. Bei unklarem Anliegen alle Einladungen für dasselbe Fahrzeug und dieselbe Person prüfen. Die endgültige Buchung bleibt ein eigener Vorgang.
+- [Offerten nachfassen](teile-und-finanzen.md#offerten-nachfassen) bleibt eine eigene Liste ab bestätigtem Versand. Der Verweis auf überfällige Rechnungen öffnet die gefilterte Rechnungsliste mit aktuellem Saldo. Versand und Zahlungen dort kontrollieren. Die Anzeige erhebt keine Gebühr und ändert keine Mahnstufe.
+
 ## Admin-Ablauf
 
 Der kompakte Hinweis auf **Heute** öffnet die fälligen Fälle. Kunde, aktuelles Fahrzeug, Anlass, Fälligkeit, Kanal, Adresse, Text und Auswahlgrund prüfen. Die Auswahl ist zunächst leer. Erst die konkret geprüften Vorschläge auswählen und freigeben. Eine Freigabe öffnet noch keine externe App.

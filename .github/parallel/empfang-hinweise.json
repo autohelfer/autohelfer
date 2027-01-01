@@ -3,13 +3,15 @@
     "empfang-hinweise"
   ],
   "paths": [
-    "index.html",
-    "lib/empfang-hinweise.js",
-    "lib/empfang-hinweise.css",
     "docs/crm-kontaktpruefung.md",
     "docs/projektstand.md",
+    "index.html",
+    "lib/contact-review-ui.js",
+    "lib/empfang-hinweise.css",
+    "lib/empfang-hinweise.js",
     "tests/empfang-hinweise-browser.py",
-    "tests/empfang-hinweise.test.cjs"
+    "tests/empfang-hinweise.test.cjs",
+    "tests/support/workshop-server.mjs"
   ],
   "after": []
 }
