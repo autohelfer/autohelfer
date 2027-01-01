@@ -161,7 +161,15 @@ Lokal mit Testdaten geprüft, einschliesslich Berechtigungen, Betriebswechsel un
 
 Erweiterung des bestehenden L5-Werkstattlernmoduls auf Grundlage des getesteten Scanner-Commits `9995832308ea19df0bd7814f877889f640a2b946`. Gepufferter Vorschlag im Schnelltermin, optional mechanikerspezifisch, manuelle Dauer hat Vorrang; drei lokale Auswertungen in der Kugel. Keine neue Tabelle oder Migration. Neue automatisierte Tests: `learn-time.test.cjs` und `learn-time-browser.py`. Veröffentlichung erst nach vollständiger Abnahme.
 
-**Punkt 9 · Lernzeiten und Zeitaufteilung zur Veröffentlichung freigegeben**
+**Punkt 11 · Fahrzeugausweis · Bildprüfung und Feldauswahl zur Veröffentlichung freigegeben**
+
+Die Bildprüfung gibt vor der PC-Übergabe und beim direkten Scan Hinweise zu Auflösung, Schärfe, Licht und möglichen Reflexionen. Unsichere Werte werden einzeln geprüft. [Die Browserprüfung](../tests/registration-ocr-browser.py) nutzt einen künstlichen Schweizer Musterausweis als Foto und PDF. Die Zuverlässigkeit bei echten Aufnahmen und die Erfassungsdauer sind damit noch nicht belegt.
+
+**Punkt 9 · Zeitprüfung beim Abschluss zur Veröffentlichung freigegeben**
+
+Bei der Fertigmeldung zeigt die [Zeitaufteilung](werkstatt.md#zeit-aufteilen) die eigene Arbeitszeit und bereits markierte Zusatzarbeiten. Nach Bestätigung werden der normale Auftragsstatus und die Anteile zusammen gespeichert. Beim Radwechsel bleibt der separate Lagerentscheid erhalten. Das Diktat bleibt bis zur Bestätigung korrigierbar. Keine neue Migration.
+
+**Lernzeiten und Zeitaufteilung**
 
 Der [Schnelltermin](werkstatt.md#selbstlernende-arbeitszeiten-im-schnelltermin) erklärt bisherige Planung, typische Stempelzeit und Reserve. Nur die Geschäftsleitung kann die verrechnete Zeit und die einzelnen Vergleichsaufträge im Schnelltermin oder über die Kugel einsehen. Erkennbar gemischte Arbeiten ohne eindeutige Zuordnung werden ausgeschlossen. Die Werkstatt kann einen Zeitblock nachträglich aufteilen und bestätigt die Zuordnung selbst. Die ergänzten Tests verwenden synthetische Aufträge und Rechnungen. Keine Migration oder automatische Änderung bestehender Daten.
 

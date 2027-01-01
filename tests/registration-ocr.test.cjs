@@ -98,3 +98,38 @@ test('Fahrzeugkennzeichen mit kurzer Nummer, IVI und getrennter Typengenehmigung
   assert.equal(parse('Typengenehmigung\nMuster').typengenehmigung,'');
   assert.equal(parse('Marke und Typ\nTesla Model 3').modell,'Model 3');
 });
+
+test('Schweizer Nummernfelder ohne Beschriftung, keine Ergänzung fehlender Ziffern',()=>{
+  const value=parse('18 123456789\n21 (D) SKODA Octavia\n23 (E) Fahrgestell Nr. WVWZZZ1KZBW123456\n24 (K) 1AB234\n36 (B) 14.05.2021');
+  assert.equal(value.stammnummer,'123.456.789');
+  assert.equal(value.modell,'Octavia');
+  assert.equal(value.vin,'WVWZZZ1KZBW123456');
+  assert.equal(value.typengenehmigung,'1AB234');
+  assert.equal(value.erstzulassung,'2021-05-14');
+  assert.equal(parse('18 12345678').stammnummer,'');
+  assert.equal(parse('18 123456789\n18 123456788').stammnummer,'');
+});
+
+test('Feldprüfung berücksichtigt Lesekonflikte und schwache Wörter, ohne Werte zu ersetzen',()=>{
+  const {uncertainFields}=require('../lib/registration-ocr.js');
+  const values={versicherung:'AXA',vin:'WVWZZZ1KZBW123456',marke:'VW',erstzulassung:'2021-04-15'};
+  const words=[{text:'123456',confidence:45},{text:'VW',confidence:98},{text:'15.04.2021',confidence:40}];
+  assert.deepEqual(uncertainFields(values,{versicherung:'Allianz'},words),['versicherung','vin','erstzulassung']);
+  assert.equal(values.versicherung,'AXA');
+});
+
+test('Bildhinweise unterscheiden Schrift, geringe Schärfe, weisses Papier und punktuelle Reflexion',()=>{
+  const {inspect}=require('../lib/registration-ocr.js');
+  const data=new Uint8ClampedArray(4*320*256);
+  const scan=()=>inspect({data,width:320,height:256}).join(' ');
+  const print=bg=>{
+    data.fill(bg);
+    for(let y=30;y<230;y+=25)for(let x=30;x<290;x+=7)data.fill(30,4*(320*y+x),4*(320*y+x+4));
+  };
+  assert.match(scan(),/dunkel/);
+  data.fill(190);assert.match(scan(),/unscharf/);
+  print(255);assert.equal(scan(),'');
+  print(195);assert.equal(scan(),'');
+  for(let y=80;y<150;y++)data.fill(255,4*(320*y+120),4*(320*y+180));
+  assert.match(scan(),/Spiegelung/);
+});

@@ -65,6 +65,9 @@ with sync_playwright() as pw:
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.goto(origin)
     assert requests == {'lib/registration-ocr.js'}, requests
+    # Lokale Bildprüfung vor dem OCR-Worker, ohne Änderungen am Original.
+    assert page.evaluate('''async encoded=>{const img=new Image();img.src="data:image/jpeg;base64,"+encoded;
+        await img.decode();return ahRegistrationOCR.photoHints(img);}''',base64.b64encode(jpeg).decode('ascii'))==[]
     for kind, body in [('image/jpeg', jpeg), ('application/pdf', pdf)]:
         result = page.evaluate("""async ({encoded, kind}) => {
             const src = Uint8Array.from(atob(encoded), c => c.charCodeAt(0));

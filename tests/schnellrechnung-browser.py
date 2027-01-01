@@ -131,6 +131,7 @@ def service(admin, mechanic, job_id):
     expect(done).to_be_visible()
     assert 'CHF' not in mechanic.locator('#mech-fullscreen').inner_text()
     done.click()
+    mechanic.locator('#mf-split-dialog [data-save]').click()
     mechanic.locator('#rw-mounted').select_option('winter')
     mechanic.locator('#rw-store').select_option('none')
     mechanic.locator('#rw-review').click()
