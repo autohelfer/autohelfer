@@ -1,0 +1,20 @@
+{
+  "areas": [
+    "kunden-stammdaten",
+    "kontaktpruefung",
+    "debitoren-kontakt"
+  ],
+  "paths": [
+    "index.html",
+    "tests/customer-quality.test.cjs",
+    "tests/customer-quality-browser.py",
+    "tests/customer-guard-browser.py",
+    "tests/regression-flow.test.cjs",
+    "tests/contact-adapters.test.cjs",
+    "tests/contact-review-browser.py",
+    "docs/werkstatt.md",
+    "docs/projektstand.md",
+    "docs/teile-und-finanzen.md"
+  ],
+  "after": []
+}
