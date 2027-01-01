@@ -79,3 +79,14 @@ test('Lernwert 60 statt 90, auch bei separat aufgeführtem Licht. Nur Bremsen f�
  db.auftraege[0].zeitAufteilung[0].teile[0].ms=96*minute;
  assert.equal(run().length,4);
 });
+
+test('Nachgetragene Dauer zählt separat, überlappende echte Stempel bleiben gesperrt',()=>{
+ const a=job();
+ a.zeiterfassung.push({...stamp,id:6,manuell:true,start:from(65),stop:from(95)});
+ const state=read(a,end+5*minute);
+ assert.equal(state.total,120*minute);
+ a.zeitAufteilung=split.assign(a,state,[light]);
+ assert.equal(read(a,end+5*minute).main,90*minute);
+ a.zeiterfassung[1].manuell=false;
+ assert.equal(read(a,end+5*minute),null);
+});

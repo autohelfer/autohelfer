@@ -330,6 +330,7 @@ try:
             mechanic.wait_for_function("db.auftraege.find(a=>a.id===1).zeiterfassung.some(s=>s.manuell&&Math.round((new Date(s.stop)-new Date(s.start))/60000)===90)")
             expect(mechanic.locator('.mfs-complete-btn')).to_be_enabled()
             mechanic.locator('.mfs-complete-btn').click()
+            mechanic.locator('#mf-split-dialog [data-save]').click()
             mechanic.evaluate('ahSyncFlush()')
             admin.evaluate('ahSyncRefresh()')
             admin.wait_for_function("db.auftraege.find(a=>a.id===1).status==='fertig'")

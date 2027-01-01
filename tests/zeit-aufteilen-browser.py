@@ -15,7 +15,7 @@ try:
     end=datetime.now(timezone.utc)-timedelta(minutes=5)
     first,brakes=fixture['data']['auftraege'][:2]
     first.update(status='in_arbeit',zeiterfassung=[dict(start=(end-timedelta(minutes=2)).isoformat())])
-    brakes.update(status='fertig',zeiterfassung=[dict(start=(end-timedelta(minutes=90)).isoformat(),stop=end.isoformat())])
+    brakes.update(status='in_arbeit',zeiterfassung=[dict(start=(end-timedelta(minutes=90)).isoformat(),stop=end.isoformat())])
     sdk=urllib.request.urlopen(base+'/__test/sdk.js').read()
     request=urllib.request.Request(base+'/__test/rpc',data=json.dumps(dict(name='ah_workshop_import',args=dict(
         p_data=fixture['data'],p_request_id='4549a660-e5d2-4599-a3e2-8ef9b984342d'))).encode(),headers={'x-test-user':fixture['users']['admin']})
@@ -70,7 +70,37 @@ try:
             expect(dialog).to_have_count(0,timeout=12000)
         try:
             open_job(2)
+            before=data(admin)
+            finish=p.locator('.mfs-complete-btn')
+            finish.click()
+            expect(dialog).to_contain_text('Wie viel Zeit für welche Arbeit?')
+            expect(save).to_contain_text('Alles für Bremsen vorne')
+            for width in (320,390,768,1440,390):
+                p.set_viewport_size(dict(width=width,height=844))
+                assert dialog.evaluate('d=>d.scrollWidth<=d.clientWidth+1')
+            if os.environ.get('TEST_ARTIFACT_DIR'):
+                p.screenshot(path=os.environ['TEST_ARTIFACT_DIR']+'/abschluss.png')
+            expect(preview).to_contain_text('90 Min.')
+            dialog.locator('[data-speak]').click()
+            expect(save).to_be_disabled()
+            p.evaluate("heard('60 Minuten Bremsen, 30 Minuten Licht')")
+            expect(preview).to_contain_text('60 Min.')
+            expect(mins).to_have_value('30')
+            assert data(p)==before
+            dialog.locator('[data-close]').click()
+            assert data(p)==before
+            finish.click()
+            dialog.locator('[data-edit]').click()
+            mic.click();p.evaluate("heard('Licht 30')")
+            mins.fill('95')
+            expect(save).to_be_disabled()
+            mins.fill('30')
+            commit()
+            admin.evaluate('ahSyncRefresh()')
             original=data(admin)
+            assert original[1]=='fertig' and original[0]==before[0] and original[2:4]==before[2:4] and original[5]==before[5]
+            stored(30*60000)
+            edit();dialog.locator('[data-remove]').click();commit();stored(0)
             edit()
             dialog.locator('[data-choice="0"]').click()
             dialog.locator('[data-min="30"]').click()
@@ -90,6 +120,7 @@ try:
             expect(p.locator('.mf-split output')).to_contain_text('60 Min.')
             p.close()
             p=open_page('pascal')
+            finish=p.locator('.mfs-complete-btn')
             dialog=p.locator('#mf-split-dialog')
             preview=dialog.locator('[data-preview]')
             save=dialog.locator('[data-save]')
@@ -143,6 +174,24 @@ try:
             assert p.evaluate("""()=>{const a=db.auftraege.find(x=>x.id===1);
               const s=workSplit.read(a,workSplit.person(a.zeiterfassung[0]),Math.floor(ahSyncNow()));
               return a.zeiterfassung.length===1 && !s.active && s.parts.length===2 && s.main+workSplit.sum(s.parts)===s.total}""")
+            # Abschluss mit laufender Zusatzarbeit, Pause bleibt nach Abbrechen erhalten.
+            p.locator('.mfs-btn-start').click()
+            p.locator('[data-split=start]').click()
+            dialog.locator('[data-choice="2"]').click();commit()
+            finish.click()
+            expect(dialog).to_be_visible()
+            expect(preview).to_contain_text('Licht')
+            expect(preview).to_contain_text('Batterie')
+            assert p.evaluate("!mechHatLaufendeSession(db.auftraege[0])&&db.auftraege[0].status==='in_arbeit'")
+            dialog.locator('[data-close]').click()
+            finish.click()
+            expect(save).to_have_text('So abschliessen')
+            commit()
+            p.reload()
+            p.wait_for_function("AH_SYNC.phase==='ready'&&ahShared.ready")
+            assert p.evaluate('''()=>{const a=db.auftraege.find(x=>x.id===1);
+              const s=workSplit.read(a,workSplit.person(a.zeiterfassung[0]),Math.floor(ahSyncNow()));
+              return a.status==='fertig'&&!s.active&&s.parts.length===3&&s.main+workSplit.sum(s.parts)===s.total}''')
             assert not errors,errors
             print('Zeitaufteilung · manuell, Stimme, Korrektur, zwei Anmeldungen, Pause und 4 Breiten geprüft')
         except Exception:
