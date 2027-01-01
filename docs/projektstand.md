@@ -8,11 +8,17 @@
 
 Bei [mehrtägigen Aufträgen](werkstatt.md#mehrtägige-aufträge) kann der Kundendienst pro Arbeitstag Beginn, Dauer und Tätigkeit erfassen. Kalender, Tagesliste, Mechanikeransicht und freie Zeiten berücksichtigen dieselbe Aufteilung. Das Fahrzeug bleibt bis zur Abholung belegt. Keine automatische Änderung bestehender Aufträge. Die [Prüfung mit zwei Anmeldungen](../tests/einsatzplan-browser.py) deckt die Verteilung von sechs Stunden auf drei Tage, Neuladen, Stempeln und Pausieren ab. Das optionale Feld im Auftragsdokument erfordert keine Migration. Die Prüfung öffentlicher Terminlinks bleibt unverändert.
 
-**Werkstatt und Terminplanung W-06 · zur Veröffentlichung freigegeben am 31. Dezember 2026**
+[GitHub bestätigte die Auslieferung von W-05 am 30. Dezember 2026.](https://github.com/autohelfer/autohelfer/actions/runs/52648280077)
+
+**Werkstatt und Terminplanung W-07 · zur Veröffentlichung freigegeben am 1. Januar 2027**
+
+[Werkstatt im Blick](werkstatt.md#werkstatt-im-blick) bündelt Abholrisiken, Wartezeiten und blockierte Arbeiten unter **Heute**. Angezeigt werden die nächste gefährdete Abholung, das Fahrzeug, die Zuteilung und der Grund. Die Übersicht übernimmt die vorhandenen Prognosen und ändert weder die Planungsreihenfolge noch die Aufträge.
+
+**Werkstatt und Terminplanung W-06 · [Auslieferung bestätigt](https://github.com/autohelfer/autohelfer/actions/runs/53046638029)**
 
 [Anwesenheit und Werkstatteinsatz](werkstatt.md#anwesenheit-und-werkstatteinsatz) lassen sich pro Person und Wochentag trennen. Kalender, Schnelltermin, Werkstattlücken, Offerten, Abholprognose und Terminlinks berücksichtigen den Einsatz. Ohne Zeitfenster bleiben bisherige Tagesstunden zeitlich flexibel. Die [Datenbankmigration](../supabase/migrations/20261230233706_workshop_hours.sql) ist installiert. Terminlinks und Umteilungen prüfen die neuen Einsatzzeiten.
 
-**Werkstatt und Terminplanung W-01 bis W-04 · lokal geprüft am 29. Dezember 2026**
+**Werkstatt und Terminplanung W-01 bis W-04 · [Auslieferung bestätigt](https://github.com/autohelfer/autohelfer/actions/runs/52435330072)**
 
 Die [Werkstatt](werkstatt.md#restzeit-melden) kann die Restzeit einer laufenden Arbeit melden. Bei ungeklärtem Überzug sperren Schnelltermin und Lückensuche die betroffene Person für weitere Vorschläge am selben Tag. Die [Abholplanung](werkstatt.md#termin-im-kalender) berücksichtigt zehn Minuten Abschluss, Mittagspause und den nächsten Einsatz. Die Vorbereitung für morgen prüft Ankunft, Dauer und Zuteilung einzeln. Der Kundendienst sieht ab zehn Minuten bestätigter Wartezeit einen Hinweis bis zum Arbeitsbeginn.
 
@@ -56,6 +62,10 @@ Unter [Termin verschieben](werkstatt.md#termin-verschieben) lassen sich Ankunft 
 
 [Lokale Datenbanktests](../tests/termin-verschieben.test.mjs) prüfen unter anderem Garagentrennung, Betriebsarten, konkurrierende Änderungen und Rücknahme bei Fehlern. Der [Browsertest](../tests/termin-verschieben-browser.py) prüft mit Beispieldaten auf simulierten 390, 820 und 1255 Pixeln die Wagenwahl, Abbruch, mehrtägige Einsätze, Antwortverlust und erneutes Laden. Die [Migration](../supabase/migrations/20261231221416_move_loaner.sql) wurde installiert. Funktionsinhalte, Rechte und die Prüfung verknüpfter Reservationen wurden abgeglichen. Die Oberfläche folgt mit der App-Freigabe.
 
+**Auftragsbearbeitung · 1. Januar 2027**
+
+Der Auftragseditor fasst eindeutige, verfügbare Zuteilungen zusammen. Konflikte führen über **Prüfen** zur Planung. Unter Arbeit und Material lässt sich das Auftragstotal aufschlüsseln.
+
 **Material im Kalender · zur Veröffentlichung freigegeben am 31. Dezember 2026**
 
 Die [Tagesliste](werkstatt.md#termin-im-kalender) trennt Material, Arbeit und Abholprognose. Der Materialstatus öffnet direkt die vorhandene Planung. Der [Kalendertest](../tests/kalender-browser.py) prüft unter anderem Bestellfristen, Teillieferungen, unklare Zuordnungen und das Öffnen ohne Änderung des Auftrags.
@@ -64,11 +74,19 @@ Die [Tagesliste](werkstatt.md#termin-im-kalender) trennt Material, Arbeit und Ab
 
 Im [Kalender](werkstatt.md#termin-im-kalender) bleiben Datum, Tageswechsel und **+ Termin** beim Scrollen sichtbar. Die Tagesliste trennt die vereinbarte Abholung von der geschätzten Fertigstellung. Offene Prüfungen sind direkt erreichbar. Unter **Mehr** stehen zusätzliche Filter, Absenzen und weitere Aktionen.
 
+**Versandtag und Auftragsabgleich**
+
+Die [Versandhistorie](teile-und-finanzen.md#rechnung-per-e-mail-vorbereiten) zeigt den Schweizer Kalendertag. Bei der Anmeldung lädt der Browser den Werkstattstand nach der Nummernreservation. Die [Regressionstests](../tests/versand-sync.test.mjs) prüfen den Tageswechsel, den Sitzungswechsel und die Planrevision in der Warteschlange.
+
 **Rechnungsversand, Kostendach und Rückrufe · gemeinsam zur Veröffentlichung freigegeben am 31. Dezember 2026**
 
 Der Empfang kann eine [Rechnung mit QR-Zahlteil als E-Mail vorbereiten](teile-und-finanzen.md#rechnung-per-e-mail-vorbereiten). Bei Teilzahlungen nennt der Entwurf die bereits geleistete Zahlung und den Restbetrag ohne ursprünglichen QR-Zahlteil. Der Versand bleibt manuell. Im [Annahmeprotokoll](werkstatt.md) lässt sich eine Zusatzarbeit mit der aktuell bestätigten Voll- oder Teilfreigabe beziehungsweise einem manuell geprüften Betrag gegen das Kostendach rechnen. Bei Überschreitung öffnet sich auf Wunsch ein Rückrufentwurf. [Rückrufe](produkt.md) mit optionaler Schweizer Uhrzeit erscheinen bei Fälligkeit in **Heute**. Nach einem erfolglosen Anruf wird derselbe Eintrag verschoben.
 
 Der Termin wird in der [gemeinsamen Rückrufnotiz](datenmodell.md#fällige-rückrufe) gespeichert. Die bisherigen Zugriffsrechte bleiben bestehen. Die Anwendung versendet keine Nachricht von selbst und startet keinen Anruf. Öffnet die Mail-App die EML-Datei nur als Vorschau, PDF separat laden und selbst anhängen.
+
+**Erinnerungen am Empfang · zur Veröffentlichung freigegeben am 1. Januar 2027**
+
+[Heute](crm-kontaktpruefung.md#fällige-hinweise-unter-heute) führt Admins direkt zum fälligen Fall mit Person, Fahrzeug, Grund und Datum. Die bisherigen Prüfungen, Zurückstellungen und der persönliche Versand bleiben erhalten. Offerten und Rechnungen nutzen die bestehenden Listen. Die [Fachprüfung](../tests/empfang-hinweise.test.cjs) und der [lokale Browsertest](../tests/empfang-hinweise-browser.py) verwenden erfundene Fälle. Keine neue Datenbankfunktion.
 
 **Offertennachverfolgung · zur Veröffentlichung freigegeben am 26. Dezember 2026**
 
@@ -161,7 +179,15 @@ Lokal mit Testdaten geprüft, einschliesslich Berechtigungen, Betriebswechsel un
 
 Erweiterung des bestehenden L5-Werkstattlernmoduls auf Grundlage des getesteten Scanner-Commits `9995832308ea19df0bd7814f877889f640a2b946`. Gepufferter Vorschlag im Schnelltermin, optional mechanikerspezifisch, manuelle Dauer hat Vorrang; drei lokale Auswertungen in der Kugel. Keine neue Tabelle oder Migration. Neue automatisierte Tests: `learn-time.test.cjs` und `learn-time-browser.py`. Veröffentlichung erst nach vollständiger Abnahme.
 
-**Punkt 9 · Lernzeiten und Zeitaufteilung zur Veröffentlichung freigegeben**
+**Punkt 11 · Fahrzeugausweis · Bildprüfung und Feldauswahl zur Veröffentlichung freigegeben**
+
+Die Bildprüfung gibt vor der PC-Übergabe und beim direkten Scan Hinweise zu Auflösung, Schärfe, Licht und möglichen Reflexionen. Unsichere Werte werden einzeln geprüft. [Die Browserprüfung](../tests/registration-ocr-browser.py) nutzt einen künstlichen Schweizer Musterausweis als Foto und PDF. Die Zuverlässigkeit bei echten Aufnahmen und die Erfassungsdauer sind damit noch nicht belegt.
+
+**Punkt 9 · Zeitprüfung beim Abschluss zur Veröffentlichung freigegeben**
+
+Bei der Fertigmeldung zeigt die [Zeitaufteilung](werkstatt.md#zeit-aufteilen) die eigene Arbeitszeit und bereits markierte Zusatzarbeiten. Nach Bestätigung werden der normale Auftragsstatus und die Anteile zusammen gespeichert. Beim Radwechsel bleibt der separate Lagerentscheid erhalten. Das Diktat bleibt bis zur Bestätigung korrigierbar. Keine neue Migration.
+
+**Lernzeiten und Zeitaufteilung**
 
 Der [Schnelltermin](werkstatt.md#selbstlernende-arbeitszeiten-im-schnelltermin) erklärt bisherige Planung, typische Stempelzeit und Reserve. Nur die Geschäftsleitung kann die verrechnete Zeit und die einzelnen Vergleichsaufträge im Schnelltermin oder über die Kugel einsehen. Erkennbar gemischte Arbeiten ohne eindeutige Zuordnung werden ausgeschlossen. Die Werkstatt kann einen Zeitblock nachträglich aufteilen und bestätigt die Zuordnung selbst. Die ergänzten Tests verwenden synthetische Aufträge und Rechnungen. Keine Migration oder automatische Änderung bestehender Daten.
 

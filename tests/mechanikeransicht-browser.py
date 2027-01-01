@@ -162,7 +162,15 @@ try:
         page.evaluate('mfsOpen(1)')
         expect(finish).to_be_enabled()
         finish.click()
+        question=page.locator('#mf-split-dialog')
+        expect(question).to_be_visible()
+        expect(question.locator('[data-save]')).to_have_text('Alles für Service')
+        assert page.evaluate("db.auftraege[0].status==='in_arbeit'&&!mechHatLaufendeSession(db.auftraege[0])")
+        stopped=page.evaluate("db.auftraege[0].zeiterfassung")
+        question.locator('[data-save]').click()
+        expect(question).to_have_count(0)
         page.evaluate('ahSyncFlush()')
+        assert page.evaluate("db.auftraege[0].zeiterfassung") == stopped
         expect(job).to_contain_text('Zur Abnahme beim Kundendienst')
         assert page.evaluate("db.auftraege[0].status==='fertig'&&!mechHatLaufendeSession(db.auftraege[0])")
 

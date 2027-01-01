@@ -80,6 +80,8 @@ Das Register steht aktiven Admins zur Verfügung. Es löst weder eine Rücksendu
 3. Öffne die EML-Datei in einer kompatiblen Mail-App. Zeigt sie nur eine Vorschau, wähle **Nur Text in der Mail-App öffnen** und hänge die separat geladene PDF selbst an. Bei WhatsApp fügst Du die Datei ebenfalls selbst hinzu. Autohelfer behält den Text für den Versand mit PDF und den Text für den manuellen Versand getrennt, solange das Fenster geöffnet ist. Falls sich die PDF nicht erzeugen lässt, prüfe den Originalbeleg und nutze gegebenenfalls die Druckansicht.
 4. Kontrolliere Empfänger, Text, aktuellen Saldo und Anhang direkt vor dem Senden. Sende selbst und bestätige erst danach in Autohelfer, dass Du die Rechnung mitgeschickt hast. Öffnen, Herunterladen und Abbrechen erzeugen keinen Versandvermerk. Geladene Dateien enthalten Kundendaten und gehören auf ein geschütztes Gerät.
 
+Unter **Bestätigter Versand** und in der Rechnungsliste siehst Du den Versandtag in Schweizer Zeit. Das gilt auch für ältere Einträge. Die ursprüngliche Zeitangabe bleibt gespeichert.
+
 **Geänderter Stand** · Wenn Zahlung, Kontaktdaten oder Freigabe inzwischen geändert wurden, verwirf auch schon geladene Dateien und öffne den Vorgang neu. Nach der Übergabe kann Autohelfer Dateien in der Mail-App nicht zurückholen.
 
 **Teilzahlung oder Mahnung** · Der Entwurf nennt den offenen Saldo einschliesslich der aktuellen Mahngebühr und eine allfällige Teilzahlung. Der ursprüngliche Zahlteil wird nicht angehängt. Bei vollständiger Zahlung entfällt die Zahlungsaufforderung. Solche Mitteilungen und Hinweise zu alten Belegen ohne vollständige Originaldaten zählen nicht als Rechnungsversand. Stornierte Belege und unklare Zahlungen bleiben gesperrt.

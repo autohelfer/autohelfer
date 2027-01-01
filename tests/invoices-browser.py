@@ -60,6 +60,7 @@ try:
             mechanic.locator('.mfs-btn-start').click()
             mechanic.wait_for_function('mechHatLaufendeSession(db.auftraege[0])')
             mechanic.locator('.mfs-complete-btn').click()
+            mechanic.locator('#mf-split-dialog [data-save]').click()
             admin.locator(".btn-dash-freigeben").wait_for()
             admin.reload()
             admin.wait_for_function("!!AH_SYNC.channel")

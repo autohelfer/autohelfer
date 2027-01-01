@@ -1,0 +1,12 @@
+{
+  "areas": [
+    "auftrag-editor"
+  ],
+  "paths": [
+    "index.html",
+    "docs/werkstatt.md",
+    "docs/projektstand.md",
+    "tests/auftrag-editor-browser.py"
+  ],
+  "after": []
+}

@@ -1,0 +1,29 @@
+{
+  "areas": [
+    "werkstatt-zeitaufteilung",
+    "fahrzeugausweis-scan"
+  ],
+  "paths": [
+    "index.html",
+    "lib/registration-ocr.js",
+    "lib/registration-ui.js",
+    "lib/registration.css",
+    "tests/registration-ocr.test.cjs",
+    "tests/registration-ocr-browser.py",
+    "tests/registration-browser.py",
+    "tests/zeit-aufteilen-browser.py",
+    "tests/garage-day-browser.py",
+    "docs/werkstatt.md",
+    "docs/projektstand.md",
+    "tests/invoices-browser.py",
+    "tests/sheet-browser.py",
+    "tests/vehicle-history-browser.py",
+    "tests/tire-flow-browser.py",
+    "tests/tire-scan-browser.py",
+    "tests/reifenwechsel-browser.py",
+    "tests/schnellrechnung-browser.py",
+    "tests/zeit-aufteilen.test.cjs",
+    "tests/mechanikeransicht-browser.py"
+  ],
+  "after": []
+}

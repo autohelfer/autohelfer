@@ -30,14 +30,22 @@ Unter **Heute** siehst Du als Admin die Anzahl eindeutig zugeordneter Fahrzeuge 
 
 **Bereit für morgen?** zeigt den nächsten Arbeitstag mit Datum, Zeit, Zuständigkeit und offenen Punkten. Fehlen Ankunft, Dauer oder Mechaniker, siehst Du für jede Lücke eine eigene Schaltfläche. Tippe darauf und ergänze die Angabe im Auftrag. Bei **Mechaniker zuteilen** wählst Du die Person im Team. Erst nach dem Speichern und Abgleich gilt der Punkt als erledigt. Die ausdrückliche Sprachfrage nach morgen meint den nächsten Kalendertag in der Schweiz, auch am Wochenende. Ein ausstehender Abgleich bedeutet, dass die Bereitschaft noch unklar ist.
 
+### Werkstatt im Blick
+
+Unter **Heute** findest Du als Admin gefährdete Abholungen, wartende Kunden und blockierte Arbeiten. Die Übersicht erscheint bei abgeglichenen Daten, sobald etwas zu prüfen ist. Die nächste gefährdete Abholung des heutigen Tages steht vorne. Danach folgen überfällige Abholungen und spätere Tage. Öffne **weitere Abholungen**, um die übrigen Fälle zu sehen. Schon die eingeklappte Zeile nennt überfällige oder voraussichtlich verspätete Abholungen.
+
+**Zuständig** bezeichnet die zugeteilte Person. Bei **Zuteilung offen** fehlt der Name, bei **Zuteilung prüfen** ist er nicht eindeutig im Team zu finden. Eine Alternative ist ein Vorschlag. Die vereinbarte Abholung und die geschätzte Fertigstellung bleiben getrennt.
+
+Ab zehn Minuten ohne Arbeitsbeginn erscheint die Wartezeit beim betreffenden Auftrag. Fehlt ein Abholtermin, siehst Du Wartezeiten, Pausen, offene Rückfragen und Materialprobleme auch ohne Prognose. Jeder Auftrag hat in dieser Übersicht höchstens eine Zeile. Tippe auf **Auftrag** oder auf die betreffende Arbeit. **Nachricht prüfen** öffnet den Entwurf. Die Übersicht verschiebt keine Termine und meldet niemandem automatisch eine Verspätung.
+
 ## Fahrzeugausweis scannen
 
 Die Funktion steht angemeldeten, aktiven Admins zur Verfügung. Öffne **Fahrzeugausweis scannen** beim Kunden, beim Fahrzeug oder im ersten Schritt des Schnelltermins. In der Fahrzeugakte führt **Fahrzeugausweis** zum Archiv und zu **Neuen Ausweis scannen**.
 
-1. Fotografiere den aufgeklappten Ausweis möglichst gerade und ohne Reflexe. Du kannst auch ein bestehendes Bild oder ein PDF bis 8 MB wählen. Die lokale Erkennung liest bei PDF die erste Seite. Das Foto oder das vollständige PDF bleibt standardmässig als Original erhalten.
+1. Fotografiere den aufgeklappten Ausweis möglichst gerade und ohne Reflexe. Autohelfer prüft Fotos auf dem Gerät. Bei wenig Licht, geringer Auflösung, unscharfer Schrift oder möglicher Spiegelung kannst Du gleich neu fotografieren. Den Hinweis siehst Du auch vor der Übergabe an den PC. Er ist eine Hilfe und kann sich irren. Du kannst auch ein bestehendes Bild oder ein PDF bis 8 MB wählen. Die lokale Erkennung liest bei PDF die erste Seite. Das Foto oder das vollständige PDF bleibt standardmässig als Original erhalten.
 2. Für die Übergabe an den PC wählst Du dort **Mit iPhone scannen**. Öffne den QR-Code mit der iPhone-Kamera. Melde Dich auf beiden Geräten mit demselben Konto in derselben Betriebsart an. Vergleiche die Ziffern und tippe nach dem Fotografieren auf **An PC übergeben**. Alternativ öffnest Du auf dem Handy den Ausweisscanner und wählst **PC-Code eingeben**. Der Code gilt fünf Minuten. Die Übergabe allein legt noch keine Akte an.
 3. Prüfe Fahrzeug und Halter. Fahrgestellnummer und Stammnummer dienen der Identifikation. Ein Kontrollschild allein reicht dafür bei einem Wechselschild nicht aus. Bei Bedarf über **Ändern** einen bestehenden Eintrag wählen. Einen Halterwechsel ausdrücklich bestätigen. Die bisherigen Fahrerangaben werden dabei entfernt.
-4. Vergleiche die Werte mit dem Bild. Ein Tipp vergrössert es. Ergänze fehlende Angaben und markiere die gewünschten Änderungen. Bei bestehenden Werten bleiben Abweichungen zunächst abgewählt. Das Versicherungsfeld bezieht sich auf den Versicherer in Feld 09. Treibstoff wird anhand eindeutiger Typbezeichnung oder gleicher Typengenehmigung im CRM vorgeschlagen und muss bestätigt werden; bei unklaren Angaben bleibt die Auswahl offen. Policennummer bleibt manuell. Prüfe insbesondere Ziffern und Namen, auch bei guter Bildqualität.
+4. Vergleiche die Werte mit dem Bild. Ein Tipp vergrössert es. Orange markiert sind fehlende, unsichere oder abweichende Angaben. Vergleiche insbesondere **Unsicher · prüfen** mit dem Foto. Korrigiere den Wert oder bestätige ihn mit dem Haken. Ohne Haken bleibt der bisherige Wert erhalten. Unter **Weitere und unveränderte Felder** kannst Du auch die anderen Angaben prüfen. Das Versicherungsfeld bezieht sich auf den Versicherer in Feld 09. Treibstoff wird anhand eindeutiger Typbezeichnung oder gleicher Typengenehmigung im CRM vorgeschlagen und muss bestätigt werden; bei unklaren Angaben bleibt die Auswahl offen. Policennummer bleibt manuell. Prüfe insbesondere Ziffern und Namen, auch bei guter Bildqualität.
 5. **Auswahl speichern** sichert die bestätigten Daten und bei gesetztem Haken das Original. Für ein bekanntes Fahrzeug kannst Du auch bei nicht lesbaren Daten nur das Original ablegen. Bei einer Neuanlage zuerst die Pflichtangaben ausfüllen. Im Schnelltermin sind Kunde und Fahrzeug anschliessend ausgewählt. Der Termin wird getrennt gespeichert.
 
 Das Archiv zeigt den neuesten und frühere Ausweise mit Datum. Dort kannst Du eine Version ansehen, herunterladen und drucken. Für PDF öffnet **Drucken** die PDF-Ansicht. Bei einer unterbrochenen Verbindung über **Bestätigung erneut abrufen** denselben Vorgang prüfen.
@@ -220,6 +228,10 @@ Auf breiten Ansichten bleiben Liste und Auftragsdetails nebeneinander bedienbar.
 | Checkliste | Vorlage wählen und offene Prüfpunkte kontrollieren |
 | Mehr | Unter anderem Auftragsart, MFK-Termin, Unterschrift und Textvorlagen |
 
+Bei einem bestehenden Kundenauftrag mit einem verfügbaren, fest zugeteilten Mechaniker öffnest Du die Teamliste über **Ändern**. Bei einem Planungskonflikt führt **Prüfen** aus den anderen Bereichen direkt zur Teamwahl. Die Zuteilung bleibt dabei bestehen.
+
+Unter **Arbeit** und **Material** siehst Du das Total des ganzen Auftrags. Tippe auf den Betrag, um die einzelnen Summen und die Mehrwertsteuer zu prüfen.
+
 Unter **Mehr → Textvorlagen** kannst Du aus den erfassten Arbeiten und dem Material eine Auftragsbeschreibung oder eine WhatsApp-Nachricht vorbereiten. Prüfe und bearbeite den Entwurf. **In Auftrag einfügen** ergänzt die Notizen im offenen Auftrag. Speichere den Auftrag anschliessend wie gewohnt. Offertpositionen und Preise erfasst Du selbst.
 
 Unter **Diagnose** gibst Du Fehlercodes oder Symptome ein und wählst **Prüfliste erstellen**. Bei unbekannten Angaben erhältst Du allgemeine Prüfschritte. Befund, Dringlichkeit und Kosten beurteilt die Werkstatt.
@@ -246,7 +258,7 @@ Halte vor jeder Zusatzarbeit Rücksprache, auch wenn der Betrag ins Kostendach p
 2. **Details** lässt die Uhr unverändert. Wähle **Start** auf der Auftragskarte oder im Auftrag. Sobald «Zeit läuft» erscheint, kannst du neben der Uhr **Pause** wählen. Ergänze bei Bedarf einen Grund und wähle später **Fortsetzen**. Beim Wechsel der Arbeit pausiert die bisherige Uhr. Frühere Zeitbuchungen bleiben auch nach einer Übergabe beim ausführenden Mechaniker.
 3. Stelle bei Unklarheiten direkt unter der Uhr eine **Rückfrage** an den Kundendienst. Prüfe vor Zusatzarbeiten die Antwort und die Freigabe.
 4. Wähle **Material erfassen**. Gib die Beschreibung ein oder wähle einen passenden Treffer. Prüfe Menge und Einzelpreis und tippe auf **Material hinzufügen**. Wähle beim neuen Teil selbst **Verbaut** oder **Nicht verbaut**.
-5. Erledige die Checkliste und alle offenen Einbauentscheide. Mit **Zur Abnahme melden** übergibst du den Auftrag dem Kundendienst. Bei einem anstehenden Radwechsel führt **Reifenwechsel prüfen** zuerst zur Kontrolle von Montage und Einlagerung. Für interne Aufträge gibt es **Intern abschliessen**. Kontrolliere danach den Status und die gestoppte Uhr.
+5. Erledige die Checkliste und alle offenen Einbauentscheide. Mit **Zur Abnahme melden** prüfst du zuerst [deine Zeit](#zeit-aufteilen) und übergibst danach den Auftrag dem Kundendienst. Bei einem anstehenden Radwechsel führt **Reifenwechsel prüfen** zuerst zur Kontrolle von Montage und Einlagerung. Für interne Aufträge gibt es **Intern abschliessen**. Kontrolliere danach den Status und die gestoppte Uhr.
 
 Unter **Zeiten und Fahrzeug → Zeit nachtragen** lassen sich tatsächlich geleistete Minuten bewusst ergänzen. Kontrolliere vorher die laufende Uhr und vorhandene Buchungen. Der Nachtrag verändert die geplante Dauer nicht. Bei Auftrags-, Fahrzeug- oder Zugriffswechsel wird der alte Dialog geschlossen; ein verspäteter Klick trägt nichts im anderen Vorgang ein.
 
@@ -254,8 +266,11 @@ Unter **Zeiten und Fahrzeug → Zeit nachtragen** lassen sich tatsächlich gelei
 
 Bei einer weiteren Arbeit am selben Auftrag bleibt die Gesamtzeit gleich. Hole die nötige Freigabe für die Zusatzarbeit wie bisher ein.
 
+- **Beim Abschluss** fragt Autohelfer bei eigener gestempelter Zeit «Wie viel Zeit für welche Arbeit?». Die Uhr stoppt bei der normalen Fertigmeldung. Mit **Abbrechen** bleibt der Auftrag offen und die Uhr pausiert. Bei Bedarf kannst Du **Fortsetzen** wählen.
+- **Eine Arbeit** bestätigst Du mit einem Tipp, etwa **Alles für Bremsen vorne**. Schon markierte Zusatzarbeiten stehen im Vorschlag. Tippe zum Diktieren direkt auf **Sprechen** oder wähle **Zeit aufteilen**, dann ein Bild und die Minuten. Prüfe die Summe und bestätige mit **So abschliessen**. Der Kundendienst gibt den Auftrag wie bisher separat frei.
+- **Radwechsel** haben eine eigene Abschlussprüfung. **Weiter zum Radwechsel** öffnet sie. Eine dort noch laufende Uhr stoppt mit der Bestätigung des Radwechsels. Die Aufteilung allein löst keine Lagerbuchung aus.
 - **Während der Arbeit** wählst Du **Zusatzarbeit starten**, zum Beispiel 💡 Licht, und **Start**. Mit **Hauptarbeit fortsetzen** läuft die Zeit wieder auf die Bremsen. Pause, Fahrzeugwechsel und Abschluss beenden die Zusatzarbeit ebenfalls.
-- **Nachträglich** öffnest Du **Zeit aufteilen** im Auftrag. Das geht auch nach **Fertig** bis zur Freigabe durch den Kundendienst. Tippe auf 💡 und **30** oder gib die Minutenzahl selbst ein. Bei 90 Minuten Gesamtzeit zeigt die Vorschau 60 Minuten Bremsen und 30 Minuten Licht. Mit **Speichern** bestätigst Du die Aufteilung.
+- **Nachträglich** öffnest Du **Zeit aufteilen** im Auftrag. Das geht auch nach der Fertigmeldung bis zur Freigabe durch den Kundendienst. Tippe auf 💡 und **30** oder gib die Minutenzahl selbst ein. Bei 90 Minuten Gesamtzeit zeigt die Vorschau 60 Minuten Bremsen und 30 Minuten Licht. Mit **Speichern** bestätigst Du die Aufteilung.
 - **Per Sprache** wählst Du oben DE, IT, FR oder EN. Tippe auf **Sprechen** und sage zum Beispiel «Licht 30» oder «Luci trenta minuti». Auch die Zahl allein genügt nach der Bildauswahl. Prüfe die Vorschau, korrigiere sie bei Bedarf und speichere. Der Browser kann Sprache extern verarbeiten. Du kannst alle Schritte ohne Mikrofon ausführen.
 - **Korrigieren** geht im gleichen Dialog. Wähle den Eintrag, ändere die Minuten oder tippe auf **Entfernen**. Über **Weitere Arbeit** kannst Du eine zusätzliche Tätigkeit eintragen. Jede Person kann nur die eigene Zeit im zugeteilten Auftrag aufteilen.
 
@@ -330,6 +345,7 @@ Die folgenden Fälle eignen sich für automatisierte Tests und eine Sichtprüfun
 | Ein laufender Auftrag mit unklarer Restzeit gibt kein freies Zeitfenster vor. | `stWindows`, `l6Delay` | [Zeitfenster](../tests/gap-slots.test.cjs), [zwei Geräte](../tests/workshop-browser.py) |
 | Übernommene Abholzeit und Prognose stimmen bei freiem Plan auch über Mittag und Nacht überein. | `stSlotPaint`, `stClosingDay` | [Schnelltermin](../tests/schnellplan-browser.py) |
 | Ankunft, Dauer und Zuteilung sind einzeln erreichbar. | `bmCheck`, `bmBoard` | [Tagescheck](../tests/werkstattcheck-browser.py) |
+| Die nächste gefährdete Abholung zeigt die Zuteilung. Ein Wartekunde mit Abholrisiko erscheint im selben Eintrag. | `l6Delay.overview`, `ahDelay` | [Reihenfolge](../tests/delay-warning.test.cjs), [Tagesübersicht](../tests/delay-warning-browser.py) |
 | Der Wartehinweis gilt ab zehn Minuten bis zum ersten Arbeitsbeginn. | `ahDelay`, `mechSortAuftraege` | [Wartezeit](../tests/delay-warning-browser.py) |
 | Gasttermin bleibt bis zur Zuordnung für die Rechnung gesperrt | `stQuickNote`, `stErgaenzen`, `stSave` | [Gasttermin](../tests/schnelltermin-gast.test.cjs) |
 | Mitgebrachte Räder lösen keine Lagerbereitstellung aus. Gemischte Arbeiten erfordern eine Gesamtdauer. | `stTireCalc`, `stTireStock`, `stTireCheck` | [Reifenplanung](../tests/reifenplanung.test.cjs) |
@@ -356,7 +372,7 @@ In der Kugel kannst Du nach der durchschnittlichen Dauer oder nach wiederholt zu
 
 ### Frühwarnsystem für Abholtermine
 
-Im Tagesplan erscheint eine beschriftete Ampel für eindeutig zugeordnete Aufträge mit vereinbarter Abholzeit: grün (im Zeitplan/abholbereit), orange (gefährdet) oder rot (voraussichtlich verspätet). Im Kalender ist eine fehlende Prognose kein Grün. Auf der Startseite werden nur gefährdete Abholungen aufgeführt; in der Kugel beispielsweise «Welche Termine sind gefährdet?». Die Anzeige aktualisiert sich bei Abgleich und minutenweise während die Anwendung geöffnet ist.
+Im Tagesplan erscheint eine beschriftete Ampel für eindeutig zugeordnete Aufträge mit vereinbarter Abholzeit: grün (im Zeitplan/abholbereit), orange (gefährdet) oder rot (voraussichtlich verspätet). Im Kalender ist eine fehlende Prognose kein Grün. Die Startseite bündelt die Warnungen unter [Werkstatt im Blick](#werkstatt-im-blick). In der Kugel kannst Du fragen «Welche Termine sind gefährdet?» Die Anzeige aktualisiert sich bei Abgleich und minutenweise während die Anwendung geöffnet ist.
 
 Die Schätzung berücksichtigt bestätigte Stempelungen, aktuelle und geplante Aufträge derselben Person, gelernte Zeiten bei eindeutig passendem Fahrzeug/Arbeitsumfang, bestehende Arbeitsfenster, Nettokapazität, Absenzen sowie zehn Minuten für den Abschluss. Vor Beginn gilt der längere von Planzeit und gelerntem Zeitansatz. Bei laufender Uhr zählt die aktuelle Restzeitmeldung, sonst die verbleibende Planzeit. Die gespeicherte Planzeit bleibt unverändert. Die Mittagspause wird ausgespart. Bei fehlender Dauer, offenen Freigaben, fehlendem Material, unklarer Stempelung oder Teilabsenz wird keine erfundene Fertigstellungszeit angezeigt. Bei möglicher freier Zuteilung erscheint ein Prüfhinweis, nicht eine automatische Umteilung.
 
