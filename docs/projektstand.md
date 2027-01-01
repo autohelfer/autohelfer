@@ -1,10 +1,8 @@
 # Projektstand und nächste Schritte
 
-**Fahrzeugausweis · Bildprüfung und Feldauswahl zur Veröffentlichung freigegeben**
+**Fahrzeugausweis · in Prüfung am 27. Dezember 2026**
 
 [Ausweis scannen](werkstatt.md#fahrzeugausweis-scannen) ergänzt den Datenabgleich, die Haftpflichtversicherung, das Originalarchiv und die Übergabe vom iPhone an den PC. Treibstoff: bestätigter Vorschlag aus Typbezeichnung oder gleicher Typengenehmigung im CRM; bei Zweifeln manuelle Auswahl. Policennummer bleibt manuell.
-
-Die Bildprüfung gibt vor der PC-Übergabe und beim direkten Scan Hinweise zu Auflösung, Schärfe, Licht und möglichen Reflexionen. Unsichere Werte werden einzeln geprüft. [Die Browserprüfung](../tests/registration-ocr-browser.py) nutzt einen künstlichen Schweizer Musterausweis als Foto und PDF. Die Zuverlässigkeit bei echten Aufnahmen und die Erfassungsdauer sind damit noch nicht belegt.
 
 **Werkstatt und Terminplanung W-05 · zur Veröffentlichung freigegeben am 30. Dezember 2026**
 
@@ -144,6 +142,10 @@ Lokal mit Testdaten geprüft, einschliesslich Berechtigungen, Betriebswechsel un
 ## Selbstlernende Arbeitszeiten · 27.12.2026
 
 Erweiterung des bestehenden L5-Werkstattlernmoduls auf Grundlage des getesteten Scanner-Commits `9995832308ea19df0bd7814f877889f640a2b946`. Gepufferter Vorschlag im Schnelltermin, optional mechanikerspezifisch, manuelle Dauer hat Vorrang; drei lokale Auswertungen in der Kugel. Keine neue Tabelle oder Migration. Neue automatisierte Tests: `learn-time.test.cjs` und `learn-time-browser.py`. Veröffentlichung erst nach vollständiger Abnahme.
+
+**Punkt 11 · Fahrzeugausweis · Bildprüfung und Feldauswahl zur Veröffentlichung freigegeben**
+
+Die Bildprüfung gibt vor der PC-Übergabe und beim direkten Scan Hinweise zu Auflösung, Schärfe, Licht und möglichen Reflexionen. Unsichere Werte werden einzeln geprüft. [Die Browserprüfung](../tests/registration-ocr-browser.py) nutzt einen künstlichen Schweizer Musterausweis als Foto und PDF. Die Zuverlässigkeit bei echten Aufnahmen und die Erfassungsdauer sind damit noch nicht belegt.
 
 **Punkt 9 · Zeitprüfung beim Abschluss zur Veröffentlichung freigegeben**
 
