@@ -9713,6 +9713,18 @@ main.main>.topbar {padding-inline:var(--ui-inset)}
 @media(max-height:510px){
   #modal-auftrag .modal:not(.modal-auftrag-mechmode) {display:block;overflow-y:auto}
 }
+#modal-auftrag #ae-costs {margin:16px 0 6px;border-block:1px solid var(--border)}
+#modal-auftrag #ae-costs summary {display:flex;align-items:center;gap:8px;min-height:48px;cursor:pointer;font:600 15px/1.3 var(--at-font);list-style:none}
+#modal-auftrag #ae-costs summary::-webkit-details-marker {display:none}
+#modal-auftrag #ae-costs summary::after {content:'';width:8px;height:8px;border:solid currentColor;border-width:0 1.75px 1.75px 0;transform:rotate(45deg);margin:0 5px 4px;flex:none}
+#modal-auftrag #ae-costs[open] summary::after {transform:rotate(225deg);margin-block:4px 0}
+#modal-auftrag #ae-costs summary strong {margin-left:auto;font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--accent-ink)}
+#modal-auftrag #ae-costs #a-grand-total-row {margin-top:6px!important;padding-top:8px!important}
+#modal-auftrag #ae-costs summary:focus-visible {outline:2px solid var(--accent-ink);outline-offset:2px}
+#modal-auftrag :is(#ae-assigned,#ae-conflict):not([hidden]) {display:flex;align-items:center;gap:12px;justify-content:space-between;text-align:left;min-height:46px;width:100%;padding:9px 12px;border:1px solid var(--border);background:var(--surface2);border-radius:10px;color:var(--text);font:600 15px/1.35 var(--at-font);cursor:pointer;overflow-wrap:anywhere}
+#modal-auftrag :is(#ae-assigned,#ae-conflict) span:last-child {flex:none;color:var(--accent-ink)}
+#modal-auftrag #ae-conflict:not([hidden]) {margin-bottom:12px;border-left:3px solid var(--accent)}
+#modal-auftrag #ac-team[hidden] {display:none}
 #modal-auftrag .modal {
   & #ae-context {font-size:15px;color:var(--text-muted);margin-bottom:14px;overflow-wrap:anywhere}
   & #ae-context:empty {display:none}
@@ -11091,13 +11103,14 @@ body:has(#ah-sheet[open],#schnelltermin-overlay.open,#avd-dialog[open]) #aa-bubb
         <button type="button" id="ae-add-day">+ Arbeitstag</button>
         <button type="button" id="ae-take-total" hidden></button>
       </details>
-      <div class="ac-wrap hide-for-mech"><div id="ac-team" role="group" aria-labelledby="ac-label"></div></div>
+      <div class="ac-wrap hide-for-mech"><button type="button" id="ae-assigned" hidden aria-controls="ac-team"><span></span><span>Ändern</span></button><div id="ac-team" role="group" aria-labelledby="ac-label"></div></div>
         </div>
       </details>
       <div class="ac-wrap hide-for-mech"><div id="ac-note" role="status"></div></div>
       </div>
       <div id="mehr-optionen-body" style="display:none">
         <div id="ae-context" class="hide-for-mech hide-for-intern"></div>
+        <button type="button" id="ae-conflict" hidden><span></span><span>Prüfen</span></button>
         <div id="ae-more" data-ae-pane="more">
 
       <!-- AUFTRAGSTYP-TOGGLE -->
@@ -11181,6 +11194,8 @@ body:has(#ah-sheet[open],#schnelltermin-overlay.open,#avd-dialog[open]) #aa-bubb
 
         </div>
         <div data-ae-pane="work parts">
+        <details id="ae-costs" hidden>
+        <summary><span id="ae-total-label">Total inkl. MwSt</span><strong id="a-total-inkl-val">CHF 0.00</strong></summary>
         <div class="apos-subtotal-row" id="a-subtotal-row" style="display:none">
           <span style="color:var(--text-muted);font-size:11px">Arbeit</span>
           <strong id="a-subtotal-val">0.00</strong>
@@ -11203,11 +11218,8 @@ body:has(#ah-sheet[open],#schnelltermin-overlay.open,#avd-dialog[open]) #aa-bubb
             <span style="font-size:11px;color:var(--text-muted)" id="a-mwst-label">MwSt 8.1%</span>
             <span id="a-mwst-val" style="font-size:13px;font-family:'IBM Plex Mono',monospace;color:var(--text-muted)">CHF 0.00</span>
           </div>
-          <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--border);padding-top:8px;margin-top:2px">
-            <span style="font-size:14px;font-weight:700;color:var(--accent-ink)">Gesamttotal inkl. MwSt</span>
-            <strong id="a-total-inkl-val" style="font-size:17px;font-family:'IBM Plex Mono',monospace;color:var(--accent-ink)">CHF 0.00</strong>
-          </div>
         </div>
+        </details>
         <button type="button" class="btn btn-secondary" id="mc-edit" hidden>Marge prüfen</button>
 
         </div>
@@ -18382,6 +18394,11 @@ function updateAposSubtotal(){
   const svT=el('a-grand-total-val');    if(svT) svT.textContent='CHF '+chf(total);
   var lbl=el('a-mwst-label'); if(lbl) lbl.textContent=GARAGE?.mwstPflichtig===false?'MwSt (nicht pflichtig)':'MwSt '+mwstSatz.toFixed(1)+'%';
   const svMwst=el('a-mwst-val'); if(svMwst) svMwst.textContent=mwstSatz>0?'CHF '+chf(mwst):'–';
+  const costs=el('ae-costs');
+  if(costs){
+    costs.hidden=total<=0;
+    el('ae-total-label').textContent=mwstSatz>0?'Total inkl. MwSt':'Total';
+  }
   const svI=el('a-total-inkl-val'); if(svI) svI.textContent='CHF '+chf(totalInkl);
 }
 
@@ -19061,7 +19078,7 @@ const acPlan=(()=>{
     if(row.state==='red'&&!row.absent&&!row.nonWorking&&row.after<0)return hours(row.after)+([1,60].includes(Math.round(-row.after*60))?' fehlt':' fehlen');
     return row.reason;
   };
-  let formActive=false,epoch=0;
+  let formActive=false,epoch=0,teamExpanded=false;
   function actions(canMove){
     const save=el('btn-save-auftrag');
     el('ac-save').hidden=!canMove;
@@ -19072,6 +19089,10 @@ const acPlan=(()=>{
     formActive=false;
     tmShow('a-machine-warning',null);planWarning('a-duplicate',null);
     actions(false);
+    teamExpanded=false;
+    el('ae-costs').open=false;
+    el('ae-conflict').hidden=el('ae-assigned').hidden=true;
+    el('ac-team').hidden=false;
     el('ac-team').replaceChildren();delete el('ac-team').dataset.acHtml;
     el('ac-note').textContent='';
   }
@@ -19153,7 +19174,17 @@ const acPlan=(()=>{
     const locked=!admin()||el('a-mechaniker').disabled||started(a);
     const isWork=['geplant','offen'].includes(val('a-status'));
     const {full,canMove}=paint(el('ac-team'),el('ac-note'),{...displayPlan(),id:_editAuftragId},name,locked,isWork,a);
-    el('ac-clear').hidden=!name||!!locked;
+    const team=el('ac-team'),summary=el('ae-assigned'),warning=el('ae-conflict');
+    const selected=team.querySelectorAll('[aria-pressed=true]');
+    const person=selected.length===1?selected[0]:null;
+    const compact=!!(a&&name&&!locked&&isWork&&!teamExpanded&&!panel.open&&!list.children.length&&
+      val('a-auftragstyp')!=='intern'&&person?.dataset.tone==='green'&&!team.contains(document.activeElement));
+    team.hidden=compact;
+    summary.hidden=!compact;
+    if(compact)summary.firstElementChild.textContent=name+' · '+person.querySelector('span').textContent;
+    warning.hidden=!(full&&person);
+    if(!warning.hidden)warning.firstElementChild.textContent=name+' · '+person.querySelector('span').textContent;
+    el('ac-clear').hidden=!name||!!locked||compact;
     if(typeof ahFormDetails!=='undefined')ahFormDetails.sync('auftrag');
     actions(canMove);
     save.textContent=el('modal-auftrag')?.rvSource?'Offerte speichern':
@@ -19299,6 +19330,15 @@ const acPlan=(()=>{
   el('ac-team').addEventListener('click',e=>{
     const b=e.target.closest('button[data-person]');if(b&&!b.disabled)choose(b.dataset.person);
   });
+  function showTeam(){
+    teamExpanded=true;
+    aeShowPane('plan');
+    el('ae-quote-planning').open=true;
+    render();
+    const team=el('ac-team');
+    (team.querySelector('[aria-pressed=true]:not(:disabled)')||team.querySelector('button:not(:disabled)'))?.focus();
+  }
+  el('ae-assigned').onclick=el('ae-conflict').onclick=showTeam;
   el('ac-clear').addEventListener('click',()=>choose(''));
   el('modal-auftrag').addEventListener('change',e=>{
     if(['a-auftragstyp','a-fahrzeug','a-intern-fahrzeug','a-mechaniker','a-intern-mech','a-datum','a-geplant','a-ankunft','a-abholung','a-abholdatum','a-wartekunde','a-status'].includes(e.target.id))render();

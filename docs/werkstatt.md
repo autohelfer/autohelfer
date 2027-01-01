@@ -214,6 +214,10 @@ Auf breiten Ansichten bleiben Liste und Auftragsdetails nebeneinander bedienbar.
 | Checkliste | Vorlage wählen und offene Prüfpunkte kontrollieren |
 | Mehr | Unter anderem Auftragsart, MFK-Termin, Unterschrift und Textvorlagen |
 
+Bei einem bestehenden Kundenauftrag mit einem verfügbaren, fest zugeteilten Mechaniker öffnest Du die Teamliste über **Ändern**. Bei einem Planungskonflikt führt **Prüfen** aus den anderen Bereichen direkt zur Teamwahl. Die Zuteilung bleibt dabei bestehen.
+
+Unter **Arbeit** und **Material** siehst Du das Total des ganzen Auftrags. Tippe auf den Betrag, um die einzelnen Summen und die Mehrwertsteuer zu prüfen.
+
 Unter **Mehr → Textvorlagen** kannst Du aus den erfassten Arbeiten und dem Material eine Auftragsbeschreibung oder eine WhatsApp-Nachricht vorbereiten. Prüfe und bearbeite den Entwurf. **In Auftrag einfügen** ergänzt die Notizen im offenen Auftrag. Speichere den Auftrag anschliessend wie gewohnt. Offertpositionen und Preise erfasst Du selbst.
 
 Unter **Diagnose** gibst Du Fehlercodes oder Symptome ein und wählst **Prüfliste erstellen**. Bei unbekannten Angaben erhältst Du allgemeine Prüfschritte. Befund, Dringlichkeit und Kosten beurteilt die Werkstatt.
