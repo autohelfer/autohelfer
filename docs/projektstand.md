@@ -66,6 +66,10 @@ Der Empfang kann eine [Rechnung mit QR-Zahlteil als E-Mail vorbereiten](teile-un
 
 Der Termin wird in der [gemeinsamen Rückrufnotiz](datenmodell.md#fällige-rückrufe) gespeichert. Die bisherigen Zugriffsrechte bleiben bestehen. Die Anwendung versendet keine Nachricht von selbst und startet keinen Anruf. Öffnet die Mail-App die EML-Datei nur als Vorschau, PDF separat laden und selbst anhängen.
 
+**Erinnerungen am Empfang · zur Veröffentlichung freigegeben am 1. Januar 2027**
+
+[Heute](crm-kontaktpruefung.md#fällige-hinweise-unter-heute) führt Admins direkt zum fälligen Fall mit Person, Fahrzeug, Grund und Datum. Die bisherigen Prüfungen, Zurückstellungen und der persönliche Versand bleiben erhalten. Offerten und Rechnungen nutzen die bestehenden Listen. Die [Fachprüfung](../tests/empfang-hinweise.test.cjs) und der [lokale Browsertest](../tests/empfang-hinweise-browser.py) verwenden erfundene Fälle. Keine neue Datenbankfunktion.
+
 **Offertennachverfolgung · zur Veröffentlichung freigegeben am 26. Dezember 2026**
 
 [Offerten nachfassen](teile-und-finanzen.md#offerten-nachfassen) verbindet bestätigten Versand, Terminprüfung, Kontaktverlauf, Rückrufe, Reifenverkauf und Kundenentscheid. Versand und Buchung bleiben manuell. Die [Gesamtprüfung](https://github.com/autohelfer/autohelfer/actions/runs/52019459920) bestand mit 969 Fachtests, 10 weiteren SQL-Fällen und 68 Browserprogrammen. Der erste Lauf stoppte während eines Datenabgleichs in der Fahrzeugaktenprüfung. Der Test wartet nun auf den Abgleich und kontrolliert genau einen Schreibaufruf. Geräte und Nachrichtenübergaben wurden simuliert. Die Migration `20261226230112_quote_followups.sql` ist eingespielt und die Zugriffstrennung geprüft.

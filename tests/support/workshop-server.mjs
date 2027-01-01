@@ -76,6 +76,7 @@ const server=http.createServer(async(request,response)=>{
       return;
     }
     if(['/lib/assist-local.js','/lib/voice-draft.js','/lib/voice-draft-ui.js','/lib/contact-review-ui.js','/lib/contact-review.css',
+        '/lib/empfang-hinweise.js','/lib/empfang-hinweise.css',
         '/lib/registration-ui.js','/lib/registration-match.js','/lib/registration-ocr.js','/lib/registration.css',
         '/lib/supplier-returns.js','/lib/supplier-returns.css',
         '/lib/quote-followup-core.js','/lib/quote-followup.js','/lib/quote-followup.css','/lib/quote-planning.js',
