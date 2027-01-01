@@ -237,9 +237,10 @@ Halte vor jeder Zusatzarbeit Rücksprache, auch wenn der Betrag ins Kostendach p
 ## Arbeit und Zeit
 
 1. Öffne den zugeteilten Auftrag und kontrolliere Fahrzeug, Arbeitsumfang und Hinweise aus der Annahme. Bei «Fahrzeug noch nicht da» muss der Kundendienst die Ankunft bestätigen. Interne und undatierte Arbeiten können direkt begonnen werden.
-2. Prüfe die Uhr. Die Arbeitsaktion auf der Auftragskarte kann die Zeit bereits starten. Falls die Uhr noch steht, wähle im Auftrag **Start**. **Pause** unterbricht die Buchung. Ergänze bei Bedarf den Grund, etwa «Warten auf Ersatzteil». Mit **Fortsetzen** läuft die Zeit weiter. Wechselt derselbe Mechaniker die Arbeit, pausiert die bisherige Uhr. Frühere Zeitbuchungen bleiben auch nach einer Übergabe beim ausführenden Mechaniker.
-3. Erfasse bei einer Unklarheit über **Rückfrage** den Sachverhalt. Der Kundendienst bearbeitet offene Rückfragen. Prüfe die Antwort und die Freigabe vor Zusatzarbeiten.
-4. Arbeite die Checkliste ab und dokumentiere den Einbauentscheid bei den betroffenen Teilen. **Fertig** führt je nach Auftrag zum Reifenwechsel oder zur Abnahme. Kontrolliere den Abschluss und die gestoppte Uhr.
+2. **Details** lässt die Uhr unverändert. Wähle **Start** auf der Auftragskarte oder im Auftrag. Sobald «Zeit läuft» erscheint, kannst du neben der Uhr **Pause** wählen. Ergänze bei Bedarf einen Grund und wähle später **Fortsetzen**. Beim Wechsel der Arbeit pausiert die bisherige Uhr. Frühere Zeitbuchungen bleiben auch nach einer Übergabe beim ausführenden Mechaniker.
+3. Stelle bei Unklarheiten direkt unter der Uhr eine **Rückfrage** an den Kundendienst. Prüfe vor Zusatzarbeiten die Antwort und die Freigabe.
+4. Wähle **Material erfassen**. Gib die Beschreibung ein oder wähle einen passenden Treffer. Prüfe Menge und Einzelpreis und tippe auf **Material hinzufügen**. Wähle beim neuen Teil selbst **Verbaut** oder **Nicht verbaut**.
+5. Erledige die Checkliste und alle offenen Einbauentscheide. Mit **Zur Abnahme melden** übergibst du den Auftrag dem Kundendienst. Bei einem anstehenden Radwechsel führt **Reifenwechsel prüfen** zuerst zur Kontrolle von Montage und Einlagerung. Für interne Aufträge gibt es **Intern abschliessen**. Kontrolliere danach den Status und die gestoppte Uhr.
 
 Unter **Zeiten und Fahrzeug → Zeit nachtragen** lassen sich tatsächlich geleistete Minuten bewusst ergänzen. Kontrolliere vorher die laufende Uhr und vorhandene Buchungen. Der Nachtrag verändert die geplante Dauer nicht. Bei Auftrags-, Fahrzeug- oder Zugriffswechsel wird der alte Dialog geschlossen; ein verspäteter Klick trägt nichts im anderen Vorgang ein.
 
