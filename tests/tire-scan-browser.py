@@ -242,6 +242,7 @@ try:
         inspection.locator('footer button[type=button]').click()
         expect(inspection).to_be_hidden()
         mech.locator('.mfs-complete-btn').click()
+        mech.locator('#mf-split-dialog [data-save]').click()
         admin.wait_for_function("db.auftraege.find(a=>a.id===1).status==='fertig'")
         mech.context.close()
 
@@ -249,6 +250,7 @@ try:
         mech = session('pascal')
         start(mech, 2)
         mech.locator('.mfs-complete-btn').click()
+        mech.locator('#mf-split-dialog [data-save]').click()
         change = mech.locator('#rw-dialog')
         change.locator('#rw-mounted').select_option('winter')
         expect(change.locator('#rw-scan')).to_be_hidden()

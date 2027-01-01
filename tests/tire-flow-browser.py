@@ -424,6 +424,7 @@ try:
         mechanic.evaluate('id=>mfsOpen(id)', saved['id'])
         mechanic.locator('.mfs-btn-start').click()
         mechanic.locator('.mfs-complete-btn').click()
+        mechanic.locator('#mf-split-dialog [data-save]').click()
         change = mechanic.locator('#rw-dialog')
         expect(change).to_be_visible()
         change.locator('#rw-mounted').select_option('stock')
@@ -577,6 +578,7 @@ try:
         fitting.locator('.mf-fit-row').filter(has_text='245/40 R18').locator('[data-fit=verbaut]').click()
         fitting.locator('.mf-fit-row').filter(has_text='Reifendrucksensor').locator('[data-fit=nicht_verbaut]').click()
         mechanic.locator('.mfs-complete-btn').click()
+        mechanic.locator('#mf-split-dialog [data-save]').click()
         a.wait_for_function('id=>db.auftraege.find(a=>a.id===id)?.status===\'fertig\'', arg=quote['id'])
         lines = a.evaluate('id=>ahJobLines(db.auftraege.find(a=>a.id===id),true).rows', quote['id'])
         assert len(lines) == 1 and '245/40 R18' in lines[0]['beschreibung'], lines
