@@ -22,7 +22,8 @@
     "tests/tire-scan-browser.py",
     "tests/reifenwechsel-browser.py",
     "tests/schnellrechnung-browser.py",
-    "tests/zeit-aufteilen.test.cjs"
+    "tests/zeit-aufteilen.test.cjs",
+    "tests/mechanikeransicht-browser.py"
   ],
   "after": []
 }
