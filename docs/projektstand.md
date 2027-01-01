@@ -52,6 +52,10 @@ Unter [Termin verschieben](werkstatt.md#termin-verschieben) lassen sich Ankunft 
 
 [Lokale Datenbanktests](../tests/termin-verschieben.test.mjs) prüfen unter anderem Garagentrennung, Betriebsarten, konkurrierende Änderungen und Rücknahme bei Fehlern. Der [Browsertest](../tests/termin-verschieben-browser.py) prüft mit Beispieldaten auf simulierten 390, 820 und 1255 Pixeln die Wagenwahl, Abbruch, mehrtägige Einsätze, Antwortverlust und erneutes Laden. Die [Migration](../supabase/migrations/20261231221416_move_loaner.sql) wurde installiert. Funktionsinhalte, Rechte und die Prüfung verknüpfter Reservationen wurden abgeglichen. Die Oberfläche folgt mit der App-Freigabe.
 
+**Auftragsbearbeitung · 1. Januar 2027**
+
+Der Auftragseditor fasst eindeutige, verfügbare Zuteilungen zusammen. Konflikte führen über **Prüfen** zur Planung. Unter Arbeit und Material lässt sich das Auftragstotal aufschlüsseln.
+
 **Material im Kalender · zur Veröffentlichung freigegeben am 31. Dezember 2026**
 
 Die [Tagesliste](werkstatt.md#termin-im-kalender) trennt Material, Arbeit und Abholprognose. Der Materialstatus öffnet direkt die vorhandene Planung. Der [Kalendertest](../tests/kalender-browser.py) prüft unter anderem Bestellfristen, Teillieferungen, unklare Zuordnungen und das Öffnen ohne Änderung des Auftrags.
