@@ -20,7 +20,7 @@ Lokale [Prüffälle](werkstatt.md#prüffälle-für-änderungen) mit synthetische
 
 **Kundendaten am Empfang · in Prüfung am 1. Januar 2027**
 
-Auf Basis von `27d6cf4` vergleicht das [Kundenformular](werkstatt.md#kontaktdaten-und-dubletten-prüfen) vollständige Telefonnummern mit Landesvorwahl sowie Kontakt-, Firmen- und Rechnungsadressen. Änderungen an anderen Feldern lassen bestehende ungültige Kontaktdaten unverändert. Ändert sich die Trefferliste während der Bestätigung, bleibt das Formular zur erneuten Prüfung offen. Es gibt keine automatische Zusammenführung.
+Auf Basis von `fecf2b6` vergleicht das [Kundenformular](werkstatt.md#kontaktdaten-und-dubletten-prüfen) vollständige Telefonnummern mit Landesvorwahl sowie Kontakt-, Firmen- und Rechnungsadressen. Änderungen an anderen Feldern lassen bestehende ungültige Kontaktdaten unverändert. Ändert sich die Trefferliste während der Bestätigung, bleibt das Formular zur erneuten Prüfung offen. Es gibt keine automatische Zusammenführung.
 
 Vor der Übergabe von E-Mail- oder WhatsApp-Entwürfen prüfen die Kundenansichten und [Rechnungswege](teile-und-finanzen.md#empfänger-und-kontaktsperren) aktuelle Sperren für Person und Ziel. Der Einlagerungsschein prüft zusätzlich die Fahrzeugzuordnung und den Lagerstand. Fehlt der Rechnungsabgleich, bleibt der Entwurf bis zum erfolgreichen Abgleich gesperrt. Die Prüfung verwendet die bestehenden Adminrechte und Datenbankfunktionen.
 
@@ -30,7 +30,7 @@ In der vorherigen Fassung vom 31. Dezember bestanden 1’096 Fachtests, zehn SQL
 
 [Kundenformular und Entwürfe](../tests/customer-quality-browser.py) sowie [Kundenart und Arbeitsrabatt](../tests/customer-guard-browser.py) wurden mit synthetischen Daten bei 390, 768 und 1’440 Pixeln geprüft. In WebKitGTK 2.52.6 bestanden ergänzend 60 Kontrollen zu Kontakt, Termin und Offerte bei simulierten Breiten von 320 bis 1’440 Pixeln. Für die aktuelle Fassung sind Playwright-WebKit, die Gesamtprüfung, die unabhängige Fachprüfung und die Geräteabnahme separat zu belegen.
 
-Nach dem Abgleich mit dem Rechnungsversand bestanden 783 lokale Fachtests, darunter 114 gezielte Kontrollen, und 52 Prüfungen des parallelen Ablaufs. Die [Versandtests](../tests/contact-adapters.test.cjs) prüfen unter anderem zwischenzeitliche Teilzahlungen, abweichende Empfänger, Sperren bei identischen Zielen und die Trennung zwischen einem Hinweis auf den Restbetrag und dem bestätigten Versand der Rechnung. Die Auftragsprüfung führt die beiden Kundenprogramme zusätzlich in Playwright-WebKit aus. Für den gezielten Aufruf im vorhandenen Prüflauf dienen `CUSTOMER_QUALITY_WEBKIT=1` und `CUSTOMER_GUARD_WEBKIT=1`. Browserbreiten simulieren die Anzeige. Keine Änderung am Datenbankschema.
+Nach dem Abgleich mit Rechnungsversand und Zeitaufteilung bestanden 793 lokale Fachtests, darunter 114 gezielte Kontrollen, und 52 Prüfungen des parallelen Ablaufs. Die [Versandtests](../tests/contact-adapters.test.cjs) prüfen unter anderem zwischenzeitliche Teilzahlungen, abweichende Empfänger, Sperren bei identischen Zielen und die Trennung zwischen einem Hinweis auf den Restbetrag und dem bestätigten Versand der Rechnung. Die Auftragsprüfung führt die beiden Kundenprogramme zusätzlich in Playwright-WebKit aus. Für den gezielten Aufruf im vorhandenen Prüflauf dienen `CUSTOMER_QUALITY_WEBKIT=1` und `CUSTOMER_GUARD_WEBKIT=1`. Browserbreiten simulieren die Anzeige. Keine Änderung am Datenbankschema.
 
 **Intelligente Werkstattauslastung · zur Veröffentlichung freigegeben am 27. Dezember 2026**
 
@@ -156,6 +156,12 @@ Lokal mit Testdaten geprüft, einschliesslich Berechtigungen, Betriebswechsel un
 ## Selbstlernende Arbeitszeiten · 27.12.2026
 
 Erweiterung des bestehenden L5-Werkstattlernmoduls auf Grundlage des getesteten Scanner-Commits `9995832308ea19df0bd7814f877889f640a2b946`. Gepufferter Vorschlag im Schnelltermin, optional mechanikerspezifisch, manuelle Dauer hat Vorrang; drei lokale Auswertungen in der Kugel. Keine neue Tabelle oder Migration. Neue automatisierte Tests: `learn-time.test.cjs` und `learn-time-browser.py`. Veröffentlichung erst nach vollständiger Abnahme.
+
+**Punkt 9 · Lernzeiten und Zeitaufteilung zur Veröffentlichung freigegeben**
+
+Der [Schnelltermin](werkstatt.md#selbstlernende-arbeitszeiten-im-schnelltermin) erklärt bisherige Planung, typische Stempelzeit und Reserve. Nur die Geschäftsleitung kann die verrechnete Zeit und die einzelnen Vergleichsaufträge im Schnelltermin oder über die Kugel einsehen. Erkennbar gemischte Arbeiten ohne eindeutige Zuordnung werden ausgeschlossen. Die Werkstatt kann einen Zeitblock nachträglich aufteilen und bestätigt die Zuordnung selbst. Die ergänzten Tests verwenden synthetische Aufträge und Rechnungen. Keine Migration oder automatische Änderung bestehender Daten.
+
+Die Werkstatt kann die [Zeit einer Zusatzarbeit](werkstatt.md#zeit-aufteilen) direkt markieren oder die eigenen Zeiten bis zur Freigabe nachträglich aufteilen. Bildtasten, Minutenwahl und korrigierbares Diktat stehen im Dialog auf Deutsch, Italienisch, Französisch und Englisch bereit. Der Lernwert berücksichtigt nur den verbleibenden Hauptanteil. Die ursprünglichen Stempel bleiben unverändert. Lokale Prüfungen mit Testdaten in `zeit-aufteilen.test.cjs` und `zeit-aufteilen-browser.py` simulieren die Spracheingabe.
 
 ## Intelligentes Frühwarnsystem · 27.12.2026
 

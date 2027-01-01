@@ -249,6 +249,17 @@ Halte vor jeder Zusatzarbeit Rücksprache, auch wenn der Betrag ins Kostendach p
 
 Unter **Zeiten und Fahrzeug → Zeit nachtragen** lassen sich tatsächlich geleistete Minuten bewusst ergänzen. Kontrolliere vorher die laufende Uhr und vorhandene Buchungen. Der Nachtrag verändert die geplante Dauer nicht. Bei Auftrags-, Fahrzeug- oder Zugriffswechsel wird der alte Dialog geschlossen; ein verspäteter Klick trägt nichts im anderen Vorgang ein.
 
+### Zeit aufteilen
+
+Bei einer weiteren Arbeit am selben Auftrag bleibt die Gesamtzeit gleich. Hole die nötige Freigabe für die Zusatzarbeit wie bisher ein.
+
+- **Während der Arbeit** wählst Du **Zusatzarbeit starten**, zum Beispiel 💡 Licht, und **Start**. Mit **Hauptarbeit fortsetzen** läuft die Zeit wieder auf die Bremsen. Pause, Fahrzeugwechsel und Abschluss beenden die Zusatzarbeit ebenfalls.
+- **Nachträglich** öffnest Du **Zeit aufteilen** im Auftrag. Das geht auch nach **Fertig** bis zur Freigabe durch den Kundendienst. Tippe auf 💡 und **30** oder gib die Minutenzahl selbst ein. Bei 90 Minuten Gesamtzeit zeigt die Vorschau 60 Minuten Bremsen und 30 Minuten Licht. Mit **Speichern** bestätigst Du die Aufteilung.
+- **Per Sprache** wählst Du oben DE, IT, FR oder EN. Tippe auf **Sprechen** und sage zum Beispiel «Licht 30» oder «Luci trenta minuti». Auch die Zahl allein genügt nach der Bildauswahl. Prüfe die Vorschau, korrigiere sie bei Bedarf und speichere. Der Browser kann Sprache extern verarbeiten. Du kannst alle Schritte ohne Mikrofon ausführen.
+- **Korrigieren** geht im gleichen Dialog. Wähle den Eintrag, ändere die Minuten oder tippe auf **Entfernen**. Über **Weitere Arbeit** kannst Du eine zusätzliche Tätigkeit eintragen. Jede Person kann nur die eigene Zeit im zugeteilten Auftrag aufteilen.
+
+**Zeit nachtragen** fügt dagegen tatsächlich fehlende Zeit hinzu. Die Aufteilung erzeugt weder neue Stempel noch Rechnungspositionen.
+
 **Wartekunden** · Bestätige die tatsächliche Ankunft. Die Auftragskarte zeigt die Wartezeit in Minuten. Unter startklaren Aufträgen kommen wartende Kunden vor flexiblen Arbeiten. Eine laufende Arbeit bleibt vorne. Ab zehn Minuten ohne Arbeitsbeginn sieht der Kundendienst beim nächsten Abgleich oder Minutenwechsel auf der Startseite **Arbeitsbeginn prüfen**. Der Hinweis öffnet den Auftrag und verschwindet mit dem ersten Start. Eine Abholzeit ist dafür nicht nötig. Es wird keine Nachricht versendet.
 
 ### Restzeit melden
@@ -332,9 +343,15 @@ Die folgenden Fälle eignen sich für automatisierte Tests und eine Sichtprüfun
 
 ### Selbstlernende Arbeitszeiten im Schnelltermin
 
-Bei gleicher Fahrzeugkonfiguration und exakt gleicher Arbeitsbeschreibung schlägt der Schnelltermin nach mindestens fünf gültigen abgeschlossenen Aufträgen eine gepufferte Dauer in Fünfminutenschritten vor. Grundlage: Median mit 8 % Reserve oder 80. Perzentil, je nachdem welcher Wert höher ist. Höchstens 30 Fälle aus drei Jahren; starke Ausreisser, zweifelhafte Stempelungen, Mehrpersonenaufträge und zusätzliche Arbeiten werden ausgeschlossen. Bei genügend Fällen des gewählten Mechanikers wird dessen vergleichbare Arbeitszeit verwendet, ohne Rangliste oder Leistungsbewertung. Bei fehlenden Daten gilt die bisherige Planung. Manuell gewählte Dauer bleibt erhalten; der Vorschlag kann ausdrücklich wieder übernommen werden. Der Reifenprozess bleibt unverändert.
+Ab fünf abgeschlossenen, vergleichbaren Aufträgen zeigt der Schnelltermin eine Empfehlung. Mit **Details anzeigen** siehst Du, wie viel Zeit bisher typisch geplant und gestempelt wurde. Wenn Du die Dauer selbst wählst, bleibt Deine Eingabe stehen. Die Taste zum Übernehmen nennt die empfohlene Dauer, zum Beispiel **Dauer auf 90 Min. setzen**. Ohne genügend Fälle gilt die bisherige Planung. Der Reifenablauf bleibt separat.
 
-Die Kugel beantwortet für die Geschäftsleitung Fragen nach durchschnittlicher Arbeitszeit, wiederholt unterschätzter Planzeit und länger als verrechnet dauernden Arbeiten. Verrechnete Zeiten werden nur aus eindeutigen Stunden-/Minutenpositionen ermittelt, nicht aus Pauschalen oder Preisen. Es erfolgen keine Änderungen an alten Aufträgen, Zeiten, Rechnungen oder Preisen.
+Es zählen bis zu 30 Aufträge der letzten drei Jahre mit gleicher Fahrzeugkonfiguration und exakt gleicher Arbeit. Wenn für den gewählten Mechaniker genügend Fälle vorliegen, werden seine Zeiten verwendet. Es gibt keine Rangliste. Starke Ausreisser, unklare oder manuelle Stempelungen und Aufträge mit mehreren Mechanikern fallen weg. Der Vorschlag nimmt den höheren Wert aus der typischen Arbeitszeit (Median) plus 8 % Reserve und der Zeit, die für 80 % der Fälle gereicht hat. Er wird auf fünf Minuten aufgerundet.
+
+**Zusatzarbeiten kennzeichnen.** Wechsle für einen anderen Auftrag die Stempeluhr. Am selben Auftrag verwende [Zeit aufteilen](#zeit-aufteilen). Bei 90 gestempelten Minuten und 30 bestätigten Zusatzminuten lernt die Planung für die Bremsen aus 60 Minuten. Ohne Zuordnung scheiden erkennbar gemischte Aufträge aus. Bleibt die Zusatzarbeit unerwähnt, lässt sie sich aus einem durchgehenden Zeitblock allein nicht erkennen.
+
+**Nur die Geschäftsleitung** sieht den Vergleich mit der verrechneten Zeit. Er braucht mindestens fünf der ausgewählten Aufträge mit eindeutig ausgewiesenen Stunden oder Minuten auf der Rechnung. Pauschalen und Preise liefern keine Zeitangabe. Die typische Differenz ist der Median der Abweichungen je Auftrag. Bei 80 Minuten typischer Arbeit und jeweils 60 verrechneten Minuten sind 20 Minuten zu prüfen, auch wenn mit Reserve 90 Minuten eingeplant werden.
+
+In der Kugel kannst Du nach der durchschnittlichen Dauer oder nach wiederholt zu knapp geplanten Arbeiten fragen. «Bei welchen Arbeiten brauchen wir länger als verrechnet?» zeigt der Geschäftsleitung Fälle mit mindestens 15 Minuten Mehraufwand in mindestens 60 % der verglichenen Aufträge. Mit **Aufträge anzeigen** siehst Du Nummer, Datum und Zeiten der zugrunde liegenden Aufträge. Die Prüfung ändert keine Rechnungen, Preise, historischen Zeiten oder bestehenden Termine.
 
 ### Frühwarnsystem für Abholtermine
 
