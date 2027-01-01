@@ -10,9 +10,9 @@ Bei [mehrtägigen Aufträgen](werkstatt.md#mehrtägige-aufträge) kann der Kunde
 
 [GitHub bestätigte die Auslieferung von W-05 am 30. Dezember 2026.](https://github.com/autohelfer/autohelfer/actions/runs/52648280077)
 
-**Werkstatt und Terminplanung W-08 · in lokaler Prüfung**
+**Werkstatt und Terminplanung W-08 · zur Veröffentlichung freigegeben am 1. Januar 2027**
 
-Die [Bühnennummer](werkstatt.md#hebebühne-reservieren) ist optional. Aufträge, Schnelltermine, Verschiebungen, freie Zeiten und Terminlinks berücksichtigen die geplante Belegung je Garage. Die [Migration](../supabase/migrations/20270101010400_workshop_lifts.sql) prüft konkurrierende Buchungen. Die produktive Installation und die Freigabe stehen aus.
+Die [Bühnennummer](werkstatt.md#hebebühne-reservieren) ist optional. Aufträge, Schnelltermine, Verschiebungen, freie Zeiten und Terminlinks berücksichtigen die geplante Belegung je Garage. Die [Migration](../supabase/migrations/20270101014301_workshop_lifts.sql) prüft konkurrierende Buchungen. Die Datenbankprüfung wurde am 1. Januar 2027 installiert und mit dem SQL-Text abgeglichen.
 
 **Werkstatt und Terminplanung W-07 · [Auslieferung bestätigt](https://github.com/autohelfer/autohelfer/actions/runs/53066072045)**
 

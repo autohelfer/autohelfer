@@ -15,7 +15,7 @@
     "docs/werkstatt.md",
     "docs/projektstand.md",
     "docs/datenmodell.md",
-    "supabase/migrations/20270101010400_workshop_lifts.sql"
+    "supabase/migrations/20270101014301_workshop_lifts.sql"
   ],
   "after": []
 }

@@ -4,7 +4,7 @@ import {randomBytes,randomUUID} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {workshopDatabase,seedWorkshop,users} from './support/workshop-db.mjs';
 
-const migration='20270101010400_workshop_lifts.sql';
+const migration='20270101014301_workshop_lifts.sql';
 const monday=new Date(Date.now()+86400000*(15-new Date().getUTCDay())).toISOString().slice(0,10);
 const later=n=>new Date(Date.parse(monday)+n*86400000).toISOString().slice(0,10);
 const imported=p_data=>({p_data,p_request_id:randomUUID()});
