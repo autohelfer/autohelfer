@@ -12700,10 +12700,13 @@ function mfsAddPos(typ) {
       zwischensumme: Math.round(menge * preis * 100) / 100
     };
     const key=typ==='material'?'material':'positionen';
-    const previous={kosten:a.kosten,updatedAt:a.updatedAt,[key]:a[key]};
+    // Ausgeblendete Auftragskosten dürfen auch beim Zurücknehmen nicht neu entstehen.
+    const updateTotal=Object.hasOwn(a,'kosten')||!ahSyncUsesCloud()||CURRENT_PROFILE?.rolle==='admin';
+    const previous={updatedAt:a.updatedAt,[key]:a[key]};
+    if(updateTotal)previous.kosten=a.kosten;
     const index=a[key]?.length||0;
     a[key]=[...(a[key]||[]),entry];
-    a.kosten = [...(a.positionen||[]),...(a.material||[]),...(a.diverses||[])].reduce((s,p)=>s+(p.zwischensumme||0),0);
+    if(updateTotal)a.kosten = [...(a.positionen||[]),...(a.material||[]),...(a.diverses||[])].reduce((s,p)=>s+(p.zwischensumme||0),0);
     a.updatedAt = new Date().toISOString();
     if(saveDb()===false){
       Object.assign(a,previous);
