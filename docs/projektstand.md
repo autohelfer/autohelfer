@@ -18,6 +18,20 @@ Die [Werkstatt](werkstatt.md#restzeit-melden) kann die Restzeit einer laufenden 
 
 Lokale [Prüffälle](werkstatt.md#prüffälle-für-änderungen) mit synthetischen Daten umfassen die Übernahme der vorgeschlagenen Zeiten, den Abgleich zwischen Werkstatt und Kundendienst, die Eingabefelder im Morgencheck und die Wartegrenze. Bestanden sind 1’065 automatische Tests, zehn SQL-Prüfungen und 21 ausgewählte Browserprogramme in Chromium. Keine Veröffentlichung und keine Datenbankmigration.
 
+**Kundendaten am Empfang · in Prüfung am 1. Januar 2027**
+
+Auf Basis von `27d6cf4` vergleicht das [Kundenformular](werkstatt.md#kontaktdaten-und-dubletten-prüfen) vollständige Telefonnummern mit Landesvorwahl sowie Kontakt-, Firmen- und Rechnungsadressen. Änderungen an anderen Feldern lassen bestehende ungültige Kontaktdaten unverändert. Ändert sich die Trefferliste während der Bestätigung, bleibt das Formular zur erneuten Prüfung offen. Es gibt keine automatische Zusammenführung.
+
+Vor der Übergabe von E-Mail- oder WhatsApp-Entwürfen prüfen die Kundenansichten und [Rechnungswege](teile-und-finanzen.md#empfänger-und-kontaktsperren) aktuelle Sperren für Person und Ziel. Der Einlagerungsschein prüft zusätzlich die Fahrzeugzuordnung und den Lagerstand. Fehlt der Rechnungsabgleich, bleibt der Entwurf bis zum erfolgreichen Abgleich gesperrt. Die Prüfung verwendet die bestehenden Adminrechte und Datenbankfunktionen.
+
+Das Formular stoppt bei zwei Landesvorwahlen in einer eingefügten Nummer. Lange, gegliederte Nummern behalten alle Ziffern. Das gilt für Telefon, Mobile und die Nummer der Ansprechperson. Die gespeicherte Vorwahl folgt der eingefügten internationalen Nummer. Bei der Bearbeitung bleibt ein widersprüchlicher Altwert erhalten, wenn Du nur den Ort änderst.
+
+In der vorherigen Fassung vom 31. Dezember bestanden 1’096 Fachtests, zehn SQL-Prüfungen und alle 83 Browserprogramme in Chromium. Beim ersten Durchlauf wählte der [Kontakttest](../tests/contact-review-browser.py) vor dem sichtbaren Abschluss des Speicherns erneut aus. Er wartet nun auf die Bestätigung und prüft die Sperre vor der erneuten Auswahl. Der Test mit verzögerter Rückmeldung und der vollständige Neulauf bestanden. Die Freigaberegel blieb unverändert.
+
+[Kundenformular und Entwürfe](../tests/customer-quality-browser.py) sowie [Kundenart und Arbeitsrabatt](../tests/customer-guard-browser.py) wurden mit synthetischen Daten bei 390, 768 und 1’440 Pixeln geprüft. In WebKitGTK 2.52.6 bestanden ergänzend 60 Kontrollen zu Kontakt, Termin und Offerte bei simulierten Breiten von 320 bis 1’440 Pixeln. Für die aktuelle Fassung sind Playwright-WebKit, die Gesamtprüfung, die unabhängige Fachprüfung und die Geräteabnahme separat zu belegen.
+
+Nach dem Abgleich mit dem Rechnungsversand bestanden 783 lokale Fachtests, darunter 114 gezielte Kontrollen, und 52 Prüfungen des parallelen Ablaufs. Die [Versandtests](../tests/contact-adapters.test.cjs) prüfen unter anderem zwischenzeitliche Teilzahlungen, abweichende Empfänger, Sperren bei identischen Zielen und die Trennung zwischen einem Hinweis auf den Restbetrag und dem bestätigten Versand der Rechnung. Die Auftragsprüfung führt die beiden Kundenprogramme zusätzlich in Playwright-WebKit aus. Für den gezielten Aufruf im vorhandenen Prüflauf dienen `CUSTOMER_QUALITY_WEBKIT=1` und `CUSTOMER_GUARD_WEBKIT=1`. Browserbreiten simulieren die Anzeige. Keine Änderung am Datenbankschema.
+
 **Intelligente Werkstattauslastung · zur Veröffentlichung freigegeben am 27. Dezember 2026**
 
 [Werkstatt füllen](werkstatt.md#werkstatt-füllen) verbindet freie Zeit pro Mechaniker mit Service, MFK, Reifenersatz und Offerten. Startseite, Geschäftsführer in der Kugel und Absagehinweis öffnen dieselbe Auswahl. Neue Kontakte und Terminübernahmen erfordern eine manuelle Entscheidung.

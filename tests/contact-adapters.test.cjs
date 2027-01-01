@@ -114,17 +114,27 @@ function jobMessage(options={}){
     body:{value:'Korrigierbarer Text'},subject:{value:'Mein Betreff'},status:{textContent:''},
     modes:{appointment:'Termin bestätigen',ready:'Fahrzeug abholbereit',question:'Rückfrage'},
     db:{fahrzeuge:[{id:7,kundeId:1}]},AH_SYNC:{outbox:[]},window:app.window,
+    ahBills:{revision:1,pending:()=>!!options.noSync,isLocal:()=>!!options.local,busy:!!options.busy},
     source:()=>src,address:()=>src.dest.wa,store:{'a:1':{rev:1}},ahAbholbereit:()=>false,
-    ahSyncRefresh:async()=>{},ahSyncRpc:async name=>{events.push([name]);return {'a:1':{rev:1}};},
+    ahSyncRefresh:async()=>{},ahSyncRpc:async (name,args)=>{
+      events.push([name]);
+      if(name==='ah_contact_manage'){
+        assert.equal(args.p_action,'read');
+        return {consents:options.stops===undefined?[]:options.stops};
+      }
+      return {'a:1':{rev:1,data:{}}};
+    },
     ahContact:{handoff:async(input,review)=>{events.push(['claim',input,review]);
       if(options.denied)throw Error('Kontakt gesperrt.');options.change?.(env);return ticket();},
       confirm:async t=>events.push(['confirm',t])},
     rechnungVersand:async(...args)=>{events.push(['bill',...args]);return true;},
     close:()=>events.push(['closed']),showToast(){}};
+  src.r={id:options.bill};
   Object.assign(env,{withFile:()=>false,pdfButton:{},delivery:{kind:options.kind||'pdf'},billCurrent:()=>!options.stale});
   const block=section('const ahMessage=(()=>{','const ahBooking=(()=>{');
   const from=block.indexOf('    let preparing=false;'),to=block.indexOf('\n  }\n  return {close,open};',from);
-  assert.ok(to>from);vm.runInNewContext(block.slice(from,to),env);
+  const stops=section('function riStopped(','function riContactStamp(');
+  assert.ok(to>from);vm.runInNewContext(stops+block.slice(from,to),env);
   return {env,events,go,done,...app};
 }
 test('Auftragsnachricht braucht ein job_message-Ticket und eine tatsächliche Versandbestätigung',async()=>{
@@ -155,8 +165,88 @@ test('Rechnungsnachrichten behalten ihren vorhandenen Finanzweg',async()=>{
   const stale=jobMessage({bill:12,stale:true});await stale.go.onclick();
   assert.ok(!stale.events.some(x=>x[0]==='navigate'||x[0]==='bill'));
   const s=jobMessage({bill:12});await s.go.onclick();await s.done.onclick();
+  assert.ok(s.events.some(x=>x[0]==='ah_contact_manage'));
   assert.ok(!s.events.some(x=>x[0]==='claim'||x[0]==='confirm'));
   assert.deepEqual(s.events.find(x=>x[0]==='bill'),['bill',12,'whatsapp']);
+});
+test('Unterbrochener Rechnungsabgleich, lokale Belege und laufende Zahlungen sperren die Übergabe',async()=>{
+  for(const issue of ['noSync','local','busy']){
+    const s=jobMessage({bill:12,[issue]:true});await s.go.onclick();
+    assert.ok(s.popup.closed);
+    assert.ok(s.done.hidden);
+    assert.ok(!s.events.some(x=>x[0]==='navigate'||x[0]==='bill'));
+  }
+});
+test('Bei STOP oder fehlendem Nachweis gibt es keine Übergabe und keinen Versandvermerk',async()=>{
+  for(const stops of [null,[{state:'stop',customer:1,channel:'wa'}]]){
+    const s=jobMessage({bill:12,stops});await s.go.onclick();
+    assert.ok(s.popup.closed);
+    assert.equal(s.done.hidden,true);
+    assert.ok(!s.events.some(x=>['navigate','bill','claim','confirm'].includes(x[0])));
+  }
+});
+
+// Empfänger und Beleg wie im Versanddialog gemeinsam prüfen, auch ohne neue Revision.
+function invoiceSource(){
+  const db={kunden:[{id:1,email:'kunde@example.test',emailRechnung:'fibu@example.test',mobile:'079 000 09 99',mobPrefix:'+41'}],
+    fahrzeuge:[{id:7,kundeId:1}],auftraege:[{id:9,kundeId:1,fahrzeugId:7}],
+    rechnungen:[{id:12,auftragId:9,kundeId:1,_rev:4,bezahlt:0,snapshot:{kunde:{id:1},total:180}}]};
+  const env={db,rechnungNr:()=> 'R12',ahAbholbereit:()=>false};
+  vm.runInNewContext([
+    section('function splitPhone(','function normalizeForWa('),
+    section('function customerEmail(','function customerMailFields('),
+    section('  function mobile(s) {','  const canSell = '),'const ahSales={contact};',
+    section('function riContact(k){','function riContactStamp('),
+    section('function ahSyncStable(','function ahSyncBusiness('),
+    section('  function source(id,bill){','  async function open(id,{bill=')
+  ].join('\n'),env);
+  return {db,read:()=>env.source(9,12),stopped:env.riStopped};
+}
+test('Rechnungsentwurf bindet dieselbe Rechnung, Teilzahlungen und die Kontaktfelder',()=>{
+  const {db,read}=invoiceSource(),initial=read(),original=structuredClone(db);
+  assert.equal(initial.dest.mail,'fibu@example.test');
+  assert.equal(initial.dest.wa,'41790000999');
+  db.rechnungen[0]=Object.fromEntries(Object.entries(db.rechnungen[0]).reverse());
+  assert.equal(read().sig,initial.sig);
+  for(const change of [
+    k=>k.emailRechnung='neu@example.test',k=>k.telefon='061 000 00 00',k=>k.telPrefix='+49',k=>k.mobPrefix='+49',
+    (_,r)=>r.bezahlt=50,(_,r)=>r.snapshot.total=200
+  ]){
+    Object.assign(db,structuredClone(original));change(db.kunden[0],db.rechnungen[0]);
+    assert.notEqual(read().sig,initial.sig);
+  }
+});
+test('Fremde Empfänger, abweichende Aufträge und inaktive Kunden sperren Rechnungsentwürfe',()=>{
+  for(const change of [db=>db.rechnungen[0].snapshot.kunde.id=2,db=>db.auftraege[0].kundeId=2,
+    db=>db.rechnungen[0].auftragId=8,db=>db.kunden[0].status='inaktiv',db=>db.rechnungen[0].status='storniert']){
+    const {db,read}=invoiceSource();change(db);assert.equal(read(),null);
+  }
+});
+test('Rechnungsadresse und Mobile beachten STOP auch über ein anderes Profil',()=>{
+  const {read,stopped}=invoiceSource(),{dest}=read();
+  for(const [channel,other] of [['mail',' FIBU@EXAMPLE.TEST '],['wa','0041 79 000 09 99']]){
+    const entry={state:'stop',dest:other};
+    assert.equal(stopped(1,channel,dest[channel],{'a:2':{data:{[channel]:entry}}},[]),true);
+    assert.equal(stopped(1,channel,dest[channel],{},[{...entry,channel,customer:2}]),true);
+    assert.equal(stopped(1,channel,dest[channel],{},[{...entry,channel,customer:2,dest:'andere@example.test'}]),false);
+  }
+});
+test('Während der Freigabe geänderte Rechnung ergibt weder EML noch Versandvermerk',async()=>{
+  for(const stale of [false,true]){
+    const {go,done,events,env}=jobMessage({bill:12});
+    Object.assign(env,{ch:{value:'mail'},address:()=>env.src.dest.mail,withFile:()=>true,
+      ahInvoicePdf:{create:()=> 'Beispiel-PDF'},ahInvoiceDelivery:{download:({dest})=>events.push(['eml',dest])},
+      ahSyncRefresh:async()=>{if(stale)env.source=()=>({...env.src,sig:'changed'});}});
+    await go.onclick();
+    assert.deepEqual(events.filter(x=>x[0]==='eml'),stale?[]:[['eml','old@example.test']]);
+    assert.equal(done.hidden,stale);assert.ok(!events.some(x=>x[0]==='bill'));
+    await done.onclick();assert.deepEqual(events.filter(x=>x[0]==='bill'),stale?[]:[['bill',12,'email']]);
+  }
+});
+test('Restbetrag bleibt ein Textentwurf ohne Versandvermerk für das Original',async()=>{
+  const {go,done,events}=jobMessage({bill:12,kind:'balance'});
+  await go.onclick();assert.ok(events.some(x=>x[0]==='navigate'));assert.equal(done.hidden,true);
+  await done.onclick();assert.ok(!events.some(x=>x[0]==='bill'));
 });
 
 function tires(options={}){

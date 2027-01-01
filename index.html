@@ -30,16 +30,16 @@
 #page-kunden-detail #kd-show-info::after {content:"";height:7px;width:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin:-4px 3px 0 4px}
 #page-kunden-detail #kd-show-info[aria-expanded=true]::after {transform:rotate(225deg);margin-top:5px}
 #page-kunden-detail #kd-info {color:var(--text-muted);padding:12px 0 4px;border-top:1px solid var(--border);margin-top:12px}
-#page-kunden-detail #kd-info a {color:var(--blue);overflow-wrap:anywhere}
+#page-kunden-detail #kd-info :is(a,button) {color:var(--blue);overflow-wrap:anywhere}
 #page-kunden-detail #kd-info>strong {display:block;margin-top:6px}
 #page-kunden-detail .kd-contacts {display:flex;gap:0;padding:10px 0 0;margin-top:12px;border-top:1px solid var(--border)}
 #page-kunden-detail #kd-info:not([hidden])+.kd-contacts {display:none}
-#page-kunden-detail #kunde-detail-header .kd-contacts a {
+#page-kunden-detail #kunde-detail-header .kd-contacts :is(a,button) {
   flex:1;min-width:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;
   min-height:48px;color:var(--text);font:600 15px/1.25 var(--at-font)!important;text-decoration:none;padding:3px 0;border-radius:8px
 }
-#page-kunden-detail .kd-contacts a .icon-svg {width:22px;height:22px;color:var(--blue)}
-#page-kunden-detail .kd-contacts a[title="WhatsApp"] .icon-svg {color:var(--ok)}
+#page-kunden-detail .kd-contacts :is(a,button) .icon-svg {width:22px;height:22px;color:var(--blue)}
+#page-kunden-detail .kd-contacts :is(a,button)[title="WhatsApp"] .icon-svg {color:var(--ok)}
 #page-kunden-detail :is(.kd-create,.kd-car-actions,.kd-manage:not([hidden])) {display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
 #page-kunden-detail :is(.kd-create,.kd-car-actions,.kd-manage) button {flex:1 1 auto;min-height:44px;justify-content:center;white-space:normal;padding:8px;max-width:100%;min-width:0}
 #page-kunden-detail .kd-create button {flex:1;min-height:48px;font-size:16px!important}
@@ -65,18 +65,18 @@
 #page-kunden-detail #kd-last-visit:not(:empty) {margin-top:18px;line-height:1.5}
 #page-kunden-detail #kd-last-visit>div {display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap;color:var(--text-muted);font-size:15px}
 #page-kunden-detail #kd-last-visit p {margin-top:3px}
-#page-kunden-detail :is(.kd-contacts a,.kd-more,.btn-kd-fz-detail,#btn-neues-fz-fuer-kunde):hover {color:var(--accent-ink)}
+#page-kunden-detail :is(.kd-contacts :is(a,button),.kd-more,.btn-kd-fz-detail,#btn-neues-fz-fuer-kunde):hover {color:var(--accent-ink)}
 @media(min-width:760px){
   #page-kunden-detail #kunde-detail-header {display:grid;grid-template-columns:minmax(0,1fr) minmax(276px,40%);column-gap:26px;align-items:center}
   #page-kunden-detail .kd-identity {grid-area:1/1}
   #page-kunden-detail .kd-create {grid-area:1/2;margin:0}
   #page-kunden-detail #kd-info {grid-column:1/-1}
   #page-kunden-detail .kd-contacts {grid-column:1/-1}
-  #page-kunden-detail #kunde-detail-header .kd-contacts a {flex-direction:row;gap:9px;min-height:44px}
+  #page-kunden-detail #kunde-detail-header .kd-contacts :is(a,button) {flex-direction:row;gap:9px;min-height:44px}
 }
 @media(max-width:360px){
   #page-kunden-detail #kunde-detail-header,#page-kunden-detail .kd-car {padding:12px}
-  #page-kunden-detail #kunde-detail-header .kd-contacts a {font-size:14px!important}
+  #page-kunden-detail #kunde-detail-header .kd-contacts :is(a,button) {font-size:14px!important}
   #page-kunden-detail #kd-tabs {gap:10px}
   #page-kunden-detail #kd-tabs button,#page-kunden-detail #btn-neues-fz-fuer-kunde {font-size:15px!important}
   #page-kunden-detail .kd-car-top {gap:4px}
@@ -2920,6 +2920,9 @@
       border-color: var(--accent);
       background: var(--surface3);
     }
+    #modal-kunde .phone-wrap { flex-wrap:wrap; }
+    #modal-kunde .phone-wrap .field-error { flex:0 0 100%; }
+    #modal-kunde .phone-number.error { border-color:var(--danger); }
     .phone-number::placeholder { color: var(--text-subtle); }
     .phone-prefix::placeholder { color: var(--text-subtle); }
     /* Fokus-Rahmen: wenn eines aktiv ist, beide hervorheben */
@@ -7523,11 +7526,11 @@ button {touch-action:manipulation}
 :is(#page-kunden,#page-fahrzeuge,#page-kunden-detail) :is(.btn-auf-k,.btn-auf-fz,.btn-auf-fz2,.btn-reaktiv) {
   width:auto; font-size:15px!important; padding:0 10px!important;white-space:nowrap;
 }
-:is(#page-kunden,#page-kunden-detail,#page-fahrzeug-detail) :is(a[href^="tel:"],a[href^="mailto:"],a[href^="https://maps"],a[title="WhatsApp"]) {
+:is(#page-kunden,#page-kunden-detail,#page-fahrzeug-detail) :is(a[href^="tel:"],a[href^="mailto:"],a[href^="https://maps"],:is(a,button)[title="WhatsApp"]) {
   display:inline-block;max-width:100%; font-size:16px!important;line-height:1.4;padding:6px 0;
 }
-:is(#page-kunden,#page-kunden-detail,#page-fahrzeug-detail) a[title="WhatsApp"] {display:inline-grid;place-items:center;min-width:44px;min-height:44px}
-:is(#page-kunden,#page-kunden-detail,#page-fahrzeug-detail) a[title="WhatsApp"] svg {width:22px;height:22px}
+:is(#page-kunden,#page-kunden-detail,#page-fahrzeug-detail) :is(a,button)[title="WhatsApp"] {display:inline-grid;place-items:center;min-width:44px;min-height:44px}
+:is(#page-kunden,#page-kunden-detail,#page-fahrzeug-detail) :is(a,button)[title="WhatsApp"] svg {width:22px;height:22px}
 #page-kunden #search-kunden,#page-fahrzeuge #fz-ki-input {
   width:100%;min-width:0;min-height:48px;font-size:16px!important; border-radius:12px; background:var(--surface);
 }
@@ -10646,7 +10649,8 @@ body:has(#ah-sheet[open],#schnelltermin-overlay.open,#avd-dialog[open]) #aa-bubb
     <input type="hidden" id="k-art" value="privat" />
 
     <!-- Live-Dublettenpruefung: erscheint beim Tippen, blockiert nichts -->
-    <div id="k-dublette" style="display:none;margin-bottom:14px;padding:10px 12px;border:1px solid #e8a020;background:rgba(232,160,32,.08);border-radius:8px;font-size:13px;line-height:1.5"></div>
+    <div id="k-quality" role="status" class="field-error" hidden></div>
+    <div id="k-dublette" aria-live="polite" style="display:none;margin-bottom:14px;padding:10px 12px;border:1px solid #e8a020;background:rgba(232,160,32,.08);border-radius:8px;font-size:13px;line-height:1.5"></div>
 
     <!-- Privatkunde: Vor-/Nachname -->
     <div id="k-section-privat">
@@ -10666,12 +10670,12 @@ body:has(#ah-sheet[open],#schnelltermin-overlay.open,#avd-dialog[open]) #aa-bubb
         <div class="form-group">
           <label>Tel. Ansprechperson</label>
           <div class="phone-wrap">
-            <input class="phone-prefix" id="k-asp-prefix" placeholder="+41" maxlength="6" />
-            <input class="phone-number" id="k-asp-tel" placeholder="079 123 45 67" maxlength="20" type="tel" />
+            <input class="phone-prefix" id="k-asp-prefix" oninput="kundeDubletteCheck()" placeholder="+41" maxlength="6" />
+            <input class="phone-number" id="k-asp-tel" oninput="kundeDubletteCheck()" placeholder="079 123 45 67" type="tel" />
           </div>
         </div>
       </div>
-      <div class="form-group"><label>E-Mail Ansprechperson</label><input class="form-input" id="k-asp-email" type="email" placeholder="max@firma.ch" maxlength="120" /></div>
+      <div class="form-group"><label>E-Mail Ansprechperson</label><input class="form-input" id="k-asp-email" oninput="kundeDubletteCheck()" type="email" placeholder="max@firma.ch" maxlength="120" /></div>
     </div>
 
     <div class="form-section-label">Adresse</div>
@@ -10685,22 +10689,22 @@ body:has(#ah-sheet[open],#schnelltermin-overlay.open,#avd-dialog[open]) #aa-bubb
     <div class="form-group">
       <label>Telefon</label>
       <div class="phone-wrap">
-        <input class="phone-prefix" id="k-tel-prefix" placeholder="+41" maxlength="6" />
-        <input class="phone-number" id="k-telefon" placeholder="061 123 45 67" maxlength="20" type="tel" oninput="kundeDubletteCheck()" />
+        <input class="phone-prefix" id="k-tel-prefix" oninput="kundeDubletteCheck()" placeholder="+41" maxlength="6" />
+        <input class="phone-number" id="k-telefon" placeholder="061 123 45 67" type="tel" oninput="kundeDubletteCheck()" />
       </div>
     </div>
     <div class="form-group">
       <label>Mobile</label>
       <div class="phone-wrap">
-        <input class="phone-prefix" id="k-mob-prefix" placeholder="+41" maxlength="6" />
-        <input class="phone-number" id="k-mobile" placeholder="079 123 45 67" maxlength="20" type="tel" oninput="kundeDubletteCheck()" />
+        <input class="phone-prefix" id="k-mob-prefix" oninput="kundeDubletteCheck()" placeholder="+41" maxlength="6" />
+        <input class="phone-number" id="k-mobile" placeholder="079 123 45 67" type="tel" oninput="kundeDubletteCheck()" />
       </div>
     </div>
 
     <div class="form-section-label">E-Mail Adressen</div>
     <div class="form-group">
       <label>E-Mail Kontakt</label>
-      <input class="form-input" id="k-email" type="email" placeholder="info@beispiel.ch" maxlength="120" />
+      <input class="form-input" id="k-email" oninput="kundeDubletteCheck()" type="email" placeholder="info@beispiel.ch" maxlength="120" />
     </div>
 
     <details id="k-extra-details" class="crm-form-extra">
@@ -10712,7 +10716,7 @@ body:has(#ah-sheet[open],#schnelltermin-overlay.open,#avd-dialog[open]) #aa-bubb
       </div>
     <div class="form-group">
       <label>E-Mail Rechnungsversand <span style="font-weight:400;color:var(--text-muted);text-transform:none;letter-spacing:0">(falls abweichend)</span></label>
-      <input class="form-input" id="k-email-rechnung" type="email" placeholder="buchhaltung@beispiel.ch" maxlength="120" />
+      <input class="form-input" id="k-email-rechnung" oninput="kundeDubletteCheck()" type="email" placeholder="buchhaltung@beispiel.ch" maxlength="120" />
     </div>
     <div class="form-group" style="max-width:200px">
       <label>Standard-Rabatt <span style="font-weight:400;color:var(--text-muted);text-transform:none;letter-spacing:0">(% auf alle Positionen)</span></label>
@@ -12177,7 +12181,7 @@ function mfsRender(auftragId) {
   }
   h+=extra('time','Zeiten und Fahrzeug');
   if(mfsTimeScope(auftrag))h+='<button type="button" class="btn btn-secondary" id="mfs-add-time" onclick="mfsAddZeit()">Zeit nachtragen</button>';
-  if (kunde) h+=kontaktButtons({telefon:kunde.telefon,mobile:kunde.mobile,email:kunde.email});
+  if (kunde) h+=kontaktButtons({...kunde,strasse:'',ort:''});
   // Session-Liste
   const sessions = auftrag.zeiterfassung;
   if (sessions.length) {
@@ -15915,13 +15919,10 @@ function aeShowPane(view){
 // ============================================================
 function splitPhone(raw) {
   if (!raw) return { prefix: '+41', number: '' };
-  const s = raw.trim();
-  // Beginnt mit + -> Prefix extrahieren (+41, +49 etc.)
-  const m = s.match(/^(\+(?:41|49|43|39|33|423))\s*(.*)/)||s.match(/^(\+\d{1,4})\s*(.*)/);
-  if (m) return { prefix: m[1], number: m[2].trim() };
-  // Beginnt mit 00 -> 00xx -> +xx
-  const m2 = s.match(/^00(41|49|43|39|33|423)\s*(.*)/)||s.match(/^00(\d{1,3})\s*(.*)/);
-  if (m2) return { prefix: '+' + m2[1], number: m2[2].trim() };
+  const s = String(raw).trim().replace(/^00/,'+');
+  // Ein- und zweistellige Ländercodes vor dem Rest der E.164-Vorwahlen erkennen.
+  const m=s.match(/^(\+(?:[17]|2[07]|3[0-469]|4[013-9]|5[1-8]|6[0-6]|8[1246]|9[0-58]|\d{3}))\s*(.*)$/);
+  if(m)return {prefix:m[1],number:m[2].trim()};
   // Kein Prefix erkennbar -> Standardprefix +41
   return { prefix: '+41', number: s };
 }
@@ -16005,6 +16006,7 @@ function kundeArtWechseln(art) {
   el('k-art-firma').className  = 'btn ' + (isPrivat ? 'btn-secondary' : 'btn-primary');
   // Den Entwurf bis zur Bestätigung behalten, veraltete Treffer ausblenden.
   el('k-dublette').style.display='none';
+  kundeDubletteCheck();
 }
 
 // Fahrer-Sektion im Fahrzeug-Modal: nur bei Firmenkunden
@@ -16019,32 +16021,53 @@ function fahrerSektionUpdate(kunde) {
 // ============================================================
 
 // Gibt HTML-String mit allen passenden Kontakt-Buttons zurück
+function customerTarget(k,field,ch){
+  if(!k||k.geloescht||k.status==='inaktiv')return '';
+  const company=k.kundenArt==='firma';
+  if(ch==='mail'&&(field==='email'||field==='emailRechnung'||company&&field==='aspEmail'))return customerEmail(k[field]);
+  if(ch==='wa'&&(field==='mobile'||company&&field==='aspTel')){
+    const number=customerPhone(k[field],field==='mobile'?k.mobPrefix:k.aspPrefix);
+    if(field==='aspTel'&&!/^\+417[5-9]\d{7}$/.test(number))return '';
+    return ahSales.contact({mobile:number}).wa;
+  }
+  return '';
+}
+function customerAction(k,field,ch,compact=false){
+  const dest=customerTarget(k,field,ch);
+  if(!dest||!k.id||!ahSales.allowed())return compact&&ch==='mail'?esc(customerEmail(k[field])):'';
+  const wa=ch==='wa',label=wa?'WhatsApp':'E-Mail';
+  const content=compact?(wa?icn('whatsapp'):esc(dest)):icn(wa?'whatsapp':'mail')+label;
+  return '<button type="button" class="link-btn" title="'+label+'" aria-label="'+label+' · '+(wa?'+':'')+esc(dest)+
+    '" data-source-field="'+field+'" data-draft-channel="'+ch+'" data-customer="'+esc(k.id)+
+    '" data-basis="'+esc(riContactStamp(k,null,ch,field))+'" onclick="riOpenDraft(this)">'+content+'</button>';
+}
 function kontaktButtons(opts = {}) {
   const { telefon, mobile, email, strasse, plz, ort } = opts;
   let html = '';
 
   // Mobile: klickbare Nummer + WhatsApp-Icon daneben
-  if (mobile) {
-    const clean = mobile.replace(/\s/g, '');
-    const waNum = normalizeForWa(mobile);
+  const mobileNumber=customerPhone(mobile,opts.mobPrefix);
+  const landline=customerPhone(telefon,opts.telPrefix);
+  if (mobileNumber) {
+    const clean = mobileNumber;
     html += `<div style="display:flex;align-items:center;gap:6px;margin-bottom:3px">
       <a href="tel:${esc(clean)}" style="color:var(--text);text-decoration:none;font-size:13px">${esc(mobile)}</a>
-      ${waNum ? `<a href="https://wa.me/${esc(waNum)}" target="_blank" rel="noopener" title="WhatsApp" style="color:#25d366;font-size:15px;line-height:1;text-decoration:none"><svg class=\"icon-svg\" viewBox=\"0 0 24 24\"><path d=\"M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z\"/></svg></a>` : ''}
+      ${customerAction(opts,opts.mobileField||'mobile','wa',true)}
     </div>`;
   }
 
   // Festnetz (nur wenn unterschiedlich von Mobile)
-  if (telefon && telefon !== mobile) {
-    const clean = telefon.replace(/\s/g, '');
+  if (landline && landline !== mobileNumber) {
+    const clean = landline;
     html += `<div style="margin-bottom:3px">
       <a href="tel:${esc(clean)}" style="color:var(--text-muted);text-decoration:none;font-size:12px">${esc(telefon)}</a>
     </div>`;
   }
 
-  // Email: klickbar
-  if (email) {
+  // Ungültige Altwerte nur im Kundenformular bearbeiten.
+  if (customerEmail(email)) {
     html += `<div style="margin-bottom:3px">
-      <a href="mailto:${esc(email)}" style="color:var(--blue);text-decoration:none;font-size:12px">${esc(email)}</a>
+      ${customerAction(opts,opts.emailField||'email','mail',true)}
     </div>`;
   }
 
@@ -16443,27 +16466,114 @@ function customerDiscount(raw){
 function hiddenCustomerFields(kind){
   return kind==='firma' ? ['vorname','nachname','geburtsdatum'] : ['firma','aspName','aspTel','aspEmail','aspPrefix'];
 }
+function customerPhoneField(prefix,value){
+  // Eine zweite internationale Vorwahl darf das erste Land nicht ersetzen.
+  if(customerPhoneAmbiguous(value))return value;
+  if(value.length>20)return customerPhone(value,prefix)||value;
+  // Auch beim Einfügen der Schweizer Mobilnummer aus einem WhatsApp-Link keine doppelte Vorwahl.
+  const country=prefix.replace(/^00/,'+');
+  const digits=value.replace(/[\s.()-]/g,'');
+  if(country==='+41'&&/^41[1-9]\d{8}$/.test(digits))return buildPhone(country,digits.slice(2));
+  const part=/^(?:\+|00)/.test(value)?splitPhone(value):{prefix:country,number:value};
+  // Eine geklammerte Verkehrsausscheidungsziffer nur bei bekannten Vorwahlen entfernen.
+  const number=['+41','+49','+43','+33'].includes(part.prefix)?part.number.replace(/^\(0\)\s*/,''):part.number;
+  return buildPhone(part.prefix,number);
+}
 function customerFields(){
   const fields={}; K_FIELDS.forEach(f=>fields[f]=val('k-'+f));
   fields.kundenArt = val('k-art') || 'privat';
-  // Ansprechperson-Telefon zusammenbauen
-  fields.aspPrefix = val('k-asp-prefix') || '+41';
-  fields.aspTel    = buildPhone(fields.aspPrefix, val('k-asp-tel'));
   fields.aspName   = val('k-asp-name');
   fields.aspEmail  = val('k-asp-email');
-  // Rechnungs-Email
   fields.emailRechnung = val('k-email-rechnung');
-  // Prefix + Nummer normalisieren und als vollständige Nummer speichern
-  fields.telPrefix = val('k-tel-prefix') || '+41';
-  fields.mobPrefix = val('k-mob-prefix') || '+41';
-  fields.telefon   = buildPhone(fields.telPrefix, fields.telefon);
-  fields.mobile    = buildPhone(fields.mobPrefix, fields.mobile);
+  // Bei einer eingefügten internationalen Nummer auch die separate Vorwahl übernehmen.
+  for(const [key,id,prefix] of customerPhoneInputs()){
+    const raw=val(id),country=val('k-'+prefix+'-prefix')||'+41';
+    fields[key]=customerPhoneField(country,raw);
+    fields[prefix+'Prefix']=/^(?:\+|00)/.test(raw)&&customerPhone(fields[key])
+      ?splitPhone(fields[key]).prefix:country;
+  }
   return fields;
 }
+function customerPhoneInputs(){
+  return [['telefon','k-telefon','tel'],['mobile','k-mobile','mob'],['aspTel','k-asp-tel','asp']];
+}
+// Die Vergleichsschlüssel werden nie in den Bestand zurückgeschrieben.
+function customerEmail(value){
+  const mail=String(value??'').trim().toLowerCase();
+  if(!/^[a-z0-9._+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(mail))return '';
+  const [local,domain]=mail.split('@');
+  if(local.length>64||local.startsWith('.')||local.endsWith('.')||local.includes('..')||
+     domain.split('.').some(label=>label.length>63||label.startsWith('-')||label.endsWith('-')))return '';
+  return mail;
+}
+function customerPhoneAmbiguous(value){
+  const number=String(value??'').replace(/[\s.()-]/g,'').replace(/^00/,'+');
+  return number.startsWith('+') && /^(?:\+|00)/.test(splitPhone(number).number);
+}
+function customerPhone(value,prefix='+41'){
+  let n=String(value??'').replace(/[\s.()-]/g,'').replace(/^00/,'+');
+  if(!n)return '';
+  if(!n.startsWith('+')){
+    const country=String(prefix||'+41').trim().replace(/^00/,'+');
+    if(!/^\+[1-9]\d{0,3}$/.test(country))return '';
+    n=country==='+41'&&/^41[1-9]\d{8}$/.test(n)?'+'+n:country+n;
+  }
+  if(customerPhoneAmbiguous(n))return '';
+  // Die italienische Ortsvorwahl behält ihre Null.
+  n=n.replace(/^(\+(?:41|49|43|33))0/,'$1');
+  return (n.startsWith('+41')?/^\+41[1-9]\d{8}$/:/^\+[1-9]\d{7,14}$/).test(n)?n:'';
+}
+function customerMailFields(company){
+  return [['email','k-email','Kontaktadresse'],['emailRechnung','k-email-rechnung','Rechnungsadresse'],
+    ...(company?[['aspEmail','k-asp-email','E-Mail der Ansprechperson']]:[])];
+}
+function customerWarnings(k){
+  const company=k.kundenArt==='firma';
+  const warnings=customerMailFields(company).filter(([key])=>k[key]&&!customerEmail(k[key])).map(row=>row[2]);
+  for(const [key,prefix,label] of [['telefon','telPrefix','Telefon'],['mobile','mobPrefix','Mobile'],['aspTel','aspPrefix','Telefon der Ansprechperson']]){
+    if((key!=='aspTel'||company)&&k[key]&&!customerPhone(k[key],k[prefix]))warnings.push(label);
+  }
+  return warnings.length?'Bitte prüfen · '+warnings.join(', '):'';
+}
+function customerIdentity(k){
+  const norm=v=>String(v??'').trim().replace(/\s+/g,' ').toLowerCase();
+  const company=k.kundenArt==='firma'||(!k.kundenArt&&!!k.firma);
+  return {first:company?'':norm(k.vorname),last:company?'':norm(k.nachname),company:company?norm(k.firma):'',
+    mails:customerMailFields(company).map(([key])=>customerEmail(k[key])).filter(Boolean),
+    phones:[customerPhone(k.telefon,k.telPrefix),customerPhone(k.mobile,k.mobPrefix),
+      company&&customerPhone(k.aspTel,k.aspPrefix)].filter(Boolean)};
+}
+function customerMatches(fields,customers,editId,original,live){
+  const draft=customerIdentity(fields),old=original&&customerIdentity(original);
+  const mails=draft.mails.filter(v=>!old?.mails.includes(v));
+  const phones=draft.phones.filter(v=>!old?.phones.includes(v));
+  const person=draft.last&&(old?.last!==draft.last||old?.first!==draft.first);
+  const company=draft.company&&old?.company!==draft.company;
+  const matches=[];
+  if(!person&&!company&&!mails.length&&!phones.length)return matches;
+  for(const k of customers){
+    if(k.geloescht||k.id===editId)continue;
+    const other=customerIdentity(k),reasons=[];
+    if(mails.some(v=>other.mails.includes(v)))reasons.push('E-Mail');
+    if(phones.some(v=>other.phones.includes(v)))reasons.push('Telefon');
+    if(person&&draft.last===other.last&&(
+      (draft.first&&draft.first===other.first)||
+      (live&&draft.last.length>=2&&(other.first.startsWith(draft.first)||draft.first.startsWith(other.first)))))reasons.push('Name');
+    if(company&&other.company&&(draft.company===other.company||
+      (live&&draft.company.length>=3&&other.company.length>=3&&
+        (other.company.includes(draft.company)||draft.company.includes(other.company)))))reasons.push('Firma');
+    if(!reasons.length)continue;
+    const name=other.company?k.firma:[k.vorname,k.nachname].filter(Boolean).join(' ');
+    matches.push({id:k.id,label:[name||kundeNr(k),k.ort,k.status==='inaktiv'?'inaktiv':'',reasons.join(' + ')].filter(Boolean).join(' · ')});
+    if(matches.length===3)break;
+  }
+  return matches;
+}
+
 function prepKundeModal(editId){
   el('modal-kunde-title').textContent=editId!=null?'Kunde bearbeiten':'Neuer Kunde';
   var kDub=el('k-dublette'); if(kDub)kDub.style.display='none';
-  document.querySelectorAll('#modal-kunde .form-input,#modal-kunde .form-textarea').forEach(e=>{
+  document.querySelectorAll('#modal-kunde .form-input,#modal-kunde .form-textarea,#modal-kunde .phone-number').forEach(e=>{
     e.classList.remove('error');
     const nx=e.nextElementSibling; if(nx&&nx.classList.contains('field-error'))nx.remove();
   });
@@ -16477,24 +16587,30 @@ function prepKundeModal(editId){
   setVal('k-tel-prefix', k&&k.telPrefix ? k.telPrefix : '+41');
   setVal('k-mob-prefix', k&&k.mobPrefix ? k.mobPrefix : '+41');
   setVal('k-asp-prefix', k&&k.aspPrefix ? k.aspPrefix : '+41');
-  for(const [field,prefix] of [['telefon','tel'],['mobile','mob']]){
+  setVal('k-asp-tel','');
+  for(const [field,prefix] of [['telefon','tel'],['mobile','mob'],['aspTel','asp']]){
     if(!k?.[field])continue;
-    const raw=k[field].trim(),known=k[prefix+'Prefix'];
+    const raw=String(k[field]).trim(),known=k[prefix+'Prefix'];
+    if(customerPhoneAmbiguous(raw)){
+      setVal(field==='aspTel'?'k-asp-tel':'k-'+field,raw);
+      continue;
+    }
     let {number,prefix:country}=splitPhone(raw);
     if(known&&raw.startsWith(known)){
       country=known;number=raw.slice(known.length).trim();
       while(number.startsWith(country))number=number.slice(country.length).trim();
     }else if(known&&!raw.startsWith('+')&&!raw.startsWith('00'))country=known;
-    setVal('k-'+prefix+'-prefix',country);setVal('k-'+field,number);
+    setVal('k-'+prefix+'-prefix',country);setVal(field==='aspTel'?'k-asp-tel':'k-'+field,number);
   }
   // Ansprechperson-Felder
   setVal('k-asp-name',  k&&k.aspName  ? k.aspName  : '');
   setVal('k-asp-email', k&&k.aspEmail ? k.aspEmail : '');
-  if(k&&k.aspTel){ const p=splitPhone(k.aspTel); setVal('k-asp-prefix',p.prefix); setVal('k-asp-tel',p.number); }
-  else { setVal('k-asp-tel',''); }
   // Rechnungs-Email
   setVal('k-email-rechnung', k&&k.emailRechnung ? k.emailRechnung : '');
   customerBase=k?{record:ahSyncCopy(k),form:customerFields()}:null;
+  const warning=k?customerWarnings(k):'';
+  el('k-quality').hidden=!warning;
+  el('k-quality').textContent=warning?warning+'. Unveränderte Angaben bleiben erhalten.':'';
   ahFormDetails.prepare('kunde',editId);
   if(k&&customerDiscount(k.rabatt)===null){
     el('k-extra-details').open=true;
@@ -16502,47 +16618,34 @@ function prepKundeModal(editId){
   }
 }
 
-// ── Live-Dublettenpruefung im Kunden-Modal ──
-// Prueft beim Tippen (debounced) gegen den Bestand: gleicher Name,
-// aehnliche Firma oder gleiche Telefonnummer. Zeigt einen Hinweis mit
-// Link auf den bestehenden Kunden — blockiert die Erfassung nicht.
+// Beim Speichern unabhängig vom Timer mit den aktuellen Eingaben prüfen.
 var _kDubTimer = null;
 function kundeDubletteCheck() {
   clearTimeout(_kDubTimer);
   _kDubTimer = setTimeout(kundeDubletteCheckJetzt, 350);
 }
-function kundeDubletteCheckJetzt() {
-  var box = el('k-dublette');
-  if (!box) return;
-  if (_editId.kunde != null) { box.style.display = 'none'; return; }
-  function normTel(s) { return (s || '').replace(/\D/g, '').replace(/^0+/, '').slice(-9); }
-  const company=val('k-art')==='firma';
-  var vn = company?'':val('k-vorname').toLowerCase();
-  var nn = company?'':val('k-nachname').toLowerCase();
-  var fi = company?val('k-firma').toLowerCase():'';
-  var tel = normTel(val('k-telefon')), mob = normTel(val('k-mobile'));
-  var treffer = db.kunden.filter(function(k) {
-    var kn = (k.nachname || '').toLowerCase(), kv = (k.vorname || '').toLowerCase();
-    var kf = (k.firma || '').toLowerCase();
-    if (nn.length >= 2 && kn === nn) {
-      if (!vn || !kv || kv === vn || kv.indexOf(vn) === 0 || vn.indexOf(kv) === 0) return true;
-    }
-    if (fi.length >= 3 && kf && (kf.indexOf(fi) !== -1 || fi.indexOf(kf) !== -1)) return true;
-    var kt = normTel(k.telefon), km = normTel(k.mobile);
-    if (tel.length >= 7 && (kt === tel || km === tel)) return true;
-    if (mob.length >= 7 && (kt === mob || km === mob)) return true;
-    return false;
-  }).slice(0, 3);
-  if (!treffer.length) { box.style.display = 'none'; return; }
-  box.innerHTML = '<strong style="color:#e8a020">Kunde bereits erfasst?</strong><br>' +
-    treffer.map(function(k) {
-      var name = k.firma || ((k.vorname || '') + ' ' + (k.nachname || '')).trim();
-      var zusatz = [k.ort, k.mobile || k.telefon].filter(Boolean).join(' • ');
-      return esc(name) + (zusatz ? ' <span style="color:var(--text-muted)">(' + esc(zusatz) + ')</span>' : '') +
-        ' <a href="javascript:void(0)" onclick="closeModal(\'kunde\');showKundeDetail(' + k.id + ')" ' +
-        'style="color:#e8a020;font-weight:600">Öffnen</a>';
-    }).join('<br>');
-  box.style.display = 'block';
+function kundeDubletteCheckJetzt(){
+  const box=el('k-dublette'),fields=customerFields();
+  const matches=customerMatches(fields,db.kunden,_editId.kunde,customerBase?.form,true);
+  box.replaceChildren();
+  box.style.display=matches.length?'block':'none';
+  if(!matches.length)return;
+  const title=document.createElement('strong');
+  title.textContent='Kunde bereits erfasst?';
+  box.append(title);
+  for(const match of matches){
+    const link=document.createElement('button');
+    link.type='button';
+    link.className='btn btn-secondary btn-sm';
+    link.textContent='Öffnen';
+    link.onclick=async()=>{
+      if(!await appConfirm('Kunde öffnen','Ungespeicherte Eingaben verwerfen und die bestehende Kundenkarte öffnen?','Verwerfen und öffnen',true))return;
+      if(!link.isConnected||!ahSyncEqual(fields,customerFields()))return;
+      closeModal('kunde');
+      showKundeDetail(match.id);
+    };
+    box.append(document.createElement('br'),match.label+' ',link);
+  }
 }
 
 async function saveKunde(){
@@ -16552,12 +16655,24 @@ async function saveKunde(){
   const validRules = kArt === 'firma'
     ? [{id:'k-firma', check:v=>v.length>0, msg:'Firmenname erforderlich'}]
     : [{id:'k-vorname', check:v=>v.length>0, msg:'Vorname erforderlich'}, {id:'k-nachname', check:v=>v.length>0, msg:'Nachname erforderlich'}];
+  for(const [key,id,label] of customerMailFields(kArt==='firma')){
+    validRules.push({id,check:v=>!v||!!customerEmail(v)||(v===base?.form[key]&&base.form.kundenArt===kArt),
+      msg:label+' prüfen. Bitte eine einzelne E-Mail-Adresse wie name@beispiel.ch eingeben.'});
+  }
+  for(const [key,id,prefix] of customerPhoneInputs()){
+    validRules.push({id,check:v=>{
+      if(!v || (key==='aspTel'&&kArt!=='firma'))return true;
+      const country=val('k-'+prefix+'-prefix')||'+41';
+      if(v===base?.form[key] && country===base.form[prefix+'Prefix'] && kArt===base.form.kundenArt)return true;
+      return !customerPhoneAmbiguous(v) && (v.length<=20 || !!customerPhone(v,country));
+    },msg:'Nummer prüfen. Bitte nur eine Landesvorwahl und die vollständige Nummer eingeben.'});
+  }
   // Das Zahlenfeld zeigt nicht lesbare Altwerte als leer an. Eine Korrektur muss bewusst erfolgen.
   const unreadable=base?.form.rabatt===''&&customerDiscount(base.record.rabatt)===null;
   validRules.push({id:'k-rabatt',check:v=>discount.validity.valid&&customerDiscount(v)!==null&&(!unreadable||v!==''),
     msg:'Standardrabatt prüfen. Bitte 0 bis 100 % eingeben.'});
   if(!validateFields(validRules)){
-    el('modal-kunde').querySelector('.form-input.error')?.focus();
+    validRules.map(rule=>el(rule.id)).find(field=>field.classList.contains('error'))?.focus();
     return;
   }
   const fields=customerFields();
@@ -16565,26 +16680,18 @@ async function saveKunde(){
   const changedKind=base&&base.form.kundenArt!==kArt;
   const discard=hidden.some(key=>key!=='aspPrefix'&&
     (changedKind ? fields[key]||base.record[key] : fields[key]&&fields[key]!==base?.form[key]));
-  if(discard){
+  const matches=customerMatches(fields,db.kunden,editId,base?.form,false);
+  if(discard||matches.length){
     const details=kArt==='firma'?'Privatname und Geburtsdatum':'Firmenname und Angaben zur Ansprechperson';
-    if(!await appConfirm('Kundenart prüfen',details+' werden beim Speichern entfernt. Die allgemeinen Kontaktfelder bleiben erhalten. Bitte prüfe den Empfänger.','Ohne diese Angaben speichern'))return;
-  }
-
-  // Duplikat-Check
-  const newVorname = kArt==='privat'?fields.vorname.toLowerCase():'';
-  const newNachname = kArt==='privat'?fields.nachname.toLowerCase():'';
-  const newFirma = kArt==='firma'?fields.firma.toLowerCase():'';
-  const duplikat = db.kunden.find(k => {
-    if (k.id === editId) return false; // eigene Bearbeitung ignorieren
-    if (newFirma && k.firma && k.firma.toLowerCase().includes(newFirma)) return true;
-    if (newVorname && newNachname) {
-      return (k.vorname||'').toLowerCase() === newVorname && (k.nachname||'').toLowerCase() === newNachname;
+    const change=discard?details+' werden beim Speichern entfernt. Die allgemeinen Kontaktfelder bleiben erhalten. Bitte prüfe den Empfänger. ':'';
+    const warning=matches.length?'Mögliche Dublette · '+matches.map(m=>m.label).join(' / ')+'. Kunden getrennt behalten?':'';
+    const action=discard?(warning?'Angaben entfernen und getrennt speichern':'Ohne diese Angaben speichern'):'Getrennt speichern';
+    if(!await appConfirm(discard?'Kundenart prüfen':'Kunde möglicherweise vorhanden',change+warning,action))return;
+    if(base!==customerBase||_editId.kunde!==editId||!ahSyncEqual(fields,customerFields()))return;
+    if(!ahSyncEqual(matches,customerMatches(fields,db.kunden,editId,base?.form,false))){
+      kundeDubletteCheckJetzt();
+      return showToast('Treffer haben sich geändert. Bitte vor dem Speichern erneut prüfen.','warning');
     }
-    return false;
-  });
-  if (duplikat) {
-    const dupName = duplikat.firma || (duplikat.vorname + ' ' + duplikat.nachname);
-    if (!(await appConfirm('Kunde möglicherweise vorhanden', dupName + ' existiert bereits. Trotzdem als neuen Kunden speichern?', 'Trotzdem speichern'))) return;
   }
   if(_editId.kunde!==editId||base!==customerBase||!ahSyncEqual(fields,customerFields()))return;
   // Bei unveränderter Kundenart keine ausgeblendeten Altwerte überschreiben.
@@ -16716,7 +16823,7 @@ function renderKunden(){
       <td class="mono" style="color:var(--text-muted);font-size:11px">${kundeNr(k)}</td>
       <td><button type="button" class="link-btn kf-name" data-kid="${k.id}">${name}</button>${inaktivKunde ? ' <span style="font-size:9px;background:rgba(136,136,136,0.15);color:#aaa;border:1px solid #444;border-radius:4px;padding:1px 6px;margin-left:4px">Inaktiv</span>' : ''}${fzHint}</td>
       <td>${esc(k.plz&&k.ort?k.plz+' '+k.ort:(k.ort||''))}</td>
-      <td>${kontaktButtons({telefon:k.telefon, mobile:k.mobile, email:k.email, strasse:k.strasse, plz:k.plz, ort:k.ort})}</td>
+      <td>${kontaktButtons(k)}</td>
       <td><button class="link-btn" data-kid="${k.id}"><svg class="icon-svg" viewBox="0 0 24 24"><rect x="1" y="3" width="15" height="13" rx="2"/><path d="M16 8h4l3 5v4h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg> ${fzn} Fahrzeug${fzn!==1?'e':''}</button></td>
       <td><div class="actions">
         ${ahKfTermin(k,treffer.length===1?treffer[0]:null)}
@@ -16803,22 +16910,27 @@ function renderKundeDetailHeader(){
   const title=(company?k.firma:name)||(!k.kundenArt&&k.firma)||kundeNr(k);
   const discount=customerDiscount(k.rabatt);
   const mobile=k.mobile||(company&&k.aspTel)||'';
-  const phone=mobile||k.telefon||'';
-  const email=k.email||(company&&k.aspEmail)||'';
-  const wa=normalizeForWa(mobile);
-  const tel=nummer=>esc(String(nummer).replace(/\s/g,''));
+  const mobPrefix=k.mobile?k.mobPrefix:k.aspPrefix;
+  const number=customerPhone(mobile,mobPrefix);
+  const phone=number||customerPhone(k.telefon,k.telPrefix);
+  const email=customerEmail(k.email||(company&&k.aspEmail));
+  const warning=customerWarnings(k);
+  const mobileField=k.mobile||!company?'mobile':'aspTel';
+  const emailField=k.email||!company?'email':'aspEmail';
+  const asp=company&&customerPhone(k.aspTel,k.aspPrefix);
   const contacts=[
-    phone?`<a href="tel:${tel(phone)}" aria-label="Anrufen ${esc(phone)}">${icn('telefon')}Anrufen</a>`:'',
-    wa?`<a href="https://wa.me/${esc(wa)}" title="WhatsApp" target="_blank" rel="noopener">${icn('whatsapp')}WhatsApp</a>`:'',
-    email?`<a href="mailto:${esc(email)}" aria-label="E-Mail an ${esc(email)}">${icn('mail')}E-Mail</a>`:''
+    phone?`<a href="tel:${esc(phone)}" aria-label="Anrufen ${esc(phone)}">${icn('telefon')}Anrufen</a>`:'',
+    customerAction(k,mobileField,'wa'),
+    customerAction(k,emailField,'mail')
   ].join('');
-  const info=kontaktButtons({telefon:k.telefon,mobile,email,strasse:k.strasse,plz:k.plz,ort:k.ort});
+  const info=kontaktButtons({...k,mobile,mobPrefix,email,mobileField,emailField});
   const aspName=k.kundenArt==='firma'&&k.aspName&&k.aspName!==title?k.aspName:'';
   const header=el('kunde-detail-header');
   header.innerHTML=`
     <div class="kd-identity">
       <div>
         <h1 id="kd-name">${esc(title)}</h1>
+        ${warning?'<strong class="kd-discount">'+esc(warning)+'</strong>':''}
         ${!k.kundenArt&&k.firma&&k.firma!==title?`<p>${esc(k.firma)}</p>`:''}
         ${discount===null?'<strong class="kd-discount">Standardrabatt prüfen</strong>':
           discount>0?`<strong class="kd-discount">${esc(k.rabatt)} % Rabatt</strong>`:''}
@@ -16828,10 +16940,10 @@ function renderKundeDetailHeader(){
     <div id="kd-info" hidden>
       ${title!==kundeNr(k)?`<div>${esc(kundeNr(k))}</div>`:''}
       ${aspName?`<strong>${esc(aspName)}</strong>`:''}
-      ${company&&k.aspTel&&k.aspTel!==mobile&&k.aspTel!==k.telefon?`<a href="tel:${tel(k.aspTel)}">${esc(k.aspTel)}</a>`:''}
+      ${asp&&k.aspTel!==mobile&&k.aspTel!==k.telefon?`<a href="tel:${esc(asp)}">${esc(k.aspTel)}</a>`:''}
       ${info}
-      ${company&&k.aspEmail&&k.aspEmail!==email?`<a href="mailto:${esc(k.aspEmail)}">${esc(k.aspEmail)}</a>`:''}
-      ${k.emailRechnung?`<div>Rechnungen · <a href="mailto:${esc(k.emailRechnung)}">${esc(k.emailRechnung)}</a></div>`:''}
+      ${company&&customerEmail(k.aspEmail)&&customerEmail(k.aspEmail)!==email?customerAction(k,'aspEmail','mail',true):''}
+      ${customerEmail(k.emailRechnung)?`<div>Rechnungen · ${customerAction(k,'emailRechnung','mail',true)}</div>`:''}
       ${!info&&!k.emailRechnung&&!aspName?'<p>Keine Kontaktdaten erfasst.</p>':''}
     </div>
     ${contacts?`<div class="kd-contacts">${contacts}</div>`:''}
@@ -20691,7 +20803,7 @@ const ahMessage=(()=>{
     const car=[f?.marke,f?.modell].filter(Boolean).join(' ')||'Fahrzeug';
     const key='a:'+k.id,dest=bill?riContact(k):ahSales.contact(k);
     return {a,r,k,name,car,key,ref:bill?rechnungNr(r):auftragNr(a),dest,
-      sig:JSON.stringify([k.id,name,car,dest,k.mobile,k.email,bill?k.emailRechnung:null,bill?ahSyncStable(r):null,a?.datum,a?.ankunft,a?.abholDatum,a?.abholung,a?.status,a?.fahrzeugId,ahAbholbereit(a)])};
+      sig:JSON.stringify([k.id,name,car,dest,k.mobile,k.email,bill?[k.emailRechnung,k.telefon,k.telPrefix,k.mobPrefix]:null,bill?ahSyncStable(r):null,a?.datum,a?.ankunft,a?.abholDatum,a?.abholung,a?.status,a?.fahrzeugId,ahAbholbereit(a)])};
   }
   function address(src,store,ch){
     const v=src.dest[ch];
@@ -20885,6 +20997,7 @@ const ahMessage=(()=>{
         if(channel==='wa'){popup=window.open('about:blank','_blank');if(!popup)throw Error('popup');popup.opener=null;}
         await ahSyncRefresh();if(!alive())throw Error('stale');
         const fresh=await ahSyncRpc('ah_sales_read');
+        const stops=bill?await riReadStops():null;
         if(share){
           const result=await ahSyncRpc(booking?'ah_book_manage':'ah_approval_manage',{p_job:id,p_action:'read'});
           const r=booking?result:result[0];
@@ -20897,7 +21010,8 @@ const ahMessage=(()=>{
         }
         if(!alive()||AH_SYNC.error||AH_SYNC.conflict||AH_SYNC.outbox.length||!check.checked||ch.value!==channel||mode.value!==selectedMode||language.value!==lang||body.value.trim()!==text||subject.value.trim()!==title||
           source(id,bill)?.sig!==src.sig||delay&&selectedMode==='question'&&!globalThis.ahDelay?.red(globalThis.ahDelay?.risk(id))||(topic===modes.ready&&!ahAbholbereit(source(id,bill)?.a))||
-          address(src,fresh,channel)!==dest||fresh[src.key]?.rev!==store[src.key]?.rev)throw Error('stale');
+          address(src,fresh,channel)!==dest||fresh[src.key]?.rev!==store[src.key]?.rev||
+          bill&&(!riBillReady(src.r)||riStopped(src.k.id,channel,dest,fresh,stops)))throw Error('stale');
         // Rechnungen behalten den gesonderten Finanzweg. Auftragskontakte brauchen ein frisches Admin-Ticket.
         const ticket=bill?null:await ahContact.handoff({purpose:'job_message',customer:src.k.id,vehicle:src.a.fahrzeugId,
           topic:selectedMode,job:id,channel,text,subject:title,language:lang,profileKey:src.key},{reviewed:true,expectedDest:dest});
@@ -25437,8 +25551,79 @@ function mahnungEffStufe(r) {
 function mahnungText(r, k) { return mahnungTextStufe(r, k, mahnungEffStufe(r)); }
 
 function riContact(k){
-  if(!k||k.geloescht||k.status==='inaktiv')return {wa:'',mail:''};
-  return ahSales.contact({mobile:k.mobile||k.telefon,email:String(k.emailRechnung||'').trim()||k.email});
+  if(!k||k.geloescht||k.status==='inaktiv')return {wa:'',mail:'',tel:''};
+  const tel=customerPhone(k.mobile,k.mobPrefix)||customerPhone(k.telefon,k.telPrefix);
+  // Im allgemeinen Telefonfeld sind nur eindeutige Schweizer Mobilnummern ein WhatsApp-Ziel.
+  const mobile=k.mobile?customerPhone(k.mobile,k.mobPrefix):(/^\+417[5-9]\d{7}$/.test(tel)?tel:'');
+  const email=customerEmail(String(k.emailRechnung||'').trim()||k.email);
+  return {...ahSales.contact({mobile,email}),tel};
+}
+// Wie in der gemeinsamen Kontaktprüfung gilt STOP je Kanal für Kunde oder Ziel.
+function riStopped(id,ch,dest,profiles,consents){
+  if(!dest||!profiles||typeof profiles!=='object'||Array.isArray(profiles)||!Array.isArray(consents))return true;
+  function same(value){
+    if(ch==='mail')return customerEmail(value)===dest;
+    const digits=String(value??'').replace(/[^0-9+]/g,'');
+    return [digits,digits.replace(/^00/,'+'),'+'+digits].some(v=>
+      customerPhone(v)==='+'+dest||ahSales.contact({mobile:v}).wa===dest);
+  }
+  return Object.entries(profiles).some(([key,row])=>{
+    const entry=row?.data?.[ch];
+    return !row?.data||entry?.state==='stop'&&(key==='a:'+id||same(entry.dest));
+  })||consents.some(row=>!row||row.channel===ch&&row.state==='stop'&&
+    (String(row.customer)===String(id)||same(row.dest)));
+}
+async function riReadStops(){
+  const result=await ahSyncRpc('ah_contact_manage',{p_action:'read',p_data:{}});
+  if(!Array.isArray(result?.consents))throw Error('Kontaktprüfung nicht verfügbar.');
+  return result.consents;
+}
+function riBillReady(r){
+  return !!r&&!r.geloescht&&r.status!=='storniert'&&!ahBills.isLocal(r)&&
+    !ahBills.busy&&ahBills.revision>=0&&!ahBills.pending();
+}
+function riContactStamp(k,r,ch,field){
+  const dest=field?customerTarget(k,field,ch):riContact(k)[ch];
+  return JSON.stringify([AH_SYNC.epoch,AH_SYNC.actor,AH_SYNC.garage,k.id,k.firma,k.vorname,k.nachname,k.kundenArt,field,dest,
+    r&&[r.id,r._rev,r.status,rMahnInfo(r).offenMitGebuehr,rechnungNr(r)]]);
+}
+function riDraftButton(k,r,ch,url,label){
+  if(!url||!riContact(k)[ch]||r?.geloescht)return '';
+  return '<button type="button" class="deb-action-btn" data-draft-channel="'+ch+'" data-customer="'+esc(k.id)+
+    '" data-invoice="'+esc(r?.id??'')+'" data-basis="'+esc(riContactStamp(k,r,ch))+
+    '" data-draft="'+esc(url)+'" onclick="riOpenDraft(this)">'+esc(label)+'</button>';
+}
+async function riOpenDraft(btn){
+  if(btn.disabled)return;
+  const {draftChannel:ch,customer,invoice,basis,draft,sourceField:field}=btn.dataset;
+  const epoch=AH_SYNC.epoch,actor=AH_SYNC.actor;
+  let popup;
+  btn.disabled=true;
+  try{
+    if(!ahSales.allowed()||!['wa','mail'].includes(ch))throw Error();
+    if(ch==='wa'){
+      popup=window.open('about:blank','_blank');
+      if(!popup)return showToast('Bitte Pop-ups für WhatsApp erlauben.','warning');
+      popup.opener=null;
+    }
+    await ahSyncRefresh();
+    const [profiles,consents]=await Promise.all([ahSyncRpc('ah_sales_read'),riReadStops()]);
+    const k=db.kunden.find(x=>String(x.id)===customer);
+    const r=invoice?db.rechnungen.find(x=>String(x.id)===invoice):null;
+    const dest=field?customerTarget(k,field,ch):riContact(k)[ch];
+    if(!dest||!btn.isConnected||!btn.getClientRects().length||epoch!==AH_SYNC.epoch||actor!==AH_SYNC.actor||
+      !ahSales.allowed()||AH_SYNC.error||AH_SYNC.conflict||AH_SYNC.outbox.length||
+      invoice&&(!riBillReady(r)||r.kundeId!==k.id||!rMahnInfo(r).offen)||
+      riContactStamp(k,r,ch,field)!==basis)throw Error();
+    if(riStopped(k.id,ch,dest,profiles,consents))return showToast('Kontakt über diesen Kanal gesperrt.','warning');
+    const target=ch==='wa'?'https://wa.me/'+dest:'mailto:'+dest;
+    const url=btn.receipt?receiptMail(btn.receipt,k,target):field?target:draft;
+    if(url!==target&&!url.startsWith(target+'?'))throw Error();
+    if(ch==='wa'){popup.location.replace(url);popup=null;}
+    else window.location.href=url;
+  }catch{
+    showToast('Kontakt oder Rechnung nicht bestätigt. Bitte neu öffnen und prüfen.','warning');
+  }finally{popup?.close();btn.disabled=false;}
 }
 // Mail-Link mit Mahntext der korrekten Stufe
 function mahnungMailLink(r, k) {
@@ -25446,20 +25631,14 @@ function mahnungMailLink(r, k) {
   const betreff = encodeURIComponent(MAHNSTUFE_TITEL[stufe] + ' ' + rechnungNr(r));
   const body    = encodeURIComponent(mahnungTextStufe(r, k, stufe));
   const email   = riContact(k).mail;
-  return `mailto:${email}?subject=${betreff}&body=${body}`;
+  return email?`mailto:${email}?subject=${betreff}&body=${body}`:'';
 }
 
 // WhatsApp-Link mit Mahntext der korrekten Stufe
 function mahnungWaLink(r, k) {
   const tel  = riContact(k).wa;
   const text = encodeURIComponent(mahnungTextStufe(r, k, mahnungEffStufe(r)));
-  return tel ? `https://wa.me/${tel}?text=${text}` : `https://wa.me/?text=${text}`;
-}
-
-// Tel-Link
-function mahnungTelLink(k) {
-  const tel = k ? (k.mobile || k.telefon || '') : '';
-  return tel ? `tel:${tel}` : null;
+  return tel ? `https://wa.me/${tel}?text=${text}` : '';
 }
 
 // ── Rechnungsversand ──────────────────────────────────────────
@@ -25647,7 +25826,7 @@ const ahRi=(()=>{
     const {r,mi}=x,k=x.live;
     const dest=riContact(k);
     const last=mi.stufe?riStageDate(r,mi.stufe):null;
-    const tel=k&&!k.geloescht&&k.status!=='inaktiv'?mahnungTelLink(k):null;
+    const tel=dest.tel?'tel:'+dest.tel:'';
     const next=mi.naechsteStufe?MAHNSTUFE_TITEL[mi.naechsteStufe]:'';
     return `<details class="ri-reminder">
       <summary>Mahnwesen${mi.stufe?' · '+stage(mi):''}</summary>
@@ -25655,8 +25834,8 @@ const ahRi=(()=>{
       ${mi.gebuehr?'<p>Mit Mahngebühr CHF '+amount(mi.offenMitGebuehr)+'</p>':''}
       ${ahOhneVersand(r)?'<p>Kein Rechnungsversand erfasst. Bitte vor dem Mahnen prüfen.</p>':''}
       ${tel?'<a href="'+esc(tel)+'">Kunde anrufen</a>':''}
-      ${dest.wa?'<a href="'+esc(mahnungWaLink(r,k))+'" target="_blank" rel="noopener">Mahnung per WhatsApp</a>':''}
-      ${dest.mail?'<a href="'+esc(mahnungMailLink(r,k))+'">Mahnung per E-Mail</a>':''}
+      ${dest.wa?riDraftButton(k,r,'wa',mahnungWaLink(r,k),'Mahnung per WhatsApp'):''}
+      ${dest.mail?riDraftButton(k,r,'mail',mahnungMailLink(r,k),'Mahnung per E-Mail'):''}
       ${next&&!mi.naechsteMoeglich&&mi.naechsteAb?'<p>Empfohlen ab '+esc(formatDateDE(mi.naechsteAb))+'</p>':''}
       ${next?command('remind',next+' auslösen'):''}
       ${mi.stufe?command('remind-pdf','Mahnungs-PDF')+command('undo','Mahnstufe zurücknehmen'):''}
@@ -28128,8 +28307,8 @@ function walleeZahlungslink(rId) {
     <strong>CHF ${saldo}</strong>
     <div class="ri-url">${esc(fullUrl)}</div>
     <div class="ri-pay-actions">
-      ${dest.wa?'<a href="'+esc(wa)+'" target="_blank" rel="noopener">WhatsApp</a>':''}
-      ${dest.mail?'<a href="'+esc(mail)+'">E-Mail</a>':''}
+      ${riDraftButton(k,r,'wa',wa,'WhatsApp')}
+      ${riDraftButton(k,r,'mail',mail,'E-Mail')}
     </div>
     <div class="ri-pay-actions">
       <button type="button" data-dismiss>Schliessen</button>
@@ -42053,7 +42232,7 @@ function renderFzBesitz(fzId) {
         <div style="font-weight:600;font-size:14px">${esc(aktuellerKunde.vorname+' '+aktuellerKunde.nachname)}</div>
         ${aktuellerKunde.firma ? `<div style="font-size:11px;color:var(--text-muted)">${esc(aktuellerKunde.firma)}</div>` : ''}
         ${vonDatum ? `<div style="font-size:11px;color:var(--text-muted);margin-top:2px">Seit ${vonDatum}</div>` : ''}
-        ${kontaktButtons({telefon:aktuellerKunde.telefon, mobile:aktuellerKunde.mobile, email:aktuellerKunde.email, strasse:aktuellerKunde.strasse, plz:aktuellerKunde.plz, ort:aktuellerKunde.ort})}
+        ${kontaktButtons(aktuellerKunde)}
       </div>
       <button class="btn btn-secondary" style="font-size:11px;padding:5px 10px"
         onclick="showKundeDetail(${aktuellerKunde.id})"><svg class="icon-svg" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> Profil</button>
@@ -45838,6 +46017,15 @@ function renderReifenlager() {
 // ============================================================
 // EINLAGERUNGSSCHEIN — A4 korrekt, skaliert auf Mobile
 // ============================================================
+function receiptMail(receipt,k,target){
+  const row=loadReifenlager().find(r=>r.id===receipt.id);
+  const car=db.fahrzeuge.find(f=>f.id===row?.fahrzeugId);
+  if(!ahShared.ready||ahShared.busy||receipt.revision!==ahShared.rev('tires')||
+    !row||row.geloescht||row.kundeId!==k.id||row.einlagerungsNr!==receipt.number||
+    !car||car.kundeId!==k.id||car.geloescht||car.status==='inaktiv'||
+    !ahSyncEqual(receipt.car,car))throw Error();
+  return target+receipt.query;
+}
 function printEinlagerungsschein(id) {
   var list = loadReifenlager();
   var r = list.find(function(x){ return x.id === id; });
@@ -45847,7 +46035,7 @@ function printEinlagerungsschein(id) {
   var k  = db.kunden.find(function(x){ return x.id === r.kundeId; });
   var fz = db.fahrzeuge.find(function(x){ return x.id === r.fahrzeugId; });
 
-  var kundeName    = k ? (k.vorname + ' ' + k.nachname + (k.firma ? '<br><span style="font-weight:400">' + esc(k.firma) + '</span>' : '')) : esc(r.kundeFreitext || '–');
+  var kundeName    = k ? (esc([k.vorname,k.nachname].filter(Boolean).join(' ')) + (k.firma ? '<br><span style="font-weight:400">' + esc(k.firma) + '</span>' : '')) : esc(r.kundeFreitext || '–');
   var kundeAdresse = k ? esc(k.strasse + ', ' + k.plz + ' ' + k.ort) : '';
   var kundeTel     = k ? esc(k.mobile || k.telefon || '') : '';
   var kundeEmail   = k ? esc(k.email || '') : '';
@@ -45923,7 +46111,8 @@ function printEinlagerungsschein(id) {
     + 'Raeder:         ' + saisonLabel + (r.breite ? ' ' + r.breite + (r.querschnitt ? '/'+r.querschnitt : '') + (r.bauart||'') + (r.felgenzoll ? ' R'+r.felgenzoll : '') : '') + '\n'
     + 'Lagerort:       ' + (r.regalManuell || r.regal || '–') + '\n\n'
     + 'Mit freundlichen Gruessen\n' + g.name + '\n' + g.strasse + ', ' + g.plz + ' ' + g.ort + '\n' + g.telefon;
-  var mailHref = 'mailto:' + (k ? (k.email||'') : '') + '?subject=' + encodeURIComponent(mailSubj) + '&body=' + encodeURIComponent(mailBody);
+  var mailButton = k && !r.geloescht && fz && !fz.geloescht && fz.status!=='inaktiv' && fz.kundeId===k.id
+    ? customerAction(k,'email','mail') : '';
 
   // ── A4 Dokument HTML ──────────────────────────────────────────────────────
   var doc = '<!DOCTYPE html><html lang="de"><head><meta charset="UTF-8">'
@@ -46063,7 +46252,7 @@ function printEinlagerungsschein(id) {
     // Toolbar
     + '<div style="display:flex;align-items:center;gap:8px;flex-shrink:0">'
     + '<div style="font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#888;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Nr.&nbsp;' + einlNr + '</div>'
-    + '<a href="' + mailHref + '" style="background:#333;color:#fff;padding:9px 14px;font-size:11px;font-weight:600;border-radius:4px;text-decoration:none;white-space:nowrap;flex-shrink:0;letter-spacing:.5px">Per E-Mail</a>'
+    + mailButton
     + '<button id="btn-els-print" style="background:var(--accent,#f0b429);color:#111;border:none;padding:9px 14px;font-size:11px;font-weight:700;cursor:pointer;border-radius:4px;white-space:nowrap;flex-shrink:0;letter-spacing:.5px">Drucken / PDF</button>'
     + '<button id="btn-els-close" style="background:#222;color:#aaa;border:1px solid #333;width:34px;height:34px;border-radius:50%;font-size:18px;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center">&times;</button>'
     + '</div>'
@@ -46071,6 +46260,13 @@ function printEinlagerungsschein(id) {
     + '<iframe id="iframe-els" style="flex:1;width:100%;border:none;border-radius:6px;background:#fff;display:block;min-height:0;overflow:auto"></iframe>'
     + '</div>';
 
+  const send=ov.querySelector('[data-source-field="email"]');
+  if(send){
+    send.textContent='Per E-Mail';
+    send.style.cssText='color:#fff;background:#333;padding:9px 14px;border-radius:4px;min-height:44px';
+    send.receipt={id:r.id,number:r.einlagerungsNr,revision:ahShared.rev('tires'),car:ahSyncCopy(fz),
+      query:'?subject='+encodeURIComponent(mailSubj)+'&body='+encodeURIComponent(mailBody)};
+  }
   var iframe = ov.querySelector('#iframe-els');
   iframe.srcdoc = doc;
 
@@ -48342,7 +48538,7 @@ function debOpenDetail(kundeId) {
   const offen    = debKundeOffen(kundeId);
   const ampel    = debKundeAmpel(kundeId);
   const name     = k.firma || (k.vorname + ' ' + k.nachname);
-  const tel      = k.mobile || k.telefon || '';
+  const {tel,wa}=riContact(k);
   const bewegungen = debGetBewegungen(kundeId);
   const amtColor = offen > 0 ? (ampel==='red' ? '#e74c3c' : '#e67e22') : '#27ae60';
 
@@ -48358,10 +48554,9 @@ function debOpenDetail(kundeId) {
 
   // Quick-Actions
   if (tel) {
-    const waNum = tel.replace(/[^0-9]/g, '');
     h += '<div style="display:flex;gap:8px;margin-bottom:16px">';
     h += '<a href="tel:' + esc(tel) + '" style="flex:1;text-align:center;padding:9px;background:#27ae60;color:#fff;border-radius:8px;font-size:13px;font-weight:700;text-decoration:none">Tel: ' + esc(tel) + '</a>';
-    h += '<a href="https://wa.me/' + waNum + '" target="_blank" style="padding:9px 14px;background:#25D366;color:#fff;border-radius:8px;font-size:13px;font-weight:700;text-decoration:none">WA</a>';
+    h += riDraftButton(k,null,'wa','https://wa.me/'+wa,'WhatsApp');
     h += '</div>';
   }
 
@@ -48422,15 +48617,15 @@ function debOpenDetail(kundeId) {
         h += '<button class="deb-action-btn" data-rid="' + b.id + '" onclick="walleeZahlungslink(parseInt(this.dataset.rid))">Zahlungslink</button>';
         h += '<button class="deb-action-btn" data-rid="' + b.id + '" onclick="generatePdfRechnung(parseInt(this.dataset.rid))"><svg style="width:13px;height:13px;display:inline-block;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg> PDF</button>';
         if (tel) {
-          const wn = tel.replace(/[^0-9]/g,'');
           const wm = encodeURIComponent('Zahlungserinnerung ' + b.label + ' CHF ' + chf(b.saldo) + ' – ' + GARAGE.name);
-          h += '<a href="https://wa.me/' + wn + '?text=' + wm + '" target="_blank" class="deb-action-btn" style="text-decoration:none">WA</a>';
+          h += riDraftButton(k,b.ref,'wa','https://wa.me/'+wa+'?text='+wm,'WhatsApp');
         }
         const billingMail=riContact(k).mail;
         if (billingMail) {
           const ms = encodeURIComponent('Zahlungserinnerung ' + b.label);
-          const mb = encodeURIComponent('Guten Tag ' + k.vorname + ' ' + k.nachname + ', wir erinnern Sie an ' + b.label + ' CHF ' + chf(b.saldo) + '. ' + GARAGE.name);
-          h += '<a href="mailto:' + billingMail + '?subject=' + ms + '&body=' + mb + '" class="deb-action-btn" style="text-decoration:none">✉ Mail</a>';
+          const recipient=k.firma||[k.vorname,k.nachname].filter(Boolean).join(' ');
+          const mb=encodeURIComponent('Guten Tag '+recipient+', wir erinnern Sie an '+b.label+' CHF '+chf(b.saldo)+'. '+GARAGE.name);
+          h += riDraftButton(k,b.ref,'mail','mailto:'+billingMail+'?subject='+ms+'&body='+mb,'E-Mail');
         }
         h += '</div>';
       }

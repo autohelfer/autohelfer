@@ -108,6 +108,12 @@ Der Beleg hält die damaligen Firmen-, Kunden-, Fahrzeug- und Auftragsangaben fe
 
 Bei zugesagtem Gratisservice vor dem Verrechnen **Gratisleistung prüfen**. Vollständig gedeckte Arbeit erhält einen privaten Leistungsnachweis; in gemischten Rechnungen nur die bewusst ausgewählten Positionen mit bestätigten Preisen zuordnen. Die Einlösung erfolgt beim Ausstellen, eine Zuordnung im Entwurf ist rücknehmbar. Aufbereitung eigener Fahrzeuge verwendet einen getrennten INT-Beleg aus den internen Kosten. Ablauf und lokal abgenommener, noch nicht veröffentlichter Stand: [Fahrzeugakte und interne Belege](crm-fahrzeugakte.md).
 
+### Empfänger und Kontaktsperren
+
+- **Kontakt prüfen** · Für E-Mail gilt eine eingetragene Rechnungsadresse. Ist sie ungültig, korrigiere sie bewusst im Kundenstamm. Nur bei leerem Feld kommt die allgemeine E-Mail-Adresse zum Einsatz. Prüfe vor einem Entwurf den Empfänger und den offenen Betrag.
+- **Kontaktsperren** · Beim Öffnen von E-Mail- und WhatsApp-Entwürfen zu Rechnungen, offenen Posten, Mahnungen und Zahlungslinks prüft das CRM den gewählten Kanal im Verkaufsprofil und in der gemeinsamen Kontaktprüfung. Ein STOP beim Kunden oder beim gleichen Ziel sperrt die Übergabe. Bei unterbrochenem Rechnungsabgleich, offenen Änderungen oder fehlender Bestätigung öffnest Du den Vorgang nach dem Abgleich erneut. Ein geöffneter Entwurf zählt noch nicht als Versand.
+- **Telefon** · Bei einer ausländischen Festnetznummer im Feld **Telefon** bleibt der Anruf möglich. Für WhatsApp brauchst Du eine bestätigte Mobilnummer im Feld **Mobile**. Eine eindeutige Schweizer Mobilnummer erkennt das CRM auch im Feld **Telefon**.
+
 ## 5. Zahlungen und Mahnungen
 
 - **Manuell** · Unter **Rechnungen → + Zahlung** Betrag und Zahlungsart prüfen. Der offene Saldo ist vorausgefüllt. Teilzahlungen in fünf Rappen-Schritten bis zum Saldo sind möglich. Sie erhalten die Mahnstufe, solange ein Rest offen bleibt. Ein konfigurierter Wallee-Zahlungslink bereitet die Zahlung vor. Der Zahlungseingang ist gesondert zu prüfen.

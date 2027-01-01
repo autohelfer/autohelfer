@@ -1,4 +1,4 @@
-import json, os, subprocess, urllib.request
+import json, os, subprocess, sys, urllib.request
 from pathlib import Path
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -38,6 +38,7 @@ def check(p,width):
     expect(p.locator('#kunde-detail-header a[href*="alt@example.invalid"]')).to_have_count(0)
     expect(p.locator('#kunde-detail-header a[href^="tel:"]')).to_have_count(0)
     expect(p.locator('#kunde-detail-header a[href*="wa.me"]')).to_have_count(0)
+    expect(p.locator('#kunde-detail-header [data-source-field^="asp"]')).to_have_count(0)
     p.evaluate("openModal('kunde')")
     press('k-art-firma')
     fill('firma','Kontaktprobe '+str(width))
@@ -77,7 +78,9 @@ def check(p,width):
     assert customer['firma']==company and not customer.get('vorname') and not customer.get('nachname')
     p.evaluate('id=>showKundeDetail(id)',record['id'])
     expect(p.locator('#kd-name')).to_have_text(company)
-    expect(p.locator('#kunde-detail-header a[href="mailto:firma@example.invalid"]').first).to_be_attached()
+    expect(p.locator('#kunde-detail-header a[href^="mailto:"]')).to_have_count(0)
+    expect(p.locator('.kd-contacts [data-source-field="aspEmail"]')).to_have_attribute(
+        'aria-label','E-Mail · firma@example.invalid')
 
     # Eine während der Rückfrage eingetroffene Änderung im lokalen Abbild nachstellen.
     press('btn-edit-this-kunde')
@@ -179,6 +182,7 @@ try:
         if route.request.resource_type in ('xhr','fetch','document'):external.append(route.request.url)
         route.abort()
     with sync_playwright() as pw:
+        print('Kundenart und Arbeitsrabatt ·', 'WebKit' if os.getenv('CUSTOMER_GUARD_WEBKIT') else 'Chromium', flush=True)
         webkit=os.getenv('WEBKIT_PATH')
         browser=pw.webkit.launch(executable_path=webkit) if os.getenv('CUSTOMER_GUARD_WEBKIT') else pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'),args=['--no-sandbox'])
         def session(user,width):
@@ -212,3 +216,7 @@ try:
 finally:
     server.terminate()
     server.wait(timeout=10)
+
+if os.getenv('GITHUB_ACTIONS') == 'true' and not os.getenv('CUSTOMER_GUARD_WEBKIT'):
+    subprocess.run([sys.executable, __file__], cwd=root, check=True,
+                   env={**os.environ, 'CUSTOMER_GUARD_WEBKIT':'1'})

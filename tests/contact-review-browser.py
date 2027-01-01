@@ -305,9 +305,15 @@ try:
         candidate.locator('[data-acr-action=save]').click()
         a.wait_for_function("""async ({id,text})=>{const s=await ahSyncRpc('ah_contact_manage',{p_action:'read',p_data:{}});
           return s.proposals.some(p=>p.id===id&&p.text===text&&p.status!=='approved');}""", arg={'id': p['id'], 'text': text})
+        # Der Server kann den neuen Text schon liefern, während der Dialog noch die alte Revision zeigt.
+        expect(dialog.locator('#acr-status')).to_have_text('Gespeichert. Aktuellen Stand geprüft.')
+        expect(dialog.locator('#acr-reviewed')).not_to_be_checked()
+        expect(dialog.locator('#acr-approve')).to_be_disabled()
         candidate = row(p)
+        expect(candidate.locator('[data-acr-text]')).to_have_value(text)
         candidate.locator('input[data-acr-select]').check()
         dialog.locator('#acr-reviewed').check()
+        expect(dialog.locator('#acr-approve')).to_be_enabled()
         dialog.locator('#acr-approve').click()
         p = wait_status(p, 'approved')
         assert {item['id'] for item in state()['proposals'] if item['status']=='approved'} == {p['id']}

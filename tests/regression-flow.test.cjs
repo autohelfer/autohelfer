@@ -47,14 +47,22 @@ test('3 · Altbeleg und Mahnbetrag im QR-Zahlteil',async()=>{
 
 test('4 · Debitoren verwenden in beiden Entwürfen den Restbetrag',async()=>{
   const src=section("if (isInvoice && ['ausstehend','mahnung'].includes(b.status) && b.saldo > 0)", "      h += '</div></div>';");
-  const ctx=execute(code('riContact')+'\n'+src,{ahSales:{contact:v=>({mail:v.email})},h:'',isInvoice:true,b:{status:'ausstehend',id:5,amount:100,saldo:60,label:'Test'},tel:'123',k:{email:'a@example.test'},GARAGE:{name:'Test'},chf:String});
+  const helpers='splitPhone customerPhoneAmbiguous customerPhone customerEmail riContact riContactStamp riDraftButton esc'.split(' ').map(code);
+  const ctx=execute(helpers.join('\n')+'\n'+src,{
+    ahSales:{contact:v=>({mail:v.email,wa:v.mobile.slice(1)})},h:'',isInvoice:true,tel:'+41790000000',wa:'41790000000',
+    b:{status:'ausstehend',id:5,amount:100,saldo:60,label:'Test',ref:{id:5}},
+    k:{id:1,email:'a@example.test',mobile:'079 000 00 00'},GARAGE:{name:'Test'},chf:String,
+    AH_SYNC:{epoch:1,actor:'test',garage:'test'},rMahnInfo:()=>({offenMitGebuehr:60}),rechnungNr:()=>5});
+  assert.match(ctx.h,/data-draft-channel="mail"/);
+  assert.match(ctx.h,/data-draft-channel="wa"/);
+  assert.doesNotMatch(ctx.h,/href=/);
   const txt=decodeURIComponent(ctx.h);
   assert.equal(txt.match(/CHF 60/g)?.length,2);
   assert.ok(!txt.includes('CHF 100'));
 });
 
 test('14 · Rechnungen und Mahnungen gehen an die Rechnungsadresse',async()=>{
-  const c=functions('riContact mahnungMailLink',{ahSales:{contact:k=>({mail:k.email})},mahnungEffStufe:()=>1,MAHNSTUFE_TITEL:{1:'Mahnung'},rechnungNr:()=>1,mahnungTextStufe:()=>''});
+  const c=functions('splitPhone customerPhoneAmbiguous customerPhone customerEmail riContact mahnungMailLink',{ahSales:{contact:k=>({mail:k.email})},mahnungEffStufe:()=>1,MAHNSTUFE_TITEL:{1:'Mahnung'},rechnungNr:()=>1,mahnungTextStufe:()=>''});
   const k={email:'kontakt@example.test',emailRechnung:'fibu@example.test'};
   assert.match(c.mahnungMailLink({},k),/^mailto:fibu@example.test\?/);
   assert.equal(c.riContact({...k,emailRechnung:' '}).mail,k.email);

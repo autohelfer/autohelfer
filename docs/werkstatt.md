@@ -132,6 +132,20 @@ Auf schmalen Ansichten passen sich die Formulare für Kunden, Fahrzeuge, Aufträ
 
 Bei Kunde und Fahrzeug bleiben Identität, Kontakt beziehungsweise Halter und Werkstatthinweise direkt sichtbar. **Weitere Kundendaten** enthält Geburtsdatum, abweichende Rechnungs-E-Mail und Standardrabatt. **Weitere Fahrzeugdaten** enthält Stammnummer, Typengenehmigung und Versicherung. Die Zusammenfassung zeigt bereits erfasste Angaben, insbesondere einen gesetzten Rabatt. Auf- und Zuklappen ändert keine Werte; eine geprüfte OCR-Übernahme öffnet betroffene Details. Fehler bleiben zur Korrektur erreichbar. Die Öffnung wird innerhalb desselben Datensatzes und Zugriffsbereichs gemerkt.
 
+### Kontaktdaten und Dubletten prüfen
+
+Im Kundenformular zeigt **Kunde bereits erfasst?** bis zu drei Treffer mit dem Grund des Vergleichs. Prüfe Name, Ort und Kontakt. Ähnliche Namen erscheinen bereits beim Tippen. Beim Speichern zählen gleiche vollständige Namen, Telefonnummern mit Landesvorwahl oder E-Mail-Adressen. Die Prüfung vergleicht auch Telefon mit Mobile sowie Kontakt- mit Rechnungsadresse. Bei Firmen kommen die Angaben der Ansprechperson dazu.
+
+Mit **Öffnen** wechselst Du nach Rückfrage zur bestehenden Kundenkarte. Kopiere vorher Angaben, die Du behalten willst. Teilen sich zwei Personen eine Nummer oder eine Buchhaltungsadresse, kannst Du sie nach Prüfung **getrennt speichern**. Das CRM führt keine Kunden zusammen. Bei der Bearbeitung lösen unveränderte Merkmale keine erneute Rückfrage aus.
+
+Gib je Feld eine einzelne E-Mail-Adresse ein. Bei **Bitte prüfen** kontrollierst Du ältere Kontaktangaben unter **Bearbeiten**, die Rechnungsadresse unter **Weitere Kundendaten**. Eine Änderung am Wohnort lässt einen fehlerhaften Altwert bestehen. Neue und geänderte E-Mail-Adressen prüft das Formular vor dem Speichern. Die Prüfung sagt nichts über die Erreichbarkeit aus.
+
+Ändert sich die Trefferliste während der Rückfrage, bleibt das Formular mit Deinen Eingaben offen. Prüfe die neuen Treffer, bevor Du speicherst. Du kannst internationale Nummern mit + oder 00 einfügen. Prüfe zum Beispiel bei einer italienischen Festnetznummer die Null der Ortsvorwahl.
+
+Füge eine vollständige Nummer mit nur einer Landesvorwahl ins Nummernfeld ein. Eine bereits eingestellte Vorwahl im separaten Feld darf stehen bleiben. Bei zwei Vorwahlen im eingefügten Text stoppt das Speichern. Prüfe die Originalnummer und korrigiere die Eingabe. Das gilt auch für Mobile und die Ansprechperson einer Firma. Bei langen Nummern mit vielen Leerzeichen bleiben alle Ziffern erhalten. Prüfe nach dem Öffnen der Kundenkarte das angezeigte Ziel.
+
+Beim Öffnen von E-Mail- und WhatsApp-Entwürfen aus Kundenliste und Kundenkarte prüft das CRM den Empfänger und aktuelle Sperren in beiden Kontaktregistern. Dafür brauchst Du die bestehenden Adminrechte. Auch beim **Einlagerungsschein** wird die Adresse beim Öffnen des E-Mail-Entwurfs erneut geprüft. Bei geänderter Fahrzeugzuordnung oder einem geänderten Lagerstand öffnest Du den Beleg erneut. Ein Entwurf löst keinen Versand aus.
+
 ### Kundenart und Standardrabatt
 
 Beim Wechsel zwischen **Firma** und **Privat** bleiben die Eingaben im Entwurf. Prüfe vor dem Speichern die gemeinsamen Telefonnummern, die E-Mail-Adresse und die Rechnungsadresse. Sie bleiben beim Wechsel erhalten. Wenn Angaben entfallen, kannst du abbrechen und zur bisherigen Kundenart zurückwechseln. Erst nach deiner Bestätigung entfernt das CRM beim Speichern den Firmennamen und die Ansprechperson oder den Privatnamen und das Geburtsdatum. Auf einer Privatkundenkarte stehen alte Firmenkontakte auch bei früher erfassten Kunden nicht als Kontaktziel zur Verfügung.
