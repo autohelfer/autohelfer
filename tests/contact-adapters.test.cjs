@@ -186,7 +186,7 @@ test('Bei STOP oder fehlendem Nachweis gibt es keine Übergabe und keinen Versan
   }
 });
 
-test('Sperren vor und nach dem Rechnungsabgleich prüfen, auch ohne Änderungsmeldung',async()=>{
+test('Sperren im Rechnungsdialog zweimal prüfen, auch ohne Änderungsmeldung',async()=>{
   for(const change of ['profile','consent','first','clean','again','retry','offline','session']){
     const s=jobMessage({bill:12}),{env}=s;
     const calls={ah_sales_read:0,ah_contact_manage:0};

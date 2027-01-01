@@ -21434,10 +21434,9 @@ const ahMessage=(()=>{
       if(bill)pdfButton.disabled=true;
       try{
         if(channel==='wa'){popup=window.open('about:blank','_blank');if(!popup)throw Error('popup');popup.opener=null;}
-        const checks=bill?await riContactChecks():null;
-        if(!bill)await ahSyncRefresh();
-        if(!alive())throw Error('stale');
-        const fresh=bill?checks.profiles:await ahSyncRpc('ah_sales_read');
+        await ahSyncRefresh();if(!alive())throw Error('stale');
+        const fresh=await ahSyncRpc('ah_sales_read');
+        const checks=bill?await riContactChecks(fresh):null;
         if(share){
           const result=await ahSyncRpc(booking?'ah_book_manage':'ah_approval_manage',{p_job:id,p_action:'read'});
           const r=booking?result:result[0];
@@ -21451,7 +21450,7 @@ const ahMessage=(()=>{
         if(!alive()||AH_SYNC.error||AH_SYNC.conflict||AH_SYNC.outbox.length||!check.checked||ch.value!==channel||mode.value!==selectedMode||language.value!==lang||body.value.trim()!==text||subject.value.trim()!==title||
           source(id,bill)?.sig!==src.sig||delay&&selectedMode==='question'&&!globalThis.ahDelay?.red(globalThis.ahDelay?.risk(id))||(topic===modes.ready&&!ahAbholbereit(source(id,bill)?.a))||
           address(src,fresh,channel)!==dest||fresh[src.key]?.rev!==store[src.key]?.rev||
-          bill&&(!riBillReady(src.r)||checks.stopped(src.k.id,channel,dest)))throw Error('stale');
+          bill&&(!riBillReady(src.r)||checks.profiles[src.key]?.rev!==fresh[src.key]?.rev||checks.stopped(src.k.id,channel,dest)))throw Error('stale');
         // Rechnungen behalten den gesonderten Finanzweg. Auftragskontakte brauchen ein frisches Admin-Ticket.
         const ticket=bill?null:await ahContact.handoff({purpose:'job_message',customer:src.k.id,vehicle:src.a.fahrzeugId,
           topic:selectedMode,job:id,channel,text,subject:title,language:lang,profileKey:src.key},{reviewed:true,expectedDest:dest});
@@ -26018,14 +26017,15 @@ async function riReadStops(){
   if(!Array.isArray(result?.consents))throw Error('Kontaktprüfung nicht verfügbar.');
   return result.consents;
 }
-async function riContactChecks(){
+async function riContactChecks(initialProfiles){
   // Ein STOP auf einer anderen Kundenkarte ändert weder die Rechnung noch unbedingt die Werkstattrevision.
-  // Beide Quellen vor und nach dem Abgleich lesen. Eine Sperre in einer der Antworten genügt.
+  // Beide Quellen zweimal lesen. Eine Sperre in einer der Antworten genügt.
   const epoch=AH_SYNC.epoch;
   const read=()=>Promise.all([ahSyncRpc('ah_sales_read'),riReadStops()]);
-  const rounds=[await read()];
+  const rounds=[initialProfiles===undefined?await read():[initialProfiles,await riReadStops()]];
   if(epoch!==AH_SYNC.epoch||AH_SYNC.error)throw Error('stale');
-  await ahSyncRefresh();
+  // Der Rechnungsdialog hat vor dem Lesen des Verkaufsprofils bereits abgeglichen.
+  if(initialProfiles===undefined)await ahSyncRefresh();
   // Auch der regelmässige Abruf kann sich mit der letzten Antwort überschneiden. Höchstens einmal nachprüfen.
   for(let attempt=0;attempt<2;attempt++){
     if(AH_SYNC.fetching)await AH_SYNC.fetching;
