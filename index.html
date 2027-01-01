@@ -3676,18 +3676,18 @@
     /* Kompakte Arbeitsansicht */
     #mech-fullscreen .mfs-body {max-width:760px;margin:0 auto;padding-bottom:calc(20px + env(safe-area-inset-bottom));overflow-wrap:anywhere}
     #mech-fullscreen #mfs-next-btn {background:var(--surface2)!important;border:1px solid var(--border)!important;color:var(--text)!important;padding:8px 12px!important;margin-left:0!important;font-size:15px!important}
-    #mech-fullscreen .mf-actions .mfs-btn-start + button {grid-column:1/-1}
     #mech-fullscreen .mfs-back {min-width:44px;min-height:44px;padding:0}
     #mech-fullscreen .mfs-title-main {font-size:17px}
     #mech-fullscreen .mfs-title-sub,#mech-fullscreen .mfs-status-badge {font-size:14px}
     #mech-fullscreen .mf-job {padding:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;font-size:16px;line-height:1.4}
     #mech-fullscreen .mf-car {display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;font-size:21px;font-weight:750;line-height:1.25}
     #mech-fullscreen .mf-car strong {font-size:18px;border:1px solid var(--border);border-radius:7px;padding:4px 8px;letter-spacing:.02em}
+    #mech-fullscreen .mf-schedule {display:flex;flex-wrap:wrap;gap:3px 16px;color:var(--text-muted);font-size:15px}
     #mech-fullscreen .mf-wait,#page-mechaniker #mech-card-list .mf-wait {color:var(--accent-ink);font-weight:700}
     #mech-fullscreen .mf-work {font-size:19px;font-weight:680;white-space:pre-line;border-top:1px solid var(--border);padding-top:12px}
     #mech-fullscreen .mf-hint, #mech-card-list .mf-hint {font-size:16px;line-height:1.35;white-space:pre-line;overflow-wrap:anywhere;margin-top:4px;color:var(--text);border-left:3px solid var(--accent);padding:5px 0 5px 10px}
-    #mech-fullscreen .mf-time {display:flex;gap:5px 16px;align-items:center;justify-content:space-between;flex-wrap:wrap;color:var(--text-muted)}
-    #mech-fullscreen #mfs-clock {color:var(--text);font-size:24px;letter-spacing:0;font-variant-numeric:tabular-nums}
+    #mech-fullscreen .mf-time {align-self:center;font-size:15px;font-weight:600;color:var(--text-muted)}
+    #mech-fullscreen #mfs-clock {display:block;color:var(--text);font-size:24px;line-height:1.25;letter-spacing:0;font-variant-numeric:tabular-nums;white-space:nowrap}
     #mech-fullscreen .mf-fit {min-width:0;border-top:1px solid var(--border);padding-top:10px}
     #mech-fullscreen .mf-fit-row {display:grid;grid-template-columns:minmax(0,1fr) minmax(255px,40%);align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--border)}
     #mech-fullscreen .mf-fit-label {font-size:15px;font-weight:600;overflow-wrap:anywhere}
@@ -3735,12 +3735,27 @@
     #mech-fullscreen .mf-remaining {display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
     #mech-fullscreen .mf-remaining strong {width:100%;color:var(--accent-ink);font-size:14px}
     #mech-fullscreen .mf-remaining button {flex:1 0 auto;min-height:44px;border:1px solid var(--border);border-radius:10px;background:var(--surface2);color:var(--text);font:inherit;padding:6px}
-    #mech-fullscreen .mf-actions {display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
-    #mech-fullscreen .mf-actions button {line-height:1.2;font-size:17px;font-family:inherit;font-weight:650;letter-spacing:normal;min-height:54px;width:100%;padding:10px 4px;margin:0;color:var(--text);border:1px solid var(--border);border-radius:12px;background:var(--surface2);cursor:pointer}
-    #mech-fullscreen .mf-actions .mfs-btn-start,#mech-fullscreen .mf-actions .mfs-complete-btn {grid-column:1/-1;background:var(--accent);color:#171717;border-color:var(--accent);font-size:19px}
-    #mech-fullscreen .mf-actions button:only-child,#mech-fullscreen .mf-actions button:disabled {grid-column:1/-1}
-    #mech-fullscreen .mf-actions button:disabled {opacity:.65;cursor:default}
+    #mech-fullscreen .mf-actions {display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+    #mech-fullscreen .mf-actions button {line-height:1.2;font-size:16px;font-family:inherit;font-weight:650;letter-spacing:normal;min-height:48px;width:100%;padding:9px 4px;margin:0;color:var(--text);border:1px solid var(--border);border-radius:12px;background:var(--surface2);cursor:pointer;touch-action:manipulation}
+    #mech-fullscreen .mf-actions .mfs-btn-start,#mech-fullscreen .mf-actions .mfs-btn-stop {background:var(--accent);color:#171717;border-color:var(--accent);font-size:18px;min-height:54px}
+    #mech-fullscreen .mf-actions button:only-child {grid-column:1/-1}
+    #mech-fullscreen .mf-finish {border-top:1px solid var(--border);padding-top:12px}
+    #mech-fullscreen .mf-finish button {background:var(--surface)}
+    #mech-fullscreen .mf-finish button:disabled {color:var(--text-muted);cursor:default;border-style:dashed}
     #mech-fullscreen .mf-actions button:active {transform:translateY(1px)}
+    #mfs-add-panel {width:min(480px,calc(100vw - 24px));max-height:calc(100dvh - 32px);margin:auto;padding:18px;border:1px solid var(--border);border-radius:16px;background:var(--surface);color:var(--text);overscroll-behavior:contain}
+    #mfs-add-panel::backdrop {background:rgba(10,17,30,.52)}
+    #mfs-add-panel header {display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;font-size:20px}
+    #mfs-add-panel header small {display:block;font-size:14px;color:var(--text-muted)}
+    #mfs-add-panel label {display:block;min-width:0;font-size:15px;font-weight:600}
+    #mfs-add-panel input {font-size:16px;min-height:46px;margin-top:6px;width:100%}
+    #mfs-add-panel .mfp-fields {display:grid;grid-template-columns:1fr 1.6fr;gap:12px;margin:14px 0;align-items:end}
+    #mfs-add-panel [role=alert]:not(:empty) {margin-bottom:12px;color:var(--red)}
+    #mfs-add-panel #mfp-save {width:100%;min-height:48px;font-size:17px}
+    #mfs-add-panel .apos-autocomplete {position:static;max-height:min(25dvh,180px);box-shadow:none;border:1px solid var(--border);overscroll-behavior:contain}
+    #mfs-add-panel .apos-ac-item {min-height:44px;font-size:15px;overflow-wrap:anywhere}
+    #mfs-add-panel .ac-preis {font-size:13px}
+    @media(max-width:480px){#mfs-add-panel .ac-cat {display:none}}
     #mech-fullscreen .mf-extra {background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:0 12px;margin:10px 0;color:var(--text)}
     #mech-fullscreen .mf-extra summary {cursor:pointer;padding:15px 2px;font-size:16px;font-weight:620}
     #mech-fullscreen .mf-extra .mfs-section-hdr {font-size:14px;text-transform:none;letter-spacing:0;flex-wrap:wrap;gap:6px}
@@ -12164,11 +12179,12 @@ function mfsRender(auftragId) {
   const timings=[auftrag.ankunft&&'Ankunft '+auftrag.ankunft,auftrag.abholung&&'Abholung '+
     (auftrag.abholDatum&&auftrag.abholDatum!==auftrag.datum?formatDateDE(auftrag.abholDatum)+' ':'')+auftrag.abholung,
     auftrag.geplantH>0&&Math.round(auftrag.geplantH*60)+' Min. geplant'].filter(Boolean);
-  let h='<div class="mfs-section mf-job">';
-  h+='<div class="mf-car">'+esc(mechFahrzeug(auftrag,fz))+(fz?.kennzeichen?'<strong>'+esc(kz(fz.kennzeichen))+'</strong>':'')+'</div>';
-  if(customer||auftrag.wartekunde) h+='<div>'+[customer?esc(customer):'',auftrag.wartekunde?'<strong class="mf-wait">Kunde wartet</strong>':''].filter(Boolean).join(' · ')+'</div>';
-  if(timings.length)h+='<div>'+timings.map(t=>'<span style="display:inline-block">'+esc(t)+'</span>').join(' · ')+'</div>';
-  h+='<div class="mf-work">'+esc(auftrag.beschreibung||'Arbeit offen')+'</div>';
+  let jobHeader='<div class="mfs-section mf-job">';
+  jobHeader+='<div class="mf-car">'+esc(mechFahrzeug(auftrag,fz))+(fz?.kennzeichen?'<strong>'+esc(ahToday.plate(fz))+'</strong>':'')+'</div>';
+  if(customer||auftrag.wartekunde) jobHeader+='<div>'+[customer?esc(customer):'',auftrag.wartekunde?'<strong class="mf-wait">Kunde wartet</strong>':''].filter(Boolean).join(' · ')+'</div>';
+  if(timings.length)jobHeader+='<div class="mf-schedule">'+timings.map(t=>'<span>'+esc(t)+'</span>').join('')+'</div>';
+  jobHeader+='<div class="mf-work">'+esc(auftrag.beschreibung||'Arbeit offen')+'</div>';
+  let h='';
   if(auftrag.notizen) h+='<div class="mf-hint">'+esc(auftrag.notizen)+'</div>';
   if(auftrag.fahrzeugannahme)h+='<div class="mf-hint">'+esc(faSummary(auftrag)).replaceAll('\n','<br>')+'</div>';
   if(auftrag.reifenwechsel)h+='<div class="mf-hint">'+esc(rwSummary(auftrag.reifenwechsel)).replaceAll('\n','<br>')+'</div>';
@@ -12183,27 +12199,38 @@ function mfsRender(auftragId) {
     h+='</div>';
   }
   h+=ahFitPanel(auftrag);
-  if(stillWorking)h+='<div class="mf-time"><span>Arbeitszeit</span><strong id="mfs-clock">'+mechFormatMs(gesamtMs)+'</strong></div>';
+  const jobChecks=h;
+  h=jobHeader;
+  if(!act&&stillWorking)h+='<div class="mf-time">Arbeitszeit<strong id="mfs-clock">'+mechFormatMs(gesamtMs)+'</strong></div>';
   if(act){
-    if(laufend)h+='<div class="mf-remaining" role="group" aria-label="Restzeit ab jetzt">'+
-      '<strong aria-live="polite">'+esc(workTimeLabel(auftrag))+'</strong>'+
-      [15,30,60].map(n=>'<button type="button" data-remaining="'+n+'" title="'+n+' Minuten ab jetzt">+'+n+' Min.</button>').join('')+
-      '<button type="button" data-remaining="unknown">Noch unklar</button></div>';
-    h+='<div class="mf-actions">';
-    if(laufend) h+='<button type="button" class="mfs-btn-stop" onclick="mfsTimerStop()">Pause</button>';
-    else h+='<button type="button" class="mfs-btn-start" onclick="mfsTimerStart()">'+(stillWorking?'Fortsetzen':'Start')+'</button>';
-    if(stillWorking) {
-      h+='<button type="button" onclick="ahAskWorkshop('+Number(auftragId)+')">Rückfrage</button>';
-      h+='<button type="button" class="mfs-complete-btn" data-s="fertig" onclick="mfsAbschliessen()"'+(pending||ahFitMissing(auftrag)?' disabled':'')+'>Fertig</button>';
+    if(stillWorking){
+      h+='<div class="mf-actions"><div class="mf-time">'+(laufend?'Zeit läuft':'Arbeitszeit')+
+        '<strong id="mfs-clock" role="timer">'+mechFormatMs(gesamtMs)+'</strong></div>';
+      h+=laufend?'<button type="button" class="mfs-btn-stop" onclick="mfsTimerStop()">Pause</button>':
+        '<button type="button" class="mfs-btn-start" onclick="mfsTimerStart()">Fortsetzen</button>';
+      h+='<button type="button" onclick="ahAskWorkshop('+Number(auftragId)+')">Rückfrage</button>'+
+        '<button type="button" onclick="mfsAddPos(\'material\')">Material erfassen</button></div>';
+      if(laufend)h+='<div class="mf-remaining" role="group" aria-label="Restzeit ab jetzt">'+
+        '<strong aria-live="polite">'+esc(workTimeLabel(auftrag))+'</strong>'+
+        [15,30,60].map(n=>'<button type="button" data-remaining="'+n+'" title="'+n+' Minuten ab jetzt">+'+n+' Min.</button>').join('')+
+        '<button type="button" data-remaining="unknown">Noch unklar</button></div>';
     }
-    h+='</div>';
   }else h+='<strong class="mf-wait">'+(open?'Fahrzeug noch nicht da':auftrag.status==='fertig'?'Zur Abnahme beim Kundendienst':esc(A_STATUS[auftrag.status]?.[1]||auftrag.status))+'</strong>';
   if(stillWorking&&(act||auftrag.status==='fertig'))h+='<div class="mf-split"></div>';
   if (mechIstPausiert(auftrag)) {
-    h += '<div class="mfs-zeit-state" id="mfs-pause-text">' + esc(mechPauseText(auftrag)) + '</div>';
+    h += '<div class="mfs-zeit-state" id="mfs-pause-text">' + esc(mechPauseText(auftrag,false)) + '</div>';
     h += '<select aria-label="Pausengrund (optional)" class="mfs-pause-grund" id="mfs-pause-grund" onchange="mechSetzePausengrund(' + auftragId + ',this.value)">';
     const gruende = [...new Set([auftrag.zeitPause.grund,'Manuell pausiert','Warten auf Ersatzteil','Warten auf Kundenfreigabe','Fahrzeug gewechselt'])];
     h += gruende.map(g => '<option value="' + esc(g) + '"' + (g === auftrag.zeitPause.grund ? ' selected' : '') + '>' + esc(g) + '</option>').join('') + '</select>';
+  }
+  h+=jobChecks;
+  if(act&&!stillWorking){
+    h+='<div class="mf-actions"><button type="button" class="mfs-btn-start" onclick="mfsTimerStart()">Start</button></div>';
+  }else if(act){
+    const label=rwIsChange(auftrag)&&ahSyncUsesCloud()?'Reifenwechsel prüfen':
+      auftrag.auftragstyp==='intern'?'Intern abschliessen':'Zur Abnahme melden';
+    h+='<div class="mf-actions mf-finish"><button type="button" class="mfs-complete-btn" data-s="fertig" onclick="mfsAbschliessen()"'+
+      (pending||ahFitMissing(auftrag)?' disabled':'')+'>'+label+'</button></div>';
   }
 
 
@@ -12616,7 +12643,7 @@ function mfsRender(auftragId) {
         if(label.textContent!==value)label.textContent=value;
       }
       const pauseText = document.getElementById('mfs-pause-text');
-      if (pauseText) pauseText.textContent = mechPauseText(a);
+      if (pauseText) pauseText.textContent = mechPauseText(a,false);
     }, 1000);
   }
 }
@@ -12625,7 +12652,10 @@ function mfsRender(auftragId) {
 // ── Positionen hinzufügen ──
 function closeMfsAddPanel() {
   const ov = document.getElementById('mfs-add-panel');
-  if (ov) ov.remove();
+  if (!ov) return;
+  if (_acActive?.inputEl===el('mfp-desc')) acHide();
+  ov.close();
+  ov.remove();
 }
 
 function ahQtyValid(input){
@@ -12641,69 +12671,73 @@ function mfsAddPos(typ) {
 
   // Bestehende Panel entfernen
   const existing = document.getElementById('mfs-add-panel');
-  if (existing) { existing.remove(); return; } // Toggle
-
-  // Panel von unten
-  const overlay = document.createElement('div');
+  if (existing?.open) return;
+  existing?.remove();
+  const overlay = document.createElement('dialog');
   overlay.id = 'mfs-add-panel';
-  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:flex-end';
-
-  const catLabel = typ === 'arbeit' ? 'Arbeit' : 'Material';
-  const catColor = typ === 'arbeit' ? 'var(--accent)' : '#3498db';
-
-  const panel = document.createElement('div');
-  panel.style.cssText = 'background:var(--surface);width:100%;border-radius:16px 16px 0 0;padding-bottom:env(safe-area-inset-bottom,0px);overflow:visible';
-  panel.innerHTML =
-    '<div style="padding:14px 16px 10px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between">' +
-      '<div style="font-weight:700;font-size:14px;color:' + catColor + '">' + catLabel + ' hinzufügen</div>' +
-      '<button onclick="closeMfsAddPanel()" class="btn-close-x">×</button>' +
-    '</div>' +
-
-    // Zeile 1: Beschreibung mit Autocomplete
-    '<div style="padding:12px 14px 6px;position:relative">' +
-      '<label style="font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--text-muted);display:block;margin-bottom:5px">Beschreibung</label>' +
-      '<input id="mfp-desc" class="form-input" autocomplete="off" autocorrect="off" spellcheck="false" ' +
-        'placeholder="' + (typ==='arbeit' ? 'Bremsbeläge, Service...' : 'Motoröl, Filter...') + '" ' +
-        'style="font-size:15px;padding:10px 12px" />' +
-    '</div>' +
-
-    // Zeile 2: Menge + Preis + Speichern
-    '<div style="padding:6px 14px 14px;display:flex;gap:8px;align-items:flex-end">' +
-      '<div style="width:80px">' +
-        '<label style="font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--text-muted);display:block;margin-bottom:5px">Menge</label>' +
-        '<input id="mfp-menge" class="form-input" type="number" min="0.25" step="0.25" value="1" style="font-size:15px;padding:10px 12px;text-align:center" />' +
-      '</div>' +
-      '<div style="flex:1">' +
-        '<label style="font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--text-muted);display:block;margin-bottom:5px">Preis CHF</label>' +
-        '<input id="mfp-preis" class="form-input" type="number" min="0" step="0.05" value="' + (typ==='arbeit'?'175':'0') + '" style="font-size:15px;padding:10px 12px" />' +
-      '</div>' +
-      '<button id="mfp-save" style="height:44px;padding:0 20px;background:' + catColor + ';border:none;border-radius:8px;color:#fff;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap">+ Hinzufügen</button>' +
-    '</div>';
-
-  overlay.appendChild(panel);
+  overlay.setAttribute('aria-labelledby','mfp-heading');
+  const title = typ === 'arbeit' ? 'Arbeit hinzufügen' : 'Material erfassen';
+  overlay.innerHTML =
+    '<header><div><small>'+esc(auftragNr(a))+'</small><strong id="mfp-heading">'+title+'</strong></div>'+
+      '<button type="button" aria-label="Schliessen" class="btn-close-x">×</button></header>'+
+    '<label for="mfp-desc">Beschreibung</label>'+
+    '<input id="mfp-desc" class="form-input" autocomplete="off" autocorrect="off" spellcheck="false" autofocus '+
+      'placeholder="'+(typ==='arbeit'?'z. B. Service':'z. B. Ölfilter')+'">'+
+    '<div class="mfp-fields">'+
+      '<label>Menge<input id="mfp-menge" class="form-input" type="number" inputmode="decimal" min="0.25" step="0.25" value="1"></label>'+
+      '<label>Einzelpreis in CHF<input id="mfp-preis" class="form-input" type="number" inputmode="decimal" min="0" step="0.05" value="'+(typ==='arbeit'?'175':'0')+'"></label>'+
+    '</div><div role="alert"></div>'+
+    '<button id="mfp-save" type="button" class="btn btn-primary">'+(typ==='arbeit'?'Arbeit':'Material')+' hinzufügen</button>';
   document.body.appendChild(overlay);
-  overlay.addEventListener('click', e => { if (e.target === overlay) closeMfsAddPanel(); });
-
-  // Autocomplete verdrahten
-  const descEl = document.getElementById('mfp-desc');
-  const preisEl = document.getElementById('mfp-preis');
+  const descEl = el('mfp-desc');
+  const preisEl = el('mfp-preis');
   const ctx = typ === 'arbeit' ? 'arbeit' : 'mat';
+  const fail = (message,input)=>{
+    overlay.querySelector('[role=alert]').textContent=message;
+    input?.focus();
+  };
+  const cancel = e=>{
+    e.preventDefault();
+    const dirty=[...overlay.querySelectorAll('input')].some(field=>field.value!==field.defaultValue);
+    if(!dirty||confirm('Ungespeicherte Position verwerfen?'))closeMfsAddPanel();
+  };
+  overlay.addEventListener('cancel',cancel);
+  overlay.querySelector('.btn-close-x').addEventListener('click',cancel);
+  overlay.addEventListener('close',()=>{if(_acActive?.inputEl===descEl)acHide();overlay.remove();});
+  overlay.showModal();
 
-  // Sofort Vorschläge zeigen beim Fokus
-  descEl.addEventListener('focus', () => acShow(descEl, 'mfp-preis', ctx));
-  descEl.addEventListener('input', () => acShow(descEl, 'mfp-preis', ctx));
-  descEl.addEventListener('keydown', acKeyNav);
-  setTimeout(() => { descEl.focus(); }, 100);
+  // Treffer im Dialog einfügen. Menge, Preis und Speichern bleiben darunter erreichbar.
+  descEl.addEventListener('input',()=>{
+    if(!descEl.value.trim())return acHide();
+    acShow(descEl,'mfp-preis',ctx);
+    if(_acActive?.inputEl===descEl){
+      const list=_acActive.dropdown;
+      list.removeAttribute('style');
+      descEl.after(list);
+    }
+  });
+  // Beim Tippen auf ein anderes Feld erst nach dem Klick schliessen, damit das Ziel nicht verrutscht.
+  descEl.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&_acActive?.inputEl===descEl)e.preventDefault();
+    if(e.key==='Tab')return acHide();
+    acKeyNav(e);
+  });
+  const assignment=()=>JSON.stringify([AH_SYNC.epoch,AH_SYNC.garage,AH_SYNC.actor,
+    a.kundeId,a.fahrzeugId,a.internFahrzeugId,a.mechanikerId,a.mechanikerName,a.internMech,a.status]);
+  const original=assignment();
 
   // Speichern
   document.getElementById('mfp-save')?.addEventListener('click', () => {
     acHide();
     const desc  = descEl.value.trim();
+    if(!overlay.open||_mfsAuftragId!==a.id||!db.auftraege.includes(a)||a.geloescht||original!==assignment()){
+      return fail('Der Auftrag hat sich geändert. Bitte prüfe ihn erneut.');
+    }
+    if(!desc)return fail('Bitte die Beschreibung eingeben.',descEl);
     const qty=el('mfp-menge');
-    if(!ahQtyValid(qty))return;
+    if(!ahQtyValid(qty))return fail('Bitte eine Menge grösser als 0 eingeben.',qty);
     const menge=qty.valueAsNumber;
     const preis = parseFloat(preisEl.value) || 0;
-    if (!desc) { descEl.style.borderColor = 'var(--danger)'; descEl.focus(); return; }
 
     const entry = {
       typ,
@@ -12712,27 +12746,33 @@ function mfsAddPos(typ) {
       preis,
       zwischensumme: Math.round(menge * preis * 100) / 100
     };
-    if (typ === 'material') {
-      if (!a.material) a.material = [];
-      a.material.push(entry);
-    } else {
-      if (!a.positionen) a.positionen = [];
-      a.positionen.push(entry);
-    }
-    a.kosten = [...(a.positionen||[]),...(a.material||[]),...(a.diverses||[])].reduce((s,p)=>s+(p.zwischensumme||0),0);
+    const key=typ==='material'?'material':'positionen';
+    // Ausgeblendete Auftragskosten dürfen auch beim Zurücknehmen nicht neu entstehen.
+    const updateTotal=Object.hasOwn(a,'kosten')||!ahSyncUsesCloud()||CURRENT_PROFILE?.rolle==='admin';
+    const previous={updatedAt:a.updatedAt,[key]:a[key]};
+    if(updateTotal)previous.kosten=a.kosten;
+    const index=a[key]?.length||0;
+    a[key]=[...(a[key]||[]),entry];
+    if(updateTotal)a.kosten = [...(a.positionen||[]),...(a.material||[]),...(a.diverses||[])].reduce((s,p)=>s+(p.zwischensumme||0),0);
     a.updatedAt = new Date().toISOString();
-    saveDb();
+    if(saveDb()===false){
+      Object.assign(a,previous);
+      return fail('Position konnte nicht gespeichert werden. Bitte erneut versuchen.');
+    }
     closeMfsAddPanel();
     mfsRender(_mfsAuftragId);
-
-    // Scroll zu Positionen
-    setTimeout(() => {
-      const body = document.getElementById('mfs-body');
-      if (body) {
-        const posSection = body.querySelectorAll('.mfs-section')[3];
-        if (posSection) posSection.scrollIntoView({behavior:'smooth'});
-      }
-    }, 150);
+    const body=el('mfs-body');
+    const ref=typ==='material'&&ahFitRef(a,key,index);
+    const row=ref&&[...body.querySelectorAll('.mf-fit-row')].find(r=>r.dataset.ref===JSON.stringify(ref));
+    if(row){
+      row.tabIndex=-1;
+      row.focus({preventScroll:true});
+      row.scrollIntoView({block:'nearest'});
+    }else{
+      const parts=body.querySelector('[data-mf-section="parts"]');
+      parts.open=true;
+      parts.querySelector('summary').focus();
+    }
   });
 }
 
@@ -15937,7 +15977,7 @@ document.querySelectorAll('.modal-overlay').forEach(o=>{
   let press=null;
   function note(e){
     const root=e.target.closest?.(selector);
-    if(!root||root.id==='fa-dialog'||e.target.matches('input[type=search],#at-find input'))return;
+    if(!root||root.id==='fa-dialog'||root.id==='mfs-add-panel'||e.target.matches('input[type=search],#at-find input'))return;
     if(!dirty.has(root)){
       dirty.add(root);
       const watch=new MutationObserver(()=>{
@@ -16004,7 +16044,6 @@ document.querySelectorAll('.modal-overlay').forEach(o=>{
     if(root.matches('.ri-payment'))return root.dismiss();
     if(root.dataset.mfsCancel)return root.querySelector('#mfs-doc-cancel,#mfs-zeit-cancel')?.click();
     switch(root.id){
-      case 'mfs-add-panel':return closeMfsAddPanel();
       case 'schnelltermin-overlay':return stClose();
       case 'mech-drawer-overlay':return mechCloseDrawer();
       case 'tmsg-name-popup':
@@ -38417,13 +38456,13 @@ function mechIstPausiert(a) {
   return mechIstArbeitsauftrag(a) && !mechHatLaufendeSession(a) && !!(a.zeitPause && a.zeitPause.start);
 }
 
-function mechPauseText(a) {
+function mechPauseText(a,mitGrund=true) {
   if (!mechIstPausiert(a)) return '';
   const start = new Date(a.zeitPause.start);
   const seit = (start.toDateString() !== new Date().toDateString() ? start.toLocaleDateString('de-CH',{day:'2-digit',month:'2-digit'})+' ' : '') + start.toLocaleTimeString('de-CH', {hour:'2-digit',minute:'2-digit'});
   const minuten = Math.max(0, Math.floor(((typeof ahSyncNow==='function'?ahSyncNow():Date.now()) - start.getTime()) / 60000));
   const dauer = (minuten >= 60 ? Math.floor(minuten / 60) + ' h ' : '') + minuten % 60 + ' min';
-  return 'Pausiert seit ' + seit + ' Uhr · ' + dauer + ' · ' + a.zeitPause.grund;
+  return 'Pausiert seit ' + seit + ' Uhr · ' + dauer + (mitGrund?' · '+a.zeitPause.grund:'');
 }
 
 function mechZeitTransaktion(aendern) {
