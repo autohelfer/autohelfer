@@ -77,3 +77,59 @@ test('Wartezeit ab tatsächlicher Ankunft und nur bis zum ersten Arbeitsbeginn',
    assert.equal(core.waitMinutes({...a,...change},now),null);
  }
 });
+
+function overview(jobs,risks=new Map(),options={}){
+ return core.overview({...base,orders:jobs.map(j=>j.a),jobs,people:[staff()],risks,...options});
+}
+test('Heute zuerst nächste gefährdete Abholung, dann überfällige und spätere Tage, unabhängig von der Warnfarbe',()=>{
+ const jobs=[job(1,{abholung:'11:45'}),job(2,{abholung:'13:30'}),
+   job(3,{abholung:'12:05',mechanikerName:''}),job(4,{abholDatum:'2026-12-22',mechanikerName:''})];
+ const risks=run(jobs),before=structuredClone(jobs);
+ assert.equal(risks.get(3).level,'amber');
+ assert.equal(risks.get(2).level,'red');
+ const rows=overview(jobs,risks).pickups;
+ assert.deepEqual(Array.from(rows,x=>x.id),[3,2,1,4]);
+ assert.equal(rows[0].assignment,'Zuteilung offen');
+ assert.equal(rows[2].overdue,true);
+ assert.deepEqual(jobs,before);
+ assert.deepEqual(Array.from(overview(jobs,risks,{minute:726}).pickups,x=>x.id),[2,1,3,4]);
+});
+test('Eine Zeile pro Auftrag bei gleichzeitiger Wartezeit, Abholgefahr und fehlenden Teilen',()=>{
+ const start=new Date(now-600000).toISOString();
+ const j=job(1,{wartekunde:true,eingetroffenAm:start},{blockers:['Material noch nicht eingetroffen']});
+ const jobs=[j],r=overview(jobs,run(jobs));
+ assert.equal(r.pickups.length,1);
+ assert.equal(r.waiting.length+r.blocked.length,0);
+ assert.deepEqual(Array.from(r.pickups[0].reasons),['Wartet seit 10 Min. · Arbeitsbeginn prüfen','Material noch nicht eingetroffen']);
+ assert.equal(r.pickups[0].assignment,'Zuständig · A');
+});
+test('Keine erfundene Abholung für Wartekunden und blockierte Arbeiten, längste Wartezeit zuerst',()=>{
+ const waiting=(id,n)=>job(id,{abholung:'',wartekunde:true,eingetroffenAm:new Date(now-n*60000).toISOString()});
+ const pause=job(4,{abholung:'',zeitPause:{start:today+'T11:59:00+01:00'}},{blockers:['Rückfrage offen']});
+ const jobs=[waiting(1,10),waiting(2,35),waiting(3,9),pause,job(5,{abholung:''})];
+ const r=overview(jobs,run(jobs));
+ assert.equal(r.pickups.length,0);
+ assert.deepEqual(Array.from(r.waiting,x=>x.id),[2,1]);
+ assert.deepEqual(Array.from(r.blocked,x=>x.id),[4]);
+ assert.deepEqual(Array.from(r.blocked[0].reasons),['Rückfrage offen','Arbeit pausiert']);
+ assert.equal(r.blocked[0].risk,undefined);
+});
+test('Nur eindeutige Zuständigkeit anzeigen, alternative Person nie als zugeteilt ausgeben',()=>{
+ const j=job(1,{mechanikerName:' a '},{blockers:['Rückfrage']});
+ const people=[staff('A'),staff('B')];
+ const risks=run([j],people);
+ risks.get(1).alternate='B';
+ assert.equal(overview([j],risks,{people}).pickups[0].assignment,'Zuständig · A');
+ for(const ps of [[staff('B')],[staff('A'),staff('a')]]){
+   assert.equal(overview([j],risks,{people:ps}).pickups[0].assignment,'Zuteilung prüfen');
+ }
+});
+test('Fremde, doppelte, abgeschlossene und zukünftige Aufträge ohne Abholrisiko ausblenden',()=>{
+ const blocked=(id,extra)=>job(id,{abholung:'',...extra},{blockers:['Material prüfen']});
+ const jobs=[blocked(1,{garageId:'B'}),blocked(2,{garage_id:'B'}),blocked(3,{geloescht:true}),
+   blocked(4,{abgeholtAm:today}),blocked(5,{status:'storniert'}),blocked(6,{status:'freigegeben'}),
+   blocked(7,{datum:'2026-12-22'}),blocked(8,{}),blocked(8,{}),blocked(9,{})];
+ const r=overview(jobs,run(jobs));
+ assert.deepEqual(Array.from(r.blocked,x=>x.id),[9]);
+ assert.equal(overview(jobs,run(jobs),{garage:''}).blocked.length,0);
+});
