@@ -64,6 +64,10 @@ Der Termin wird in der [gemeinsamen Rückrufnotiz](datenmodell.md#fällige-rück
 
 [Offerten nachfassen](teile-und-finanzen.md#offerten-nachfassen) verbindet bestätigten Versand, Terminprüfung, Kontaktverlauf, Rückrufe, Reifenverkauf und Kundenentscheid. Versand und Buchung bleiben manuell. Die [Gesamtprüfung](https://github.com/autohelfer/autohelfer/actions/runs/52019459920) bestand mit 969 Fachtests, 10 weiteren SQL-Fällen und 68 Browserprogrammen. Der erste Lauf stoppte während eines Datenabgleichs in der Fahrzeugaktenprüfung. Der Test wartet nun auf den Abgleich und kontrolliert genau einen Schreibaufruf. Geräte und Nachrichtenübergaben wurden simuliert. Die Migration `20261226230112_quote_followups.sql` ist eingespielt und die Zugriffstrennung geprüft.
 
+**Mechanikeransicht · 1. Januar 2027**
+
+Im [laufenden Auftrag](werkstatt.md#arbeit-und-zeit) steht «Pause» neben der Uhr. Rückfragen und Material sind direkt erreichbar. Bei laufender Uhr bleiben alle vier Angaben zur Restzeit verfügbar. Der Abschluss steht unter den Kontrollen und benennt den nächsten Schritt. Der [Bedienungstest](../tests/mechanikeransicht-browser.py) prüft mit Beispieldaten unter anderem den Schutz offener Eingaben, die Wahl beim Teileeinbau und die Meldung zur Abnahme.
+
 **Margenkontrolle · zur Veröffentlichung freigegeben am 26. Dezember 2026**
 
 [Marge prüfen](teile-und-finanzen.md#marge-prüfen) ergänzt Offerte, Auftrag, Rechnungsentwurf und die CHF-Vorschau von AUTEON. Einzelkosten bleiben flüchtig. Die [Gesamtprüfung](https://github.com/autohelfer/autohelfer/actions/runs/52010266111) bestand mit 935 Fachtests, 10 zusätzlichen SQL-Fällen und 67 Browserprogrammen. Alle Daten stammen aus der Testumgebung. Bildschirmgrössen wurden simuliert. Die [Datenbankerweiterung](../supabase/migrations/20261226215540_margin_targets.sql) ist eingespielt. Die Tabelle hat keine voreingestellten Zielwerte. Die Zugriffsrechte und die Trennung der Betriebsarten wurden geprüft.
