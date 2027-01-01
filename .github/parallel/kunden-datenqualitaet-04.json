@@ -9,6 +9,7 @@
     "tests/customer-quality.test.cjs",
     "tests/customer-quality-browser.py",
     "tests/customer-guard-browser.py",
+    "tests/support/customer_rpc.py",
     "tests/regression-flow.test.cjs",
     "tests/contact-adapters.test.cjs",
     "tests/contact-review-browser.py",

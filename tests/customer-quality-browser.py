@@ -3,6 +3,7 @@ import json, os, subprocess, sys, urllib.request
 from pathlib import Path
 from uuid import uuid4
 from playwright.sync_api import sync_playwright, expect
+from support.customer_rpc import observe_customer_rpc, wait_customer_rpc
 
 
 def customer_form(p, width):
@@ -71,6 +72,7 @@ def customer_form(p, width):
     save.click()
     expect(p.locator('#modal-kunde')).to_be_hidden()
     p.wait_for_function("!AH_SYNC.outbox.length&&!AH_SYNC.conflict")
+    wait_customer_rpc(p)
     p.reload()
     p.wait_for_function("AH_SYNC.phase==='ready' && ahShared.ready && !!AH_SYNC.channel")
     record = p.evaluate("db.kunden.find(k=>k.id===2)")
@@ -101,6 +103,7 @@ def customer_form(p, width):
         p.locator('#confirm-ok').click()
         expect(p.locator('#modal-kunde')).to_be_hidden()
         p.wait_for_function("!AH_SYNC.outbox.length&&!AH_SYNC.conflict")
+        wait_customer_rpc(p)
         p.reload()
         p.wait_for_function("AH_SYNC.phase==='ready' && ahShared.ready && !!AH_SYNC.channel")
         assert p.evaluate("""db.kunden.length===3 && db.kunden[0].emailRechnung==='fibu@example.test' &&
@@ -230,7 +233,7 @@ errors, external = [], []
 try:
     base = 'http://127.0.0.1:'+str(json.loads(server.stdout.readline())['port'])+'/'
     seed = json.load(urllib.request.urlopen(base+'__test/seed'))
-    sdk = urllib.request.urlopen(base+'__test/sdk.js').read()
+    sdk = observe_customer_rpc(urllib.request.urlopen(base+'__test/sdk.js').read())
     html = urllib.request.urlopen(base).read().decode().replace('else window.location.href=url;', 'else window.drafts.push(url);')
     data = seed['data']
     data['kunden'][0].update(mobile='079 000 00 00',email='kontakt@example.test',emailRechnung='fibu@example.test',
@@ -270,6 +273,7 @@ try:
             customer_form(page,width)
             if width==390:
                 drafts(page)
+            wait_customer_rpc(page)
             ctx.close()
         browser.close()
     assert not errors,errors

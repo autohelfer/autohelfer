@@ -4,6 +4,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 from uuid import uuid4
 from playwright.sync_api import sync_playwright, expect
+from support.customer_rpc import observe_customer_rpc, wait_customer_rpc
 
 def check(p,width):
     def press(key):
@@ -19,6 +20,7 @@ def check(p,width):
         p.wait_for_function("AH_SYNC.phase==='ready' && !AH_SYNC.outbox.length && !AH_SYNC.conflict")
 
     def reload():
+        wait_customer_rpc(p)
         p.reload()
         p.wait_for_function("AH_SYNC.phase==='ready' && !!AH_SYNC.channel && ahShared.ready && !AH_SYNC.outbox.length")
 
@@ -164,7 +166,7 @@ errors,external=[],[]
 try:
     base='http://127.0.0.1:'+str(json.loads(server.stdout.readline())['port'])+'/'
     seed=json.load(urllib.request.urlopen(base+'__test/seed'))
-    sdk=urllib.request.urlopen(base+'__test/sdk.js').read()
+    sdk=observe_customer_rpc(urllib.request.urlopen(base+'__test/sdk.js').read())
     data=seed['data']
     data['kunden'][0]['rabatt']=15
     data['kunden']+=[dict(data['kunden'][0],id=2,vorname='Tom',nachname='Nullsatz',rabatt=0),dict(data['kunden'][0],id=3,vorname='Leo',nachname='Grenzwert',rabatt='150')]
@@ -199,6 +201,7 @@ try:
         for width in (1440,768,390):
             ctx,p=session('admin',width)
             check(p,width)
+            wait_customer_rpc(p)
             ctx.close()
         ctx,p=session('admin',390)
         p.evaluate("openModal('kunde',3)")
@@ -206,9 +209,11 @@ try:
         p.locator('#btn-save-kunde').click()
         expect(p.locator('#modal-kunde')).to_be_hidden()
         p.wait_for_function("AH_SYNC.phase==='ready' && !AH_SYNC.outbox.length && !AH_SYNC.conflict")
+        wait_customer_rpc(p)
         p.reload()
         p.wait_for_function("AH_SYNC.phase==='ready' && !!AH_SYNC.channel && ahShared.ready && !AH_SYNC.outbox.length")
         assert p.evaluate('Number(db.kunden.find(k=>k.id===3).rabatt)')==100
+        wait_customer_rpc(p)
         ctx.close()
         browser.close()
     assert not errors,errors
