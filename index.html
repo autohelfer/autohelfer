@@ -21436,7 +21436,7 @@ const ahMessage=(()=>{
         if(channel==='wa'){popup=window.open('about:blank','_blank');if(!popup)throw Error('popup');popup.opener=null;}
         await ahSyncRefresh();if(!alive())throw Error('stale');
         const fresh=await ahSyncRpc('ah_sales_read');
-        const checks=bill?await riContactChecks(fresh):null;
+        const checks=bill?await riContactChecks(src.k.id,channel,bill,dest,fresh):null;
         if(share){
           const result=await ahSyncRpc(booking?'ah_book_manage':'ah_approval_manage',{p_job:id,p_action:'read'});
           const r=booking?result:result[0];
@@ -21450,7 +21450,7 @@ const ahMessage=(()=>{
         if(!alive()||AH_SYNC.error||AH_SYNC.conflict||AH_SYNC.outbox.length||!check.checked||ch.value!==channel||mode.value!==selectedMode||language.value!==lang||body.value.trim()!==text||subject.value.trim()!==title||
           source(id,bill)?.sig!==src.sig||delay&&selectedMode==='question'&&!globalThis.ahDelay?.red(globalThis.ahDelay?.risk(id))||(topic===modes.ready&&!ahAbholbereit(source(id,bill)?.a))||
           address(src,fresh,channel)!==dest||fresh[src.key]?.rev!==store[src.key]?.rev||
-          bill&&(!riBillReady(src.r)||checks.profiles[src.key]?.rev!==fresh[src.key]?.rev||checks.stopped(src.k.id,channel,dest)))throw Error('stale');
+          bill&&(!riBillReady(src.r)||checks.invoiceRev!==src.r._rev||checks.stopped(dest)))throw Error('stale');
         // Rechnungen behalten den gesonderten Finanzweg. Auftragskontakte brauchen ein frisches Admin-Ticket.
         const ticket=bill?null:await ahContact.handoff({purpose:'job_message',customer:src.k.id,vehicle:src.a.fahrzeugId,
           topic:selectedMode,job:id,channel,text,subject:title,language:lang,profileKey:src.key},{reviewed:true,expectedDest:dest});
@@ -26017,10 +26017,12 @@ async function riReadStops(){
   if(!Array.isArray(result?.consents))throw Error('Kontaktprüfung nicht verfügbar.');
   return result.consents;
 }
-async function riContactChecks(initialProfiles){
+async function riContactChecks(id,ch,bill,target,initialProfiles){
   // Ein STOP auf einer anderen Kundenkarte ändert weder die Rechnung noch unbedingt die Werkstattrevision.
   // Beide Quellen zweimal lesen. Eine Sperre in einer der Antworten genügt.
-  const epoch=AH_SYNC.epoch;
+  const epoch=AH_SYNC.epoch,actor=AH_SYNC.actor,garage=AH_SYNC.garage;
+  const draftCheck={customer:String(id),channel:ch,invoice:bill?String(bill):null,dest:target};
+  let blocked=false;
   const read=()=>Promise.all([ahSyncRpc('ah_sales_read'),riReadStops()]);
   const rounds=[initialProfiles===undefined?await read():[initialProfiles,await riReadStops()]];
   if(epoch!==AH_SYNC.epoch||AH_SYNC.error)throw Error('stale');
@@ -26034,9 +26036,25 @@ async function riContactChecks(initialProfiles){
     const result=await read();
     rounds.push(result);
     if(epoch!==AH_SYNC.epoch||AH_SYNC.error)throw Error('stale');
-    if(!AH_SYNC.fetching&&serial===AH_SYNC.refreshSerial){
-      return {profiles:result[0],stopped:(id,ch,dest)=>rounds.some(([profiles,stops])=>riStopped(id,ch,dest,profiles,stops))};
-    }
+    if(AH_SYNC.fetching||serial!==AH_SYNC.refreshSerial)continue;
+    // Ein gemeinsamer Lesestand unter der Garagensperre, auch ohne Realtime-Meldung.
+    const last=await ahSyncRpc('ah_contact_manage',{p_action:'read',p_data:{draftCheck}});
+    if(!last||!actor||!garage||last.actor!==actor||last.garage!==garage||
+       actor!==AH_SYNC.actor||garage!==AH_SYNC.garage||epoch!==AH_SYNC.epoch||
+       last.customer!==draftCheck.customer||last.channel!==ch||last.invoice!==draftCheck.invoice||
+       !target||last.dest!==target||typeof last.blocked!=='boolean'||
+       !Number.isSafeInteger(last.revision)||last.revision!==AH_SYNC.revision||
+       bill&&(!Number.isSafeInteger(last.invoiceRev)||last.invoiceRev<1)||
+       !Array.isArray(last.stops)||last.stops.some(s=>s?.channel!==ch||s.state!=='stop'||typeof s.dest!=='string')||
+       AH_SYNC.error||AH_SYNC.conflict||AH_SYNC.outbox.length)throw Error('stale');
+    blocked=blocked||last.blocked;
+    rounds.push([{},last.stops]);
+    if(AH_SYNC.fetching||serial!==AH_SYNC.refreshSerial)continue;
+    const key='a:'+id;
+    if(initialProfiles!==undefined&&(last.profileRev!==(initialProfiles[key]?.rev??0)||
+        result[0]?.[key]?.rev!==initialProfiles[key]?.rev))throw Error('stale');
+    return {invoiceRev:last.invoiceRev,tiresRev:last.tiresRev,
+      stopped:dest=>blocked||dest!==target||rounds.some(([profiles,stops])=>riStopped(id,ch,dest,profiles,stops))};
   }
   throw Error('stale');
 }
@@ -26068,15 +26086,17 @@ async function riOpenDraft(btn){
       if(!popup)return showToast('Bitte Pop-ups für WhatsApp erlauben.','warning');
       popup.opener=null;
     }
-    const checks=await riContactChecks();
+    const before=db.kunden.find(x=>String(x.id)===customer);
+    const checks=await riContactChecks(customer,ch,invoice,field?customerTarget(before,field,ch):riContact(before)[ch]);
     const k=db.kunden.find(x=>String(x.id)===customer);
     const r=invoice?db.rechnungen.find(x=>String(x.id)===invoice):null;
     const dest=field?customerTarget(k,field,ch):riContact(k)[ch];
     if(!dest||!btn.isConnected||!btn.getClientRects().length||epoch!==AH_SYNC.epoch||actor!==AH_SYNC.actor||
       !ahSales.allowed()||AH_SYNC.error||AH_SYNC.conflict||AH_SYNC.outbox.length||
-      invoice&&(!riBillReady(r)||r.kundeId!==k.id||!rMahnInfo(r).offen)||
+      invoice&&(!riBillReady(r)||checks.invoiceRev!==r._rev||r.kundeId!==k.id||!rMahnInfo(r).offen)||
+      btn.receipt&&checks.tiresRev!==btn.receipt.revision||
       riContactStamp(k,r,ch,field)!==basis)throw Error();
-    if(checks.stopped(k.id,ch,dest))return showToast('Kontakt über diesen Kanal gesperrt.','warning');
+    if(checks.stopped(dest))return showToast('Kontakt über diesen Kanal gesperrt.','warning');
     const target=ch==='wa'?'https://wa.me/'+dest:'mailto:'+dest;
     const url=btn.receipt?receiptMail(btn.receipt,k,target):field?target:draft;
     if(url!==target&&!url.startsWith(target+'?'))throw Error();

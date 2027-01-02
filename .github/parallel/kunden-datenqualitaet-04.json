@@ -15,7 +15,9 @@
     "tests/contact-review-browser.py",
     "docs/werkstatt.md",
     "docs/projektstand.md",
-    "docs/teile-und-finanzen.md"
+    "docs/teile-und-finanzen.md",
+    "supabase/migrations/20270102071938_customer_draft_check.sql",
+    "tests/customer-draft-check.test.mjs"
   ],
   "after": []
 }

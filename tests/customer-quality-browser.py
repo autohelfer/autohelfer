@@ -206,6 +206,24 @@ def drafts(p):
     expect(mail).to_be_enabled()
     assert p.evaluate("drafts.length===2 && !db.rechnungen[0].sent_log.length")
     print('Verzögerte Antwort nach STOP und neuem Abgleich gesperrt', flush=True)
+    # Beide Vorabfragen liefern noch den alten Stand. Der abschliessende Datenbankabruf bleibt echt.
+    p.evaluate("""()=>{
+      const rpc=ahSyncRpc;
+      window.restoreDraftRpc=()=>{ahSyncRpc=rpc;delete window.restoreDraftRpc};
+      window.finalChecks=0;
+      ahSyncRpc=async(name,args)=>{
+        if(name==='ah_sales_read')return {};
+        if(name==='ah_contact_manage'&&args?.p_data?.draftCheck)window.finalChecks++;
+        return rpc(name,args);
+      };
+    }""")
+    try:
+        mail.click()
+        expect(mail).to_be_enabled()
+        expect(p.locator('#app-toast')).to_contain_text('gesperrt')
+        assert p.evaluate('finalChecks>0 && drafts.length===2 && !db.rechnungen[0].sent_log.length')
+    finally:
+        p.evaluate('restoreDraftRpc()')
     mail.click()
     expect(mail).to_be_enabled()
     expect(p.locator('#app-toast')).to_contain_text('gesperrt')

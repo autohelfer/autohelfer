@@ -105,6 +105,9 @@ test('E-Mail verwendet ausschliesslich den freigegebenen Empfänger, Betreff und
   assert.ok(!s.events.some(x=>x[0]==='open'||x[0]==='confirm'));
 });
 
+function draftSnapshot(request,changes={}){
+  return {...request,actor:'admin',garage:'garage',revision:7,profileRev:1,invoiceRev:4,blocked:false,stops:[],...changes};
+}
 function jobMessage(options={}){
   const events=[],app=appWindow(events),go={disabled:false},done={hidden:true,disabled:false};
   const src={k:{id:1},a:{fahrzeugId:7,datum:'2026-12-31'},key:'a:1',sig:'same',dest:{wa:'41790000999',mail:'old@example.test'}};
@@ -113,13 +116,14 @@ function jobMessage(options={}){
     mode:{value:options.delay?'question':'appointment'},language:{value:'de'},ch:{value:'wa'},check:{checked:true},
     body:{value:'Korrigierbarer Text'},subject:{value:'Mein Betreff'},status:{textContent:''},
     modes:{appointment:'Termin bestätigen',ready:'Fahrzeug abholbereit',question:'Rückfrage'},
-    db:{fahrzeuge:[{id:7,kundeId:1}]},AH_SYNC:{outbox:[]},window:app.window,
+    db:{fahrzeuge:[{id:7,kundeId:1}]},AH_SYNC:{outbox:[],actor:'admin',garage:'garage',revision:7},window:app.window,
     ahBills:{revision:1,pending:()=>!!options.noSync,isLocal:()=>!!options.local,busy:!!options.busy},
     source:()=>src,address:()=>src.dest.wa,store:{'a:1':{rev:1}},ahAbholbereit:()=>false,
     ahSyncRefresh:async()=>{},ahSyncRpc:async (name,args)=>{
       events.push([name]);
       if(name==='ah_contact_manage'){
         assert.equal(args.p_action,'read');
+        if(args.p_data?.draftCheck)return draftSnapshot(args.p_data.draftCheck,options.last);
         return {consents:options.stops===undefined?[]:options.stops};
       }
       return {'a:1':{rev:1,data:{}}};
@@ -129,7 +133,7 @@ function jobMessage(options={}){
       confirm:async t=>events.push(['confirm',t])},
     rechnungVersand:async(...args)=>{events.push(['bill',...args]);return true;},
     close:()=>events.push(['closed']),showToast(){}};
-  src.r={id:options.bill};
+  src.r={id:options.bill,_rev:4};
   Object.assign(env,{withFile:()=>false,pdfButton:{},delivery:{kind:options.kind||'pdf'},billCurrent:()=>!options.stale});
   const block=section('const ahMessage=(()=>{','const ahBooking=(()=>{');
   const from=block.indexOf('    let preparing=false;'),to=block.indexOf('\n  }\n  return {close,open};',from);
@@ -186,13 +190,24 @@ test('Bei STOP oder fehlendem Nachweis gibt es keine Übergabe und keinen Versan
   }
 });
 
+test('Rechnungsentwurf verlangt den abschliessenden gemeinsamen Serverstand für genau diesen Beleg',async()=>{
+  for(const last of [{actor:'other'},{garage:'other'},{customer:'2'},{channel:'mail'},{revision:8},
+    {invoice:'13'},{invoiceRev:5},{invoiceRev:null},{profileRev:2},{stops:null},{stops:[null]},
+    {blocked:true},{blocked:null},{dest:'41790000001'},{stops:[{state:'stop',channel:'wa',customer:'1'}]}]){
+    const s=jobMessage({bill:12,last});await s.go.onclick();
+    assert.equal(s.events.filter(x=>x[0]==='ah_contact_manage').length,3);
+    assert.ok(s.popup.closed&&s.done.hidden);
+    assert.ok(!s.events.some(x=>['navigate','bill','claim','confirm'].includes(x[0])));
+  }
+});
 test('Sperren im Rechnungsdialog zweimal prüfen, auch ohne Änderungsmeldung',async()=>{
   for(const change of ['profile','consent','first','clean','again','retry','offline','session']){
     const s=jobMessage({bill:12}),{env}=s;
     const calls={ah_sales_read:0,ah_contact_manage:0};
     const stop={state:'stop',channel:'wa',customer:1};
     env.AH_SYNC.refreshSerial=1;
-    env.ahSyncRpc=async name=>{
+    env.ahSyncRpc=async (name,args)=>{
+      if(args?.p_data?.draftCheck)return draftSnapshot(args.p_data.draftCheck);
       const n=++calls[name];
       if(name==='ah_sales_read')return {'a:1':{rev:1,data:n===2&&change==='profile'?{wa:stop}:{}}};
       // Die alte Antwort trifft erst nach dem Beginn des nächsten Abgleichs ein.
